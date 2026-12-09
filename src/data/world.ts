@@ -185,10 +185,22 @@ export function decoration(x: number, y: number) {
   return computed
 }
 
-export function walkable(x: number, y: number) {
+const walkableCache = new Uint8Array(WIDTH * HEIGHT).fill(255)
+
+function computeWalkable(x: number, y: number) {
   if (x < 1 || y < 1 || x >= WIDTH - 1 || y >= HEIGHT - 1 || terrain(x, y) === 'water') return false
   if (landmarks.some(p => p.x === x && p.y === y && p.type !== 'gate')) return false
   if (siteBlocked(x, y) || blockAt(x, y)) return false
   const prop = decoration(x, y)
   return prop !== 'tree' && prop !== 'console' && prop !== 'solar'
+}
+
+export function walkable(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return false
+  const index = x + y * WIDTH
+  const cached = walkableCache[index]
+  if (cached !== 255) return cached === 1
+  const computed = computeWalkable(x, y)
+  walkableCache[index] = computed ? 1 : 0
+  return computed
 }
