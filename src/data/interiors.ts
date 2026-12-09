@@ -34,7 +34,10 @@ export const INTERIORS = {
       { kind: 'crate', x: 24, y: 122, w: 23, h: 21 },
       { kind: 'plant', x: 218, y: 129, w: 14, h: 16 },
     ],
-    stations: [{ x: 39, y: 92, action: { type: 'camp' }, label: 'Sleep until morning' }],
+    stations: [
+      { x: 39, y: 92, action: { type: 'camp' }, label: 'Sleep until morning' },
+      { x: 190, y: 134, action: { type: 'secure' }, label: 'Secure shelters' },
+    ],
   },
   condenser: {
     name: STRUCTURES.condenser.name, exterior: STRUCTURES.condenser, doorX: 0,

@@ -63,6 +63,13 @@ describe('building interiors', () => {
 
 
 
+
+  it('places a shelter preparation station inside the Field Habitat', () => {
+    expect(INTERIORS.habitat.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'secure' },
+    }))
+  })
+
   it('places the active conversion station inside the Scrap Foundry', () => {
     expect(INTERIORS.refinery.stations).toContainEqual(expect.objectContaining({
       action: { type: 'smelt' },
