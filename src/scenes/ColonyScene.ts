@@ -75,7 +75,6 @@ export class ColonyScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
   private lighting!: Lighting
-  private vignette!: Phaser.GameObjects.Image
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
@@ -158,15 +157,6 @@ export class ColonyScene extends Phaser.Scene {
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
-    const vignette = this.textures.createCanvas('vignette', 256, 160)!
-    const ctx = vignette.getContext()
-    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
-    gradient.addColorStop(0, 'rgba(20,12,32,0)')
-    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, 256, 160)
-    vignette.refresh()
-    this.vignette = this.add.image(0, 0, 'vignette').setScrollFactor(0).setDepth(9400)
     this.createPixelEffects()
     const outside = this.children.getChildren().slice()
     this.exterior = this.add.layer()
@@ -248,7 +238,6 @@ export class ColonyScene extends Phaser.Scene {
     // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
     camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
     camera.centerOn(this.s.x, this.s.y)
-    this.vignette.setPosition(width / 2, height / 2).setDisplaySize(camera.displayWidth + 2, camera.displayHeight + 2)
     this.lighting.resize(camera)
   }
 

@@ -41,6 +41,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private texture?: Phaser.Textures.CanvasTexture
   private image!: Phaser.GameObjects.Image
   private map!: HTMLCanvasElement
+  private vignette!: HTMLCanvasElement
   private portraits = new Map<CrewId, HTMLCanvasElement>()
   private ctx!: CanvasRenderingContext2D
   private layout!: ReturnType<typeof hudLayout>
@@ -94,6 +95,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.image = this.add.image(0, 0, this.texture).setOrigin(0)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
+    this.vignette = this.buildVignette()
     for (const id of crewOrder) {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = PORTRAIT_SIZE
@@ -256,6 +258,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
+    this.ctx.drawImage(this.vignette, 0, 0, w, h)
     this.controls = []
     if (this.overlay !== 'title' && this.overlay !== 'confirm') {
       this.hud(this.state)
@@ -478,6 +481,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
     this.wrap(this.revealedText(text), textX, y + 29, width)
     this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
+  }
+
+  private buildVignette() {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 160
+    const ctx = canvas.getContext('2d')!
+    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
+    gradient.addColorStop(0, 'rgba(20,12,32,0)')
+    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 256, 160)
+    return canvas
   }
 
   private buildMap() {
