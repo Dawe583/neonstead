@@ -712,6 +712,9 @@ describe('Epilogue guidance', () => {
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
     s.caravan.requests.mira = 'done'
     expect(objective(s)).not.toContain('caravan brakes')
+    expect(objective(s)).toContain('help the caravan settlers')
+    for (const id of ['tobin', 'ila'] as const) s.caravan.requests[id] = 'done'
+    expect(objective(s)).not.toContain('caravan settlers')
   })
 })
 
@@ -753,6 +756,32 @@ describe('Settler requests', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it.each(Object.keys(CARAVAN_SETTLERS) as (keyof typeof CARAVAN_SETTLERS)[])('accepts and completes %s’s request exactly once', id => {
+    const s = newState()
+    s.story = 'sample'
+    s.caravan.arrived = true
+    const settler = CARAVAN_SETTLERS[id]
+    const first = interact(s, { type: 'settler', id })
+    expect(first).toContain('Request accepted')
+    expect(s.caravan.requests[id]).toBe('accepted')
+    expect(actionLabel(s, { type: 'settler', id })).toContain(settler.request.label.split(' ')[1])
+
+    expect(interact(s, { type: 'settler', id })).toContain('still open')
+    s.inventory[settler.request.item] = settler.request.amount
+    const xp = s.xp
+    const completed = interact(s, { type: 'settler', id })
+    expect(completed).toContain('+40 XP')
+    expect(s.caravan.requests[id]).toBe('done')
+    expect(s.inventory[settler.request.item]).toBe(0)
+    expect(s.xp).toBe(xp + 40)
+
+    s.inventory[settler.request.item] = settler.request.amount
+    const repeatXp = s.xp
+    interact(s, { type: 'settler', id })
+    expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
+    expect(s.xp).toBe(repeatXp)
   })
 })
 

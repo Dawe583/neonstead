@@ -262,7 +262,11 @@ export function objective(s: State) {
     case 'arkOpen': return 'Release the gangway lock and wake the Ark.'
     case 'epilogue': {
       const activities: string[] = []
-      if (caravanArrived(s) && s.caravan.requests.mira !== 'done') activities.push('help Mira repair the caravan brakes')
+      if (caravanArrived(s)) {
+        const openRequests = caravanOrder.filter(id => s.caravan.requests[id] !== 'done')
+        if (openRequests.includes('mira')) activities.push('help Mira repair the caravan brakes')
+        else if (openRequests.length) activities.push(`help the caravan settlers (${caravanOrder.length - openRequests.length}/${caravanOrder.length} requests done)`)
+      }
       const caches = siteIds.filter(id => s.sites[id] === 'recovered').length
       if (caches < siteIds.length) activities.push(`recover landmark caches (${caches}/${siteIds.length})`)
       if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push('upgrade colony structures')
@@ -362,12 +366,10 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return (crewReady(s, a.id) && !hasCrew(s, a.id) ? 'Recruit ' : 'Talk to ') + CREW[a.id].name
   if (a.type === 'settler') {
     const settler = CARAVAN_SETTLERS[a.id]
-    if (a.id === 'mira') {
-      const status = s.caravan.requests.mira
-      const cost: Cost = { [settler.request.item]: settler.request.amount }
-      if (!status) return `Accept request · ${settler.request.label}`
-      if (status === 'accepted') return `${canAfford(s.inventory, cost) ? 'Complete request' : 'Find'} · ${formatCost(cost)}`
-    }
+    const status = s.caravan.requests[a.id]
+    const cost: Cost = { [settler.request.item]: settler.request.amount }
+    if (!status) return `Accept request · ${settler.request.label}`
+    if (status === 'accepted') return `${canAfford(s.inventory, cost) ? 'Complete request' : 'Find'} · ${formatCost(cost)}`
     return 'Talk to ' + settler.name
   }
   if (a.type === 'build') {
@@ -420,20 +422,18 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
     const settler = CARAVAN_SETTLERS[a.id]
-    if (a.id === 'mira') {
-      const status = s.caravan.requests.mira
-      const cost: Cost = { [settler.request.item]: settler.request.amount }
-      if (!status) {
-        s.caravan.requests.mira = 'accepted'
-        return report(`Mira taps the wagon brake housing. “If you can spare ${settler.request.label}, we can stop hauling it by hand.” Request accepted.`, 'talk')
-      }
-      if (status === 'accepted') {
-        if (!canAfford(s.inventory, cost)) return report(`Mira’s request is still open. You still need ${formatCost(cost)}.`)
-        transfer(s.inventory, cost, -1)
-        s.caravan.requests.mira = 'done'
-        reward(s, 40)
-        return report(`${settler.request.complete} +40 XP.`, 'build')
-      }
+    const status = s.caravan.requests[a.id]
+    const cost: Cost = { [settler.request.item]: settler.request.amount }
+    if (!status) {
+      s.caravan.requests[a.id] = 'accepted'
+      return report(`${settler.name} shows you the work. “If you can spare ${settler.request.label}, we can settle properly.” Request accepted.`, 'talk')
+    }
+    if (status === 'accepted') {
+      if (!canAfford(s.inventory, cost)) return report(`${settler.name}’s request is still open. You still need ${formatCost(cost)}.`)
+      transfer(s.inventory, cost, -1)
+      s.caravan.requests[a.id] = 'done'
+      reward(s, 40)
+      return report(`${settler.request.complete} +40 XP.`, 'build')
     }
     return report(settler.dialogue[chapter(s) - 1], 'talk')
   }
