@@ -477,6 +477,38 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Sky scanner station', () => {
+  it('scans once per day and rewards extra circuits during aurora', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.inventory.circuit = 0
+    interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.scannedDay).toBe(s.day)
+    expect(interact(s, { type: 'scan' })).toContain('already mapped')
+
+    const auroraDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => day !== s.day && weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+    s.day = auroraDay
+    s.time = 22 * 60
+    interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(3)
+  })
+
+  it('migrates version 4 saves with the scanner cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 4 } as Partial<State>
+    delete legacy.scannedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.scannedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Signal relay station', () => {
   it('tunes the relay once per day for a circuit and persists the cooldown', () => {
     const s = newState()

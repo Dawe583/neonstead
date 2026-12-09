@@ -10,11 +10,12 @@ import { ARCHIVES, ARK_STATIONS, CHAPTERS, STORY_CHAPTER } from '../data/story'
 import type { ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { crewPosition, settlerPosition } from './schedules'
+import { weatherAt } from './weather'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' }
   | { type: 'ark'; id: ArkStation }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
@@ -30,12 +31,13 @@ export type State = {
   caravan: CaravanState
   condensedDay: number
   tunedDay: number
+  scannedDay: number
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -45,7 +47,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, saveVersion: SAVE_VERSION,
+    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -373,6 +375,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'activate') return s.story === 'heartbeat' ? 'Send the Ark’s roll call' : 'Answer the signal'
   if (a.type === 'condense') return s.condensedDay === s.day ? 'Condenser reservoir recharging' : `Fill canteen · +${1 + structureTier(s, 'condenser')} energy`
   if (a.type === 'tune') return s.tunedDay === s.day ? 'Relay already tuned today' : 'Tune relay · +1 circuit'
+  if (a.type === 'scan') return s.scannedDay === s.day ? 'Sky scan already mapped today' : 'Scan sky currents'
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') return 'Recover hidden cache'
   return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
@@ -561,6 +564,19 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
   }
+  if (a.type === 'scan') {
+    if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
+    if (s.scannedDay === s.day) return report('Today’s sky currents are already mapped.')
+    const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
+    const circuits = aurora ? 2 : 1
+    s.scannedDay = s.day
+    s.inventory.circuit += circuits
+    reward(s, 10)
+    practice(s, 'lyra', 5)
+    return report(aurora
+      ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
+      : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.', 'signal')
+  }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
     if (!perk(s, 'jax') && !s.energy) return report('Too tired. Rest at the lantern camp.')
@@ -713,6 +729,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   3: state => {
     state.tunedDay = typeof state.tunedDay === 'number' ? state.tunedDay : 0
+  },
+  4: state => {
+    state.scannedDay = typeof state.scannedDay === 'number' ? state.scannedDay : 0
   },
 }
 
