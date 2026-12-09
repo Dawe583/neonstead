@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { Noise, RNG } from 'rot-js'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
@@ -25,11 +26,21 @@ const sparkColors: Partial<Record<Cue, number>> = {
 }
 type Spark = Point & { vx: number; vy: number; color: number; birth: number; life: number }
 const CODES = Phaser.Input.Keyboard.KeyCodes
+RNG.setSeed(21633)
+const windNoise = new Noise.Simplex()
 const gameKeys = {
   up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
   action: CODES.E, food: CODES.FOUR,
   arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
 }
+
+const PIXEL_EFFECTS = [
+  { id: 'campfire', frames: 36, pivotY: .875 },
+  { id: 'energy-core', frames: 29, pivotY: .88 },
+  { id: 'hologram', frames: 48, pivotY: .885 },
+  { id: 'plasma-ball', frames: 36, pivotY: .923 },
+] as const
+type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
   updateHud(s: State): void
@@ -45,6 +56,7 @@ export class ColonyScene extends Phaser.Scene {
   private records!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private tint!: Phaser.GameObjects.Rectangle
+  private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
   private activePlay = false
@@ -60,6 +72,12 @@ export class ColonyScene extends Phaser.Scene {
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
+  }
+
+  preload() {
+    for (const effect of PIXEL_EFFECTS) {
+      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.png`, `assets/fx/${effect.id}.json`)
+    }
   }
 
   create() {
@@ -103,7 +121,49 @@ export class ColonyScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
+    this.createPixelEffects()
     this.refresh()
+  }
+
+  private createPixelEffects() {
+    for (const effect of PIXEL_EFFECTS) {
+      const key = `fx-${effect.id}`
+      if (!this.anims.exists(key)) {
+        this.anims.create({
+          key,
+          frames: this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 }),
+          frameRate: 12,
+          repeat: -1,
+        })
+      }
+      this.animatedFx[effect.id] = this.add.sprite(0, 0, key)
+        .setOrigin(.5, effect.pivotY)
+        .setScale(.2)
+        .setDepth(4)
+        .play(key)
+    }
+
+    const camp = world(CAMP)
+    this.animatedFx.campfire.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
+    this.animatedFx['energy-core'].setScale(.19)
+    this.animatedFx.hologram.setScale(.22)
+    this.animatedFx['plasma-ball'].setScale(.19)
+    this.syncPixelEffects()
+  }
+
+  private syncPixelEffects() {
+    const refinery = world(STRUCTURES.refinery)
+    const relay = world(STRUCTURES.relay)
+    const observatory = world(STRUCTURES.observatory)
+    this.animatedFx['energy-core']
+      .setPosition(refinery.x + 2, refinery.y - 2)
+      .setVisible(Boolean(structureTier(this.s, 'refinery')))
+    this.animatedFx.hologram
+      .setPosition(relay.x, relay.y - 8)
+      .setVisible(Boolean(structureTier(this.s, 'relay')))
+    this.animatedFx['plasma-ball']
+      .setPosition(observatory.x - 2, observatory.y - 12)
+      .setVisible(Boolean(structureTier(this.s, 'observatory')))
   }
 
   private resizeCamera() {
@@ -196,6 +256,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private refresh() {
     this.syncPlayerPosition()
+    this.syncPixelEffects()
     drawObjects(this.objects, this.s)
     drawFieldRecords(this.records, this.s)
     this.syncTarget()
@@ -318,8 +379,10 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.structures.includes('observatory')) lamp(STRUCTURES.observatory, -2, -27, 0xa9dcff)
     if (this.s.structures.includes('greenhouse')) lamp(STRUCTURES.greenhouse, 1, -10, 0xc5f6a8)
     for (let i = 0; i < 34; i++) {
-      const x = Math.floor(camera.worldView.left / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (camera.displayWidth + 64))
-      const y = Math.floor(camera.worldView.top / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (camera.displayHeight + 64)
+      const driftX = windNoise.get(i * .173, time * .00007) * 24
+      const driftY = windNoise.get(time * .00006, i * .191) * 16
+      const x = Math.floor(camera.worldView.left / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (camera.displayWidth + 64)) + driftX
+      const y = Math.floor(camera.worldView.top / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (camera.displayHeight + 64) + driftY
       const color = noise(i, 1) > 50 ? 0xf1c798 : 0x8ce4bd
       g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
     }

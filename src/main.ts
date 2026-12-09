@@ -15,6 +15,9 @@ document.addEventListener('visibilitychange', () => {
   audio.maskMusic('hidden', document.hidden)
   if (document.hidden) scene.saveProgress()
 })
+const plugins = import.meta.env.DEV
+  ? (await import('phaser-plugin-inspector')).DefaultPluginsConfig
+  : undefined
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -26,6 +29,7 @@ new Phaser.Game({
   roundPixels: true,
   audio: { noAudio: true },
   scene: [scene, ui],
+  ...(plugins ? { plugins } : {}),
   callbacks: {
     postBoot: game => game.canvas.setAttribute('aria-label', 'Neonstead game'),
   },
