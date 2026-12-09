@@ -19,8 +19,9 @@ Open the localhost URL that Vite prints. Choose **Start expedition**. The game s
 | **E** | Use the closest point of interest (or click its action button below the map) |
 | **4** | Eat a harvested Lumenleaf to restore energy |
 | **Esc** | Dismiss the latest field message |
+| **M** | Toggle ambient music (also available above the map; remembered in this browser) |
 
-Follow the mission log and the gold objective marker. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
+Follow the mission log and the gold objective marker. An arrow at the edge of the map points toward offscreen objectives. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
 ## Develop
 

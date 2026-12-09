@@ -5,6 +5,8 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'crop' | 'camp' | 'supply' | 'activate' }
+export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
+  | 'tend' | 'water' | 'harvest' | 'denied'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
 export type State = {
   x: number; y: number; day: number; time: number; energy: number
@@ -101,6 +103,11 @@ const readyToBuild = (s: State, id: Structure) => structureOrder[s.structures.le
 
 export function objective(s: State) {
   if (s.complete) return 'Chapter complete · Freeroam'
+  if (needsRest(s, chapterTarget(s))) {
+    return s.inventory.crop
+      ? 'Low energy. Rest at the lantern camp or eat Lumenleaf (4).'
+      : 'Low energy. Rest at the lantern camp to continue.'
+  }
   if (!hasCrew(s, 'kael')) return 'Find Kael Vance by the west road.'
   for (const id of structureOrder) {
     if (built(s, id)) continue
@@ -110,12 +117,31 @@ export function objective(s: State) {
     const cost = buildCost(s, id)
     return canAfford(s.inventory, cost)
       ? 'Build the ' + STRUCTURES[id].name + ' at its marked pad.'
-      : 'Salvage wrecks for the ' + STRUCTURES[id].name + ': ' + formatCost(cost) + '.'
+      : 'Still needed for the ' + STRUCTURES[id].name + ': ' + formatCost(shortfall(s.inventory, cost)) + '. Salvage wrecks.'
   }
   return 'Return to the Signal Relay and answer the transmission.'
 }
 
+function shortfall(inv: Inventory, cost: Cost): Cost {
+  const missing: Cost = {}
+  for (const id of Object.keys(cost) as (keyof Inventory)[]) {
+    if (inv[id] < cost[id]!) missing[id] = cost[id]! - inv[id]
+  }
+  return missing
+}
+
+function needsRest(s: State, target: Action | undefined) {
+  if (target?.type === 'build') return s.energy < 2
+  if (target?.type === 'salvage' || (target?.type === 'activate' && !perk(s, 'jax'))) return s.energy < 1
+  return false
+}
+
 export function storyTarget(s: State): (Action & Point) | undefined {
+  const target = chapterTarget(s)
+  return needsRest(s, target) ? { type: 'camp', ...CAMP } : target
+}
+
+function chapterTarget(s: State): (Action & Point) | undefined {
   if (s.complete) return
   const crew = (id: CrewId): Action & Point => ({ type: 'crew', id, ...CREW[id] })
   if (!hasCrew(s, 'kael')) return crew('kael')
@@ -141,86 +167,90 @@ export function actionLabel(s: State, a: Action): string {
   return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
 }
 
-export function interact(s: State, a: Action): string {
+export function interact(s: State, a: Action, feedback?: (effect: InteractionEffect) => void): string {
+  const report = (text: string, effect: InteractionEffect = 'denied') => {
+    feedback?.(effect)
+    return text
+  }
   if (a.type === 'crew') {
     const c = CREW[a.id]
-    if (hasCrew(s, a.id)) return c.idle
-    if (!crewReady(s, a.id)) return a.id === 'nova'
+    if (hasCrew(s, a.id)) return report(c.idle, 'talk')
+    if (!crewReady(s, a.id)) return report(a.id === 'nova'
       ? 'Build the Field Habitat first. My patients need shelter.'
-      : 'Build the Water Condenser first. We can’t settle without water.'
+      : 'Build the Water Condenser first. We can’t settle without water.')
     s.crew[a.id] = 0
     reward(s, 30)
-    return c.intro
+    return report(c.intro, 'recruit')
   }
   if (a.type === 'camp') {
     s.day++
     s.time = 8 * 60
     s.energy = maxEnergy(s)
     if (s.plot === 'watered') s.plot = 'ripe'
-    return 'Morning breaks over Ember Flats. Energy restored.'
+    return report('Morning breaks over Ember Flats. Energy restored.', 'rest')
   }
   if (a.type === 'supply') {
-    if (s.supply) return 'The crate is empty.'
+    if (s.supply) return report('The crate is empty.')
     s.supply = true
     transfer(s.inventory, { seed: 2 }, 1)
-    return 'A sealed packet survived the landing. +2 Glowseed.'
+    return report('A sealed packet survived the landing. +2 Glowseed.', 'salvage')
   }
   if (a.type === 'salvage') {
-    if (s.wrecks.includes(a.id)) return 'Nothing usable left.'
+    if (s.wrecks.includes(a.id)) return report('Nothing usable left.')
     const wreck = WRECKS[a.id]
-    if (!wreck) return 'No wreck here.'
-    if (!s.energy) return 'Too tired. Rest at the lantern camp.'
+    if (!wreck) return report('No wreck here.')
+    if (!s.energy) return report('Too tired. Rest at the lantern camp.')
     s.energy--
     s.wrecks.push(a.id)
     const loot = { alloy: wreck.alloy + (perk(s, 'kael') ? 1 : 0), circuit: wreck.circuit }
     transfer(s.inventory, loot, 1)
     reward(s, 25)
-    return 'Recovered ' + formatCost(loot) + '. +25 XP.'
+    return report('Recovered ' + formatCost(loot) + '. +25 XP.', 'salvage')
   }
   if (a.type === 'build') {
     const { id } = a
-    if (built(s, id)) return STRUCTURES[id].name + ' is online.'
-    if (!readyToBuild(s, id)) return objective(s)
+    if (built(s, id)) return report(STRUCTURES[id].name + ' is online.', 'talk')
+    if (!readyToBuild(s, id)) return report(objective(s))
     const cost = buildCost(s, id)
-    if (!canAfford(s.inventory, cost)) return 'Required: ' + formatCost(cost) + '.'
-    if (s.energy < 2) return 'Building takes 2 energy. Rest at the lantern camp.'
+    if (!canAfford(s.inventory, cost)) return report('Still needed: ' + formatCost(shortfall(s.inventory, cost)) + '.')
+    if (s.energy < 2) return report('Building takes 2 energy. Rest at the lantern camp.')
     transfer(s.inventory, cost, -1)
     s.energy -= 2
     s.structures.push(id)
     relocateIfBlocked(s)
     reward(s, 60)
-    return STRUCTURES[id].name + ' online. Colony upgraded. +60 XP.'
+    return report(STRUCTURES[id].name + ' online. Colony upgraded. +60 XP.', 'build')
   }
   if (a.type === 'activate') {
-    if (s.complete || !built(s, 'relay')) return 'No new signal.'
-    if (!perk(s, 'jax') && !s.energy) return 'Too tired. Rest at the lantern camp.'
+    if (s.complete || !built(s, 'relay')) return report('No new signal.')
+    if (!perk(s, 'jax') && !s.energy) return report('Too tired. Rest at the lantern camp.')
     if (!perk(s, 'jax')) s.energy--
     s.complete = true
     reward(s, 100)
-    return CHAPTER.ending
+    return report(CHAPTER.ending, 'signal')
   }
-  if (s.plot === 'watered') return 'The seedling will be ready after you rest at camp.'
-  if (s.plot === 'tilled' && !s.inventory.seed) return 'No Glowseed. Check the supply crate southeast of the camp.'
-  if (s.plot === 'planted' && !built(s, 'condenser')) return 'Build the Water Condenser to water this bed.'
-  if (!s.energy) return 'Too tired. Rest at the lantern camp.'
+  if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
+  if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
+  if (s.plot === 'planted' && !built(s, 'condenser')) return report('Build the Water Condenser to water this bed.')
+  if (!s.energy) return report('Too tired. Rest at the lantern camp.')
   s.energy--
   if (s.plot === 'bare') {
     s.plot = 'tilled'
-    return 'Bed tilled. Plant Glowseed here.'
+    return report('Bed tilled. Plant Glowseed here.', 'tend')
   }
   if (s.plot === 'tilled') {
     s.inventory.seed--
     s.plot = 'planted'
-    return 'Glowseed planted. Water it from the condenser.'
+    return report('Glowseed planted. Water it from the condenser.', 'tend')
   }
   if (s.plot === 'planted') {
     s.plot = 'watered'
-    return 'Seedling watered. Rest at camp to advance to morning.'
+    return report('Seedling watered. Rest at camp to advance to morning.', 'water')
   }
   s.plot = 'bare'
   transfer(s.inventory, { crop: 1, seed: 1 }, 1)
   reward(s, 40)
-  return 'Harvested Lumenleaf and a Glowseed. +40 XP. Press 4 to eat.'
+  return report('Harvested Lumenleaf and a Glowseed. +40 XP. Press 4 to eat.', 'harvest')
 }
 
 export function eatCrop(s: State) {

@@ -102,6 +102,42 @@ describe('Chapter 01', () => {
     expect(s.structures).toEqual(['habitat'])
     expect(s).toMatchObject(world(START))
   })
+
+  it('lists only the materials still missing for the next building', () => {
+    const s = newState()
+    interact(s, { type: 'crew', id: 'kael' })
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    expect(objective(s)).toBe('Still needed for the Field Habitat: 1 Alloy. Salvage wrecks.')
+    expect(interact(s, { type: 'build', id: 'habitat' })).toBe('Still needed: 1 Alloy.')
+  })
+
+  it('guides an exhausted Warden to the camp and restores the chapter target after rest', () => {
+    const s = newState()
+    s.energy = 0
+    expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'kael' })
+    interact(s, { type: 'crew', id: 'kael' })
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    expect(objective(s)).toContain('Low energy')
+    interact(s, { type: 'camp' })
+    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 0 })
+    interact(s, { type: 'salvage', id: 0 })
+    s.energy = 1
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    interact(s, { type: 'camp' })
+    expect(storyTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
+  })
+
+  it('distinguishes denied work, successful construction and repeat inspection in feedback', () => {
+    const s = newState()
+    const feedback = vi.fn()
+    interact(s, { type: 'crew', id: 'kael' }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    interact(s, { type: 'salvage', id: 0 }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    expect(feedback.mock.calls.flat()).toEqual(['recruit', 'denied', 'salvage', 'build', 'talk'])
+  })
 })
 
 describe('Saved positions', () => {
