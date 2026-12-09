@@ -77,6 +77,8 @@ export class ColonyScene extends Phaser.Scene {
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
+  private expedition!: Phaser.GameObjects.Graphics
+  private expeditionBaked?: Phaser.GameObjects.RenderTexture
   private records!: Phaser.GameObjects.Graphics
   private ark!: Phaser.GameObjects.Graphics
   private arkBaked?: Phaser.GameObjects.RenderTexture
@@ -141,7 +143,8 @@ export class ColonyScene extends Phaser.Scene {
       else this.cells.set(key, [image])
       image.setVisible(false)
     }
-    drawExpedition(this.add.graphics().setDepth(-5))
+    this.expedition = this.add.graphics().setDepth(-5)
+    drawExpedition(this.expedition)
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
     this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
@@ -366,6 +369,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPixelEffects()
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
+    this.bakeExpeditionArt()
     drawArk(this.ark, this.s)
     this.bakeArk()
     this.drawDoors()
@@ -478,6 +482,20 @@ export class ColonyScene extends Phaser.Scene {
       Object.assign(this.s, before)
       this.changeRoom(entrance)
     }
+  }
+
+  private bakeExpeditionArt() {
+    let baked = this.expeditionBaked
+    if (!baked) {
+      baked = this.add.renderTexture(0, 0, WIDTH * TILE, HEIGHT * TILE).setOrigin(0).setDepth(-4)
+      this.exterior.add(baked)
+      this.expeditionBaked = baked
+      this.expedition.setVisible(false)
+      this.records.setVisible(false)
+    }
+    baked.clear()
+    baked.draw(this.expedition)
+    baked.draw(this.records)
   }
 
   private bakeArk() {
