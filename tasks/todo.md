@@ -348,17 +348,17 @@
 **Description:** Add backup/ recovery behavior around localStorage saves so a crashed or partial write does not destroy the player's expedition.
 
 **Acceptance criteria:**
-- [ ] Save writes retain a valid previous backup before replacing the primary save.
-- [ ] Loading falls back to the backup when the primary save is missing or corrupt.
-- [ ] Save slots receive the same protection as the autosave.
-- [ ] Backup data still passes versioned migrations.
-- [ ] Corrupt primary and corrupt backup both fail safely without crashing.
+- [x] Save writes retain a valid previous backup before replacing the primary save.
+- [x] Loading falls back to the backup when the primary save is missing or corrupt.
+- [x] Save slots receive the same protection as the autosave.
+- [x] Backup data still passes versioned migrations.
+- [x] Corrupt primary and corrupt backup both fail safely without crashing.
 
 **Verification:**
-- [ ] Save corruption/fallback regression tests pass.
-- [ ] Existing migration tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual browser save/continue check.
+- [x] Save corruption/fallback regression tests pass.
+- [x] Existing migration tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual browser save/continue check.
 
 **Dependencies:** Task 2
 
