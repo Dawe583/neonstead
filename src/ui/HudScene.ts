@@ -199,7 +199,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private begin(resume: boolean) {
     this.show()
-    this.colony.startPlay(resume && this.saved ? this.saved : newState())
+    this.colony.startPlay(resume && this.saved ? this.saved : newState(), !resume)
     this.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
     void this.audio.unlock().then(() => this.audio.play('start'))
   }
