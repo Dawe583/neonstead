@@ -901,6 +901,33 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
 const numberInRange = (value: unknown, min: number, max: number) =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 
+const uniqueKeysIn = (value: unknown, table: object) => Array.isArray(value)
+  && new Set(value).size === value.length
+  && value.every(id => typeof id === 'string' && Object.hasOwn(table, id))
+
+const plotValues = new Set<Plot>(['bare', 'tilled', 'planted', 'watered', 'ripe'])
+const siteStatusValues = new Set(['charted', 'recovered'])
+const allSkillIds = new Set(Object.values(skillBranches).flatMap(branches => branches.flatMap(branch => branch.skills)))
+
+function validCollections(state: MutableSave) {
+  const sites = state.sites as Record<string, unknown> | undefined
+  const sitesValid = sites && typeof sites === 'object'
+    && Object.entries(sites).every(([id, status]) => siteIds.includes(id as SiteId) && siteStatusValues.has(status as string))
+  return uniqueKeysIn(state.structures, STRUCTURES)
+    && Array.isArray(state.wrecks)
+    && new Set(state.wrecks).size === state.wrecks.length
+    && state.wrecks.every(id => Number.isInteger(id) && id >= 0 && id < WRECKS.length)
+    && plotValues.has(state.plot as Plot)
+    && plotValues.has(state.nursery as Plot)
+    && typeof state.supply === 'boolean'
+    && uniqueKeysIn(state.discovered, ZONES)
+    && sitesValid
+    && Array.isArray(state.crewSkills)
+    && new Set(state.crewSkills).size === state.crewSkills.length
+    && state.crewSkills.every(id => typeof id === 'string' && allSkillIds.has(id as SkillId))
+    && uniqueKeysIn(state.arkProjects, ARK_PROJECTS)
+}
+
 function validCoreValues(state: MutableSave) {
   const inventory = state.inventory as Inventory | undefined
   const inventoryValid = inventory && typeof inventory === 'object'
@@ -913,6 +940,7 @@ function validCoreValues(state: MutableSave) {
     && Number.isInteger(state.xp) && (state.xp as number) >= 0 && (state.xp as number) <= 1000000
     && Number.isInteger(state.spent) && (state.spent as number) >= 0 && (state.spent as number) <= 1000
     && inventoryValid
+    && validCollections(state)
 }
 
 function restore(data: unknown): State | null {

@@ -1530,3 +1530,12 @@ it('rejects portable saves with invalid core numeric or inventory values', () =>
   expect(importPortableState(JSON.stringify(invalidDay))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidInventory))).toBeNull()
 })
+
+it('rejects portable saves with invalid enum collections', () => {
+  const invalidStructure = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), structures: ['castle'] } }
+  const invalidPlot = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), plot: 'exploded' } }
+  const invalidSite = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), sites: { beacon: 'looted' } } }
+  expect(importPortableState(JSON.stringify(invalidStructure))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidPlot))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidSite))).toBeNull()
+})
