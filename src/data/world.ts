@@ -22,7 +22,7 @@ export function noise(x: number, y: number, seed = 0) {
   return ((Math.imul(x + 123, 374761393) ^ Math.imul(y + 31, 668265263) ^ Math.imul(seed, 2147483647)) >>> 0) % 101
 }
 
-const roads = [
+export const roads = [
   [7, 29, 87, 29], [46, 7, 46, 56],
   [14, 9, 14, 29], [14, 10, 46, 10],
   [78, 10, 78, 29], [46, 12, 78, 12],
@@ -74,12 +74,12 @@ export function decoration(x: number, y: number) {
   if (landmarks.some(p => Math.abs(p.x - x) <= 2 && Math.abs(p.y - y) <= 2)) return null
   if (z === 'flats') {
     if (x > 34 && x < 61 && y > 22 && y < 38) return null
-    return n > 95 ? 'scrub' : n > 88 ? 'rock' : null
+    return n > 95 ? 'scrub' : n > 88 ? 'rock' : n > 82 ? 'flowers' : n > 78 ? 'barrel' : null
   }
-  if (z === 'ruins') return n > 94 ? 'console' : n > 87 ? 'rubble' : null
-  if (z === 'dunes') return n > 95 ? 'solar' : n > 86 ? 'scrub' : null
-  if (z === 'canopy') return n > 83 ? 'tree' : n > 74 ? 'scrub' : null
-  return n > 95 ? 'crystal' : n > 85 ? 'rock' : null
+  if (z === 'ruins') return n > 94 ? 'console' : n > 87 ? 'rubble' : n > 81 ? 'sign' : n > 76 ? 'pipe' : n > 72 ? 'crate' : null
+  if (z === 'dunes') return n > 95 ? 'solar' : n > 86 ? 'scrub' : n > 81 ? 'cactus' : n > 77 ? 'barrel' : null
+  if (z === 'canopy') return n > 83 ? 'tree' : n > 74 ? 'scrub' : n > 66 ? 'fern' : n > 60 ? 'mushroom' : null
+  return n > 95 ? 'crystal' : n > 85 ? 'rock' : n > 79 ? 'reeds' : n > 76 ? 'crate' : null
 }
 
 export function walkable(x: number, y: number) {
