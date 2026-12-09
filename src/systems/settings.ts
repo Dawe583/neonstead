@@ -5,10 +5,11 @@ export type Settings = {
   volume: number
   musicVolume: number
   effectsVolume: number
+  hudScale: 80 | 100 | 120
   motion: MotionSetting
 }
 
-const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, motion: 'auto' }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto' }
 
 let cachedStorage: unknown
 let cachedSettings: Settings | undefined
@@ -28,6 +29,7 @@ function parseSettings(raw: string | null | undefined): Settings {
       volume: volume(data.volume, defaults.volume),
       musicVolume: volume(data.musicVolume, defaults.musicVolume),
       effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
+      hudScale: [80, 100, 120].includes(data.hudScale) ? data.hudScale : defaults.hudScale,
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
     }
   } catch {

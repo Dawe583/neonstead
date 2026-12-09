@@ -76,6 +76,27 @@ describe('HUD scaling density', () => {
     expect(retina / standard).toBeCloseTo(2, 1)
   })
 
+
+  it('scales the interface up and down from the player HUD scale preset', () => {
+    const compact = hudLayout(1920, 1080, 1, 80).scale
+    const standard = hudLayout(1920, 1080, 1, 100).scale
+    const large = hudLayout(1920, 1080, 1, 120).scale
+    expect(compact).toBeLessThan(standard)
+    expect(large).toBeGreaterThan(standard)
+    expect(hudLayout(1920, 1080, 1).scale).toBe(standard)
+  })
+
+
+  it('keeps enlarged HUD cards inside standard desktop windows', () => {
+    for (const [width, height] of [[1920, 1080], [1280, 800], [1024, 768]]) {
+      const layout = hudLayout(width, height, 1, 120)
+      for (const card of [layout.mission, layout.vitals, layout.crew, layout.map, layout.pack]) {
+        expect((card.x + card.w) * layout.scale).toBeLessThanOrEqual(width)
+        expect((card.y + card.h) * layout.scale).toBeLessThanOrEqual(height)
+      }
+    }
+  })
+
   it('still shrinks to fit small windows', () => {
     expect(hudLayout(800, 600).scale).toBeLessThanOrEqual(Math.min(800 / 1024, 600 / 648))
   })

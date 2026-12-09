@@ -15,10 +15,10 @@ export function initialCollapsedPanels(serialized: string | null) {
   }
 }
 
-export function hudLayout(width: number, height: number, dpr = 1) {
+export function hudLayout(width: number, height: number, dpr = 1, interfaceScale = 100) {
   const fit = Math.min(width / 1024, height / 648)
   const target = Math.min(1, Math.max(.6, height / dpr / 1250)) * dpr
-  const scale = Math.min(fit, target)
+  const scale = Math.min(fit, target) * interfaceScale / 100
   const w = Math.ceil(width / scale)
   const h = Math.ceil(height / scale)
   return {
