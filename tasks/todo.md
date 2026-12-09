@@ -673,11 +673,11 @@
 **Description:** Teach controls through small contextual hint toasts/markers instead of the removed permanent bottom instruction panel.
 
 **Acceptance criteria:**
-- [ ] Movement/interaction hints appear only when relevant during the first minutes or first new contexts.
-- [ ] Hints respect remapped bindings and selected language.
-- [ ] Hints are compact and do not cover the player or objective.
-- [ ] Hint completion/dismissal persists without adding unstable save fields.
-- [ ] Reduced-motion mode avoids animated distraction.
+- [x] Movement/interaction hints appear only when relevant during the first minutes or first new contexts.
+- [x] Hints respect remapped bindings and selected language.
+- [x] Hints are compact and do not cover the player or objective.
+- [x] Hint completion/dismissal persists without adding unstable save fields.
+- [x] Reduced-motion mode avoids animated distraction.
 
 **Verification:** input/i18n/state tests pass, `npm run ci` passes, manual new-game check.
 

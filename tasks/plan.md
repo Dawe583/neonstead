@@ -98,7 +98,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 11: Onboarding, launch hardening and regression confidence
 
 - [ ] Task 28: Reproduce and fix the desktop packaging matrix
-- [ ] Task 29: Replace static controls documentation with contextual onboarding hints
+- [x] Task 29: Replace static controls documentation with contextual onboarding hints
 - [ ] Task 30: Add chapter completion cards with colony unlock summaries
 - [ ] Task 31: Localize settler and crew dialogue for the main loop
 - [ ] Task 32: Add an automated renderer performance smoke budget

@@ -10,6 +10,8 @@ import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
+import { activeHint, hintMessage } from '../systems/hints'
+import type { HintId } from '../systems/hints'
 import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { translate } from '../systems/i18n'
@@ -487,7 +489,30 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
+    this.drawHint(s, w)
+
     if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
+  }
+
+  private drawHint(s: State, width: number) {
+    if (this.overlay) return
+    const settings = loadSettings()
+    const id = activeHint(s, settings.dismissedHints)
+    if (!id) return
+    const message = hintMessage(id, settings.language, settings.bindings)
+    const cardWidth = Math.min(430, width - 40)
+    const x = width / 2 - cardWidth / 2
+    const y = 76
+    this.panel({ x, y, w: cardWidth, h: 48 }, gold)
+    this.text(this.t('hint.guide'), x + 13, y + 7, 9, gold, 800)
+    this.text(message, x + 13, y + 22, 12, ink, 650)
+    this.button({ x: x + cardWidth - 31, y: y + 6, w: 23, h: 22 }, '×', () => this.dismissHint(id))
+  }
+
+  private dismissHint(id: HintId) {
+    const settings = loadSettings()
+    storeSettings({ ...settings, dismissedHints: [...new Set([...settings.dismissedHints, id])] })
+    this.paint()
   }
 
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
