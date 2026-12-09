@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CREW, START, STRUCTURES, WRECKS, structureOrder } from '../data/colony'
+import { ARCHIVES } from '../data/story'
 import type { Structure } from '../data/colony'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { TILE, buildCost, canAfford, canOccupy, crewLevel, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, save, skillPoints, spendSkill, storyTarget, world } from './state'
+import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, save, skillPoints, spendSkill, storyTarget, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -12,6 +13,14 @@ function buildThroughCondenser(s: State) {
   interact(s, { type: 'crew', id: 'nova' })
   interact(s, { type: 'salvage', id: 1 })
   interact(s, { type: 'build', id: 'condenser' })
+}
+
+function buildThroughRelay(s: State) {
+  buildThroughCondenser(s)
+  interact(s, { type: 'crew', id: 'lyra' })
+  interact(s, { type: 'crew', id: 'jax' })
+  interact(s, { type: 'salvage', id: 2 })
+  interact(s, { type: 'build', id: 'relay' })
 }
 
 describe('Chapter 01', () => {
@@ -36,12 +45,12 @@ describe('Chapter 01', () => {
     expect(buildCost(s, 'relay').circuit).toBe(2)
     interact(s, { type: 'salvage', id: 2 })
     interact(s, { type: 'build', id: 'relay' })
-    expect(s.complete).toBe(false)
+    expect(chapter(s)).toBe(1)
     s.energy = 0
     expect(interact(s, { type: 'activate' })).toMatch(/we saw your light/i)
-    expect(s.complete).toBe(true)
-    expect(objective(s)).toContain('Chapter complete')
-    expect(storyTarget(s)).toBeUndefined()
+    expect(chapter(s)).toBe(2)
+    expect(objective(s)).toContain('Lyra Voss')
+    expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'lyra' })
     expect(crewLevel(s.crew.jax!)).toBeGreaterThan(1)
   })
 
@@ -101,6 +110,93 @@ describe('Chapter 01', () => {
     expect(s.inventory.circuit).toBe(0)
     expect(s.structures).toEqual(['habitat'])
     expect(s).toMatchObject(world(START))
+  })
+})
+
+describe('The Ark story', () => {
+  it('opens both archives in sequence and uses shelter, farming, and the relay to reach freeroam', () => {
+    const s = newState()
+    const lyra = { type: 'crew', id: 'lyra' } as const
+    const kael = { type: 'crew', id: 'kael' } as const
+    const nova = { type: 'crew', id: 'nova' } as const
+    const glassline = { type: 'archive', id: 'glassline' } as const
+    const vault = { type: 'archive', id: 'vault' } as const
+    const relay = { type: 'activate' } as const
+
+    buildThroughRelay(s)
+    const lyraBefore = interact(s, lyra)
+    interact(s, relay)
+    expect(interact(s, lyra)).toContain('maglev call sign')
+    expect(interact(s, lyra)).not.toBe(lyraBefore)
+    expect(interact(s, vault)).toContain('no new entry')
+    expect(interact(s, relay)).toBe('No new signal.')
+    expect(storyTarget(s)).toMatchObject(glassline)
+    Object.assign(s, world({ x: ARCHIVES.glassline.x, y: ARCHIVES.glassline.y + 1 }))
+    expect(currentTarget(s)).toMatchObject(glassline)
+    expect(interact(s, currentTarget(s)!)).toContain('Ark evacuees')
+    expect(currentTarget(s)).toBeUndefined()
+    const xp = s.xp
+    interact(s, glassline)
+    expect(s.xp).toBe(xp)
+
+    s.inventory.alloy = 0
+    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 3 })
+    interact(s, kael)
+    expect(chapter(s)).toBe(2)
+    interact(s, { type: 'salvage', id: 3 })
+    const alloy = s.inventory.alloy
+    expect(storyTarget(s)).toMatchObject(kael)
+    interact(s, kael)
+    interact(s, kael)
+    expect(s.inventory.alloy).toBe(alloy - 1)
+    expect(chapter(s)).toBe(3)
+
+    interact(s, nova)
+    expect(storyTarget(s)).toMatchObject({ type: 'crop' })
+    expect(objective(s)).toContain('Till')
+    interact(s, { type: 'camp' })
+    interact(s, { type: 'crop' })
+    interact(s, { type: 'crop' })
+    interact(s, { type: 'crop' })
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    interact(s, { type: 'camp' })
+    expect(objective(s)).toContain('Harvest')
+    interact(s, { type: 'crop' })
+    expect(storyTarget(s)).toMatchObject(nova)
+    expect(interact(s, nova)).toContain('calibration')
+    expect(s.inventory.crop).toBe(0)
+    expect(storyTarget(s)).toMatchObject(vault)
+    Object.assign(s, world({ x: ARCHIVES.vault.x, y: ARCHIVES.vault.y + 1 }))
+    expect(currentTarget(s)).toMatchObject(vault)
+    expect(interact(s, currentTarget(s)!)).toContain('I cut the main aerial')
+    expect(storyTarget(s)).toMatchObject(relay)
+    expect(interact(s, relay)).toContain('forty-seven cabin lights')
+    expect(interact(s, relay)).toBe('No new signal.')
+    expect(objective(s)).toContain('Chapter complete')
+    expect(storyTarget(s)).toBeUndefined()
+  })
+
+  it.each([false, true])('migrates a v1 save with Chapter 1 complete = %s and round-trips new progress', complete => {
+    const legacy = newState()
+    buildThroughRelay(legacy)
+    if (complete) interact(legacy, { type: 'activate' })
+    const { story, ...progress } = legacy
+    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete })]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      const restored = load()!
+      expect(restored).toEqual({ ...progress, story })
+      if (!complete) interact(restored, { type: 'activate' })
+      interact(restored, { type: 'crew', id: 'lyra' })
+      expect(restored.story).toBe('glassline')
+      save(restored)
+      expect(load()).toEqual(restored)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

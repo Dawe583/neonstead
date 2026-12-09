@@ -4,7 +4,7 @@ Warm, top-down 2D pixel art meets an original frontier sci-fi setting. Neonstead
 
 ## Chapter 1 · A Light in the Dust (playable)
 
-A crippled ark leaves the Warden and four survivors on Ember Flats. Find Kael, salvage parts, and establish shelter. Recruit Nova 7 and unlock clean water. Bring in Lyra and Jax to build a relay and answer the message under the static. The chapter ends on that first contact and the sector stays open for exploration.
+A crippled Ark leaves the Warden and four survivors on Ember Flats. Find Kael, salvage parts, and establish shelter. Recruit Nova 7 and unlock clean water. Bring in Lyra and Jax to build a relay and answer the message under the static. The chapter ends on that first contact.
 
 | Crew | Voice and role | Level 2 perk |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ A crippled ark leaves the Warden and four survivors on Ember Flats. Find Kael, s
 | Lyra Voss | Quiet, curious signal cartographer who hears patterns in the storm. | Tuner: the Signal Relay needs one fewer circuit. |
 | Jax Calder | Irreverent rigger and pilot who takes the jobs no one else will. | Efficient rig: answering the relay costs no energy. |
 
-Recruits gain XP alongside the Warden from story milestones, salvage, harvest, and discovery. The Warden spends skill points on endurance. Each building consumes finite salvage at a marked pad and unlocks the next stage; surplus wrecks give route flexibility. Hydroponics is a small optional food and XP loop, not the colony’s main occupation.
+Recruits gain XP alongside the Warden from story milestones, salvage, harvest, and discovery. The Warden spends skill points on endurance. Each building consumes finite salvage at a marked pad and unlocks the next stage; surplus wrecks give route flexibility. Hydroponics provides food and XP as well as the sample for Chapter 3.
 
 | Structure | Effect |
 | --- | --- |
@@ -34,9 +34,9 @@ Recruits gain XP alongside the Warden from story milestones, salvage, harvest, a
 ## Five-chapter arc
 
 1. **A Light in the Dust** — find the survivors, construct the first settlement, and hear the warning.
-2. **Ghosts on the Maglev** — trace the transmission into Glassline; choose whether to shelter a stranded caravan or keep your supplies for the coming storm.
-3. **The Vault That Grew Back** — follow an escaped ecosystem through old research grounds and uncover the reason the ark fell silent.
+2. **Ghosts on the Maglev** — trace the transmission into Glassline and fit out the Field Habitat for a stranded caravan.
+3. **The Vault That Grew Back** — grow a calibration sample, read the recorder in the research dome, and send the Ark’s roll call from the Signal Relay.
 4. **Low Tide Protocol** — repair the coastal network as the people who sent the warning arrive; use colony resources to decide who has access to it.
 5. **The Lights We Leave On** — work with allies or go it alone to weather the longest night. The survivors, buildings and promises you kept determine what kind of home remains.
 
-Only Chapter 1 is implemented. Future companion arcs, economic choices, and later chapters are design intent, not current features.
+Chapters 1–3 are playable, followed by freeroam. Chapters 4 and 5 are design intent.

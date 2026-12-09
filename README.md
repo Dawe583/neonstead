@@ -1,6 +1,6 @@
 # Neonstead
 
-A warm 2D pixel-art frontier colony RPG for PC browsers. Play **Chapter 1: A Light in the Dust**: recruit four survivors, bring the first three buildings online, and find out who is calling in from beyond the ridge.
+A warm 2D pixel-art frontier colony RPG for PC browsers. Recruit four survivors and bring the first three buildings online in **A Light in the Dust**. Then follow the signal to Glassline, make room for a stranded caravan, and find out why the Ark went silent in **Ghosts on the Maglev** and **The Vault That Grew Back**.
 
 ## Play locally
 
