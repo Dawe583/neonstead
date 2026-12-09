@@ -14,7 +14,7 @@ import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
 
-export const VIEW = { width: 480, height: 288 }
+export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const CODES = Phaser.Input.Keyboard.KeyCodes
 const gameKeys = {
@@ -24,7 +24,7 @@ const gameKeys = {
 }
 
 export interface ColonyUI {
-  update(s: State): void
+  updateHud(s: State): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -69,16 +69,27 @@ export class ColonyScene extends Phaser.Scene {
       this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setDepth(4)
     }
     this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setDepth(5)
-    this.tint = this.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x232147)
-      .setOrigin(0).setScrollFactor(0).setDepth(6).setAlpha(0)
+    this.tint = this.add.rectangle(0, 0, 1, 1, 0x232147)
+      .setScrollFactor(0).setDepth(6).setAlpha(0)
     this.glow = this.add.graphics().setDepth(7)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
-    this.cameras.main.centerOn(this.s.x, this.s.y)
-    this.keys = this.input.keyboard!.addKeys(gameKeys, false) as typeof this.keys
+    this.resizeCamera()
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
+    this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
     this.refresh()
+  }
+
+  private resizeCamera() {
+    const { width, height } = this.scale.gameSize
+    const camera = this.cameras.main
+    camera.setSize(width, height)
+    camera.setZoom(Math.max(height / 320, width / 680))
+    camera.centerOn(this.s.x, this.s.y)
+    this.tint.setPosition(width / 2, height / 2).setSize(camera.displayWidth + 2, camera.displayHeight + 2)
   }
 
   startPlay(s: State) {
@@ -115,7 +126,11 @@ export class ColonyScene extends Phaser.Scene {
 
   resume() {
     this.activePlay = true
-    this.ui.update(this.s)
+    this.ui.updateHud(this.s)
+  }
+
+  saveProgress() {
+    if (this.activePlay) save(this.s)
   }
 
   eat() {
@@ -148,7 +163,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPlayerPosition()
     drawObjects(this.objects, this.s)
     drawFieldRecords(this.records, this.s)
-    this.ui.update(this.s)
+    this.ui.updateHud(this.s)
   }
 
   private syncPlayerPosition() {
@@ -178,8 +193,9 @@ export class ColonyScene extends Phaser.Scene {
       this.player.setTexture(`warden-${this.direction}-${x || y ? 1 + Math.floor(time / 115) % 2 : 0}`)
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
-      camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
-        camera.scrollY + VIEW.height / 2 + (this.s.y - camera.scrollY - VIEW.height / 2) * ease)
+      const centerX = camera.scrollX + camera.width / 2
+      const centerY = camera.scrollY + camera.height / 2
+      camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
       const plot = this.s.plot
       tick(this.s, dt)
       if (this.s.plot !== plot) this.refresh()
@@ -191,7 +207,7 @@ export class ColonyScene extends Phaser.Scene {
       this.uiTimer += dt
       if (this.uiTimer > .12) {
         this.uiTimer = 0
-        this.ui.update(this.s)
+        this.ui.updateHud(this.s)
       }
     }
 
@@ -225,8 +241,8 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.structures.includes('observatory')) lamp(STRUCTURES.observatory, -2, -27, 0xa9dcff)
     if (this.s.structures.includes('greenhouse')) lamp(STRUCTURES.greenhouse, 1, -10, 0xc5f6a8)
     for (let i = 0; i < 34; i++) {
-      const x = Math.floor(camera.scrollX / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (VIEW.width + 64))
-      const y = Math.floor(camera.scrollY / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (VIEW.height + 64)
+      const x = Math.floor(camera.worldView.left / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (camera.displayWidth + 64))
+      const y = Math.floor(camera.worldView.top / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (camera.displayHeight + 64)
       const color = noise(i, 1) > 50 ? 0xf1c798 : 0x8ce4bd
       g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
     }
