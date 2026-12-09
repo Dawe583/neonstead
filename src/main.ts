@@ -74,5 +74,6 @@ const watchPixelRatio = () => {
 }
 watchPixelRatio()
 fitToWindow()
+void document.fonts.ready.then(() => ui.refresh())
 
 if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }

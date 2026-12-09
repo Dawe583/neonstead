@@ -32,6 +32,8 @@ declare global {
   }
 }
 
+const bodyFont = 'system-ui, sans-serif'
+const pixelFont = '"Press Start 2P", "Courier New", monospace'
 const ink = '#f5e9dd'
 const muted = '#c5bac9'
 const mint = '#aeeed4'
@@ -73,6 +75,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
+  }
+
+  refresh() {
+    this.paint()
   }
 
   bind(colony: ColonyScene) {
@@ -323,25 +329,25 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x, y, w, h)
   }
 
-  private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left') {
-    Object.assign(this.ctx, { font: `${weight} ${size}px system-ui, sans-serif`, fillStyle: color, textAlign: align, textBaseline: 'top' })
+  private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
+    Object.assign(this.ctx, { font: `${weight} ${size}px ${font}`, fillStyle: color, textAlign: align, textBaseline: 'top' })
     this.ctx.fillText(value, x, y)
   }
 
-  private fitText(value: string, x: number, y: number, maxWidth: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left') {
+  private fitText(value: string, x: number, y: number, maxWidth: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
     let fitted = size
-    this.ctx.font = `${weight} ${fitted}px system-ui, sans-serif`
+    this.ctx.font = `${weight} ${fitted}px ${font}`
     while (fitted > 8 && this.ctx.measureText(value).width > maxWidth) {
       fitted--
-      this.ctx.font = `${weight} ${fitted}px system-ui, sans-serif`
+      this.ctx.font = `${weight} ${fitted}px ${font}`
     }
-    this.text(value, x, y, fitted, color, weight, align)
+    this.text(value, x, y, fitted, color, weight, align, font)
   }
 
   private lines(value: string, width: number, size: number) {
     const words = value.split(/\s+/)
     const rows: string[] = []
-    this.ctx.font = `400 ${size}px system-ui, sans-serif`
+    this.ctx.font = `400 ${size}px ${bodyFont}`
     let row = ''
     for (const word of words) {
       const next = row ? row + ' ' + word : word
@@ -362,20 +368,33 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private chamferPath({ x, y, w, h }: Bounds, cut: number) {
     const c = Math.max(0, Math.min(cut, w / 2, h / 2))
+    const q = Math.max(1, Math.floor(c / 2))
     const ctx = this.ctx
     ctx.beginPath()
     ctx.moveTo(x + c, y)
     ctx.lineTo(x + w - c, y)
+    ctx.lineTo(x + w - c, y + q)
+    ctx.lineTo(x + w - q, y + q)
+    ctx.lineTo(x + w - q, y + c)
     ctx.lineTo(x + w, y + c)
     ctx.lineTo(x + w, y + h - c)
+    ctx.lineTo(x + w - q, y + h - c)
+    ctx.lineTo(x + w - q, y + h - q)
+    ctx.lineTo(x + w - c, y + h - q)
     ctx.lineTo(x + w - c, y + h)
     ctx.lineTo(x + c, y + h)
+    ctx.lineTo(x + c, y + h - q)
+    ctx.lineTo(x + q, y + h - q)
+    ctx.lineTo(x + q, y + h - c)
     ctx.lineTo(x, y + h - c)
     ctx.lineTo(x, y + c)
+    ctx.lineTo(x + q, y + c)
+    ctx.lineTo(x + q, y + q)
+    ctx.lineTo(x + c, y + q)
     ctx.closePath()
   }
 
-  private fillChamfer(box: Bounds, cut: number, color: string | CanvasGradient) {
+  private fillChamfer(box: Bounds, cut: number, color: string | CanvasGradient | CanvasPattern) {
     this.chamferPath(box, cut)
     this.ctx.fillStyle = color
     this.ctx.fill()
@@ -389,21 +408,53 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.lineWidth = 1
   }
 
+  private pattern(color: string, scanline = false): CanvasPattern | string {
+    const key = scanline ? 'scan:' + color : 'dot:' + color
+    this.patternCache ??= new Map()
+    const cached = this.patternCache.get(key)
+    if (cached) return cached
+    const canvas = document.createElement('canvas')
+    canvas.width = scanline ? 1 : 8
+    canvas.height = scanline ? 4 : 8
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = color
+    if (scanline) ctx.fillRect(0, 0, 1, 1)
+    else for (const [px, py] of [[1, 1], [5, 2], [3, 5], [7, 6]]) ctx.fillRect(px, py, 1, 1)
+    const pattern = this.ctx.createPattern(canvas, 'repeat')
+    if (!pattern) return color
+    this.patternCache.set(key, pattern)
+    return pattern
+  }
+
+  private patternCache?: Map<string, CanvasPattern>
+
   private panel(box: Bounds, accent = mint) {
     const { x, y, w, h } = box
     const cut = Math.min(8, w / 5, h / 3)
-    this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(4, 3, 8, .42)')
-    this.fillChamfer(box, cut, 'rgba(8, 7, 14, .96)')
-    const surface = this.ctx.createLinearGradient(0, y, 0, y + h)
-    surface.addColorStop(0, 'rgba(42, 37, 55, .94)')
-    surface.addColorStop(.42, 'rgba(28, 25, 39, .93)')
-    surface.addColorStop(1, 'rgba(18, 16, 27, .95)')
-    this.fillChamfer({ x: x + 1, y: y + 1, w: w - 2, h: h - 2 }, Math.max(1, cut - 1), surface)
-    this.fillChamfer({ x: x + 4, y: y + 3, w: w - 8, h: Math.min(11, h / 3) }, Math.max(1, cut - 3), 'rgba(255, 240, 218, .035)')
-    this.strokeChamfer(box, cut, 'rgba(8, 7, 13, .95)', 2)
-    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), 'rgba(197, 186, 201, .15)')
-    this.rect({ x: x + cut + 3, y: y + 1, w: Math.min(48, w / 3), h: 2 }, accent)
-    this.rect({ x: x + w - cut - 18, y: y + h - 3, w: 12, h: 1 }, 'rgba(255, 200, 144, .28)')
+    this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(3, 2, 6, .58)')
+    this.fillChamfer(box, cut, '#090811')
+    const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
+    this.fillChamfer(inner, Math.max(1, cut - 1), '#242031')
+    this.ctx.save()
+    this.chamferPath(inner, Math.max(1, cut - 1))
+    this.ctx.clip()
+    this.ctx.fillStyle = '#2d2839'
+    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .38))
+    this.ctx.fillStyle = '#251f31'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .38), w - 2, Math.floor(h * .34))
+    this.ctx.fillStyle = '#1b1827'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .72), w - 2, h)
+    this.ctx.fillStyle = this.pattern('rgba(255, 235, 205, .045)')
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .12)', true)
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.restore()
+    this.rect({ x: x + 4, y: y + 3, w: w - 8, h: 2 }, 'rgba(255, 240, 218, .045)')
+    this.strokeChamfer(box, cut, '#05040a', 2)
+    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), 'rgba(197, 186, 201, .18)')
+    for (let i = 0; i < 3; i++) this.rect({ x: x + cut + 4 + i * 15, y: y + 2, w: 9, h: 2 }, accent)
+    this.rect({ x: x + w - cut - 18, y: y + h - 4, w: 4, h: 2 }, 'rgba(255, 200, 144, .42)')
+    this.rect({ x: x + w - cut - 12, y: y + h - 4, w: 8, h: 2 }, 'rgba(255, 200, 144, .2)')
   }
 
   private accentDiamond(x: number, y: number, color = gold) {
@@ -421,7 +472,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.accentDiamond(x + 16, y + 20)
     this.ctx.font = '700 10px system-ui, sans-serif'
     const metaWidth = this.ctx.measureText(meta).width
-    this.fitText(title.toUpperCase(), x + 27, y + 12, w - 27 - 42 - metaWidth, 15, ink, 750)
+    this.fitText(title.toUpperCase(), x + 27, y + 13, w - 27 - 42 - metaWidth, 10, ink, 400, 'left', pixelFont)
     this.text(meta, x + w - 34, y + 16, 10, mint, 700, 'right')
     this.rect({ x: x + 14, y: y + 33, w: w - 28, h: 1 }, 'rgba(197, 186, 201, .16)')
   }
@@ -432,7 +483,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (this.collapsedPanels.has(id)) {
       this.panel({ x: box.x, y: box.y, w: box.w, h: 34 }, accent)
       this.accentDiamond(box.x + 15, box.y + 17, accent)
-      this.fitText(title.toUpperCase(), box.x + 26, box.y + 10, box.w - 58, 11, ink, 750)
+      this.fitText(title.toUpperCase(), box.x + 26, box.y + 11, box.w - 58, 8, ink, 400, 'left', pixelFont)
       this.text('▸', box.x + box.w - 22, box.y + 9, 12, muted, 700)
       this.controls.push({
         box: { x: box.x, y: box.y, w: box.w, h: 34 },
@@ -454,22 +505,28 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { x, y, w, h } = box
     const focused = !disabled && this.focus === this.controls.length
     const cut = Math.min(6, h / 3, w / 5)
-    const fill = this.ctx.createLinearGradient(0, y, 0, y + h)
-    if (primary) {
-      fill.addColorStop(0, '#3d625c')
-      fill.addColorStop(1, '#263f3d')
-    } else if (disabled) {
-      fill.addColorStop(0, '#292632')
-      fill.addColorStop(1, '#222029')
-    } else {
-      fill.addColorStop(0, '#453d50')
-      fill.addColorStop(1, '#302a39')
-    }
-    this.fillChamfer(box, cut, fill)
-    this.fillChamfer({ x: x + 2, y: y + 2, w: w - 4, h: Math.max(2, h / 3) }, Math.max(1, cut - 2), disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.045)')
-    this.strokeChamfer(box, cut, focused ? gold : primary ? '#8cd3b7' : 'rgba(103, 86, 107, .9)', focused ? 2 : 1)
-    if (primary) this.rect({ x: x + 5, y: y + 5, w: 2, h: h - 10 }, mint)
-    this.fitText(label, x + w / 2, y + (h - 13) / 2, w - 18, 13, disabled ? '#a59aac' : ink, 650, 'center')
+    this.fillChamfer({ x: x + 2, y: y + 3, w, h }, cut, 'rgba(3, 2, 7, .48)')
+    this.fillChamfer(box, cut, disabled ? '#17141f' : '#0c0a14')
+    const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
+    this.fillChamfer(inner, Math.max(1, cut - 1), disabled ? '#282431' : primary ? '#386e61' : '#443b50')
+    this.ctx.save()
+    this.chamferPath(inner, Math.max(1, cut - 1))
+    this.ctx.clip()
+    this.ctx.fillStyle = disabled ? '#302b3a' : primary ? '#4b8a78' : '#51465e'
+    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .42))
+    this.ctx.fillStyle = disabled ? '#292532' : primary ? '#35685c' : '#3c3448'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .42), w - 2, Math.floor(h * .34))
+    this.ctx.fillStyle = disabled ? '#222029' : primary ? '#254b43' : '#2c2736'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .76), w - 2, h)
+    this.ctx.fillStyle = this.pattern(disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.04)')
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.fillStyle = this.pattern('rgba(0,0,0,.1)', true)
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.restore()
+    this.strokeChamfer(box, cut, '#05040a', 2)
+    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), focused ? gold : primary ? '#8cd3b7' : 'rgba(142, 119, 150, .72)', focused ? 2 : 1)
+    if (primary) for (let i = 0; i < 3; i++) this.rect({ x: x + 5, y: y + 5 + i * 7, w: 2, h: 4 }, mint)
+    this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, 9, disabled ? '#a59aac' : ink, 400, 'center', pixelFont)
     if (!disabled) this.controls.push({
       box,
       run: () => {
