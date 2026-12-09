@@ -902,12 +902,17 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {
-    this.text(label, x, y, 12, muted, 700)
-    this.button({ x, y: y + 18, w: 44, h: 28 }, '−', () => set(value - 10))
-    this.fillChamfer({ x: x + 56, y: y + 28, w: w - 158, h: 8 }, 4, '#443649')
-    if (value > 0) this.fillChamfer({ x: x + 56, y: y + 28, w: Math.max(8, (w - 158) * value / 100), h: 8 }, 4, mint)
-    this.button({ x: x + w - 102, y: y + 18, w: 44, h: 28 }, '+', () => set(value + 10))
-    this.text(value + '%', x + w - 44, y + 25, 14, ink, 700)
+    this.fitText(label, x, y + 1, w, 7, muted, 400, 'left', pixelFont)
+    this.button({ x, y: y + 18, w: 34, h: 28 }, '−', () => set(value - 10))
+    const barX = x + 46
+    const barW = w - 132
+    this.fillChamfer({ x: barX, y: y + 26, w: barW, h: 12 }, 3, '#0c0a14')
+    const active = Math.round(value / 10)
+    for (let i = 0; i < 10; i++) {
+      this.rect({ x: barX + 3 + i * 7, y: y + 29, w: 5, h: 6 }, i < active ? mint : '#443649')
+    }
+    this.button({ x: x + w - 84, y: y + 18, w: 34, h: 28 }, '+', () => set(value + 10))
+    this.text(value + '%', x + w - 4, y + 26, 7, ink, 400, 'right', pixelFont)
   }
 
   private setVolume(volume: number) {
