@@ -85,6 +85,7 @@ export class ColonyScene extends Phaser.Scene {
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
+  private stepFlip = false
   private puffs: Puff[] = []
   private activePlay = false
   private started = false
@@ -505,6 +506,8 @@ export class ColonyScene extends Phaser.Scene {
       this.moving = moving
       if (!this.room && this.moving && time - this.lastStep > 170) {
         this.lastStep = time
+        this.stepFlip = !this.stepFlip
+        this.audio.play(this.stepFlip ? 'stepLow' : 'stepHigh')
         if (!isWaterPixel(this.s.x, this.s.y + 6)) this.puffs.push({ x: this.s.x + (Math.random() * 4 - 2), y: this.s.y + 4, born: time })
       }
       const camera = this.cameras.main

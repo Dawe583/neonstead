@@ -256,7 +256,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
     this.ctx.lineWidth = 1
     this.text(label, x + w / 2, y + (h - 13) / 2, 13, disabled ? '#a59aac' : ink, 650, 'center')
-    if (!disabled) this.controls.push({ box, run })
+    if (!disabled) this.controls.push({
+      box,
+      run: () => {
+        void this.audio.unlock()
+        this.audio.play('click')
+        run()
+      },
+    })
   }
 
   private hud(s: State) {
