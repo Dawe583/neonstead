@@ -453,10 +453,10 @@
 **Description:** Replace instant appearance-only construction with lightweight visible project stages for at least one colony structure while preserving current instant build mechanics where needed.
 
 **Acceptance criteria:**
-- [ ] Project state serializes and migrates safely.
-- [ ] Construction has a visible intermediate state in the world.
-- [ ] The main quest cannot soft-lock during staged construction.
-- [ ] Tests cover completion and save/load behavior.
+- [x] Project state serializes and migrates safely.
+- [x] Construction has a visible intermediate state in the world.
+- [x] The main quest cannot soft-lock during staged construction.
+- [x] Tests cover completion and save/load behavior.
 
 **Verification:** state/scene tests, migration tests, `npm run ci`, manual gameplay check.
 

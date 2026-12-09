@@ -64,7 +64,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 16: Add a foundry conversion station for surplus alloy
 - [x] Task 17: Add weather preparation choices with meaningful tradeoffs
-- [ ] Task 18: Add visible construction stages for colony projects
+- [x] Task 18: Add visible construction stages for colony projects
 
 ### Checkpoint: Story-complete polish
 
