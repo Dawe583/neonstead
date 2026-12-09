@@ -17,6 +17,7 @@ import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
+import { hudKey } from './hudKey'
 
 declare global {
   interface Window {
@@ -59,6 +60,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private renderScale = 1
   private collapsedPanels = new Set<string>()
   private hudHidden = false
+  private lastHudKey?: string
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
@@ -123,8 +125,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   updateHud(s: State, location?: string) {
+    const key = hudKey(s) + '|' + (location ?? '')
     this.state = s
     this.location = location
+    if (key === this.lastHudKey) return
+    this.lastHudKey = key
     this.paint()
   }
 
@@ -165,7 +170,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count === this.revealCount || count >= msg.text.length + 4) return
     if (count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
-    this.paint()
+    // The typewriter changes every 16ms, but repainting the full-screen HUD
+    // texture at display refresh rate is expensive. Half-rate updates are
+    // visually indistinguishable for monospace glyph reveals.
+    if (count % 2 === 0) this.paint()
   }
 
   ending(chapter: Chapter) {
