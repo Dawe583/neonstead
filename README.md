@@ -55,4 +55,4 @@ npm run tools:skills   # install the pixelfx agent skill locally
 
 The development server also loads the Phaser Inspector panel for live game/scene tuning. See [the toolbelt reference](docs/TOOLBELT.md) for every integrated or evaluated tool.
 
-See [the game design](docs/GAME_DESIGN.md) for the crew, world and five-chapter outline.
+See [the game design](docs/GAME_DESIGN.md) for the crew, world and five-chapter outline, and [the production roadmap](docs/ROADMAP.md) for the complete development plan.

@@ -11,7 +11,6 @@ Curated from current web and GitHub tooling for a Phaser/TypeScript pixel-art co
 | Electron | [electron/electron](https://github.com/electron/electron) | Runs the game as a direct fullscreen PC application rather than only a browser page. |
 | jsfxr | [chr15m/jsfxr](https://github.com/chr15m/jsfxr) | Sound-design utility for rendering retro reference effects with `npm run assets:sfx`. Runtime music and interaction cues remain hand-tuned Web Audio in `src/systems/audio.ts`, so jsfxr does not duplicate them in the shipped game. |
 | EasyStar.js | [prettymuchbryce/easystarjs](https://github.com/prettymuchbryce/easystarjs) | A* pathfinding over the 112 × 80 world. `src/systems/pathfinding.ts` is the reusable runtime wrapper and its test verifies every interaction target is reachable. |
-| rot.js | [ondras/rot.js](https://github.com/ondras/rot.js) | Seeded simplex-noise motion for drifting ash/firefly particles; the toolkit is also available for future procedural generation, field-of-view, scheduling, and lighting. |
 | Phaser Inspector | [samme/phaser-plugin-inspector](https://github.com/samme/phaser-plugin-inspector) | Development-only Tweakpane inspector for live game/scene/camera/object tuning. It is dynamically imported only when Vite runs in dev mode, so production and desktop builds do not pay for it. |
 
 ## Asset and agent pipeline
@@ -48,11 +47,11 @@ This downloads pinned Linux builds into `~/.local/share/neonstead-tools` and lin
 
 Tiled and LDtk overlap; both are installed because Tiled is the interoperability standard while LDtk is faster for dense world building. The current map remains procedural so existing gameplay is not blocked on either format.
 
-## Optional plugin collection
+## Dependency posture
 
-`phaser3-rex-plugins` is installed as the broad Phaser plugin toolbox: UI dialogs/buttons/scrolling panels, quest state, board/grid helpers, input helpers, particles, transitions and many smaller utilities. It is intentionally not imported yet because the new in-game HUD is already custom canvas UI; importing the whole collection would increase the game bundle without improving it. Adopt individual rex modules when the floating cards need richer scrollable panels, dialogs or board helpers.
+`phaser3-rex-plugins` and `rot.js` were evaluated and then removed because the current game does not use them; keeping unused runtime libraries would only increase bundle and audit surface. Adopt individual focused modules only when a concrete feature needs them.
 
-The vulnerable transitive `i18next` packages used by rex are overridden to current secure versions. Production `npm audit --omit=dev` is clean. Electron-builder still has moderate development-only transitive advisories in the latest upstream release; they affect local packaging, not the shipped game runtime.
+Production `npm audit --omit=dev` is clean. Electron-builder still has moderate development-only transitive advisories in the latest upstream release; they affect local packaging, not the shipped game runtime.
 
 ## Desktop application commands
 

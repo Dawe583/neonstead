@@ -53,4 +53,4 @@ Answering the first transmission unlocks three additional build pads and upgrade
 4. **Low Tide Protocol** — repair the coastal network as the people who sent the warning arrive; use colony resources to decide who has access to it.
 5. **The Lights We Leave On** — work with allies or go it alone to weather the longest night. The survivors, buildings and promises you kept determine what kind of home remains.
 
-Chapters 1–3 are playable, followed by freeroam. Chapters 4 and 5 are design intent.
+All five chapters are playable through the Ark epilogue, followed by freeroam colony play. The roadmap now focuses on making that completed story feel lived-in: visible settlers, richer interiors, crew routines, presentation polish and production hardening.

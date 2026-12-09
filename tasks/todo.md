@@ -5,13 +5,13 @@
 **Description:** Update stale documentation so future work starts from the real five-chapter implementation and current dependency set rather than the older three-chapter plan.
 
 **Acceptance criteria:**
-- [ ] `docs/GAME_DESIGN.md` says Chapters 1–5 are playable and accurately describes epilogue/freeroam state.
-- [ ] `docs/TOOLBELT.md` no longer claims removed runtime dependencies are integrated.
-- [ ] `README.md` links the roadmap.
+- [x] `docs/GAME_DESIGN.md` says Chapters 1–5 are playable and accurately describes epilogue/freeroam state.
+- [x] `docs/TOOLBELT.md` no longer claims removed runtime dependencies are integrated.
+- [x] `README.md` links the roadmap.
 
 **Verification:**
-- [ ] `npm test` passes.
-- [ ] Documentation contains no stale “Chapters 4 and 5 are design intent” claim.
+- [x] `npm test` passes.
+- [x] Documentation contains no stale “Chapters 4 and 5 are design intent” claim.
 
 **Dependencies:** None
 
