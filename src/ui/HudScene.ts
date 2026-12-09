@@ -571,7 +571,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const facilities = expanded ? facilityOrder : structureOrder
     facilities.forEach((id, i) => {
       const tier = structureTier(s, id)
-      this.fitText((tier ? '◆  ' : '◇  ') + structureDisplayName(id), mission.x + 14, row + i * 19, mission.w - 58, 13, tier ? mint : muted)
+      this.accentDiamond(mission.x + 19, row + i * 19 + 7, tier ? mint : '#5c5262')
+      this.fitText(structureDisplayName(id), mission.x + 30, row + i * 19, mission.w - 74, 13, tier ? mint : muted)
       this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
     })
     if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, this.t('hud.colonyPlans'), () => this.show('plans'))
@@ -591,11 +592,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const member = CREW[id]
       const xp = s.crew[id]
       const y = crew.y + 42 + i * 32
+      this.fillChamfer({ x: crew.x + 12, y: y - 2, w: 28, h: 28 }, 4, '#0c0a14')
+      this.fillChamfer({ x: crew.x + 13, y: y - 1, w: 26, h: 26 }, 3, '#282331')
       this.ctx.imageSmoothingEnabled = false
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
-      this.fitText(member.name, crew.x + 47, y, crew.w - 106, 12, member.color, 700)
+      this.rect({ x: crew.x + 15, y: y + 23, w: 22, h: 2 }, member.color)
+      this.fitText(member.name, crew.x + 47, y, crew.w - 106, 7, member.color, 400, 'left', pixelFont)
       this.fitText(member.role, crew.x + 47, y + 13, crew.w - 106, 11, muted)
-      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
+      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 7, muted, 400, 'right', pixelFont)
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
     this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
