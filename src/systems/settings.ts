@@ -1,5 +1,6 @@
 import { defaultBindings, parseBindings } from './input'
 import type { InputBindings } from './input'
+import type { Language } from './i18n'
 
 const SETTINGS_KEY = 'neonstead.settings.v1'
 
@@ -10,10 +11,11 @@ export type Settings = {
   effectsVolume: number
   hudScale: 80 | 100 | 120
   motion: MotionSetting
+  language: Language
   bindings: InputBindings
 }
 
-const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', bindings: defaultBindings }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: defaultBindings }
 
 let cachedStorage: unknown
 let cachedSettings: Settings | undefined
@@ -35,6 +37,7 @@ function parseSettings(raw: string | null | undefined): Settings {
       effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
       hudScale: [80, 100, 120].includes(data.hudScale) ? data.hudScale : defaults.hudScale,
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
+      language: ['en', 'cs'].includes(data.language) ? data.language : defaults.language,
       bindings: parseBindings(data.bindings),
     }
   } catch {

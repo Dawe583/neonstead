@@ -3,7 +3,7 @@ import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structur
 import type { CrewId, Item, Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
-import { CHAPTERS, FIRST_JOURNAL, INTRO } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
@@ -12,6 +12,8 @@ import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
 import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
+import { translate } from '../systems/i18n'
+import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
@@ -144,6 +146,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.revealStart = this.time.now
     this.revealCount = 0
     this.paint()
+  }
+
+  private t(key: TranslationKey, values: Record<string, string | number> = {}) {
+    return translate(loadSettings().language, key, values)
   }
 
   private motionReduced() {
@@ -583,40 +589,40 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.button({ x: x + 26, y: y + offset, w: wide - 52, h: 36 }, value, run, false, primary)
 
     if (overlay === 'title') {
-      label('✦  NEONSTEAD · FRONTIER COLONY RPG')
-      title('Build a home.')
+      label(this.t('title.kicker'))
+      title(this.t('title.buildHome'))
       const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
       this.ctx.globalAlpha = .18 + .3 * pulse
-      this.text('Hear the signal.', x + 25, y + 89, 31, mint, 800)
-      this.text('Hear the signal.', x + 27, y + 91, 31, mint, 800)
+      this.text(this.t('title.hearSignal'), x + 25, y + 89, 31, mint, 800)
+      this.text(this.t('title.hearSignal'), x + 27, y + 91, 31, mint, 800)
       this.ctx.globalAlpha = 1
-      this.text('Hear the signal.', x + 26, y + 90, 31, mint, 800)
-      copy(INTRO, 146)
-      if (this.saved) button('Continue expedition  →', 230, () => this.begin(true), true)
-      button(this.saved ? 'New expedition' : 'Start expedition  →', this.saved ? 275 : 230,
+      this.text(this.t('title.hearSignal'), x + 26, y + 90, 31, mint, 800)
+      copy(this.t('title.intro'), 146)
+      if (this.saved) button(this.t('title.continue'), 230, () => this.begin(true), true)
+      button(this.saved ? this.t('title.new') : this.t('title.start'), this.saved ? 275 : 230,
         () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
-      if (window.neonstead) button('Quit to desktop', this.saved ? 320 : 275, () => window.neonstead!.quit())
-      this.text('WASD / arrows · walk      E · interact      Esc · menu      M · music', x + wide / 2, y + height - 22, 11, muted, 500, 'center')
+      if (window.neonstead) button(this.t('title.quit'), this.saved ? 320 : 275, () => window.neonstead!.quit())
+      this.text(this.t('title.controls'), x + wide / 2, y + height - 22, 11, muted, 500, 'center')
     } else if (overlay === 'confirm') {
-      label('✦  NEW EXPEDITION')
-      title('Start over?')
-      copy('Starting a new expedition replaces your existing local save.')
-      button('Keep my save', 158, () => this.show('title'), true)
-      button('Replace save and start', 202, () => this.begin(false))
+      label(this.t('confirm.kicker'))
+      title(this.t('confirm.title'))
+      copy(this.t('confirm.copy'))
+      button(this.t('confirm.keep'), 158, () => this.show('title'), true)
+      button(this.t('confirm.replace'), 202, () => this.begin(false))
     } else if (overlay === 'pause') {
-      this.text('NEONSTEAD', x + 26, y + 18, 30, gold, 850)
-      this.text(`FIELD MENU · DAY ${pad(s.day)} · CHAPTER ${CHAPTERS[chapter(s)].number} / 05`, x + 28, y + 56, 12, mint, 750)
+      this.text(this.t('pause.title'), x + 26, y + 18, 30, gold, 850)
+      this.text(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 56, 12, mint, 750)
       this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')
-      button('Resume expedition · Esc', 94, () => this.show(), true)
-      button(this.hudHidden ? 'Interface panels · hidden — show (H)' : 'Interface panels · visible — hide (H)', 139, () => this.toggleHud())
-      button('PC settings  ↗', 184, () => this.show('settings'))
-      button('Save slots  ↗', 229, () => this.show('saves'))
-      button('Toggle fullscreen · F11 / Alt+Enter', 274, () => this.fullscreen())
-      if (window.neonstead) button('Quit to desktop', 319, () => {
+      button(this.t('pause.resume'), 94, () => this.show(), true)
+      button(this.hudHidden ? this.t('pause.panelsHidden') : this.t('pause.panelsVisible'), 139, () => this.toggleHud())
+      button(this.t('pause.settings'), 184, () => this.show('settings'))
+      button(this.t('pause.saves'), 229, () => this.show('saves'))
+      button(this.t('pause.fullscreen'), 274, () => this.fullscreen())
+      if (window.neonstead) button(this.t('pause.quit'), 319, () => {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
-      this.text('WASD move · E interact · H panels · M music · Tab/Enter menu', x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      this.text(this.t('pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
       label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
@@ -649,8 +655,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private settingsModal(x: number, y: number, wide: number) {
-    this.text('✦  PC SETTINGS', x + 26, y + 22, 13, gold, 800)
-    this.text('Settings', x + 26, y + 52, 31, ink, 800)
+    this.text(this.t('settings.kicker'), x + 26, y + 22, 13, gold, 800)
+    this.text(this.t('settings.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
     const rowW = 204
@@ -659,26 +665,26 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     let row = y + 102
 
     const settings = loadSettings()
-    this.volumeControl('MASTER VOLUME', this.audio.volume, rowX, row, rowW, value => this.setVolume(value))
+    this.volumeControl(this.t('settings.masterVolume'), this.audio.volume, rowX, row, rowW, value => this.setVolume(value))
     row += 48
-    this.volumeControl('MUSIC MIX', this.audio.musicVolume, rowX, row, rowW, value => this.setMusicVolume(value))
+    this.volumeControl(this.t('settings.musicMix'), this.audio.musicVolume, rowX, row, rowW, value => this.setMusicVolume(value))
     row += 48
-    this.volumeControl('EFFECTS MIX', this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
+    this.volumeControl(this.t('settings.effectsMix'), this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
     row += 52
 
-    this.text('MUSIC', rowX, row, 12, muted, 700)
+    this.text(this.t('settings.music'), rowX, row, 12, muted, 700)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
-      `Music ${this.audio.musicEnabled ? 'On' : 'Off'} · M`, () => this.toggleMusic(), false, this.audio.musicEnabled)
+      this.t(this.audio.musicEnabled ? 'settings.musicOn' : 'settings.musicOff'), () => this.toggleMusic(), false, this.audio.musicEnabled)
     row += 50
 
-    this.text('DISPLAY', rowX, row, 12, muted, 700)
+    this.text(this.t('settings.display'), rowX, row, 12, muted, 700)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
-      (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · click to toggle',
+      this.t(this.scale.isFullscreen || Boolean(window.neonstead) ? 'settings.fullscreen' : 'settings.windowed'),
       () => this.fullscreen())
     row += 50
 
-    this.text('HUD SCALE', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, `${settings.hudScale}% · click to cycle`, () => {
+    this.text(this.t('settings.hudScale'), rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, this.t('settings.hudScaleValue', { scale: settings.hudScale }), () => {
       const order = [80, 100, 120] as const
       const hudScale = order[(order.indexOf(loadSettings().hudScale) + 1) % order.length]
       storeSettings({ ...loadSettings(), hudScale })
@@ -686,21 +692,28 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
     row += 50
 
-    this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
-    const motionLabels: Record<MotionSetting, string> = { auto: 'Auto · system setting', on: 'On · minimal animation', off: 'Off · full animation' }
+    this.text(this.t('settings.reducedMotion'), rowX, row, 12, muted, 700)
+    const motionLabels: Record<MotionSetting, string> = { auto: this.t('settings.motionAuto'), on: this.t('settings.motionOn'), off: this.t('settings.motionOff') }
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, motionLabels[settings.motion] + ' — cycle', () => {
       const order: MotionSetting[] = ['auto', 'on', 'off']
       const motion = order[(order.indexOf(loadSettings().motion) + 1) % order.length]
       storeSettings({ ...loadSettings(), motion })
       this.paint()
     })
+    row += 50
+
+    this.text(this.t('settings.language'), rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, settings.language === 'cs' ? 'Čeština · click for English' : 'English · klikni pro češtinu', () => {
+      storeSettings({ ...loadSettings(), language: loadSettings().language === 'cs' ? 'en' : 'cs' })
+      this.paint()
+    })
 
     let inputRow = y + 102
-    this.text('INPUT BINDINGS', inputX, inputRow, 12, gold, 800)
+    this.text(this.t('settings.inputBindings'), inputX, inputRow, 12, gold, 800)
     inputRow += 22
     const labels: Record<InputAction, string> = {
-      up: 'Move up', left: 'Move left', down: 'Move down', right: 'Move right',
-      action: 'Interact', food: 'Eat Lumenleaf', meal: 'Share meal', menu: 'Menu',
+      up: this.t('input.up'), left: this.t('input.left'), down: this.t('input.down'), right: this.t('input.right'),
+      action: this.t('input.action'), food: this.t('input.food'), meal: this.t('input.meal'), menu: this.t('input.menu'),
     }
     for (const action of inputActions) {
       const capturing = this.capturingBinding === action
@@ -712,16 +725,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         }, false, capturing)
       inputRow += 33
     }
-    this.button({ x: inputX, y: inputRow + 3, w: inputW, h: 27 }, 'Reset bindings to defaults', () => {
+    this.button({ x: inputX, y: inputRow + 3, w: inputW, h: 27 }, this.t('settings.resetBindings'), () => {
       storeSettings({ ...loadSettings(), bindings: { ...defaultBindings } })
       this.capturingBinding = undefined
       this.colony.rebindInput()
       this.paint()
     })
     inputRow += 39
-    this.wrap('Click a binding, then press a letter, number, arrow, Space, Enter, Tab or modifier key. Duplicates are moved automatically; Escape remains a menu backup.', inputX, inputRow, inputW, 11, muted, 15)
+    this.wrap(this.t('settings.inputNote'), inputX, inputRow, inputW, 11, muted, 15)
 
-    this.button({ x: rowX, y: y + 518, w: wide - 52, h: 30 }, 'Back to menu', () => this.show('pause'), false, true)
+    this.button({ x: rowX, y: y + 518, w: wide - 52, h: 30 }, this.t('settings.back'), () => this.show('pause'), false, true)
   }
 
   private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {
