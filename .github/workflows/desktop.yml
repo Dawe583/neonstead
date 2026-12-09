@@ -1,0 +1,36 @@
+name: Package Neonstead desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: linux-appimage
+            files: release/*.AppImage
+          - os: windows-latest
+            artifact: windows-installer
+            files: release/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:package -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neonstead-${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

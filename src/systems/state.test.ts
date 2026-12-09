@@ -112,9 +112,63 @@ describe('Chapter 01', () => {
     expect(s.structures).toEqual(['habitat'])
     expect(s).toMatchObject(world(START))
   })
+
+  it('lists only the materials still missing for the next building', () => {
+    const s = newState()
+    interact(s, { type: 'crew', id: 'kael' })
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    expect(objective(s)).toBe('Still needed for the Field Habitat: 1 Alloy. Salvage wrecks.')
+    expect(interact(s, { type: 'build', id: 'habitat' })).toBe('Still needed: 1 Alloy.')
+  })
+
+  it('guides an exhausted Warden to the camp and restores the chapter target after rest', () => {
+    const s = newState()
+    Object.assign(s, world(WRECKS[0]))
+    s.energy = 0
+    expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'kael' })
+    interact(s, { type: 'crew', id: 'kael' })
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    expect(objective(s)).toContain('Low energy')
+    interact(s, { type: 'camp' })
+    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 0 })
+    interact(s, { type: 'salvage', id: 0 })
+    s.energy = 1
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    interact(s, { type: 'camp' })
+    expect(storyTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
+  })
+
+  it('distinguishes denied work, successful construction and repeat inspection in feedback', () => {
+    const s = newState()
+    const feedback = vi.fn()
+    interact(s, { type: 'crew', id: 'kael' }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    interact(s, { type: 'salvage', id: 0 }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    interact(s, { type: 'build', id: 'habitat' }, feedback)
+    expect(feedback.mock.calls.flat()).toEqual(['recruit', 'denied', 'salvage', 'build', 'talk'])
+  })
 })
 
 describe('The Ark story', () => {
+  it('plays milestone cues for archives and the relay and guides exhausted growers to camp', () => {
+    const s = newState()
+    const feedback = vi.fn()
+    buildThroughRelay(s)
+    interact(s, { type: 'activate' }, feedback)
+    interact(s, { type: 'crew', id: 'lyra' }, feedback)
+    interact(s, { type: 'archive', id: 'glassline' }, feedback)
+    interact(s, { type: 'crew', id: 'kael' }, feedback)
+    expect(feedback.mock.calls.flat()).toEqual(['signal', 'discover', 'discover', 'build'])
+    expect(s.story).toBe('sample')
+    s.energy = 0
+    expect(storyTarget(s)).toMatchObject({ type: 'camp' })
+    expect(objective(s)).toContain('Low energy')
+    interact(s, { type: 'camp' })
+    expect(storyTarget(s)).toMatchObject({ type: 'crop' })
+  })
+
   it('opens both archives in sequence and uses shelter, farming, and the relay to reach freeroam', () => {
     const s = newState()
     const lyra = { type: 'crew', id: 'lyra' } as const
@@ -308,6 +362,18 @@ describe('Sector map', () => {
 })
 
 describe('Landmark expeditions', () => {
+  it('plays distinct cues for charting a landmark, recovering supplies and retrying', () => {
+    const s = newState()
+    const feedback = vi.fn()
+    const log = { type: 'site-log', id: 'lantern' } as const
+    const cache = { type: 'site-cache', id: 'lantern' } as const
+    interact(s, cache, feedback)
+    interact(s, log, feedback)
+    interact(s, cache, feedback)
+    interact(s, log, feedback)
+    expect(feedback.mock.calls.flat()).toEqual(['denied', 'discover', 'salvage', 'talk'])
+  })
+
   it.each(siteIds)('reveals and awards the %s cache only once', id => {
     const s = newState()
     const { log, cache } = SITES[id]
@@ -369,6 +435,18 @@ function finishFirstContact(s: State) {
 }
 
 describe('Colony projects', () => {
+  it('emits construction and rest cues for facility upgrades and dawn production', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
+    const feedback = vi.fn()
+    interact(s, { type: 'build', id: 'refinery' }, feedback)
+    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 alloy')
+    interact(s, { type: 'build', id: 'refinery' }, feedback)
+    expect(structureTier(s, 'refinery')).toBe(2)
+    expect(feedback.mock.calls.flat()).toEqual(['build', 'rest', 'build'])
+  })
+
   it('can bootstrap renewable building materials from the main story route', () => {
     const s = newState()
     const build = (id: Structure) => interact(s, { type: 'build', id })

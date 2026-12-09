@@ -1,0 +1,526 @@
+import Phaser from 'phaser'
+import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
+import type { CrewId, Item, Structure } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
+import { SKILLS, skillBranches } from '../data/skills'
+import { CHAPTERS, INTRO } from '../data/story'
+import type { Chapter } from '../data/story'
+import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
+import { drawPortrait } from '../entities/portraits'
+import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
+import type { GameAudio } from '../systems/audio'
+import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
+import type { State } from '../systems/state'
+import { contains, escapeAction, hudLayout } from './hudLayout'
+import type { Bounds, Overlay } from './hudLayout'
+
+declare global {
+  interface Window {
+    neonstead?: { fullscreen(): void; quit(): void }
+  }
+}
+
+const ink = '#f5e9dd'
+const muted = '#c5bac9'
+const mint = '#aeeed4'
+const gold = '#ffc890'
+const line = '#67566b'
+const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop']
+const pad = (value: number) => String(value).padStart(2, '0')
+
+type Control = { box: Bounds; run(): void }
+type FieldMessage = { text: string; name: string; portrait?: CrewId }
+
+export class HudScene extends Phaser.Scene implements ColonyUI {
+  private colony!: ColonyScene
+  private texture?: Phaser.Textures.CanvasTexture
+  private image!: Phaser.GameObjects.Image
+  private map!: HTMLCanvasElement
+  private portraits = new Map<CrewId, HTMLCanvasElement>()
+  private ctx!: CanvasRenderingContext2D
+  private layout!: ReturnType<typeof hudLayout>
+  private state?: State
+  private overlay?: Overlay = 'title'
+  private fieldMessage?: FieldMessage
+  private interactionLabel?: string
+  private endingChapter?: Chapter
+  private selectedCrew: CrewId = 'kael'
+  private selectedFacility: Structure = 'habitat'
+  private controls: Control[] = []
+  private focus = -1
+  private pressed = -1
+
+  constructor(private saved: State | null, private audio: GameAudio) {
+    super({ key: 'hud', active: true })
+  }
+
+  bind(colony: ColonyScene) {
+    this.colony = colony
+  }
+
+  create() {
+    this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
+    this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+    this.image = this.add.image(0, 0, this.texture).setOrigin(0)
+    this.ctx = this.texture.getContext()
+    this.map = this.buildMap()
+    for (const id of crewOrder) {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 24
+      drawPortrait(canvas, id)
+      this.portraits.set(id, canvas)
+    }
+    this.resize()
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this)
+      this.texture?.destroy()
+      this.texture = undefined
+    })
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      this.pressed = this.hit(pointer)
+      if (this.focus >= 0) {
+        this.focus = -1
+        this.paint()
+      }
+    })
+    this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+      const hit = this.hit(pointer)
+      if (hit >= 0 && hit === this.pressed) this.controls[hit].run()
+      this.pressed = -1
+    })
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
+      this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
+    })
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.key(event))
+  }
+
+  updateHud(s: State) {
+    this.state = s
+    this.paint()
+  }
+
+  prompt(label?: string) {
+    this.interactionLabel = label
+    this.paint()
+  }
+
+  message(text: string, name = 'Field log', portrait?: CrewId) {
+    this.fieldMessage = { text, name, portrait }
+    this.paint()
+  }
+
+  ending(chapter: Chapter) {
+    this.endingChapter = chapter
+    this.fieldMessage = undefined
+    this.show('ending')
+  }
+
+  private resize() {
+    const { width, height } = this.scale.gameSize
+    if (!width || !height) return
+    this.layout = hudLayout(width, height)
+    this.texture!.setSize(this.layout.w, this.layout.h)
+    this.image.setDisplaySize(this.layout.w * this.layout.scale, this.layout.h * this.layout.scale)
+    this.pressed = -1
+    this.paint()
+  }
+
+  private hit(pointer: Phaser.Input.Pointer) {
+    const { scale } = this.layout
+    return this.controls.findIndex(({ box }) => contains(box, pointer.x / scale, pointer.y / scale))
+  }
+
+  private key(event: KeyboardEvent) {
+    const { key } = event
+    if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
+      if (this.scale.isFullscreen) this.scale.stopFullscreen()
+      else this.scale.startFullscreen()
+    } else if (key === 'Escape' && !event.repeat) {
+      const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
+      if (action === 'dismiss') this.dismissMessage()
+      else this.show(action)
+    } else if (event.code === 'KeyM' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      this.toggleMusic()
+    } else if (key === 'Tab' && this.controls.length) {
+      const size = this.controls.length
+      this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
+      this.paint()
+    } else if ((key === 'Enter' || key === ' ') && !event.repeat && (this.overlay || this.focus >= 0) && !event.altKey) {
+      this.controls[this.focus < 0 ? 0 : this.focus]?.run()
+    } else return
+    event.preventDefault()
+  }
+
+  private show(overlay?: Overlay) {
+    this.overlay = overlay
+    this.focus = this.pressed = -1
+    this.colony.panel(Boolean(overlay))
+    this.paint()
+  }
+
+  private begin(resume: boolean) {
+    this.show()
+    this.colony.startPlay(resume && this.saved ? this.saved : newState())
+    this.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
+    void this.audio.unlock().then(() => this.audio.play('start'))
+  }
+
+  private toggleMusic() {
+    this.audio.toggleMusic()
+    void this.audio.unlock()
+    this.paint()
+  }
+
+  private dismissMessage() {
+    this.fieldMessage = undefined
+    this.paint()
+  }
+
+  private paint() {
+    if (!this.texture || !this.layout || !this.state) return
+    const { w, h } = this.layout
+    this.ctx.clearRect(0, 0, w, h)
+    this.controls = []
+    if (this.overlay !== 'title' && this.overlay !== 'confirm') {
+      this.hud(this.state)
+    }
+    if (this.overlay) {
+      this.controls = []
+      this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
+      this.modal(this.state, this.overlay)
+    }
+    if (this.focus >= this.controls.length) this.focus = -1
+    this.texture.refresh()
+  }
+
+  private rect({ x, y, w, h }: Bounds, color: string) {
+    this.ctx.fillStyle = color
+    this.ctx.fillRect(x, y, w, h)
+  }
+
+  private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left') {
+    Object.assign(this.ctx, { font: `${weight} ${size}px system-ui, sans-serif`, fillStyle: color, textAlign: align, textBaseline: 'top' })
+    this.ctx.fillText(value, x, y)
+  }
+
+  private lines(value: string, width: number, size: number) {
+    const words = value.split(/\s+/)
+    const rows: string[] = []
+    this.ctx.font = `400 ${size}px system-ui, sans-serif`
+    let row = ''
+    for (const word of words) {
+      const next = row ? row + ' ' + word : word
+      if (row && this.ctx.measureText(next).width > width) {
+        rows.push(row)
+        row = word
+      } else row = next
+    }
+    if (row) rows.push(row)
+    return rows
+  }
+
+  private wrap(value: string, x: number, y: number, width: number, size = 14, color = ink, leading = size + 5) {
+    const rows = this.lines(value, width, size)
+    rows.forEach((row, i) => this.text(row, x, y + i * leading, size, color))
+    return y + rows.length * leading
+  }
+
+  private panel(box: Bounds, accent = mint) {
+    const { x, y, w, h } = box
+    this.rect({ x: x + 4, y: y + 5, w, h }, 'rgba(18, 14, 23, .32)')
+    this.rect(box, 'rgba(25, 23, 36, .92)')
+    this.ctx.strokeStyle = line
+    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
+    this.rect({ x, y, w: 41, h: 2 }, accent)
+  }
+
+  private heading(box: Bounds, title: string, meta: string) {
+    const { x, y, w } = box
+    this.text(title, x + 14, y + 12, 17, ink, 700)
+    this.text(meta, x + w - 14, y + 16, 11, mint, 700, 'right')
+  }
+
+  private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
+    const { x, y, w, h } = box
+    const focused = !disabled && this.focus === this.controls.length
+    this.rect(box, primary ? '#31504e' : disabled ? '#282533' : '#383042')
+    this.ctx.strokeStyle = focused ? gold : primary ? '#8cd3b7' : line
+    this.ctx.lineWidth = focused ? 2 : 1
+    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
+    this.ctx.lineWidth = 1
+    this.text(label, x + w / 2, y + (h - 13) / 2, 13, disabled ? '#a59aac' : ink, 650, 'center')
+    if (!disabled) this.controls.push({ box, run })
+  }
+
+  private hud(s: State) {
+    const { w, h, mission, vitals, map, crew, pack } = this.layout
+    const zone = ZONES[zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))]
+    const activeChapter = CHAPTERS[this.endingChapter ?? chapter(s)]
+    const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
+    this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
+    this.text('NEONSTEAD', 33, 29, 19, gold, 850)
+    this.text(zone.name.toUpperCase(), 179, 34, 12, zone.color, 750)
+    this.panel({ x: w - 358, y: 20, w: 338, h: 44 })
+    this.text(clock, w - 344, 34, 13, ink, 650)
+    this.button({ x: w - 222, y: 28, w: 112, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
+    this.button({ x: w - 103, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
+
+    const expanded = colonyUnlocked(s)
+    this.panel(expanded ? mission : { ...mission, h: 194 }, gold)
+    this.heading(mission, 'Mission log', `CH. ${activeChapter.number} / 05`)
+    this.text(activeChapter.name, mission.x + 14, mission.y + 43, 14, gold, 700)
+    const next = this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s)
+    const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
+    const facilities = expanded ? facilityOrder : structureOrder
+    facilities.forEach((id, i) => {
+      const tier = structureTier(s, id)
+      this.text((tier ? '◆  ' : '◇  ') + STRUCTURES[id].name, mission.x + 14, row + i * 19, 13, tier ? mint : muted)
+      this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
+    })
+    if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, 'Colony plans  ↗', () => this.show('plans'))
+
+    this.panel(vitals)
+    this.heading(vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))
+    this.meter(vitals.x + 14, vitals.y + 44, 'ENERGY', s.energy, maxEnergy(s), mint)
+    this.meter(vitals.x + 14, vitals.y + 77, 'EXPERIENCE', s.xp % 100, 100, '#d7b3eb')
+    this.button({ x: vitals.x + 12, y: vitals.y + 113, w: vitals.w - 24, h: 29 },
+      `Train Endurance · ${skillPoints(s)} SP`, () => this.colony.train(), skillPoints(s) < 1)
+
+    this.panel(crew, '#d7b3eb')
+    this.heading(crew, 'Crew manifest', Object.keys(s.crew).length + ' / 4')
+    crewOrder.forEach((id, i) => {
+      const member = CREW[id]
+      const xp = s.crew[id]
+      const y = crew.y + 42 + i * 32
+      this.ctx.imageSmoothingEnabled = false
+      this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
+      this.text(member.name, crew.x + 47, y, 12, member.color, 700)
+      this.text(member.role, crew.x + 47, y + 13, 11, muted)
+      this.text(xp === undefined ? 'AWAY' : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
+    })
+    const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
+    this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
+      points ? `Crew skills · ${points} SP` : 'Crew skills  ↗', () => this.show('skills'), !Object.keys(s.crew).length)
+
+    this.panel(map)
+    this.heading(map, 'Sector map', pad(s.discovered.length) + ' / 05')
+    this.drawMap(s, map.x + 25, map.y + 40)
+
+    this.panel(pack, gold)
+    this.heading(pack, 'Field pack', 'INVENTORY')
+    hotbar.forEach((id, i) => {
+      const item = ITEMS[id]
+      const x = pack.x + 12 + i * 118
+      const y = pack.y + 43
+      const slot = { x, y, w: 112, h: 36 }
+      if (id === 'crop') {
+        this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1)
+      } else this.rect(slot, '#383042')
+      this.text(pad(i + 1), x + 8, y + 4, 9, muted)
+      this.text(item.name, x + 8, y + 17, 11, item.color, 650)
+      this.text(String(s.inventory[id]), x + 104, y + 9, 14, ink, 750, 'right')
+    })
+
+    const label = this.interactionLabel
+    const x = w / 2 - 190, y = h - 167
+    this.panel({ x, y, w: 380, h: 43 })
+    this.button({ x: x + 9, y: y + 7, w: 361, h: 28 },
+      label ? 'E  ·  ' + label : 'WASD / ↑ ↓ ← → Move · Explore to interact',
+      () => this.colony.perform(), !label, Boolean(label))
+    if (this.fieldMessage) this.drawMessage(w / 2 - 216, y - 14, this.fieldMessage)
+  }
+
+  private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
+    this.text(label, x, y, 10, muted, 650)
+    this.text(amount + ' / ' + total, x + 204, y, 11, fill, 650, 'right')
+    this.rect({ x, y: y + 16, w: 204, h: 6 }, '#443649')
+    this.rect({ x, y: y + 16, w: 204 * amount / total, h: 6 }, fill)
+  }
+
+  private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
+    const textX = x + (portrait ? 65 : 15)
+    const width = x + 417 - textX
+    const height = Math.max(portrait ? 68 : 58, this.lines(text, width, 14).length * 19 + 37)
+    const y = bottom - height
+    this.panel({ x, y, w: 432, h: height }, gold)
+    if (portrait) {
+      this.ctx.imageSmoothingEnabled = false
+      this.ctx.drawImage(this.portraits.get(portrait)!, x + 13, y + 13, 42, 42)
+    }
+    this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
+    this.wrap(text, textX, y + 29, width)
+    this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
+  }
+
+  private buildMap() {
+    const map = document.createElement('canvas')
+    map.width = WIDTH
+    map.height = HEIGHT
+    const ctx = map.getContext('2d')!
+    const shade = { flats: '#ae7d6b', ruins: '#6d648e', dunes: '#aa795f', canopy: '#4c806d', coast: '#53798c' }
+    for (let y = 0; y < HEIGHT; y += 2) for (let x = 0; x < WIDTH; x += 2) {
+      ctx.fillStyle = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
+      ctx.fillRect(x, y, 2, 2)
+    }
+    return map
+  }
+
+  private drawMap(s: State, x: number, y: number) {
+    const scale = 182 / WIDTH
+    const { ctx } = this
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(this.map, x, y, WIDTH * scale, HEIGHT * scale)
+    const box = (tx: number, ty: number, radius: number, color: string, stroke?: string) => {
+      const left = x + tx * scale - radius, top = y + ty * scale - radius
+      this.rect({ x: left, y: top, w: radius * 2, h: radius * 2 }, color)
+      if (stroke) {
+        ctx.strokeStyle = stroke
+        ctx.strokeRect(left, top, radius * 2, radius * 2)
+      }
+    }
+    for (const id of siteIds) {
+      const p = SITES[id]
+      const color = s.sites[id] === 'recovered' ? '#9de4c3' : s.sites[id] === 'charted' ? '#f2bde7' : '#302935'
+      box(p.x, p.y, 2.5, color, '#f2bde7')
+    }
+    if (colonyUnlocked(s)) for (const id of facilityOrder) {
+      const p = STRUCTURES[id]
+      box(p.x, p.y, 1.3, mint)
+    }
+    const goal = storyTarget(s)
+    if (goal) box(goal.x, goal.y, 3, gold, '#503e56')
+    ctx.beginPath()
+    ctx.arc(x + s.x / TILE * scale, y + s.y / TILE * scale, 3.3, 0, Math.PI * 2)
+    ctx.fillStyle = '#dffef3'
+    ctx.strokeStyle = '#354249'
+    ctx.fill()
+    ctx.stroke()
+    this.text('● Warden', x - 7, y + 138, 10, ink, 600)
+    this.text('□ Landmark', x + 61, y + 138, 10, ink, 600)
+    this.text('◆ Objective', x + 131, y + 138, 10, ink, 600)
+    const count = siteIds.filter(id => s.sites[id] === 'recovered').length
+    this.text(`Caches ${count}/${siteIds.length}` + (colonyUnlocked(s) ? '       ▪ Colony pad' : ''), x - 7, y + 154, 11, muted)
+  }
+
+  private modal(s: State, overlay: Overlay) {
+    const { w, h } = this.layout
+    const dossier = overlay === 'skills' || overlay === 'plans'
+    const wide = dossier ? 672 : 500
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? 268 : 260
+    const x = (w - wide) / 2, y = (h - height) / 2
+    this.panel({ x, y, w: wide, h: height }, gold)
+    const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
+    const title = (value: string) => this.text(value, x + 26, y + 52, 31, ink, 800)
+    const copy = (value: string, offset = 108) => this.wrap(value, x + 26, y + offset, wide - 52, 16, muted, 22)
+    const button = (value: string, offset: number, run: () => void, primary = false) =>
+      this.button({ x: x + 26, y: y + offset, w: wide - 52, h: 36 }, value, run, false, primary)
+
+    if (overlay === 'title') {
+      label('✦  NEONSTEAD · FRONTIER COLONY RPG')
+      title('Build a home.')
+      this.text('Hear the signal.', x + 26, y + 90, 31, mint, 800)
+      copy(INTRO, 146)
+      if (this.saved) button('Continue expedition  →', 230, () => this.begin(true), true)
+      button(this.saved ? 'New expedition' : 'Start expedition  →', this.saved ? 275 : 230,
+        () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
+      if (window.neonstead) button('Quit to desktop', this.saved ? 320 : 275, () => window.neonstead!.quit())
+    } else if (overlay === 'confirm') {
+      label('✦  NEW EXPEDITION')
+      title('Start over?')
+      copy('Starting a new expedition replaces your existing local save.')
+      button('Keep my save', 158, () => this.show('title'), true)
+      button('Replace save and start', 202, () => this.begin(false))
+    } else if (overlay === 'pause') {
+      label('✦  NEONSTEAD · PAUSED')
+      title('Field menu')
+      button('Resume expedition', 108, () => this.show(), true)
+      button('Toggle fullscreen · F11 / Alt+Enter', 153, () => {
+        if (window.neonstead) window.neonstead.fullscreen()
+        else if (this.scale.isFullscreen) this.scale.stopFullscreen()
+        else this.scale.startFullscreen()
+      })
+      if (window.neonstead) button('Quit to desktop', 198, () => {
+        this.colony.saveProgress()
+        window.neonstead!.quit()
+      })
+    } else if (overlay === 'ending') {
+      const milestone = CHAPTERS[this.endingChapter!]
+      label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
+      title(milestone.title)
+      copy(milestone.ending, 101)
+      button(milestone.next + '  →', height - 60, () => {
+        this.endingChapter = undefined
+        this.show()
+        this.colony.resume()
+      }, true)
+    } else {
+      label(overlay === 'skills' ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE')
+      title(overlay === 'skills' ? 'Crew skills' : 'Colony plans')
+      this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+      if (overlay === 'skills') this.skills(s, x + 26, y + 103)
+      else this.plans(s, x + 26, y + 103)
+    }
+  }
+
+  private skills(s: State, x: number, y: number) {
+    const crew = this.selectedCrew
+    const xp = s.crew[crew]
+    const level = crewLevel(xp ?? 0)
+    for (const [i, id] of crewOrder.entries()) {
+      this.button({ x: x + i * 156, y, w: 150, h: 30 }, CREW[id].name, () => {
+        this.selectedCrew = id
+        this.paint()
+      }, false, id === crew)
+    }
+    this.text(xp === undefined ? CREW[crew].role + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`,
+      x, y + 42, 13, CREW[crew].color, 750)
+    this.text(crewSkillPoints(s, crew) + ' SP AVAILABLE', x + 620, y + 42, 13, mint, 750, 'right')
+    this.text(CREW[crew].perk + (level >= 2 ? ' · Active' : ''), x, y + 65, 14)
+    this.text('Earn 1 SP at levels 3, 5, 7 and 9.', x, y + 86, 12, muted)
+    skillBranches[crew].forEach((branch, col) => {
+      const cx = x + col * 316
+      this.text(branch.name, cx, y + 115, 15, gold, 750)
+      branch.skills.forEach((id, rank) => {
+        const row = y + 142 + 94 * rank
+        const { name, effect } = SKILLS[id]
+        const status = crewSkillStatus(s, crew, id)
+        const hint = status === 'locked' && rank > 0 ? `LV ${skillLevel(rank)} · Requires ${SKILLS[branch.skills[0]].name}` : `LV ${skillLevel(rank)}`
+        this.text(name, cx, row, 14, ink, 700)
+        this.text(hint, cx + 300, row, 11, muted, 500, 'right')
+        this.wrap(effect, cx, row + 20, 300, 12, muted)
+        const label = { available: 'Learn · 1 SP', 'no-points': 'Needs 1 SP', locked: 'Locked', learned: 'Learned' }[status]
+        this.button({ x: cx, y: row + 53, w: 300, h: 26 }, label, () => {
+          this.colony.trainCompanion(crew, id)
+        }, status !== 'available', status === 'available')
+      })
+    })
+  }
+
+  private plans(s: State, x: number, y: number) {
+    for (const [i, id] of facilityOrder.entries()) {
+      this.button({ x, y: y + i * 36, w: 166, h: 30 }, STRUCTURES[id].name, () => {
+        this.selectedFacility = id
+        this.paint()
+      }, false, id === this.selectedFacility)
+    }
+    const id = this.selectedFacility
+    const tier = structureTier(s, id)
+    const next = nextTier(s, id)
+    const cost = next && projectCost(s, id, next)
+    const energy = constructionEnergy(s)
+    const reserved = cost && canAfford(s.inventory, cost) && reservesShelterAlloy(s, id, cost)
+    x += 190
+    this.text(STRUCTURES[id].name, x, y + 2, 20, ink, 750)
+    this.text(tier ? 'TIER ' + tierLabel[tier] : 'UNBUILT', x, y + 36, 13, gold, 750)
+    if (tier) this.wrap(FACILITIES[id][tier - 1], x, y + 58, 421)
+    if (next && cost) {
+      this.text('NEXT · TIER ' + tierLabel[next], x, y + 105, 13, gold, 750)
+      this.wrap(FACILITIES[id][next - 1], x, y + 128, 421)
+      this.wrap(formatCost(cost) + ' · ' + energy + ' energy' + (reserved ? ' · Reserve 1 Alloy for the caravan' : ''),
+        x, y + 158, 421, 14, canAfford(s.inventory, cost) && !reserved && s.energy >= energy ? mint : muted)
+    } else this.text('Fully upgraded', x, y + 105, 14, mint)
+    this.wrap('Build at the marked pads. Start with the Scrap Foundry and Sky Scanner for renewable building materials.',
+      x, y + 218, 421, 14, muted)
+  }
+}
