@@ -78,6 +78,24 @@ const trained = (s: State, id: SkillId) => s.crewSkills.includes(id)
 export const caravanArrived = (s: State) => s.caravan.arrived || chapter(s) >= 3
 export const maxEnergy = (s: State) => 12 + 2 * s.spent + (perk(s, 'nova') ? 2 : 0)
   + 2 * Math.max(0, structureTier(s, 'habitat') - 1) + (trained(s, 'reserveCell') ? 4 : 0)
+
+export function colonyVitals(s: State) {
+  const habitat = structureTier(s, 'habitat')
+  const residents = Object.keys(s.crew).length + (caravanArrived(s) ? caravanOrder.length : 0)
+  const capacity = habitat ? 3 + habitat * 2 : 0
+  let comfort = 0
+  if (habitat) {
+    comfort = 1
+    if (capacity >= residents) comfort++
+    if (structureTier(s, 'condenser')) comfort++
+    if (structureTier(s, 'greenhouse')) comfort++
+    if (habitat >= 2) comfort++
+    if (residents > capacity) comfort--
+  }
+  comfort = Math.max(0, Math.min(5, comfort))
+  const label = ['Exposed', 'Strained', 'Settled', 'Settled', 'Comfortable', 'Thriving'][comfort]
+  return { capacity, residents, comfort, label }
+}
 export const skillPoints = (s: State) => playerLevel(s) - 1 - s.spent
 export const skillLevel = (rank: number) => rank === 0 ? 3 : 5
 
@@ -649,10 +667,12 @@ function nextDay(s: State) {
   const circuit = scanner ? scanner + Number(trained(s, 'signalSweep')) : 0
   const relay = structureTier(s, 'relay')
   const xp = relay > 1 ? 10 * (relay - 1) + 10 * Number(trained(s, 'uplink')) : 0
+  const meal = colonyVitals(s).comfort >= 4 ? 1 : 0
   s.inventory.alloy += alloy
   s.inventory.circuit += circuit
+  s.inventory.crop += meal
   for (const id of crewOrder) practice(s, id, xp)
-  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', xp ? `+${xp} XP per recruit` : '']
+  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '']
     .filter(Boolean).join(' · ')
 }
 

@@ -6,7 +6,7 @@ import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
-import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -447,6 +447,33 @@ describe('Caravan interaction', () => {
     const epilogue = interact(s, { type: 'settler', id: 'mira' })
     expect(epilogue).toContain('respectfully declined')
     expect(epilogue).not.toBe(chapter3)
+  })
+})
+
+describe('Colony capacity and comfort', () => {
+  it('derives capacity, occupancy and comfort without persistent state', () => {
+    const s = newState()
+    expect(colonyVitals(s)).toMatchObject({ capacity: 0, residents: 0, comfort: 0 })
+    s.structures.push('habitat', 'condenser')
+    s.crew = { kael: 1, nova: 1, lyra: 1, jax: 1 }
+    s.caravan.arrived = true
+    expect(colonyVitals(s)).toMatchObject({ capacity: 5, residents: 7, comfort: 1 })
+    s.upgrades.habitat = 2
+    expect(colonyVitals(s)).toMatchObject({ capacity: 7, residents: 7, comfort: 4 })
+    s.structures.push('greenhouse')
+    expect(colonyVitals(s).comfort).toBe(5)
+  })
+
+  it('grants one shared Lumenleaf at dawn in a comfortable colony', () => {
+    const s = newState()
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.upgrades.habitat = 2
+    s.crew = { kael: 1, nova: 1, lyra: 1, jax: 1 }
+    s.caravan.arrived = true
+    s.inventory.crop = 0
+    const text = interact(s, { type: 'camp' })
+    expect(s.inventory.crop).toBe(1)
+    expect(text).toContain('+1 Lumenleaf')
   })
 })
 
