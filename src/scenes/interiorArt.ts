@@ -1,6 +1,6 @@
 import type Phaser from 'phaser'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE } from '../data/interiors'
-import type { InteriorId } from '../data/interiors'
+import type { Furnishing, InteriorId } from '../data/interiors'
 import type { Plot } from '../systems/state'
 import { bayer, disk, hash, paint, shade } from './pixels'
 import type { Ink } from './pixels'
@@ -149,11 +149,9 @@ function leaf(r: Ink, x: number, y: number, color: number, seed: number) {
   }
 }
 
-type Prop = typeof INTERIORS[InteriorId]['furnishings'][number]
-
-function furniture(r: Ink, prop: Prop, plot: Plot) {
+function furniture(r: Ink, prop: Furnishing, plot: Plot) {
   const { w, h, kind } = prop
-  const color = 'color' in prop ? prop.color : 0x91bd78
+  const color = prop.color ?? 0x91bd78
   const details = (x: number, y: number, count: number) => {
     const colors = [brass, cyan, 0xb87979, 0x9da0ba]
     for (let i = 0; i < count; i++) {

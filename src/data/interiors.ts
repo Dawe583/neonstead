@@ -6,8 +6,11 @@ export const ROOM_SIZE = { width: 256, height: 176 }
 export const ROOM_SPAWN = { x: 128, y: 146 }
 export const ROOM_EXIT = { x: 128, y: 169 }
 
-type Furnishing = { kind: string; x: number; y: number; w: number; h: number; color?: number }
-type Station = Point & { action: Action; label?: string }
+export type Furnishing = {
+  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter'
+  x: number; y: number; w: number; h: number; color?: number
+}
+export type Station = Point & { action: Action; label?: string }
 type Interior = {
   name: string
   exterior: Point
