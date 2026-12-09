@@ -1,224 +1,633 @@
 import type Phaser from 'phaser'
-import { CAMP, PLOT, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
+import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure, Tier } from '../data/colony'
-import { decoration, landmarks, noise, terrain, zoneAt } from '../data/world'
+import { siteGround } from '../data/expedition'
+import { HEIGHT, WIDTH, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE, colonyUnlocked, structureTier, world } from '../systems/state'
-import type { State } from '../systems/state'
+import type { Plot, State } from '../systems/state'
+import { disk, hash, paint, shade } from './pixels'
+import type { Ink } from './pixels'
 
-type Ink = (color: number, x: number, y: number, w: number, h: number, alpha?: number) => void
-function ink(g: Phaser.GameObjects.Graphics, ox: number, oy: number): Ink {
-  return (color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(ox + x, oy + y, w, h)
+export type Light = { x: number; y: number; radius: number; color: number; intensity: number; flicker?: number; pulse?: number }
+
+function shard(r: Ink, x: number, base: number, h: number, w: number, c: number[]) {
+  for (let i = 0; i < h; i++) {
+    const width = i > h - w ? Math.max(1, w - (i - (h - w))) : w
+    const left = x - (width >> 1)
+    r(c[1], left, base - i, width, 1)
+    r(c[0], left + width - 1, base - i, 1, 1)
+    if (width > 2) r(c[2], left, base - i, 1, 1)
+  }
+  r(c[3], x - (w >> 1) + 1, base - h + 2, 1, Math.max(2, h >> 2))
 }
 
-const colors: Record<Zone, number[]> = {
-  flats: [0x624d53, 0x674e54, 0x6a5359, 0x72595d, 0x4c444d, 0x98746d, 0x53454f, 0xbb8f79],
-  ruins: [0x464454, 0x4d475a, 0x514c60, 0x555168, 0x3b394a, 0x7b7088, 0x464458, 0xaf94c2],
-  dunes: [0x795753, 0x805d52, 0x836052, 0x8c6557, 0x654b4b, 0xb28566, 0x654e52, 0xd2a374],
-  canopy: [0x304d49, 0x35534c, 0x39584e, 0x3f5e53, 0x2c423e, 0x629570, 0x3c4e48, 0x90b779],
-  coast: [0x495864, 0x4c5b65, 0x50616b, 0x546470, 0x3d5059, 0x759096, 0x475460, 0x90b8b7],
+const TREE = [
+  [0x1d4640, 0x2c6853, 0x43905e, 0x79c47b, 0x8ff7d8],
+  [0x213b52, 0x2a5c6e, 0x3b8789, 0x6cc5b3, 0xd7a8ff],
+  [0x2a3e39, 0x3a6849, 0x589854, 0x9ed37b, 0xffd08a],
+]
+
+function tree(r: Ink, v: number) {
+  const [d, m, l, h, g] = TREE[v]
+  r(0x33262e, -2, -13, 5, 14)
+  r(0x5c4246, -1, -13, 2, 13)
+  r(0x33262e, -5, -1, 3, 2)
+  r(0x33262e, 3, -1, 3, 2)
+  r(0x7a5a5a, 0, -9, 1, 3)
+  disk(r, d, 0, -22, 13, 10)
+  disk(r, d, -8, -17, 7, 6)
+  disk(r, d, 8, -17, 7, 6)
+  disk(r, d, 0, -31, 9, 7)
+  disk(r, m, -2, -24, 11, 8)
+  disk(r, m, 6, -19, 6, 5)
+  disk(r, m, -8, -19, 5, 4)
+  disk(r, m, 1, -31, 7, 5)
+  disk(r, l, -4, -28, 7, 5)
+  disk(r, l, 3, -24, 5, 3)
+  disk(r, l, -9, -21, 3, 2)
+  r(h, -7, -32, 4, 1)
+  r(h, -8, -31, 2, 1)
+  r(h, -2, -28, 3, 1)
+  r(h, 4, -26, 2, 1)
+  for (let x = -11; x < 12; x += 2) r(d, x, -13 - (x & 2 ? 1 : 0), 1, 1)
+  for (const [x, y] of [[-8, -16], [7, -23], [2, -15], [-4, -34], [9, -15]]) {
+    r(g, x, y, 2, 2)
+    r(0xf6fff8, x, y, 1, 1)
+  }
 }
 
-export function tile(g: Phaser.GameObjects.Graphics, x: number, y: number, ox: number, oy: number) {
-  const t = terrain(x, y)
-  const z = zoneAt(x, y)
-  const pal = colors[z]
-  const r = ink(g, (x - ox) * TILE, (y - oy) * TILE)
-  const n = noise(x, y)
-  const dx = noise(x, y, 1) % 12
-  const dy = noise(x, y, 2) % 12
-  if (t === 'water') {
-    r(n > 50 ? 0x335463 : 0x345663, 0, 0, 16, 16)
-    r(0x416b77, dx, dy, 4, 1)
-    if (n > 82) r(0x76a0a2, dx, dy + 1, 3, 1)
-    if (terrain(x - 1, y) !== 'water') {
-      r(0x718385, 0, 0, 3, 16)
-      r(0x9cb4af, 3, dy, 1, 5)
-    }
-  } else if (t === 'road') {
-    r(pal[6], 0, 0, 16, 16)
-    r(pal[4], 0, 15, 16, 1, .6)
-    r(pal[4], 15, 0, 1, 15, .6)
-    r(pal[5], dx, dy, 2 + n % 3, 1, .52)
-    if (terrain(x, y - 1) !== 'road') r(pal[7], 1, 1, n > 50 ? 8 : 5, 1, .75)
-    if (terrain(x - 1, y) !== 'road') r(pal[7], 1, 3, 1, n > 50 ? 7 : 4, .7)
+function scrub(r: Ink, v: number, z: Zone) {
+  const c = z === 'canopy' ? [0x234a3e, 0x357055, 0x55a06d, 0x9ff2cf] : z === 'dunes'
+    ? [0x5f4038, 0x8a5c43, 0xb98253, 0xf1c27e] : [0x4a3a44, 0x7b6150, 0xa88b66, 0xf0a98a]
+  disk(r, c[0], 0, -4, 7, 4)
+  disk(r, c[1], -1, -5, 5, 3)
+  disk(r, c[2], -2, -6, 3, 2)
+  r(c[0], -6, -1, 12, 1)
+  if (v % 2) {
+    r(c[3], -4, -6, 2, 2)
+    r(c[3], 3, -4, 2, 2)
+    r(0xfff3df, -4, -6, 1, 1)
   } else {
-    r(pal[n % 4], 0, 0, 16, 16)
-    r(pal[4], dx, dy, 1 + n % 4, 1, .8)
-    r(pal[5], dx + 1, dy + 2, 1 + n % 3, 1, .66)
-    if (n > 40) r(pal[5], (dx + 7) % 14, (dy + 8) % 14, 1, 1, .7)
-    if (n > 56) {
-      if (z === 'dunes') r(pal[5], 0, 12 + n % 3, 8, 1, .4)
-      if (z === 'canopy') {
-        r(pal[4], 11, 4, 4, 2)
-        r(pal[5], 12, 3, 1, 3)
-      }
-      if (z === 'ruins') {
-        r(pal[4], 2, 11, 7, 1)
-        r(pal[4], 8, 12, 4, 1)
-      }
+    r(c[2], 4, -9, 1, 5)
+    r(c[2], -5, -8, 1, 4)
+  }
+}
+
+const CRYSTAL = [
+  [0x2c5470, 0x4b9db3, 0x8fe2e4, 0xeafffa],
+  [0x463a72, 0x7a68c4, 0xb9a8f2, 0xf6efff],
+  [0x2a5f5a, 0x47a98f, 0x93ecc8, 0xf0fff6],
+]
+function crystal(r: Ink, v: number) {
+  const c = CRYSTAL[v]
+  r(0x3a4552, -7, -2, 14, 3)
+  r(0x55606b, -6, -3, 12, 1)
+  shard(r, -3, -2, 9, 4, c)
+  shard(r, 2, -2, 15, 5, c)
+  shard(r, 6, -1, 7, 3, c)
+}
+
+function rock(r: Ink, v: number, z: Zone) {
+  const base = z === 'coast' ? [0x3e4a58, 0x5a6876, 0x8394a0] : z === 'dunes'
+    ? [0x5a3a36, 0x82574a, 0xab7a62] : z === 'canopy' ? [0x2e3c3c, 0x4a5c58, 0x6f8580] : [0x4c3a48, 0x6e5664, 0x97797e]
+  disk(r, base[0], 0, -3, 7, 4)
+  disk(r, base[1], -1, -4, 5, 3)
+  r(base[2], -4, -6, 4, 1)
+  r(base[2], -5, -5, 2, 1)
+  if (v > 0) disk(r, base[0], 6, -1, 3, 2)
+  if (v === 2 || z === 'canopy') {
+    r(0x4f8c62, -4, -7, 5, 1)
+    r(0x6fb377, -3, -8, 3, 1)
+  }
+}
+
+function rubble(r: Ink, v: number) {
+  r(0x3a3548, -8, -5, 15, 6)
+  r(0x5d5672, -7, -6, 12, 4)
+  r(0x7f77a0, -7, -6, 10, 1)
+  r(0x2a2638, 2, -4, 2, 3)
+  r(0x8a6f66, 4, -10, 1, 6)
+  r(0x8a6f66, -2, -9, 1, 4)
+  r(0x4b445e, -10, -1, 5, 2)
+  if (v) {
+    r(0x78e2d4, -4, -3, 3, 1)
+    r(0xd9fff7, -4, -3, 1, 1)
+  } else r(0x5d7f69, -6, -6, 4, 1)
+}
+
+const SCREEN = [0xd77fb8, 0x76d8e0, 0xe7b56b]
+function consoleBox(r: Ink, v: number) {
+  const glow = SCREEN[v]
+  r(0x2b2739, -7, -19, 14, 20)
+  r(0x4a4462, -6, -18, 12, 18)
+  r(0x625a80, -6, -18, 12, 1)
+  r(0x1b1826, -5, -16, 10, 7)
+  r(glow, -4, -15, 8, 5)
+  r(shade(glow, .5), -4, -15, 3, 1)
+  r(shade(glow, -.35), -4, -12, 8, 1)
+  r(0x2b2739, -5, -7, 10, 4)
+  for (let i = 0; i < 3; i++) r(i === v ? glow : 0x8a82a8, -4 + i * 3, -6, 2, 1)
+  r(0x1b1826, -3, -2, 6, 2)
+  r(glow, -7, -20, 14, 1)
+}
+
+function solar(r: Ink) {
+  r(0x3c2f3c, -6, -7, 2, 8)
+  r(0x3c2f3c, 4, -7, 2, 8)
+  r(0x2e2838, -11, -15, 22, 10)
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
+    const x = -10 + col * 4
+    const y = -14 + row * 3
+    r(row === 0 ? 0x4f7ea0 : row === 1 ? 0x41698b : 0x375676, x, y, 3, 2)
+    if ((row + col) % 3 === 0) r(0xa7dcea, x, y, 1, 1)
+  }
+  r(0x8a7a86, -11, -15, 22, 1)
+  r(0xe3a86a, 7, -5, 2, 1)
+}
+
+function lamp(r: Ink, v: number) {
+  r(0x2a2433, -1, -26, 3, 27)
+  r(0x5d5163, 0, -26, 1, 26)
+  r(0x2a2433, -3, -1, 7, 2)
+  r(0x2a2433, -1, -27, 7, 2)
+  r(0x3d3548, 3, -26, 4, 3)
+  r(v ? 0x9ff6dc : 0xffd9a0, 3, -24, 4, 1)
+  r(0x3d3548, -2, -14, 2, 3)
+  r(v ? 0x7fe6d0 : 0xe5ad62, -2, -13, 1, 1)
+}
+
+function flowers(r: Ink, v: number, z: Zone) {
+  const petals = z === 'canopy' ? [0xd7a8ff, 0x8ff7d8, 0xf6d3ff] : [0xffb38a, 0xf0d27a, 0xe98fb0]
+  for (let i = 0; i < 5; i++) {
+    const x = -6 + i * 3 + (i % 2)
+    const y = -2 - ((i * 7 + v) % 3)
+    r(0x3f7a52, x, y, 1, 3 + (i % 2))
+    r(0x5fa06a, x + 1, y + 1, 2, 1)
+    r(petals[(i + v) % 3], x - 1, y - 1, 3, 1)
+    r(petals[(i + v) % 3], x, y - 2, 1, 3)
+    r(0xfff4e0, x, y - 1, 1, 1)
+  }
+}
+
+function barrel(r: Ink, v: number) {
+  const body = v === 0 ? [0x7a3f3a, 0xa8584a, 0xd27a5e] : v === 1 ? [0x2f5a62, 0x3f8088, 0x6fb3b0] : [0x5a5040, 0x80704e, 0xa89470]
+  r(body[0], -4, -11, 9, 11)
+  r(body[1], -3, -11, 6, 11)
+  r(body[2], -3, -11, 2, 10)
+  r(0x2a2433, -4, -8, 9, 1)
+  r(0x2a2433, -4, -3, 9, 1)
+  r(shade(body[1], .35), -3, -12, 7, 1)
+  r(0x2a2433, 0, -12, 2, 1)
+  if (v === 1) r(0x9ff6dc, -1, -6, 2, 1)
+  else r(0xe5ad62, -1, -6, 3, 1)
+  if (v === 2) { r(0x4b445e, 5, -5, 5, 5); r(0x6f6888, 5, -5, 5, 1) }
+}
+
+function crate(r: Ink, v: number) {
+  const wood = v ? [0x4a4060, 0x625a80, 0x8a82a8] : [0x6a4a3e, 0x8f6a50, 0xb48a64]
+  r(wood[0], -7, -10, 14, 10)
+  r(wood[1], -6, -9, 12, 8)
+  r(wood[2], -6, -9, 12, 1)
+  r(wood[0], -6, -6, 12, 1)
+  r(wood[0], -1, -9, 2, 8)
+  r(v ? 0x7fe6d0 : 0xe5ad62, -5, -4, 3, 1)
+  if (v !== 1) {
+    r(wood[0], -4, -15, 9, 5)
+    r(wood[1], -3, -15, 7, 4)
+    r(wood[2], -3, -15, 7, 1)
+  }
+}
+
+function sign(r: Ink, v: number) {
+  const neon = [0xff8fc7, 0x7fe6d0, 0xffd38a][v]
+  r(0x2a2433, -1, -8, 2, 8)
+  r(0x1d1a2a, -8, -20, 16, 12)
+  r(0x433b52, -7, -19, 14, 10)
+  r(neon, -6, -18, 12, 1)
+  r(neon, -6, -11, 12, 1)
+  r(neon, -6, -18, 1, 8)
+  r(neon, 5, -18, 1, 8)
+  for (let i = 0; i < 3; i++) r(shade(neon, .3), -4 + i * 3, -15 + (i % 2), 2, 2)
+  if (v === 2) r(0x1d1a2a, 2, -18, 3, 1)
+}
+
+function pipe(r: Ink, v: number) {
+  const metal = [0x4a4860, 0x6a6888, 0x9a98b8]
+  r(metal[0], -9, -6, 18, 5)
+  r(metal[1], -9, -6, 18, 3)
+  r(metal[2], -9, -6, 18, 1)
+  for (const x of [-8, 0, 7]) { r(0x2a2433, x, -7, 2, 7); r(metal[2], x, -7, 1, 1) }
+  if (v === 1) { r(metal[0], 4, -14, 4, 8); r(metal[1], 5, -14, 2, 8); r(0x9ff6dc, 5, -11, 2, 1) }
+  if (v === 2) { r(0x7fe6d0, -5, -4, 1, 1); r(0x3a5a46, -10, -1, 6, 1) }
+  r(0x241c28, -9, -1, 18, 1, .5)
+}
+
+function cactus(r: Ink, v: number) {
+  const c = [0x2f5a3e, 0x4a8a5a, 0x7ab87a, 0xffb0d0]
+  const h = 10 + v * 3
+  r(c[0], -2, -h, 5, h)
+  r(c[1], -1, -h, 3, h)
+  r(c[2], -1, -h, 1, h - 1)
+  r(c[0], -6, -h + 4, 3, 5)
+  r(c[1], -5, -h + 4, 2, 4)
+  r(c[0], -4, -h + 7, 2, 2)
+  if (v) {
+    r(c[0], 4, -h + 6, 3, 4)
+    r(c[1], 4, -h + 6, 2, 3)
+    r(c[0], 3, -h + 8, 1, 2)
+  }
+  r(c[3], 0, -h - 1, 2, 1)
+  r(0xfff4e0, 0, -h - 1, 1, 1)
+}
+
+function fern(r: Ink, v: number) {
+  const c = v === 1 ? [0x234a4a, 0x2f7068, 0x5fb3a0] : [0x234a3e, 0x357055, 0x6fb377]
+  for (let i = -3; i <= 3; i++) {
+    const len = 7 - Math.abs(i)
+    for (let k = 0; k < len; k++) r(k < 2 ? c[0] : k < len - 1 ? c[1] : c[2], i * 2 + Math.sign(i) * (k >> 1), -1 - k, 1, 1)
+  }
+  r(c[0], -6, -1, 12, 1)
+  if (v === 2) { r(0x8ff7d8, -3, -6, 1, 1); r(0x8ff7d8, 4, -4, 1, 1) }
+}
+
+const SHROOM = [0x8ff7d8, 0xd7a8ff, 0x7fc2ff]
+function mushroom(r: Ink, v: number) {
+  const glow = SHROOM[v]
+  for (const [x, h, w] of [[-4, 5, 5], [2, 8, 7], [6, 3, 3]]) {
+    r(0xcfd8d0, x, -h, 1, h)
+    r(shade(glow, -.45), x - (w >> 1), -h - 2, w, 2)
+    r(glow, x - (w >> 1) + 1, -h - 3, w - 2, 1)
+    r(shade(glow, .5), x - (w >> 1) + 1, -h - 2, 1, 1)
+  }
+}
+
+function reeds(r: Ink, v: number) {
+  const c = [0x3e6a5e, 0x5f8b78, 0x9ac09a, 0xd9c49a]
+  for (let i = 0; i < 7; i++) {
+    const x = -6 + i * 2
+    const h = 6 + ((i * 5 + v * 3) % 6)
+    r(c[i % 3], x, -h, 1, h)
+    if (i % 3 === 1) { r(c[3], x, -h - 2, 1, 3); r(0x8a6f56, x, -h - 1, 1, 1) }
+  }
+  if (v === 2) { r(0xe86f5a, 3, -3, 3, 2); r(0xffffff, 4, -3, 1, 1) }
+}
+
+function propSprite(scene: Phaser.Scene, kind: string, variant: number, z: Zone) {
+  const key = `prop-${kind}-${variant}-${z}`
+  const big = kind === 'tree'
+  return paint(scene, key, big ? 40 : 28, big ? 52 : 32, big ? 20 : 14, big ? 48 : 28, r => {
+    if (kind === 'tree') tree(r, variant)
+    else if (kind === 'scrub') scrub(r, variant, z)
+    else if (kind === 'crystal') crystal(r, variant)
+    else if (kind === 'rock') rock(r, variant, z)
+    else if (kind === 'rubble') rubble(r, variant)
+    else if (kind === 'console') consoleBox(r, variant)
+    else if (kind === 'solar') solar(r)
+    else if (kind === 'lamp') lamp(r, variant)
+    else if (kind === 'flowers') flowers(r, variant, z)
+    else if (kind === 'barrel') barrel(r, variant)
+    else if (kind === 'crate') crate(r, variant)
+    else if (kind === 'sign') sign(r, variant)
+    else if (kind === 'pipe') pipe(r, variant)
+    else if (kind === 'cactus') cactus(r, variant)
+    else if (kind === 'fern') fern(r, variant)
+    else if (kind === 'mushroom') mushroom(r, variant)
+    else if (kind === 'reeds') reeds(r, variant)
+  }, { shadow: big ? [1, 0, 12, 3] : kind === 'lamp' ? [1, 0, 5, 2] : [0, 0, 8, 2] })
+}
+
+function tower(r: Ink, v: number) {
+  r(0x29253a, -17, -54, 34, 56)
+  r(0x433e5a, -16, -53, 24, 54)
+  r(0x353049, 8, -53, 8, 54)
+  r(0x5f5880, -16, -53, 24, 2)
+  r(0x2f2a42, -18, -56, 36, 3)
+  for (let row = 0; row < 6; row++) for (let col = 0; col < 3; col++) {
+    const lit = hash(row, col, v) > .45
+    const x = -13 + col * 7
+    const y = -48 + row * 8
+    r(0x1d1a2a, x, y, 5, 5)
+    if (lit) {
+      r(row % 2 ? 0xd77fb8 : 0x76d8e0, x + 1, y + 1, 3, 3)
+      r(0xfff0fa, x + 1, y + 1, 1, 1)
     }
   }
+  for (let y = -50; y < 0; y += 6) r(0x4a4462, 10, y, 4, 2)
+  r(0x8a6f66, -12, -10, 1, 8)
+  r(0x8a6f66, 3, -26, 1, 6)
+  r(0x2a2638, -4, -6, 8, 8)
+  r(0x76d8e0, -3, -5, 6, 1)
+  r(0x6f6a88, -1, -72, 2, 17)
+  r(0x6f6a88, -5, -64, 10, 1)
+  r(0x6f6a88, -3, -68, 6, 1)
+  r(0xff8fc7, -1, -74, 2, 2)
+  r(0x5d7f69, -17, -2, 9, 2)
+  r(0x7aa07e, -15, -3, 4, 1)
 }
 
-function shadow(r: Ink, x: number, y: number, w: number) {
-  r(0x211e2b, x, y, w, 3, .42)
-  r(0x211e2b, x + 2, y + 3, w - 4, 2, .28)
+function dome(r: Ink) {
+  r(0x26373a, -28, -6, 56, 8)
+  r(0x3a5250, -27, -7, 54, 2)
+  for (let y = -30; y <= -6; y++) {
+    const half = Math.round(26 * Math.sqrt(Math.max(0, 1 - ((y + 6) / 25) ** 2)))
+    r(0x2b4a48, -half, y, half * 2, 1)
+    r(0x3d6a62, -half + 1, y, half * 2 - 2, 1, .9)
+  }
+  for (let x = -22; x <= 22; x += 7) r(0x6aa58a, x, -26 + Math.abs(x) / 2.5, 1, 20 - Math.abs(x) / 2.5)
+  for (let y = -24; y < -6; y += 6) r(0x6aa58a, -24 + (y + 24) / 4, y, 48 - (y + 24) / 2, 1)
+  disk(r, 0x4f9a6a, -10, -12, 6, 4)
+  disk(r, 0x6fc07a, 8, -14, 7, 5)
+  disk(r, 0x8ff7d8, 8, -16, 2, 1)
+  r(0xc9f5de, -18, -24, 6, 1)
+  r(0xc9f5de, -20, -22, 3, 1)
+  r(0xe9fff4, -14, -27, 4, 1)
+  r(0x1d2a2c, -5, -12, 10, 12)
+  r(0x8ff7d8, -4, -12, 8, 1)
+  r(0x2f4a46, -4, -10, 3, 10)
+  r(0x5d7f69, -28, -2, 10, 2)
+  r(0x4f8c62, 18, -2, 9, 2)
 }
 
-export function prop(g: Phaser.GameObjects.Graphics, x: number, y: number, kind: string, variant: number) {
-  const r = ink(g, x, y)
-  if (kind === 'tree') {
-    shadow(r, -10, 1, 21)
-    r(0x2e3138, -2, -10, 5, 12)
-    r(0x7e6051, 0, -10, 2, 12)
-    r(0x28413f, -10, -21, 20, 17)
-    r(0x28413f, -7, -25, 14, 24)
-    r(0x3e735b, -8, -21, 16, 13)
-    r(0x4b8966, -5, -24, 11, 13)
-    r(0x62a071, -5, -22, 5, 2)
-    r(0x74b785, 5, -17, 3, 2)
-    r(0xa7dfae, -4, -14, 2, 2)
-    r(0x7fc7ad, 3, -10, 2, 2)
-  } else if (kind === 'scrub') {
-    r(0x473b49, -5, 1, 10, 2)
-    r(0x84725c, -3, -4, 2, 5)
-    r(0xa78f6b, 0, -6, 1, 7)
-    r(0x997967, 2, -3, 2, 4)
-    if (variant > 57) r(0xf0ac8a, -4, -5, 2, 2)
-  } else if (kind === 'crystal') {
-    shadow(r, -7, 3, 14)
-    r(0x485b71, -5, -5, 4, 9)
-    r(0x6495a1, -2, -10, 6, 14)
-    r(0x83c9cc, -1, -9, 2, 8)
-    r(0xc3e9d8, 0, -8, 1, 4)
-    r(0x667894, 4, -2, 4, 6)
-  } else if (kind === 'rock' || kind === 'rubble') {
-    shadow(r, -7, 2, 14)
-    r(0x584957, -6, -2, 12, 6)
-    r(0x776272, -4, -4, 8, 5)
-    r(0x9c7f84, -3, -4, 5, 1)
-    if (kind === 'rubble') r(0x78bdb4, 1, -2, 3, 1, .8)
-  } else if (kind === 'console') {
-    shadow(r, -8, 3, 16)
-    r(0x312d40, -6, -14, 12, 18)
-    r(0x665979, -5, -12, 10, 6)
-    r(0xbe73a5, -4, -11, 8, 3)
-    r(0xedd0ce, -3, -10, 4, 1)
-    r(0x729999, -4, -4, 3, 2)
-  } else if (kind === 'solar') {
-    shadow(r, -10, 2, 20)
-    r(0x4c3d48, -6, -6, 3, 9)
-    r(0x4c3d48, 3, -6, 3, 9)
-    r(0x514752, -10, -13, 20, 9)
-    r(0x5c7286, -9, -12, 18, 6)
-    for (let u = -8; u < 9; u += 4) r(0x8ab5b5, u, -11, 3, 4)
-    r(0xdca976, 6, -6, 2, 1)
+function pylon(r: Ink, gate: boolean) {
+  r(0x2b2a3b, -7, -26, 14, 28)
+  r(0x4a4860, -6, -27, 12, 4)
+  r(0x625e7a, -6, -27, 12, 1)
+  r(0x5a5c70, -5, -22, 10, 20)
+  r(0x1b2230, -3, -21, 6, 12)
+  r(0x7fe6d0, -2, -20, 4, 10)
+  r(0xdffff6, -1, -19, 1, 7)
+  r(0x2b2a3b, -9, -2, 18, 3)
+  r(0xe5ad62, -4, -5, 8, 1)
+  if (!gate) {
+    r(0x6f6a88, 0, -36, 1, 9)
+    r(0x9ff6dc, -1, -37, 3, 2)
   }
 }
 
-export function drawProps(g: Phaser.GameObjects.Graphics, x: number, y: number, width: number, height: number) {
-  for (let j = y; j < y + height; j++) for (let i = x; i < x + width; i++) {
-    const d = decoration(i, j)
-    if (d) prop(g, i * TILE + 8, j * TILE + 8, d, noise(i, j))
+function lander(r: Ink) {
+  r(0x2c2533, -30, -2, 10, 3)
+  r(0x2c2533, 20, -2, 10, 3)
+  r(0x4a3f4c, -26, -10, 2, 9)
+  r(0x4a3f4c, 24, -10, 2, 9)
+  r(0x372e3f, -27, -22, 54, 16)
+  r(0x6e5862, -25, -24, 50, 14)
+  r(0x8d6870, -22, -28, 44, 8)
+  r(0xc89984, -16, -30, 32, 4)
+  r(0xe6c0a0, -12, -30, 18, 1)
+  r(0x2a3140, -10, -26, 20, 6)
+  r(0x6fb8c4, -9, -25, 18, 2)
+  r(0xc7f0f0, -8, -25, 5, 1)
+  for (let x = -22; x < 22; x += 6) r(0xd9a35f, x, -12, 3, 1)
+  r(0x2a2230, -20, -18, 6, 5)
+  r(0x2a2230, 14, -18, 6, 5)
+  r(0xf2bb81, -19, -16, 4, 1)
+  r(0xf2bb81, 15, -16, 4, 1)
+  r(0x1d1826, -4, -10, 8, 9)
+  r(0xffb070, -3, -9, 6, 1)
+  r(0x241c28, -34, 0, 10, 2, .5)
+  r(0x241c28, 26, 1, 12, 2, .5)
+}
+
+function tent(r: Ink, v: number) {
+  const cloth = v ? [0x3f5a6e, 0x5a7f90, 0x84aab5] : [0x6a3f4a, 0x9a6168, 0xc58a82]
+  for (let row = 0; row < 12; row++) {
+    const w = 4 + row * 2
+    r(cloth[0], -w / 2 - 1, -16 + row, w + 2, 1)
+    r(cloth[1], -w / 2, -16 + row, w - 2, 1)
+    if (row < 5) r(cloth[2], -w / 2, -16 + row, 2, 1)
   }
+  r(0x1d1826, -3, -9, 7, 9)
+  r(0xffc98a, -2, -6, 5, 1, .9)
+  r(0x4a3a44, -14, -1, 28, 2)
+  r(0x6d5e6a, -1, -20, 1, 5)
+  r(0xe5ad62, -15, -4, 3, 2)
+  r(0x3a2f3b, 9, -5, 6, 5)
+  r(0x7a6a76, 9, -5, 6, 1)
 }
 
-export function drawLandmarks(g: Phaser.GameObjects.Graphics) {
-  for (const point of landmarks) {
-    const p = world(point)
-    const r = ink(g, p.x, p.y)
-    if (point.type === 'tower') {
-      shadow(r, -21, 5, 42)
-      r(0x343041, -16, -40, 32, 48)
-      r(0x555067, -15, -42, 28, 9)
-      r(0x77718c, -14, -41, 24, 2)
-      r(0x434252, -12, -33, 26, 37)
-      r(0x292d42, -9, -31, 6, 34)
-      for (let j = -30; j < 3; j += 7) {
-        r(0x695a83, 2, j, 9, 3)
-        r(0xd887b0, 3, j, 6, 1)
-      }
-      r(0x66b4af, -13, -16, 3, 16)
-      r(0xd9aece, -5, -51, 2, 8)
-      r(0xe599b7, -6, -51, 4, 2)
-    } else if (point.type === 'dome') {
-      shadow(r, -25, 4, 50)
-      r(0x2c4145, -23, -15, 46, 20)
-      r(0x49685d, -19, -25, 38, 25)
-      r(0x57836e, -13, -30, 26, 12)
-      r(0x82aa82, -12, -28, 24, 2)
-      r(0x42695e, -20, -17, 40, 14)
-      for (let i = -18; i < 18; i += 9) {
-        r(0x649b79, i, -20, 6, 17)
-        r(0xa2c79c, i, -20, 1, 11)
-      }
-      r(0x303f42, -6, -5, 12, 10)
-      r(0xa2d9a5, -5, -6, 10, 1)
-    } else if (point.type === 'beacon' || point.type === 'gate') {
-      shadow(r, -9, 4, 18)
-      r(0x393b4b, -6, -22, 12, 28)
-      r(0x645a66, -5, -24, 10, 5)
-      r(0x696b75, -4, -17, 8, 18)
-      r(0x9ae4db, -2, -17, 4, 8)
-      r(0xdfecce, -1, -17, 1, 6)
-      r(0xe6aa74, -3, 0, 6, 2)
-    } else if (point.type === 'lander') {
-      r(0x3d3b4a, -24, -15, 48, 30)
-      r(0x5c535e, -22, -13, 44, 26)
-      for (let x = -20; x < 20; x += 6) {
-        r(0xc69b76, x, -12, 4, 1)
-        r(0xc69b76, x, 11, 4, 1)
-      }
-      shadow(r, -19, 4, 38)
-      r(0x372e3f, -20, -8, 40, 11)
-      r(0x725960, -17, -11, 34, 11)
-      r(0x8d6870, -14, -14, 28, 9)
-      r(0xc89984, -10, -16, 20, 5)
-      r(0x596475, -8, -13, 16, 5)
-      r(0x78b4b0, -7, -12, 13, 1)
-      r(0x352f3e, -18, -4, 8, 4)
-      r(0x352f3e, 10, -4, 8, 4)
-      r(0xf2bb81, -17, -2, 5, 1)
-      r(0xf2bb81, 12, -2, 5, 1)
-    } else if (point.type === 'tent') {
-      shadow(r, -16, 3, 32)
-      for (let row = 0; row < 9; row++) {
-        r(0x4b3b47, -6 - row, -14 + row * 2, 12 + row * 2, 2)
-        r(row < 3 ? 0xa97d76 : 0x906870, -5 - row, -14 + row * 2, 10 + row * 2, 1)
-      }
-      r(0x433747, -3, -7, 7, 10)
-      r(0xdfb18a, 8, -1, 4, 2)
-      r(0x5c525c, -17, -1, 5, 5)
-      r(0x927878, -17, -2, 5, 1)
-    } else if (point.type === 'rig') {
-      shadow(r, -12, 3, 24)
-      r(0x403b4d, -11, -10, 22, 14)
-      r(0x706675, -10, -11, 20, 3)
-      r(0x927c80, -9, -11, 16, 1)
-      r(0x554d61, -9, -7, 18, 9)
-      r(0xe2ab81, -8, -6, 6, 2)
-      r(0x465660, 1, -6, 7, 6)
-      r(0x94c9b4, 2, -5, 4, 1)
-      r(0x908795, 8, -16, 1, 7)
-    } else {
-      for (const [dx, dy] of [[-13, -10], [11, -10], [-9, 3], [15, 3]]) prop(g, p.x + dx, p.y + dy, 'solar', 0)
-    }
+function rig(r: Ink) {
+  r(0x2e2a3b, -13, -14, 26, 16)
+  r(0x5c5468, -12, -15, 24, 3)
+  r(0x857a8c, -12, -15, 24, 1)
+  r(0x433d52, -11, -11, 22, 11)
+  r(0x1b1826, -9, -9, 8, 6)
+  r(0xe5ad62, -8, -8, 6, 2)
+  r(0xffe0a8, -8, -8, 2, 1)
+  r(0x2a3a44, 1, -9, 8, 7)
+  r(0x8fe2c6, 2, -8, 6, 1)
+  r(0x8fe2c6, 2, -6, 3, 1)
+  r(0x6f6a88, 9, -24, 1, 10)
+  r(0xffd38a, 8, -25, 3, 2)
+  r(0x3a2f3b, -15, -4, 3, 5)
+  r(0x8a6f66, -16, -1, 5, 1)
+}
+
+function landmarkSprite(scene: Phaser.Scene, type: string, v: number) {
+  const key = `landmark-${type}-${v}`
+  if (type === 'tower') return paint(scene, key, 44, 84, 22, 80, r => tower(r, v), { shadow: [2, 0, 20, 4] })
+  if (type === 'dome') return paint(scene, key, 64, 40, 32, 36, dome, { shadow: [0, 0, 30, 4] })
+  if (type === 'lander') return paint(scene, key, 76, 40, 38, 36, lander, { shadow: [0, -2, 30, 5] })
+  if (type === 'tent') return paint(scene, key, 36, 28, 18, 24, r => tent(r, v), { shadow: [0, 0, 15, 3] })
+  if (type === 'rig') return paint(scene, key, 36, 32, 18, 28, rig, { shadow: [0, 1, 14, 3] })
+  return paint(scene, key, 24, 44, 12, 40, r => pylon(r, type === 'gate'), { shadow: [0, 1, 9, 2] })
+}
+
+function pad(r: Ink, id: Structure) {
+  r(0x3a2f3a, -20, -9, 40, 16)
+  r(0x5d505a, -19, -10, 38, 15)
+  r(0x7f6f74, -19, -10, 38, 1)
+  for (let x = -18; x < 18; x += 4) r(0x4a3f4a, x, -6, 2, 10)
+  for (const [x, y] of [[-19, -10], [15, -10], [-19, 2], [15, 2]]) {
+    r(0xe5ad62, x, y, 4, 1)
+    r(0x2a2230, x + 1, y, 1, 1)
+    r(0x2a2230, x + 3, y, 1, 1)
   }
-}
-
-function pad(r: Ink, live: boolean) {
-  shadow(r, -18, 5, 36)
-  r(0x453840, -17, -8, 34, 15)
-  r(0x60535b, -16, -9, 32, 14)
-  r(0x8c7071, -15, -8, 30, 1)
-  for (let i = -14; i < 14; i += 4) r(0x99766a, i, 3, 2, 1)
-  r(live ? 0x86dac0 : 0xe6b67f, -15, 1, 2, 2)
-  r(live ? 0x86dac0 : 0xe6b67f, 13, 1, 2, 2)
-}
-
-function building(r: Ink, id: Structure, tier: Tier) {
+  r(0xe5ad62, -17, 1, 2, 2)
+  r(0xe5ad62, 15, 1, 2, 2)
+  const holo = 0x7fe6d0
   if (id === 'habitat') {
+    r(holo, -13, -22, 26, 1, .55); r(holo, -13, -22, 1, 18, .55); r(holo, 12, -22, 1, 18, .55); r(holo, -9, -28, 18, 1, .45)
+  } else if (id === 'condenser') {
+    r(holo, -9, -30, 18, 1, .55); r(holo, -9, -30, 1, 24, .55); r(holo, 8, -30, 1, 24, .55); r(holo, -12, -8, 24, 1, .45)
+  } else if (id === 'relay') {
+    r(holo, 0, -48, 1, 40, .5); r(holo, -10, -44, 20, 1, .5); r(holo, -6, -48, 12, 1, .45)
+  } else {
+    r(holo, -11, -24, 22, 1, .55); r(holo, -11, -24, 1, 20, .55); r(holo, 10, -24, 1, 20, .55)
+  }
+  r(0x8a7a86, -21, -18, 1, 10)
+  r(0xff8f6a, -22, -19, 3, 2)
+}
+
+function habitat(r: Ink) {
+  r(0x2e2533, -20, -30, 40, 34)
+  r(0x5d4a56, -19, -18, 38, 20)
+  r(0x76606a, -19, -18, 38, 1)
+  r(0x4a3a46, -19, -6, 38, 2)
+  for (let i = 0; i < 11; i++) {
+    const w = 22 + i * 2
+    r(i < 3 ? 0xd19a7f : i < 7 ? 0xb07868 : 0x8f5d58, -w / 2, -31 + i, w, 1)
+  }
+  r(0xf0c4a2, -10, -31, 14, 1)
+  r(0x2e2533, -21, -20, 42, 2)
+  r(0x1d1a2a, -15, -14, 10, 8)
+  r(0xffc074, -14, -13, 8, 6)
+  r(0xffe6bd, -14, -13, 3, 2)
+  r(0x2e2533, -10, -13, 1, 6)
+  r(0x1d1a2a, 3, -15, 9, 15)
+  r(0x4a3a46, 4, -14, 7, 14)
+  r(0x7fe6d0, 4, -15, 7, 1)
+  r(0xffd38a, 9, -8, 1, 1)
+  r(0x5a6a80, 13, -16, 5, 4)
+  r(0x8fb5c8, 13, -16, 5, 1)
+  r(0x6f6a88, 14, -40, 1, 10)
+  r(0x6f6a88, 11, -38, 7, 1)
+  r(0xff8fc7, 13, -41, 3, 2)
+  r(0x3a5a46, -18, -2, 12, 3)
+  r(0x6fb377, -17, -4, 3, 2)
+  r(0x9ff2cf, -13, -5, 2, 2)
+  r(0xd38fe0, -10, -4, 2, 2)
+}
+
+function condenser(r: Ink) {
+  r(0x2e2a3b, -16, -12, 32, 14)
+  r(0x504a60, -15, -13, 30, 13)
+  r(0x6c6680, -15, -13, 30, 1)
+  r(0x2b2a3b, -11, -40, 22, 30)
+  r(0x4b6774, -10, -39, 20, 28)
+  r(0x92c6c8, -10, -39, 20, 2)
+  r(0x2a3946, -8, -35, 16, 22)
+  r(0x46a7b5, -7, -27, 14, 13)
+  r(0x6fd0d4, -7, -27, 14, 2)
+  r(0xd8fff8, -5, -26, 2, 1)
+  r(0x9ff6ec, -6, -22, 1, 6, .7)
+  r(0xd8f3ff, -6, -34, 1, 6, .6)
+  for (let y = -38; y < -12; y += 5) r(0x2b2a3b, 8, y, 3, 1)
+  r(0x6f6a88, -14, -9, 8, 2)
+  r(0x6f6a88, 9, -9, 7, 2)
+  r(0x7fe6d0, 4, -6, 6, 2)
+  r(0x2a3946, -18, -3, 6, 3)
+  r(0x46a7b5, -17, -3, 4, 1)
+  r(0x8a7a86, -12, -43, 24, 3)
+  r(0xbac8d0, -10, -44, 20, 1)
+}
+
+function relay(r: Ink) {
+  r(0x2e2a3b, -15, -12, 30, 14)
+  r(0x5a4e66, -14, -13, 28, 12)
+  r(0x7a6c8a, -14, -13, 28, 1)
+  r(0x1d1a2a, -11, -10, 6, 4)
+  r(0x7fe6d0, -10, -9, 4, 2)
+  r(0x1d1a2a, 5, -10, 6, 4)
+  r(0xff8fc7, 6, -9, 4, 2)
+  for (let y = -50; y < -12; y++) {
+    const w = Math.round(3 + (y + 50) / 9)
+    r(0x3d4458, -w, y, 1, 1)
+    r(0x3d4458, w, y, 1, 1)
+    if (y % 6 === 0) r(0x6a7890, -w, y, w * 2 + 1, 1)
+  }
+  r(0x8e9fb2, 0, -52, 1, 40)
+  for (let x = -14; x <= 14; x++) {
+    const y = -54 + Math.round((x * x) / 24)
+    r(0x8a8ca8, x, y, 1, 2)
+    r(0xc8d2e4, x, y, 1, 1)
+  }
+  r(0x5a5e7a, -12, -51, 24, 2, .9)
+  r(0xbba6d9, -2, -58, 5, 3)
+  r(0xffd6f0, -1, -59, 3, 2)
+  r(0xff8fc7, 0, -62, 1, 3)
+}
+
+function wreck(r: Ink, v: number, looted: boolean) {
+  const hull = v % 2 ? [0x3d3a52, 0x5f5a7e, 0x8a82a8] : [0x4a3a44, 0x7a6070, 0xa88690]
+  r(0x2b2433, -14, -4, 28, 6)
+  r(hull[0], -12, -9, 18, 9)
+  r(hull[1], -11, -11, 14, 8)
+  r(hull[2], -10, -11, 11, 1)
+  r(hull[0], 5, -6, 9, 6)
+  r(hull[1], 6, -7, 6, 4)
+  r(0x1d1826, -7, -8, 7, 4)
+  r(0x8a6f66, 9, -13, 1, 6)
+  r(0x8a6f66, -13, -6, 3, 1)
+  r(0x241c28, -16, 1, 6, 2, .6)
+  if (!looted) {
+    r(0xe59c5f, -6, -7, 5, 2)
+    r(0x7fe6d0, 7, -5, 3, 2)
+    r(0xdffff6, 7, -5, 1, 1)
+    r(0xffd9a0, -6, -7, 2, 1)
+  } else {
+    r(0x2a2230, -7, -8, 7, 4)
+    r(0x5a4e58, 6, -6, 6, 3)
+  }
+}
+
+function supplyCrate(r: Ink, empty: boolean) {
+  r(0x2e2533, -8, -11, 16, 12)
+  r(0x7a5e58, -7, -10, 14, 10)
+  r(0xa07e6a, -7, -10, 14, 1)
+  r(0x4a3a40, -7, -6, 14, 1)
+  r(0x4a3a40, -1, -10, 2, 10)
+  if (empty) {
+    r(0x2a2230, -6, -13, 12, 3)
+    r(0x5a4a4e, -7, -14, 14, 1)
+  } else {
+    r(0xc7af88, -7, -12, 14, 2)
+    r(0x9ff2cf, -1, -7, 2, 2)
+  }
+}
+
+function camp(r: Ink) {
+  r(0x3a2f3b, -18, -6, 16, 7)
+  r(0x8a5c62, -17, -7, 14, 5)
+  r(0xc28a7a, -17, -7, 14, 1)
+  r(0xe9c7a6, -17, -6, 4, 3)
+  disk(r, 0x2a2230, 6, -1, 7, 3)
+  for (let a = 0; a < 8; a++) {
+    const x = Math.round(6 + Math.cos(a / 8 * Math.PI * 2) * 6)
+    const y = Math.round(-1 + Math.sin(a / 8 * Math.PI * 2) * 2.5)
+    r(0x6a6070, x - 1, y - 1, 2, 2)
+  }
+  r(0x5c3a32, 2, -3, 9, 2)
+  r(0x7a4e3a, 3, -4, 7, 2)
+  r(0xff8a4a, 4, -3, 5, 1)
+  r(0xffd06a, 5, -4, 3, 1)
+  r(0x2e2533, 15, -14, 5, 13)
+  r(0x6f6a88, 17, -18, 1, 4)
+  r(0xffc074, 16, -12, 3, 4)
+  r(0xfff0c8, 17, -11, 1, 2)
+}
+
+function plotSprite(r: Ink, plot: Plot) {
+  r(0x3a2f3b, -15, -10, 30, 19)
+  r(0x8d7872, -14, -10, 28, 2)
+  r(0x5e5a66, -14, -8, 28, 1)
+  r(plot === 'watered' || plot === 'ripe' ? 0x3a4a4c : 0x5c4648, -13, -7, 26, 14)
+  for (let i = -10; i < 11; i += 6) {
+    if (plot !== 'bare') {
+      r(plot === 'watered' || plot === 'ripe' ? 0x283638 : 0x40323a, i, -6, 4, 12)
+      r(plot === 'watered' || plot === 'ripe' ? 0x55787a : 0x7a6060, i, -6, 4, 1)
+    }
+    if (plot === 'planted' || plot === 'watered') {
+      r(0x5fa06a, i + 1, -2, 2, 3)
+      r(0x9ed38c, i, -3, 2, 1)
+      r(0x9ed38c, i + 2, -4, 2, 1)
+    }
+    if (plot === 'ripe') {
+      r(0x4f8a62, i + 1, -9, 2, 12)
+      disk(r, 0x6fc07a, i + 2, -8, 3, 2)
+      r(0xc6eda3, i, -10, 2, 2)
+      r(0xe8fff0, i + 3, -7, 2, 2)
+      r(0x9ff6dc, i + 1, -12, 2, 2)
+    }
+  }
+  r(0x6f6a88, 14, -16, 1, 8)
+  r(plot === 'watered' ? 0x7fe6d0 : 0xe5ad62, 13, -17, 3, 2)
+}
+
+function facility(r: Ink, id: Structure, tier: Tier, base = true) {
+  if (!base) {
+    // annexes only
+  } else if (id === 'habitat') {
     r(0x3f3441, -14, -22, 28, 24)
     r(0x6d5960, -13, -21, 26, 10)
     r(0xa67669, -11, -24, 22, 8)
@@ -359,70 +768,187 @@ function building(r: Ink, id: Structure, tier: Tier) {
   }
 }
 
-export function drawObjects(g: Phaser.GameObjects.Graphics, s: State) {
-  const scratch = g.clear()
-  const supply = world(SUPPLY)
-  const sr = ink(scratch, supply.x, supply.y)
-  shadow(sr, -8, 3, 16)
-  sr(0x3e3546, -7, -7, 14, 11)
-  sr(0x826760, -6, -8, 12, 4)
-  sr(s.supply ? 0x595260 : 0xc7af88, -6, -4, 12, 2)
-  sr(0x6d5d69, -5, -2, 10, 4)
-  sr(0x9cd7bd, -1, -3, 2, 2)
-  for (const [i, point] of WRECKS.entries()) {
+const MAIN: Partial<Record<Structure, (r: Ink) => void>> = { habitat, condenser, relay }
+
+export function buildingSprite(scene: Phaser.Scene, id: Structure, tier: Tier) {
+  const main = MAIN[id]
+  return paint(scene, `building-${id}-${tier}`, 64, 84, 32, 74, r => {
+    if (main) {
+      if (tier > 1) facility(r, id, tier, false)
+      main(r)
+    } else facility(r, id, tier)
+    for (let i = 0; i < tier; i++) {
+      r(0x1d1826, i * 5 - tier * 2.5 - 1 | 0, 3, 4, 4)
+      r(0xf8d296, i * 5 - tier * 2.5 | 0, 4, 2, 2)
+    }
+  }, { shadow: [0, 1, 22, 4] })
+}
+
+export function lampSpots() {
+  const spots: Array<{ x: number; y: number; v: number }> = []
+  const avoid = [CAMP, PLOT, SUPPLY, ...WRECKS, ...Object.values(STRUCTURES), ...Object.values(CREW), ...landmarks]
+  for (const [x1, y1, x2, y2] of roads) {
+    const horizontal = y1 === y2
+    const length = horizontal ? x2 - x1 : y2 - y1
+    for (let k = 2; k < length; k += 7) {
+      const x = horizontal ? x1 + k : x1 + 2
+      const y = horizontal ? y1 + 2 : y1 + k
+      if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y)) continue
+      if (avoid.some(p => Math.abs(p.x - x) <= 1 && Math.abs(p.y - y) <= 1)) continue
+      if (spots.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) < 4)) continue
+      spots.push({ x, y, v: zoneAt(x, y) === 'flats' || zoneAt(x, y) === 'dunes' ? 0 : 1 })
+    }
+  }
+  return spots
+}
+
+
+const CLUTTER: Record<Zone, string[]> = {
+  flats: ['crate', 'barrel', 'flowers', 'pipe', 'barrel'],
+  ruins: ['crate', 'sign', 'pipe', 'barrel', 'rubble'],
+  dunes: ['barrel', 'crate', 'cactus', 'pipe', 'cactus'],
+  canopy: ['fern', 'mushroom', 'flowers', 'crate', 'fern'],
+  coast: ['reeds', 'crate', 'barrel', 'reeds', 'pipe'],
+}
+
+export function clutterSpots() {
+  const spots: Array<{ x: number; y: number; kind: string }> = []
+  const keep = [CAMP, PLOT, SUPPLY, START, ...WRECKS, ...Object.values(STRUCTURES), ...Object.values(CREW)]
+  const lamps = lampSpots()
+  const cheb = (a: { x: number; y: number }, x: number, y: number) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y))
+  for (let y = 1; y < HEIGHT - 1; y++) for (let x = 1; x < WIDTH - 1; x++) {
+    if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y)) continue
+    if (keep.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1)) continue
+    if (lamps.some(p => p.x === x && p.y === y)) continue
+    let chance = .05
+    let builtUp = false
+    for (const l of landmarks) {
+      const size = l.type === 'dome' || l.type === 'lander' || l.type === 'solar' ? 3 : 2
+      const d = cheb(l, x, y)
+      if (d <= size) { chance = -1; break }
+      if (d <= size + 2) { chance = Math.max(chance, .42); builtUp = true }
+    }
+    if (chance < 0) continue
+    for (const p of Object.values(STRUCTURES)) {
+      const d = cheb(p, x, y)
+      if (d <= 1) chance = -1
+      else if (d <= 3) { chance = Math.max(chance, .5); builtUp = true }
+    }
+    if (chance < 0) continue
+    if (x > 34 && x < 61 && y > 22 && y < 38) chance = Math.max(chance, .14)
+    if (hash(x, y, 101) > chance) continue
+    const z = zoneAt(x, y)
+    const pool = builtUp && z !== 'canopy' ? ['crate', 'barrel', 'pipe', 'crate', CLUTTER[z][2]] : CLUTTER[z]
+    spots.push({ x, y, kind: pool[Math.floor(hash(x, y, 102) * pool.length)] })
+  }
+  return spots
+}
+
+export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
+  for (const { x, y, kind } of clutterSpots()) {
+    const z = zoneAt(x, y)
+    const v = Math.floor(hash(x, y, 103) * 3)
+    const px = x * TILE + 8 + Math.floor(hash(x, y, 104) * 7) - 3
+    const py = y * TILE + 10 + Math.floor(hash(x, y, 105) * 5)
+    scene.add.image(px, py, propSprite(scene, kind, v, z)).setOrigin(.5, 28 / 32).setDepth(py)
+    if (kind === 'mushroom') lights.push({ x: px, y: py - 6, radius: 18, color: SHROOM[v], intensity: .6, pulse: hash(x, y, 106) * 6 })
+    if (kind === 'sign') lights.push({ x: px, y: py - 14, radius: 22, color: [0xff8fc7, 0x7fe6d0, 0xffd38a][v], intensity: .7, flicker: .6 })
+  }
+  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+    const kind = decoration(x, y)
+    if (!kind) continue
+    const z = zoneAt(x, y)
+    const variants = kind === 'solar' ? 1 : 3
+    const v = noise(x, y, 3) % variants
+    const px = x * TILE + 8 + (kind === 'tree' ? noise(x, y, 4) % 5 - 2 : 0)
+    const py = y * TILE + 12
+    scene.add.image(px, py, propSprite(scene, kind, v, z)).setOrigin(kind === 'tree' ? 20 / 40 : .5, kind === 'tree' ? 48 / 52 : 28 / 32).setDepth(py)
+    const glow = kind === 'console' ? SCREEN[v] : kind === 'crystal' ? CRYSTAL[v][2] : kind === 'tree' ? TREE[v][4]
+      : kind === 'mushroom' ? SHROOM[v] : kind === 'sign' ? [0xff8fc7, 0x7fe6d0, 0xffd38a][v] : undefined
+    if (glow && (kind !== 'tree' || hash(x, y, 5) > .55)) {
+      lights.push({ x: px, y: py - (kind === 'tree' ? 20 : 10), radius: kind === 'tree' ? 30 : 22, color: glow, intensity: kind === 'tree' ? .45 : .7, pulse: hash(x, y, 6) * 6 })
+    }
+  }
+  for (const spot of lampSpots()) {
+    const p = world(spot)
+    const py = p.y + 4
+    scene.add.image(p.x, py, propSprite(scene, 'lamp', spot.v, 'flats')).setOrigin(.5, 28 / 32).setDepth(py)
+    lights.push({ x: p.x + 5, y: py - 24, radius: 54, color: spot.v ? 0x9ff6dc : 0xffc98a, intensity: 1, flicker: hash(spot.x, spot.y, 7) > .9 ? 1 : 0 })
+  }
+  for (const [i, point] of landmarks.entries()) {
     const p = world(point)
-    const r = ink(g, p.x, p.y)
-    shadow(r, -12, 4, 24)
-    r(0x453b49, -10, -3, 20, 8)
-    r(0x7a6472, -9, -6, 12, 8)
-    r(0x8f7782, 4, -3, 6, 4)
-    r(0xb48b87, -8, -6, 10, 1)
-    r(0x5f555e, -6, -3, 6, 3)
-    if (!s.wrecks.includes(i)) {
-      r(0xd29365, -4, 1, 7, 2)
-      r(0x83d9bd, 4, -2, 3, 2)
-      r(0xf2c6a0, 8, 2, 2, 1)
+    const py = p.y + 6
+    if (point.type === 'solar') {
+      for (const [dx, dy] of [[-13, -10], [11, -10], [-9, 3], [15, 3]]) {
+        scene.add.image(p.x + dx, py + dy, propSprite(scene, 'solar', 0, 'dunes')).setOrigin(.5, 28 / 32).setDepth(py + dy)
+      }
+      continue
     }
+    const v = i % 2
+    scene.add.image(p.x, py, landmarkSprite(scene, point.type, v)).setOrigin(.5, 1).setDepth(py)
+    if (point.type === 'tower') {
+      lights.push({ x: p.x - 4, y: py - 40, radius: 64, color: 0xd77fb8, intensity: .8, pulse: i })
+      lights.push({ x: p.x, y: py - 78, radius: 22, color: 0xff8fc7, intensity: 1, pulse: i * 2 })
+    } else if (point.type === 'dome') lights.push({ x: p.x, y: py - 14, radius: 70, color: 0x8ff7d8, intensity: .8 })
+    else if (point.type === 'lander') lights.push({ x: p.x, y: py - 12, radius: 52, color: 0xffb070, intensity: .9, flicker: .5 })
+    else if (point.type === 'tent') lights.push({ x: p.x, y: py - 6, radius: 30, color: 0xffc98a, intensity: .8 })
+    else if (point.type === 'rig') lights.push({ x: p.x - 4, y: py - 10, radius: 34, color: 0xffc074, intensity: .8 })
+    else lights.push({ x: p.x, y: py - 22, radius: 50, color: 0x9ff6dc, intensity: 1, pulse: i })
   }
-  for (const id of colonyUnlocked(s) ? facilityOrder : structureOrder) {
-    const p = world(STRUCTURES[id])
-    const r = ink(g, p.x, p.y)
-    const tier = structureTier(s, id)
-    pad(r, tier > 0)
-    if (tier) {
-      building(r, id, tier)
-      for (let i = 0; i < tier; i++) r(0xf8d296, i * 4 - tier * 2 + 1, 4, 2, 2)
+}
+
+export class ObjectLayer {
+  private supply: Phaser.GameObjects.Image
+  private wrecks: Phaser.GameObjects.Image[]
+  private pads: Record<Structure, Phaser.GameObjects.Image>
+  private buildings: Record<Structure, Phaser.GameObjects.Image>
+  private plot: Phaser.GameObjects.Image
+
+  constructor(private scene: Phaser.Scene) {
+    const at = (p: { x: number; y: number }, dy = 4) => {
+      const w = world(p)
+      return [w.x, w.y + dy] as const
     }
-    else {
-      r(0x574c58, -8, -5, 16, 6)
-      r(0xbc9c82, -5, -3, 10, 1)
-      r(0xbc9c82, -1, -5, 2, 5)
+    paint(scene, 'supply-full', 20, 20, 10, 16, r => supplyCrate(r, false), { shadow: [0, 0, 8, 2] })
+    paint(scene, 'supply-empty', 20, 20, 10, 16, r => supplyCrate(r, true), { shadow: [0, 0, 8, 2] })
+    this.supply = this.image(...at(SUPPLY), 'supply-full', 16 / 20)
+    this.wrecks = WRECKS.map((p, i) => {
+      for (const looted of [false, true]) paint(scene, `wreck-${i % 2}-${looted}`, 36, 20, 18, 16, r => wreck(r, i, looted), { shadow: [0, 0, 14, 3] })
+      return this.image(...at(p), `wreck-${i % 2}-false`, 16 / 20)
+    })
+    const pads = {} as Record<Structure, Phaser.GameObjects.Image>
+    const buildings = {} as Record<Structure, Phaser.GameObjects.Image>
+    for (const id of facilityOrder) {
+      const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
+      const [x, y] = at(STRUCTURES[id])
+      pads[id] = scene.add.image(x, y, key).setOrigin(.5, 60 / 70).setDepth(y - 12)
+      for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
+      buildings[id] = scene.add.image(x, y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(y)
     }
+    this.pads = pads
+    this.buildings = buildings
+    const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
+    this.image(...at(CAMP), campKey, 22 / 28)
+    for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
+      paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
+    }
+    this.plot = this.image(...at(PLOT), 'plot-bare', 22 / 32)
   }
-  const cp = world(CAMP)
-  const c = ink(g, cp.x, cp.y)
-  shadow(c, -14, 3, 28)
-  c(0x4a3d4c, -13, -4, 26, 8)
-  c(0x796065, -11, -3, 22, 4)
-  c(0x5d5364, -14, 0, 8, 4)
-  c(0xb88a79, -13, 0, 6, 2)
-  c(0x332a36, 3, -9, 7, 11)
-  c(0xe09a69, 4, -8, 5, 8)
-  c(0xfce2a1, 5, -7, 3, 5)
-  c(0xf5bf7d, 5, -11, 3, 2)
-  const pp = world(PLOT)
-  const r = ink(g, pp.x, pp.y)
-  shadow(r, -14, 6, 28)
-  r(0x483d4f, -13, -7, 26, 15)
-  r(0x8d7872, -12, -7, 24, 2)
-  r(s.plot === 'watered' ? 0x425a59 : 0x655052, -11, -5, 22, 11)
-  for (let i = -9; i < 10; i += 6) {
-    if (s.plot !== 'bare') r(0x3e3e48, i, -4, 3, 9)
-    if (s.plot === 'planted' || s.plot === 'watered') r(0x9ed38c, i + 1, -1, 2, 3)
-    if (s.plot === 'ripe') {
-      r(0x608d6f, i + 1, -8, 2, 11)
-      r(0xa4d78d, i - 1, -6, 3, 3)
-      r(0xc6eda3, i + 2, -8, 3, 3)
+
+  private image(x: number, y: number, key: string, originY: number) {
+    return this.scene.add.image(x, y, key).setOrigin(.5, originY).setDepth(y)
+  }
+
+  sync(s: State) {
+    this.supply.setTexture(s.supply ? 'supply-empty' : 'supply-full')
+    this.wrecks.forEach((image, i) => image.setTexture(`wreck-${i % 2}-${s.wrecks.includes(i)}`))
+    const shown = colonyUnlocked(s) ? facilityOrder : structureOrder
+    for (const id of facilityOrder) {
+      const tier = shown.includes(id) ? structureTier(s, id) : 0
+      if (tier) this.buildings[id].setTexture(`building-${id}-${tier}`)
+      this.buildings[id].setVisible(tier > 0)
+      this.pads[id].setVisible(shown.includes(id) && !tier)
     }
+    this.plot.setTexture(`plot-${s.plot}`)
   }
 }

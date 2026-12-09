@@ -1,18 +1,22 @@
 import Phaser from 'phaser'
-import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
+import { CAMP, CREW, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES } from '../data/story'
 import type { Chapter } from '../data/story'
-import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
-import { makeActors } from '../entities/sprites'
+import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import { FRAME, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import { TILE, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
-import type { Action, Point, State } from '../systems/state'
-import { drawLandmarks, drawObjects, drawProps, tile } from './art'
+import type { Action, State } from '../systems/state'
+import { ObjectLayer, drawScenery } from './art'
+import type { Light } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
+import { drawGround, isWaterPixel, shoreline } from './ground'
+import { Lighting } from './lighting'
+import { hash, paint } from './pixels'
 
 export const VIEW = { width: 480, height: 288 }
 const SPEED = 100
@@ -22,6 +26,7 @@ const gameKeys = {
   action: CODES.E, food: CODES.FOUR,
   arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
 }
+const ORIGIN_Y = FRAME.footY / FRAME.height
 
 export interface ColonyUI {
   update(s: State): void
@@ -29,14 +34,24 @@ export interface ColonyUI {
   ending(chapter: Chapter): void
 }
 
+type Puff = { x: number; y: number; born: number }
+
 export class ColonyScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
-  private objects!: Phaser.GameObjects.Graphics
+  private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
+  private objects!: ObjectLayer
   private records!: Phaser.GameObjects.Graphics
+  private fx!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
-  private tint!: Phaser.GameObjects.Rectangle
+  private marker!: Phaser.GameObjects.Graphics
+  private clouds: Phaser.GameObjects.Image[] = []
+  private lighting!: Lighting
+  private sceneLights: Light[] = []
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
+  private moving = false
+  private lastStep = 0
+  private puffs: Puff[] = []
   private activePlay = false
   private panelOpen = false
   private autosave = 0
@@ -47,31 +62,44 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   create() {
-    const chunk = 16
-    for (let y = 0; y < HEIGHT; y += chunk) for (let x = 0; x < WIDTH; x += chunk) {
-      const g = this.add.graphics()
-      for (let j = y; j < y + chunk; j++) for (let i = x; i < x + chunk; i++) tile(g, i, j, x, y)
-      const key = `ground-${x}-${y}`
-      const span = chunk * TILE
-      g.generateTexture(key, span, span)
-      g.destroy()
-      this.add.image(x * TILE, y * TILE, key).setOrigin(0)
-      drawProps(this.add.graphics().setDepth(1), x, y, chunk, chunk)
-    }
-
-    drawLandmarks(this.add.graphics().setDepth(2))
-    drawExpedition(this.add.graphics().setDepth(2))
-    this.objects = this.add.graphics().setDepth(3)
-    this.records = this.add.graphics().setDepth(3)
+    this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
+    drawScenery(this, this.sceneLights)
+    drawExpedition(this.add.graphics().setDepth(-5))
+    this.objects = new ObjectLayer(this)
+    this.records = this.add.graphics().setDepth(-4)
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
-      this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setDepth(4)
+      this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, ORIGIN_Y).setDepth(point.y + 4)
     }
-    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setDepth(5)
-    this.tint = this.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x232147)
-      .setOrigin(0).setScrollFactor(0).setDepth(6).setAlpha(0)
-    this.glow = this.add.graphics().setDepth(7)
+    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, ORIGIN_Y)
+    this.fx = this.add.graphics().setDepth(8500)
+    const cloud = paint(this, 'cloud', 96, 48, 48, 24, (r) => {
+      for (let i = 0; i < 9; i++) {
+        const cx = Math.round((hash(i, 1, 9) - .5) * 60)
+        const cy = Math.round((hash(i, 2, 9) - .5) * 16)
+        const rx = 14 + Math.round(hash(i, 3, 9) * 14)
+        for (let y = -rx; y <= rx; y++) for (let x = -rx; x <= rx; x++) {
+          if ((x * x) / (rx * rx) + (y * y) / (rx * rx * .3) <= 1) r(0x140f22, cx + x, cy + y, 1, 1, .2)
+        }
+      }
+    }, { outline: false })
+    for (let i = 0; i < 5; i++) {
+      this.clouds.push(this.add.image(hash(i, 0, 11) * WIDTH * TILE, hash(i, 1, 11) * HEIGHT * TILE, cloud)
+        .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
+    }
+    this.lighting = new Lighting(this, VIEW.width, VIEW.height)
+    this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
+    this.marker = this.add.graphics().setDepth(9300)
+    const vignette = this.textures.createCanvas('vignette', VIEW.width, VIEW.height)!
+    const ctx = vignette.getContext()
+    const gradient = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, VIEW.height * .45, VIEW.width / 2, VIEW.height / 2, VIEW.width * .62)
+    gradient.addColorStop(0, 'rgba(20,12,32,0)')
+    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height)
+    vignette.refresh()
+    this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(9400)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
     this.cameras.main.centerOn(this.s.x, this.s.y)
@@ -146,13 +174,13 @@ export class ColonyScene extends Phaser.Scene {
 
   private refresh() {
     this.syncPlayerPosition()
-    drawObjects(this.objects, this.s)
+    this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
     this.ui.update(this.s)
   }
 
   private syncPlayerPosition() {
-    this.player.setPosition(Math.round(this.s.x), Math.round(this.s.y) + 4)
+    this.player.setPosition(Math.round(this.s.x), Math.round(this.s.y) + 4).setDepth(Math.round(this.s.y) + 4)
   }
 
   private walk(dx: number, dy: number) {
@@ -175,7 +203,11 @@ export class ColonyScene extends Phaser.Scene {
         const text = discover(this.s)
         if (text) this.ui.message(text, 'New region')
       }
-      this.player.setTexture(`warden-${this.direction}-${x || y ? 1 + Math.floor(time / 115) % 2 : 0}`)
+      this.moving = Boolean(x || y)
+      if (this.moving && time - this.lastStep > 170) {
+        this.lastStep = time
+        if (!isWaterPixel(this.s.x, this.s.y + 6)) this.puffs.push({ x: this.s.x + (Math.random() * 4 - 2), y: this.s.y + 4, born: time })
+      }
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
       camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
@@ -195,51 +227,171 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
 
-    const hours = this.s.time / 60
-    const daylight = Math.sin((hours - 5) / 14 * Math.PI)
-    this.tint.setAlpha(.49 * (1 - Math.max(0, daylight)))
+    if (!this.activePlay || this.panelOpen) this.moving = false
+    this.animateActors(time)
     this.effects(time)
   }
 
-  private effects(time: number) {
-    const g = this.glow.clear()
-    const camera = this.cameras.main
-    const pulse = (.5 + .5 * Math.sin(time / 480))
-    const visible = (x: number, y: number) =>
-      x > camera.worldView.left - 20 && x < camera.worldView.right + 20
-      && y > camera.worldView.top - 20 && y < camera.worldView.bottom + 20
-    const lamp = (p: Point, dx: number, dy: number, color: number) => {
-      const { x, y } = world(p)
-      if (!visible(x, y)) return
-      g.fillStyle(color, .06 + pulse * .04).fillRect(x + dx - 7, y + dy - 7, 15, 15)
-      g.fillStyle(color, .11 + pulse * .05).fillRect(x + dx - 4, y + dy - 4, 9, 9)
-      g.fillStyle(color, .78).fillRect(x + dx - 1, y + dy - 1, 3, 3)
+  private animateActors(time: number) {
+    const frame = this.moving ? 1 + Math.floor(time / 110) % 4 : Math.floor(time / 650) % 2 ? 5 : 0
+    this.player.setTexture(`warden-${this.direction}-${frame}`)
+    for (const [i, id] of crewOrder.entries()) {
+      const image = this.crew[id]
+      const dx = this.s.x - image.x
+      const dy = this.s.y + 4 - image.y
+      const near = dx * dx + dy * dy < 60 * 60
+      const facing: Direction = !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
+      image.setTexture(`${id}-${facing}-${Math.floor(time / 700 + i * .37) % 2 ? 5 : 0}`)
     }
-    lamp(CAMP, 6, -6, 0xffbf86)
-    for (const p of landmarks) if (p.type === 'gate' || p.type === 'beacon') lamp(p, 0, -14, 0x9bf6d8)
-    if (this.s.structures.includes('habitat')) lamp(STRUCTURES.habitat, -6, -7, 0xf3c097)
-    if (this.s.structures.includes('condenser')) lamp(STRUCTURES.condenser, -4, -17, 0xb1f5d4)
+  }
+
+  private dynamicLights(time: number) {
+    const lights: Light[] = []
+    const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
+      const w = world(p)
+      lights.push({ x: w.x + dx, y: w.y + dy, radius, color, intensity, flicker })
+    }
+    at(CAMP, 6, 0, 70, 0xffa860, 1.1, 1)
+    at(CAMP, 17, -10, 26, 0xffc074, .8)
+    if (this.s.structures.includes('habitat')) { at(STRUCTURES.habitat, -6, -10, 46, 0xffc074); at(STRUCTURES.habitat, 7, -6, 26, 0x7fe6d0, .7) }
+    if (this.s.structures.includes('condenser')) at(STRUCTURES.condenser, 0, -18, 52, 0x6fd0d4)
+    if (this.s.structures.includes('refinery')) { at(STRUCTURES.refinery, 4, -8, 44, 0xffac70, 1, .8); at(STRUCTURES.refinery, 15, -36, 18, 0xea986d, .8) }
+    if (this.s.structures.includes('observatory')) at(STRUCTURES.observatory, 0, -26, 44, 0xa9dcff)
+    if (this.s.structures.includes('greenhouse')) at(STRUCTURES.greenhouse, 0, -12, 48, 0xc5f6a8)
     const relay = structureTier(this.s, 'relay')
-    if (relay) lamp(STRUCTURES.relay, 0, relay === 3 ? -50 : -40, 0xf6bce1)
-    if (this.s.structures.includes('refinery')) lamp(STRUCTURES.refinery, 3, -8, 0xffac70)
-    if (this.s.structures.includes('observatory')) lamp(STRUCTURES.observatory, -2, -27, 0xa9dcff)
-    if (this.s.structures.includes('greenhouse')) lamp(STRUCTURES.greenhouse, 1, -10, 0xc5f6a8)
-    for (let i = 0; i < 34; i++) {
-      const x = Math.floor(camera.scrollX / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (VIEW.width + 64))
-      const y = Math.floor(camera.scrollY / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (VIEW.height + 64)
-      const color = noise(i, 1) > 50 ? 0xf1c798 : 0x8ce4bd
-      g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
+    if (relay) {
+      at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
+      at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
     }
+    if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
+    WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
+    lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
+    return lights
+  }
+
+  private effects(time: number) {
+    const camera = this.cameras.main
+    const view = camera.worldView
+    const hours = this.s.time / 60
+    this.lighting.render(camera, hours, this.sceneLights.concat(this.dynamicLights(time)), time)
+    const dark = this.lighting.darkness
+    const g = this.fx.clear()
+    const add = this.glow.clear()
+    const visible = (x: number, y: number, m = 20) => x > view.left - m && x < view.right + m && y > view.top - m && y < view.bottom + m
+
+    for (const c of this.clouds) {
+      c.x += .08
+      if (c.x - 200 > WIDTH * TILE) c.x = -200
+      c.setAlpha(.45 * (1 - dark))
+    }
+
+    const x0 = Math.max(0, Math.floor(view.left / TILE))
+    const y0 = Math.max(0, Math.floor(view.top / TILE))
+    const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
+    const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (terrain(tx, ty) !== 'water') continue
+      for (let k = 0; k < 2; k++) {
+        const seed = hash(tx, ty, 20 + k)
+        const phase = (time / 1400 + seed * 7) % 1
+        if (phase > .18) continue
+        const px = tx * TILE + Math.floor(hash(tx, ty, 30 + k) * 14)
+        const py = ty * TILE + Math.floor(hash(tx, ty, 40 + k) * 14)
+        const a = Math.sin(phase / .18 * Math.PI)
+        g.fillStyle(0xe8fff8, .75 * a).fillRect(px, py, phase < .09 ? 1 : 3, 1)
+        if (dark > .3) add.fillStyle(0x7fe6d0, .5 * a * dark).fillRect(px, py, 2, 1)
+      }
+    }
+    for (const p of shoreline) {
+      if (!visible(p.x, p.y, 4)) continue
+      const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
+      if (wave < .2) continue
+      g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+    }
+
+    const camp = world(CAMP)
+    const fx = camp.x + 6
+    const fy = camp.y + 2
+    if (visible(fx, fy, 40)) {
+      for (let i = 0; i < 6; i++) {
+        const f = (time / 90 + i * 1.7) % 1
+        const h = 2 + Math.floor((Math.sin(time / 70 + i * 2) + 1) * 2)
+        g.fillStyle(i % 2 ? 0xffd06a : 0xff8a4a, 1).fillRect(fx - 3 + i, fy - 4 - h + Math.round(f), 1, h)
+      }
+      g.fillStyle(0xfff4c0, 1).fillRect(fx - 1, fy - 5, 2, 2)
+      add.fillStyle(0xff9a50, .25 + .1 * Math.sin(time / 60)).fillRect(fx - 4, fy - 9, 9, 7)
+      for (let i = 0; i < 10; i++) {
+        const life = (time / 1800 + hash(i, 0, 50)) % 1
+        const sx = fx + Math.sin(life * 9 + i) * 3 + (hash(i, 1, 50) - .5) * 6
+        const sy = fy - 6 - life * 34
+        add.fillStyle(i % 3 ? 0xffb050 : 0xffe9a0, (1 - life) * .9).fillRect(Math.round(sx), Math.round(sy), 1, 1)
+      }
+      for (let i = 0; i < 5; i++) {
+        const life = (time / 4200 + i / 5) % 1
+        const sx = fx + life * 14 + Math.sin(life * 6 + i) * 2
+        const sy = fy - 10 - life * 42
+        const r = 2 + Math.floor(life * 4)
+        g.fillStyle(0x9a8ea4, .28 * (1 - life)).fillRect(Math.round(sx - r / 2), Math.round(sy - r / 2), r, r)
+      }
+    }
+
+    if (this.s.structures.includes('condenser')) {
+      const c = world(STRUCTURES.condenser)
+      for (let i = 0; i < 4; i++) {
+        const life = (time / 1600 + i / 4) % 1
+        g.fillStyle(0xd8f3ff, .45 * (1 - life)).fillRect(c.x - 6 + i * 4, c.y - 44 - life * 18, 2, 2)
+      }
+    }
+    if (this.s.structures.includes('relay')) {
+      const r = world(STRUCTURES.relay)
+      const life = (time / 1600) % 1
+      add.lineStyle(1, 0xff8fc7, .7 * (1 - life)).strokeEllipse(r.x, r.y - 58, 8 + life * 70, 4 + life * 30)
+    }
+
+    this.puffs = this.puffs.filter(p => time - p.born < 420)
+    for (const p of this.puffs) {
+      const life = (time - p.born) / 420
+      const color = zoneAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'canopy' ? 0x6f8a72 : 0xc9a484
+      g.fillStyle(color, .5 * (1 - life)).fillRect(Math.round(p.x - 1 - life * 3), Math.round(p.y - life * 3), 2, 1)
+      g.fillStyle(color, .4 * (1 - life)).fillRect(Math.round(p.x + life * 3), Math.round(p.y - 1 - life * 2), 1, 1)
+    }
+
+    const cell = 48
+    for (let cy = Math.floor(view.top / cell); cy <= Math.floor(view.bottom / cell); cy++) {
+      for (let cx = Math.floor(view.left / cell); cx <= Math.floor(view.right / cell); cx++) {
+        const z = zoneAt(Math.floor(cx * cell / TILE), Math.floor(cy * cell / TILE))
+        for (let k = 0; k < 2; k++) {
+          if (hash(cx, cy, 60 + k) > (z === 'canopy' ? .9 : .45)) continue
+          const t = time / (2600 + hash(cx, cy, 70 + k) * 2000)
+          const px = cx * cell + hash(cx, cy, 80 + k) * cell + Math.sin(t * 2.3 + k) * 10
+          const py = cy * cell + hash(cx, cy, 90 + k) * cell + Math.cos(t * 1.7 + k) * 7
+          if (dark > .35 && z !== 'dunes') {
+            const blink = Math.max(0, Math.sin(t * 9 + cx * 3 + cy))
+            const color = z === 'canopy' ? 0xb6ffda : z === 'coast' ? 0x9fdcff : 0xffe08a
+            add.fillStyle(color, .9 * blink * dark).fillRect(Math.round(px), Math.round(py), 1, 1)
+            add.fillStyle(color, .25 * blink * dark).fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3)
+          } else if (dark < .5) {
+            const color = z === 'canopy' ? 0xd8ffd0 : z === 'coast' ? 0xffffff : 0xffe2b8
+            g.fillStyle(color, .35 * (1 - dark)).fillRect(Math.round(px), Math.round(py + Math.sin(t * 5) * 2), 1, 1)
+          }
+        }
+      }
+    }
+
+    const m = this.marker.clear()
     if (!this.activePlay) return
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
-      const j = Math.round(pulse * 2)
-      g.fillStyle(0x34263d, .95).fillRect(x - 4, y - height - 5 - j, 8, 6)
-      g.fillStyle(0xf7d29a, 1).fillRect(x - 2, y - height - 4 - j, 4, 3)
-      g.fillRect(x - 1, y - height - 1 - j, 2, 2)
+      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? 66 : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : 18
+      const bounce = Math.round(Math.abs(Math.sin(time / 260)) * 3)
+      const top = y - height - bounce
+      m.fillStyle(0x1d1826, 1).fillRect(x - 4, top - 6, 9, 7).fillRect(x - 2, top + 1, 5, 2).fillRect(x - 1, top + 3, 3, 1)
+      m.fillStyle(0xffd38a, 1).fillRect(x - 3, top - 5, 7, 5).fillRect(x - 1, top, 3, 2)
+      m.fillStyle(0xfff4e0, 1).fillRect(x - 3, top - 5, 3, 1)
+      add.fillStyle(0xffd38a, .35).fillRect(x - 5, top - 7, 11, 11)
+      const ring = (time / 1100) % 1
+      m.lineStyle(1, 0xffd38a, .6 * (1 - ring)).strokeEllipse(x, y + 3, 10 + ring * 14, 4 + ring * 6)
     }
   }
-
 }
