@@ -8,9 +8,12 @@ export type Settings = {
 
 const defaults: Settings = { volume: 80, motion: 'auto' }
 
-export function loadSettings(): Settings {
+let cachedRaw: string | null | undefined
+let cachedSettings: Settings | undefined
+
+function parseSettings(raw: string | null | undefined): Settings {
   try {
-    const data = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')
+    const data = JSON.parse(raw ?? 'null')
     if (!data || typeof data !== 'object') return { ...defaults }
     return {
       volume: typeof data.volume === 'number' ? Math.max(0, Math.min(100, Math.round(data.volume))) : defaults.volume,
@@ -19,6 +22,19 @@ export function loadSettings(): Settings {
   } catch {
     return { ...defaults }
   }
+}
+
+export function loadSettings(): Settings {
+  let raw: string | null | undefined
+  try {
+    raw = localStorage.getItem(SETTINGS_KEY)
+  } catch {
+    raw = null
+  }
+  if (cachedSettings && raw === cachedRaw) return cachedSettings
+  cachedRaw = raw
+  cachedSettings = parseSettings(raw)
+  return cachedSettings
 }
 
 export function storeSettings(settings: Settings) {

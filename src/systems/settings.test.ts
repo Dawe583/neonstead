@@ -21,6 +21,14 @@ it('clamps out-of-range volume and rejects unknown motion values', () => {
   expect(loadSettings()).toEqual({ volume: 100, motion: 'auto' })
 })
 
+it('reloads changed stored settings after an earlier cached read', () => {
+  const map = storage()
+  map.set('neonstead.settings.v1', JSON.stringify({ volume: 20, motion: 'off' }))
+  expect(loadSettings().volume).toBe(20)
+  map.set('neonstead.settings.v1', JSON.stringify({ volume: 55, motion: 'on' }))
+  expect(loadSettings()).toEqual({ volume: 55, motion: 'on' })
+})
+
 it('reduced motion follows the override before the media query', () => {
   expect(reducedMotionActive('on', { matches: false })).toBe(true)
   expect(reducedMotionActive('off', { matches: true })).toBe(false)
