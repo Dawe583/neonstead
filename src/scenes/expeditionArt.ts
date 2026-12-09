@@ -1,0 +1,259 @@
+import type Phaser from 'phaser'
+import { SITES, siteIds } from '../data/expedition'
+import type { SiteId } from '../data/expedition'
+import { world } from '../systems/state'
+import type { State } from '../systems/state'
+
+type Ink = (c: number, x: number, y: number, w: number, h: number, alpha?: number) => void
+const ink = (g: Phaser.GameObjects.Graphics, { x, y }: { x: number; y: number }): Ink =>
+  (c, dx, dy, w, h, alpha = 1) => g.fillStyle(c, alpha).fillRect(x + dx, y + dy, w, h)
+const dark = 0x292736
+const ivory = 0xffdfaa
+const teal = 0x9de4c3
+const accents: Record<SiteId, number> = {
+  lantern: 0xf3a675, station: 0xd0a0dd, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
+}
+
+function crates(r: Ink, x: number, y: number, hue: number) {
+  r(dark, x - 2, y + 9, 24, 4, .55)
+  r(dark, x, y, 21, 11)
+  r(0x64535c, x + 1, y + 1, 19, 8)
+  r(hue, x + 2, y + 1, 17, 2)
+  for (const i of [4, 15]) r(0xa18a82, x + i, y + 2, 2, 7)
+  r(ivory, x + 8, y + 5, 4, 2)
+}
+
+function lamps(r: Ink, x: number, y: number, hue: number) {
+  r(dark, x, y - 12, 2, 14)
+  r(hue, x - 2, y - 13, 6, 4)
+  r(hue, x - 6, y - 15, 14, 10, .12)
+  r(ivory, x - 1, y - 12, 3, 1)
+}
+
+function depot(r: Ink) {
+  r(dark, -51, -38, 104, 44)
+  r(0x725862, -47, -34, 96, 36)
+  r(0x9a716e, -47, -33, 96, 4)
+  for (let i = -46; i < 48; i += 12) r(0x594653, i, -28, 2, 29)
+  r(dark, -53, -37, 107, 6)
+  for (let i = 0; i < 11; i++) {
+    r(i < 4 ? 0xc48874 : 0xa46c68, -36 - i, -49 + i, 72 + i * 2, 1)
+    for (let x = -27; x < 39; x += 13) r(0x77535a, x - i, -49 + i, 1, 1)
+  }
+  r(0x4b3d4c, -51, -40, 103, 4)
+  r(0xf3a675, -49, -39, 99, 1)
+  for (const x of [-39, 23]) {
+    r(dark, x, -26, 16, 17)
+    r(0xb46d58, x + 2, -24, 12, 13)
+    r(0xeab183, x + 2, -23, 10, 3)
+    r(ivory, x + 3, -20, 4, 5)
+    r(0x6e4d51, x + 8, -24, 1, 13)
+  }
+  r(dark, -11, -23, 23, 28)
+  r(0xaa796c, -9, -25, 19, 7)
+  r(ivory, -5, -23, 11, 2)
+  r(0x594751, -8, -15, 16, 14)
+  for (let x = -37; x < 40; x += 12) r(0xc58871, x, 3, 7, 2)
+  crates(r, -70, -15, 0xb68675)
+  crates(r, 52, -9, 0xd39573)
+  lamps(r, -53, 16, 0xf3a675)
+  lamps(r, 54, 16, 0xf3a675)
+}
+
+function station(r: Ink) {
+  for (const y of [-28, -20]) {
+    r(dark, -100, y, 195, 4)
+    r(0x8c829c, -98, y + 1, 191, 1)
+  }
+  for (let x = -97; x < 91; x += 10) r(0x66566c, x, -30, 3, 17)
+  r(dark, -52, -9, 106, 14)
+  r(0x797089, -49, -11, 100, 12)
+  for (let x = -46; x < 49; x += 9) r(0xe5bba3, x, -1, 5, 1)
+  r(dark, -48, -48, 41, 44)
+  r(0x605877, -45, -46, 37, 38)
+  r(0x897999, -42, -45, 34, 4)
+  r(dark, 10, -48, 39, 44)
+  r(0x605877, 13, -45, 34, 38)
+  for (const x of [-42, 16]) {
+    r(0x373849, x, -38, 25, 12)
+    r(0x709297, x + 2, -36, 20, 8)
+    r(0xb9c7bb, x + 3, -35, 12, 1)
+    r(dark, x + 11, -38, 2, 12)
+    r(0xab8aa8, x + 2, -21, 17, 4)
+  }
+  r(0x43394f, -54, -52, 75, 7)
+  r(0xba9bbb, -53, -53, 64, 2)
+  r(0x43394f, 27, -52, 26, 7)
+  r(0xba9bbb, 30, -53, 20, 2)
+  r(0x877393, 12, -45, 2, 16)
+  r(0x877393, 16, -46, 2, 7)
+  r(dark, -15, -25, 30, 18)
+  r(0xa0849a, -13, -22, 26, 2)
+  for (let x = -10; x < 12; x += 5) r(0xb787b3, x, -18, 3, 5)
+  r(dark, -89, 24, 25, 5)
+  r(0xa48bad, -89, 24, 20, 2)
+  r(0xb8768c, -87, 19, 3, 8)
+  lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function salvageYard(r: Ink) {
+  r(0x584451, -59, -8, 118, 14)
+  r(0x946757, -56, -8, 112, 9)
+  for (let x = -52; x < 52; x += 8) r(0xeab56d, x, 1, 5, 2)
+  r(dark, -13, -60, 22, 58)
+  r(0xa46b52, -12, -60, 3, 57)
+  r(0xe4a664, 6, -60, 3, 58)
+  for (let j = 0; j < 5; j++) {
+    r(0xb47e5c, -9, -55 + j * 10, 15, 2)
+    for (let i = 0; i < 7; i++) r(0x906155, -8 + i * 2, -53 + j * 10 + (j % 2 ? 6 - i : i), 2, 2)
+  }
+  r(dark, -49, -63, 101, 11)
+  r(0xcd905b, -47, -62, 97, 4)
+  r(0x926053, -47, -57, 97, 3)
+  for (let x = -43; x < 49; x += 9) r(ivory, x, -60, 3, 1)
+  r(dark, 38, -54, 2, 28)
+  r(0xd99b65, 39, -29, 8, 4)
+  r(0x584354, 30, -24, 24, 11)
+  r(0x768385, 32, -22, 20, 5)
+  r(0xa9b2a1, 33, -21, 16, 1)
+  for (const [x, y] of [[-88, -18], [-69, -26], [60, -13], [73, -6]]) {
+    crates(r, x, y, 0xc48b59)
+    r(0x585466, x + 2, y - 4, 14, 4)
+    r(0x829692, x + 4, y - 3, 10, 1)
+  }
+  for (let x = 61; x < 86; x += 7) r(0xe8ad63, x, 44, 4, 2)
+}
+
+function nursery(r: Ink) {
+  const arch = (cx: number, cy: number, radius: number, base: number) => {
+    for (let y = 0; y <= radius; y++) {
+      const half = Math.round(Math.sqrt(radius * radius - (radius - y) ** 2))
+      r(0x293c40, cx - half - 2, cy + y, 2 * half + 4, 1)
+      r(y % 6 === 0 ? 0x6c9a83 : 0x527e73, cx - half, cy + y, 2 * half, 1)
+      if (half > 7) {
+        r(0xade0a1, cx - half + 1, cy + y, 2, 1)
+        r(0x77978b, cx + half - 3, cy + y, 1, 1)
+        r(0x45695e, cx - Math.floor(half / 2), cy + y, 1, 1)
+        r(0x45695e, cx + Math.floor(half / 2), cy + y, 1, 1)
+      }
+    }
+    r(dark, cx - radius - 4, cy + radius, radius * 2 + 8, base)
+    r(0x628977, cx - radius - 2, cy + radius, radius * 2 + 4, 3)
+  }
+  arch(55, -38, 23, 4)
+  arch(0, -53, 47, 11)
+  for (const x of [-34, -23, -12, 12, 23, 34]) {
+    r(0x36564f, x - 4, -13, 9, 7)
+    r(0x96cd83, x, -18 - (x % 3), 2, 7)
+    r(0xd9eeaa, x - 2, -14, 6, 2)
+  }
+  r(dark, -10, -19, 20, 24)
+  r(0x9cdb9a, -8, -20, 16, 3)
+  r(0x556e66, -7, -15, 14, 15)
+  r(teal, -2, -11, 4, 2)
+  for (const [x, y] of [[-86, 14], [-65, 11], [63, 13]]) {
+    r(dark, x, y, 19, 10)
+    r(0x7b7573, x + 1, y + 2, 17, 5)
+    for (let i = 2; i < 16; i += 4) {
+      r(0x54836a, x + i, y - i % 5, 2, 7)
+      r(0xa8d690, x + i - 1, y - i % 5, 3, 2)
+    }
+  }
+}
+
+function listeningPost(r: Ink) {
+  for (let x = -62; x < 89; x += 9) {
+    r(dark, x, -8, 4, 18)
+    r(0x7b767b, x, -13, 9, 13)
+    r(0xa59288, x, -13, 1, 12)
+  }
+  r(dark, -34, -39, 67, 36)
+  r(0x526c78, -31, -36, 61, 29)
+  r(0x8ba9ac, -33, -39, 64, 4)
+  for (let x = -24; x < 25; x += 6) r(0x5c7883, x, -33, 2, 23)
+  r(dark, -19, -29, 38, 14)
+  r(0x79a9ad, -17, -27, 34, 9)
+  r(0xc2dfc5, -16, -26, 23, 1)
+  r(0x526b79, -4, -27, 2, 9)
+  r(dark, -4, -59, 8, 22)
+  r(0xafb5ab, -3, -58, 3, 18)
+  for (let i = 0; i < 12; i++) {
+    r(0xa5bdba, -26 + i, -69 + i, 35 - i, 1)
+    r(0x637e89, -24 + i, -68 + i, 15, 1)
+  }
+  r(0x89d8e7, -6, -66, 19, 1)
+  r(ivory, 12, -67, 3, 3)
+  r(dark, 49, -22, 10, 12)
+  r(0xe7a67e, 51, -23, 6, 10)
+  lamps(r, 72, -13, 0x89d8e7)
+  lamps(r, -54, -13, 0x89d8e7)
+  crates(r, -73, 14, 0x84a0a8)
+}
+
+const paint = { lantern: depot, station, yard: salvageYard, nursery, tide: listeningPost }
+
+function hidingPlace(r: Ink, id: SiteId) {
+  if (id === 'lantern') {
+    r(dark, -11, -12, 3, 14)
+    r(0x9e746c, -10, -11, 1, 10)
+    r(dark, -14, -15, 9, 4)
+    r(0xbd8b78, -13, -14, 6, 1)
+    r(0x9e746c, -6, -5, 2, 3)
+  } else if (id === 'station') {
+    r(dark, -15, -10, 30, 6)
+    r(0xad86a7, -14, -11, 23, 2)
+    r(dark, -15, -16, 4, 12)
+    r(0x675972, -14, -15, 2, 9)
+  } else if (id === 'yard') {
+    r(dark, -12, -9, 24, 9)
+    r(0xa47661, -11, -8, 22, 6)
+    for (const x of [-8, -2, 4]) r(0xe8ad63, x, -7, 3, 2)
+  } else if (id === 'nursery') {
+    r(dark, -13, -9, 26, 10)
+    r(0x756961, -12, -8, 23, 6)
+    for (const x of [-10, -4, 3, 8]) {
+      r(0x547f68, x, -13, 2, 7)
+      r(0xa8d690, x - 1, -12, 4, 2)
+    }
+  } else {
+    r(dark, -11, -13, 22, 14)
+    r(0x6c8792, -10, -12, 20, 10)
+    r(0x8db1b3, -8, -11, 16, 2)
+    r(0xc6a68b, -9, -7, 3, 4)
+  }
+}
+
+export function drawExpedition(g: Phaser.GameObjects.Graphics) {
+  for (const id of siteIds) {
+    const r = ink(g, world(SITES[id]))
+    r(dark, -58, -15, 116, 24, .38)
+    r(dark, -52, 9, 104, 4, .25)
+    paint[id](r)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) r(accents[id], side * (18 + i * 6) - 2, 18, 4, 1, .52)
+    }
+    hidingPlace(ink(g, world(SITES[id].cache)), id)
+  }
+}
+
+export function drawFieldRecords(g: Phaser.GameObjects.Graphics, s: State) {
+  g.clear()
+  for (const id of siteIds) {
+    const site = SITES[id]
+    const r = ink(g, world(site.log))
+    r(dark, -9, -13, 18, 17)
+    r(0x85717c, -8, -14, 16, 3)
+    r(0x544b60, -7, -10, 14, 12)
+    r(accents[id], -6, -9, 12, 5)
+    r(s.sites[id] ? teal : ivory, -4, -8, 8, 1)
+    r(0x363747, -4, -6, 5, 1)
+    r(0x9e8586, -5, -2, 10, 1)
+    const cache = ink(g, world(site.cache))
+    cache(dark, -8, 1, 17, 4, .55)
+    cache(0x4a444f, -7, -4, 15, 8)
+    cache(0x766367, -6, -5, 13, 4)
+    if (s.sites[id]) cache(0x957e7a, -4, -4, 8, 1)
+    if (s.sites[id] === 'charted') cache(accents[id], -1, -1, 3, 2)
+    if (s.sites[id] === 'recovered') cache(dark, -5, -3, 11, 4)
+  }
+}

@@ -1,5 +1,6 @@
 import { CHAPTER, CREW, ITEMS, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
 import type { Item } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { TILE, actionLabel, crewLevel, currentTarget, maxEnergy, objective, playerLevel, skillPoints, storyTarget } from '../systems/state'
 import type { State } from '../systems/state'
@@ -14,7 +15,11 @@ function minimap() {
     const fill = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
     cells += `<path fill="${fill}" d="M${x} ${y}h2v2h-2z"/>`
   }
-  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player and objective markers">${cells}
+  const sites = siteIds.map(id => {
+    const { x, y, name } = SITES[id]
+    return `<rect id="map-site-${id}" x="${x - 1.5}" y="${y - 1.5}" width="3" height="3" fill="#302935" stroke="#f2bde7" stroke-width=".8"><title>${name}</title></rect>`
+  }).join('')
+  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player, objective, and landmark markers">${cells}${sites}
     <rect id="map-goal" width="3" height="3" fill="#ffd396" stroke="#503e56" stroke-width=".7"/>
     <circle id="map-player" r="2.1" fill="#dffef3" stroke="#354249" stroke-width=".8"/></svg>`
 }
@@ -82,7 +87,8 @@ export class Shell implements ColonyUI {
           </section>
           <section class="panel"><div class="section-head"><h2>Crew manifest</h2><span id="crew-count">0 / 4</span></div><div id="crew"></div></section>
           <section class="panel navigation"><div class="section-head"><h2>Sector map</h2><span id="charted">01 / 05</span></div>
-            ${minimap()}<div class="legend"><span>● Warden</span><span>◆ Objective</span></div>
+            ${minimap()}<div class="legend"><span>● Warden</span><span>□ Landmark</span><span>◆ Objective</span></div>
+            <div class="legend"><span id="site-count"></span></div>
           </section>
         </aside>
       </div>
@@ -130,6 +136,7 @@ export class Shell implements ColonyUI {
     set('rank', 'WARDEN · LV ' + playerLevel(s))
     set('crew-count', Object.keys(s.crew).length + ' / 4')
     set('charted', pad(s.discovered.length) + ' / 05')
+    set('site-count', 'Caches recovered ' + siteIds.filter(id => s.sites[id] === 'recovered').length + ' / ' + siteIds.length)
     set('energy-value', s.energy + ' / ' + maxEnergy(s))
     set('xp-value', (s.xp % 100) + ' / 100 XP')
     set('points', skillPoints(s) + ' SP')
@@ -159,6 +166,10 @@ export class Shell implements ColonyUI {
     if (goal) {
       marker.setAttribute('x', String(goal.x - 1))
       marker.setAttribute('y', String(goal.y - 1))
+    }
+    for (const id of siteIds) {
+      const site = this.root.querySelector('#map-site-' + id)!
+      site.setAttribute('fill', s.sites[id] === 'recovered' ? '#9de4c3' : s.sites[id] === 'charted' ? '#f2bde7' : '#302935')
     }
   }
 

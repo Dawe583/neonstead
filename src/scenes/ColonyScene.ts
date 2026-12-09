@@ -1,11 +1,13 @@
 import Phaser from 'phaser'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
+import { SITES } from '../data/expedition'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import { TILE, canOccupy, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
+import { drawExpedition, drawFieldRecords } from './expeditionArt'
 
 export const VIEW = { width: 480, height: 288 }
 const SPEED = 100
@@ -25,6 +27,7 @@ export interface ColonyUI {
 export class ColonyScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
   private objects!: Phaser.GameObjects.Graphics
+  private records!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private tint!: Phaser.GameObjects.Rectangle
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
@@ -51,7 +54,9 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     drawLandmarks(this.add.graphics().setDepth(2))
+    drawExpedition(this.add.graphics().setDepth(2))
     this.objects = this.add.graphics().setDepth(3)
+    this.records = this.add.graphics().setDepth(3)
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
@@ -65,6 +70,8 @@ export class ColonyScene extends Phaser.Scene {
     this.cameras.main.setRoundPixels(true)
     this.cameras.main.centerOn(this.s.x, this.s.y)
     this.keys = this.input.keyboard!.addKeys(gameKeys, false) as typeof this.keys
+    this.keys.action.on('down', () => this.perform())
+    this.keys.food.on('down', () => this.eat())
     this.refresh()
   }
 
@@ -83,7 +90,8 @@ export class ColonyScene extends Phaser.Scene {
     const target = action ?? currentTarget(this.s)
     if (!target) return
     const text = interact(this.s, target)
-    this.ui.message(text, target.type === 'crew' ? CREW[target.id].name : undefined)
+    this.ui.message(text, target.type === 'crew' ? CREW[target.id].name
+      : target.type === 'site-log' || target.type === 'site-cache' ? SITES[target.id].name : undefined)
     this.refresh()
     save(this.s)
     if (target.type === 'activate' && this.s.complete) {
@@ -115,6 +123,7 @@ export class ColonyScene extends Phaser.Scene {
   private refresh() {
     this.syncPlayerPosition()
     drawObjects(this.objects, this.s)
+    drawFieldRecords(this.records, this.s)
     this.ui.update(this.s)
   }
 
@@ -147,8 +156,6 @@ export class ColonyScene extends Phaser.Scene {
       const ease = Math.min(1, dt * 10)
       camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
         camera.scrollY + VIEW.height / 2 + (this.s.y - camera.scrollY - VIEW.height / 2) * ease)
-      if (Phaser.Input.Keyboard.JustDown(this.keys.action)) this.perform()
-      if (Phaser.Input.Keyboard.JustDown(this.keys.food)) this.eat()
       const plot = this.s.plot
       tick(this.s, dt)
       if (this.s.plot !== plot) this.refresh()
