@@ -88,6 +88,7 @@ export class ColonyScene extends Phaser.Scene {
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
   private lastEffectsTime = 0
+  private actorTextureKeys = new WeakMap<Phaser.GameObjects.Image, string>()
   private sceneLights: Light[] = []
   private lightBuffer: Light[] = []
   private dynamicLightCache: Light[] = []
@@ -617,11 +618,17 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  private setActorTexture(image: Phaser.GameObjects.Image, key: string) {
+    if (this.actorTextureKeys.get(image) === key) return
+    this.actorTextureKeys.set(image, key)
+    image.setTexture(key)
+  }
+
   private animateActors(time: number) {
     const still = this.motionReduced()
     const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     const player = this.room?.player ?? this.player
-    player.setTexture(`warden-${this.direction}-${frame}`)
+    this.setActorTexture(player, `warden-${this.direction}-${frame}`)
     if (this.room) return
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
@@ -629,7 +636,7 @@ export class ColonyScene extends Phaser.Scene {
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
       const facing: Direction = !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
-      image.setTexture(`${id}-${facing}-${!still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0}`)
+      this.setActorTexture(image, `${id}-${facing}-${!still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0}`)
     }
   }
 
