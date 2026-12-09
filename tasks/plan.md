@@ -71,6 +71,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 19: Add separate music and effects mixing controls
 - [x] Task 20: Add scalable HUD text and colorblind-safe objective markers
 
+### Phase 8: Living colony completion
+
+- [ ] Task 21: Complete all caravan settler request chains
+- [ ] Task 22: Add settler job and comfort renewable bonuses
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony

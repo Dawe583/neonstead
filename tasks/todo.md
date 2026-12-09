@@ -503,3 +503,43 @@
 **Dependencies:** Task 19
 
 **Estimated scope:** Large: 5–8 files
+
+
+---
+
+## Task 21: Complete all caravan settler request chains
+
+**Description:** Generalize Mira’s one-off request flow so Tobin and Ila can also accept, progress, complete and persist their item requests using their existing data and dialogue.
+
+**Acceptance criteria:**
+- [ ] All three settlers expose accept/complete states through interactions.
+- [ ] Each request consumes the correct distinct item and rewards completion exactly once.
+- [ ] Completed requests persist through save/load.
+- [ ] Epilogue guidance accounts for unfinished settler requests.
+- [ ] Existing Mira behavior remains compatible with migrated saves.
+
+**Verification:** settler/economy tests pass, migration tests pass, `npm run ci` passes, manual gameplay check.
+
+**Dependencies:** Task 20
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small/Medium: 2–3 files
+
+---
+
+## Task 22: Add settler job and comfort renewable bonuses
+
+**Description:** Use completed settler requests and colony comfort to create small deterministic dawn bonuses that feel like colony jobs without adding micromanagement.
+
+**Acceptance criteria:**
+- [ ] Completed settler requests unlock distinct useful bonuses.
+- [ ] Colony comfort affects at least one additional non-food bonus.
+- [ ] Dawn income remains bounded and deterministic.
+- [ ] Saves migrate safely and tests cover the bonuses.
+
+**Verification:** economy/state tests pass, migration tests pass, `npm run ci` passes, manual dawn check.
+
+**Dependencies:** Task 21
+
+**Estimated scope:** Medium: 3–5 files
