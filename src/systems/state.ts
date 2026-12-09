@@ -15,7 +15,7 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' }
   | { type: 'ark'; id: ArkStation }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
@@ -32,13 +32,14 @@ export type State = {
   condensedDay: number
   tunedDay: number
   scannedDay: number
+  smeltedDay: number
   nursery: Plot
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -48,7 +49,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
+    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
   }
 }
 
@@ -383,6 +384,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'tune') return s.tunedDay === s.day ? 'Relay already tuned today' : 'Tune relay · +1 circuit'
   if (a.type === 'scan') return s.scannedDay === s.day ? 'Sky scan already mapped today' : 'Scan sky currents'
   if (a.type === 'meal') return s.inventory.emberRoot ? 'Share Emberroot meal' : 'No Emberroot meal'
+  if (a.type === 'smelt') return s.smeltedDay === s.day ? 'Foundry crucible cooling' : `Smelt spare alloy · -2 Alloy +${Math.max(1, structureTier(s, 'refinery'))} Circuits`
   if (a.type === 'nursery') return { bare: 'Till Emberroot nursery', tilled: 'Plant Emberseed', planted: 'Water Emberseed', watered: 'Inspect Emberroot', ripe: 'Harvest Emberroot' }[s.nursery]
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') return 'Recover hidden cache'
@@ -571,6 +573,20 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 10)
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
+  }
+  if (a.type === 'smelt') {
+    const tier = structureTier(s, 'refinery')
+    if (!tier) return report('The Scrap Foundry is not online.')
+    if (s.smeltedDay === s.day) return report('The foundry crucible is still cooling.')
+    if (s.inventory.alloy < 2) return report('You need 2 spare Alloy for the crucible.')
+    if (!s.energy) return report('Too tired. Rest at the lantern camp.')
+    s.energy--
+    s.inventory.alloy -= 2
+    s.inventory.circuit += tier
+    s.smeltedDay = s.day
+    reward(s, 10)
+    practice(s, 'jax', 5)
+    return report(`Converted 2 Alloy into ${tier} circuit${tier === 1 ? '' : 's'}. +10 XP.`, 'build')
   }
   if (a.type === 'meal') {
     if (!s.inventory.emberRoot) return report('No Emberroot in your pack.')
@@ -786,6 +802,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   5: state => {
     state.nursery = typeof state.nursery === 'string' ? state.nursery : 'bare'
     state.inventory = { ...newState().inventory, ...(state.inventory as Inventory | undefined) }
+  },
+  6: state => {
+    state.smeltedDay = typeof state.smeltedDay === 'number' ? state.smeltedDay : 0
   },
 }
 

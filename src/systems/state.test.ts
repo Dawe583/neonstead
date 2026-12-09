@@ -477,6 +477,47 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Foundry conversion station', () => {
+  it('requires the Scrap Foundry before converting alloy', () => {
+    const s = newState()
+    s.inventory.alloy = 4
+    expect(interact(s, { type: 'smelt' })).toContain('Scrap Foundry is not online')
+    expect(s.inventory.alloy).toBe(4)
+  })
+
+  it('converts surplus alloy into tier-scaled circuits once per day', () => {
+    const s = newState()
+    s.structures.push('refinery')
+    s.inventory.alloy = 6
+    s.inventory.circuit = 0
+    const energy = s.energy
+    const text = interact(s, { type: 'smelt' })
+    expect(text).toContain('Converted 2 Alloy into 1 circuit')
+    expect(s.inventory).toMatchObject({ alloy: 4, circuit: 1 })
+    expect(s.energy).toBe(energy - 1)
+    expect(s.smeltedDay).toBe(s.day)
+    expect(interact(s, { type: 'smelt' })).toContain('cooling')
+    expect(s.inventory).toMatchObject({ alloy: 4, circuit: 1 })
+    s.day++
+    s.upgrades.refinery = 2
+    interact(s, { type: 'smelt' })
+    expect(s.inventory).toMatchObject({ alloy: 2, circuit: 3 })
+  })
+
+  it('migrates version 6 saves with the foundry cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 6 } as Partial<State>
+    delete legacy.smeltedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.smeltedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Sky scanner station', () => {
   it('scans once per day and rewards extra circuits during aurora', () => {
     const s = newState()
