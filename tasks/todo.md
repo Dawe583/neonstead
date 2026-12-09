@@ -585,3 +585,61 @@
 **Dependencies:** Task 23
 
 **Estimated scope:** Large: 6–9 files
+
+
+---
+
+## Task 25: Add Czech/English localization foundation for the UI shell
+
+**Description:** Add a persistent language setting and translation lookup with Czech and English resources, then localize the title, pause, settings and core shell controls as the first vertical slice.
+
+**Acceptance criteria:**
+- [ ] English remains the default and exact fallback for missing translations.
+- [ ] Czech can be selected in settings and persists.
+- [ ] Title, pause and settings shell labels visibly switch language.
+- [ ] Invalid stored language values fall back safely.
+- [ ] Tests cover translation fallback, interpolation where present and settings parsing.
+
+**Verification:** i18n/settings tests pass, `npm run ci` passes, manual Czech/English UI check.
+
+**Dependencies:** Task 24
+
+**Files likely touched:** `src/systems/i18n.ts`, `src/systems/settings.ts`, `src/ui/HudScene.ts`, tests
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 26: Localize core gameplay guidance and interaction feedback
+
+**Description:** Extract and translate the highest-frequency gameplay feedback, objectives, item/structure names and interaction prompts without changing game behavior.
+
+**Acceptance criteria:**
+- [ ] Objectives, common feedback and action labels respect the selected language.
+- [ ] Dynamic numbers/resources interpolate correctly.
+- [ ] Missing strings visibly fall back to English rather than crashing.
+- [ ] Tests cover representative English/Czech interactions.
+
+**Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
+
+**Dependencies:** Task 25
+
+**Estimated scope:** Large: 8–12 files
+
+---
+
+## Task 27: Add release versioning, changelog and launch verification docs
+
+**Description:** Establish versioned release metadata, changelog format and a documented manual launch verification matrix matching the roadmap.
+
+**Acceptance criteria:**
+- [ ] The app has a clear semantic version baseline and visible/debug-accessible version metadata.
+- [ ] Changelog entries describe player-facing changes accurately.
+- [ ] Launch verification covers web, desktop, migration, epilogue, resize/fullscreen and performance.
+- [ ] Docs do not claim unverified platform support.
+
+**Verification:** docs/version tests where practical, `npm run ci` passes.
+
+**Dependencies:** Task 26
+
+**Estimated scope:** Small/Medium: 3–5 files
