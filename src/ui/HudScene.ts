@@ -458,7 +458,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
-    if (this.fieldMessage) this.drawMessage(w / 2 - 216, h - 124, this.fieldMessage)
+    if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
   }
 
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
@@ -469,18 +469,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
-    const textX = x + (portrait ? 70 : 15)
-    const width = x + 417 - textX
-    const height = Math.max(portrait ? 74 : 58, this.lines(text, width, 14).length * 19 + 37)
+    const cardWidth = 384
+    const textX = x + (portrait ? 64 : 13)
+    const width = x + cardWidth - 15 - textX
+    const height = Math.max(portrait ? 68 : 52, this.lines(text, width, 14).length * 19 + 34)
     const y = bottom - height
-    this.panel({ x, y, w: 432, h: height }, gold)
+    this.panel({ x, y, w: cardWidth, h: height }, gold)
     if (portrait) {
       this.ctx.imageSmoothingEnabled = false
-      this.ctx.drawImage(this.portraits.get(portrait)!, x + 12, y + 13, 48, 48)
+      this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
     }
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
     this.wrap(this.revealedText(text), textX, y + 29, width)
-    this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
+    this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
   private buildVignette() {
