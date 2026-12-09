@@ -60,7 +60,7 @@
     "win": {
       "target": "nsis"
     },
-    "npmRebuild": "false"
+    "npmRebuild": false
   },
   "overrides": {
     "i18next": "^27.2.11",
