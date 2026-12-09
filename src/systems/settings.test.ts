@@ -2,8 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { loadSettings, reducedMotionActive, storeSettings } from './settings'
 
 function storage(map = new Map<string, string>()) {
-  vi.stubGlobal('localStorage', { getItem: map.get.bind(map), setItem: map.set.bind(map) })
-  return map
+  const api = { getItem: vi.fn(map.get.bind(map)), setItem: vi.fn(map.set.bind(map)) }
+  vi.stubGlobal('localStorage', api)
+  return { map, api }
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -16,16 +17,18 @@ it('round-trips volume and motion settings', () => {
 })
 
 it('clamps out-of-range volume and rejects unknown motion values', () => {
-  const map = storage()
+  const { map } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ volume: 240, motion: 'wild' }))
   expect(loadSettings()).toEqual({ volume: 100, motion: 'auto' })
 })
 
-it('reloads changed stored settings after an earlier cached read', () => {
-  const map = storage()
+it('reuses parsed settings without repeatedly hitting storage', () => {
+  const { map, api } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ volume: 20, motion: 'off' }))
   expect(loadSettings().volume).toBe(20)
-  map.set('neonstead.settings.v1', JSON.stringify({ volume: 55, motion: 'on' }))
+  expect(loadSettings()).toEqual({ volume: 20, motion: 'off' })
+  expect(api.getItem).toHaveBeenCalledTimes(1)
+  storeSettings({ volume: 55, motion: 'on' })
   expect(loadSettings()).toEqual({ volume: 55, motion: 'on' })
 })
 

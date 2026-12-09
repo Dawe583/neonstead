@@ -8,8 +8,14 @@ export type Settings = {
 
 const defaults: Settings = { volume: 80, motion: 'auto' }
 
-let cachedRaw: string | null | undefined
+let cachedStorage: unknown
 let cachedSettings: Settings | undefined
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === SETTINGS_KEY) cachedSettings = undefined
+  })
+}
 
 function parseSettings(raw: string | null | undefined): Settings {
   try {
@@ -25,20 +31,32 @@ function parseSettings(raw: string | null | undefined): Settings {
 }
 
 export function loadSettings(): Settings {
-  let raw: string | null | undefined
+  let storage: Storage | undefined
   try {
-    raw = localStorage.getItem(SETTINGS_KEY)
+    storage = localStorage
+  } catch {
+    storage = undefined
+  }
+  if (!storage) return { ...defaults }
+  if (cachedSettings && storage === cachedStorage) return cachedSettings
+  let raw: string | null
+  try {
+    raw = storage.getItem(SETTINGS_KEY)
   } catch {
     raw = null
   }
-  if (cachedSettings && raw === cachedRaw) return cachedSettings
-  cachedRaw = raw
+  cachedStorage = storage
   cachedSettings = parseSettings(raw)
   return cachedSettings
 }
 
 export function storeSettings(settings: Settings) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch { /* storage unavailable */ }
+  const serialized = JSON.stringify(settings)
+  cachedSettings = parseSettings(serialized)
+  try {
+    localStorage.setItem(SETTINGS_KEY, serialized)
+    cachedStorage = localStorage
+  } catch { /* storage unavailable */ }
 }
 
 export function reducedMotionActive(motion: MotionSetting, media?: { matches: boolean }) {
