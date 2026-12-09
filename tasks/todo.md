@@ -574,11 +574,11 @@
 **Description:** Persist player-configurable bindings for movement, interaction, menu and quick-use actions while preserving current defaults.
 
 **Acceptance criteria:**
-- [ ] Defaults match the current controls exactly.
-- [ ] Bindings persist and invalid saved values fall back safely.
-- [ ] Core gameplay actions use configurable bindings.
-- [ ] Settings UI explains or supports changing bindings without blocking keyboard input.
-- [ ] Tests cover parsing and collision behavior.
+- [x] Defaults match the current controls exactly.
+- [x] Bindings persist and invalid saved values fall back safely.
+- [x] Core gameplay actions use configurable bindings.
+- [x] Settings UI explains or supports changing bindings without blocking keyboard input.
+- [x] Tests cover parsing and collision behavior.
 
 **Verification:** input/settings tests pass, `npm run ci` passes, manual gameplay check.
 
