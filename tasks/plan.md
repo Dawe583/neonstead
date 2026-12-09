@@ -58,7 +58,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 13: Add the Sky Scanner interior and weather-charged scanning
 - [x] Task 14: Harden saves against interrupted writes
-- [ ] Task 15: Add a second crop with a distinct colony use
+- [x] Task 15: Add a second crop with a distinct colony use
 
 ### Checkpoint: Story-complete polish
 
