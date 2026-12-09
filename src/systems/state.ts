@@ -4,14 +4,15 @@ import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, CHAPTERS, STORY_CHAPTER } from '../data/story'
-import type { StoryStep } from '../data/story'
+import { ARCHIVES, ARK_STATIONS, CHAPTERS, STORY_CHAPTER } from '../data/story'
+import type { ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'crop' | 'camp' | 'supply' | 'activate' }
+  | { type: 'ark'; id: ArkStation }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover'
@@ -27,6 +28,8 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
+export const SLOT_COUNT = 3
+export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
 
 export function newState(): State {
@@ -215,7 +218,16 @@ export function objective(s: State) {
       return 'Till the hydroponic bed southeast of camp to grow a Lumenleaf.'
     case 'vault': return 'Read the recorder at the research dome in Verdant Vault.'
     case 'heartbeat': return 'Return to the Signal Relay and send the Ark’s roll call.'
-    case 'freeroam': return 'Chapter complete · Freeroam. Grow your colony from the marked pads.'
+    case 'secondSignal': return 'Ask Lyra Voss about the reply from Ion Coast.'
+    case 'shoreLog': return 'Decode the shore beacon at Ion Coast.'
+    case 'rig': return 'Show the beacon’s wiring map to Jax Calder.'
+    case 'sunspoke': return 'Recover the regulator at the solar field in Copper Expanse.'
+    case 'shoreLink': return 'Bring the regulator to Kael Vance in Ember Flats.'
+    case 'briefing': return 'Talk to Nova 7 before boarding the Ark.'
+    case 'arkPower': return 'Route shore power at the Ark’s gangway on Ion Coast.'
+    case 'arkManifest': return 'Upload the roll call at the Ark’s manifest terminal.'
+    case 'arkOpen': return 'Release the gangway lock and wake the Ark.'
+    case 'epilogue': return 'Story complete. Build, farm, train your crew, or explore the sector.'
   }
   if (!hasCrew(s, 'kael')) return 'Find Kael Vance by the west road.'
   for (const id of structureOrder) {
@@ -257,10 +269,16 @@ export function storyTarget(s: State): (Action & Point) | undefined {
   return needsRest(s, target) ? { type: 'camp', ...CAMP } : target
 }
 
+function activeFieldTarget(step: StoryStep): (Action & Point) | undefined {
+  switch (step) {
+    case 'glassline': case 'vault': case 'shoreLog': case 'sunspoke': return archiveTarget(step)
+    case 'arkPower': case 'arkManifest': case 'arkOpen': return { type: 'ark', id: step, ...ARK_STATIONS[step] }
+  }
+}
+
 function chapterTarget(s: State): (Action & Point) | undefined {
   switch (s.story) {
     case 'triangulate': return crewTarget('lyra')
-    case 'glassline': return archiveTarget('glassline')
     case 'shelter':
       if (canAfford(s.inventory, shelterCost)) return crewTarget('kael')
       if (built(s, 'refinery')) return { type: 'camp', ...CAMP }
@@ -270,9 +288,14 @@ function chapterTarget(s: State): (Action & Point) | undefined {
       if (s.plot === 'watered') return { type: 'camp', ...CAMP }
       if (s.plot === 'tilled' && !s.inventory.seed && !s.supply) return { type: 'supply', ...SUPPLY }
       return { type: 'crop', ...PLOT }
-    case 'vault': return archiveTarget('vault')
     case 'heartbeat': return relayTarget()
-    case 'freeroam': return
+    case 'secondSignal': return crewTarget('lyra')
+    case 'rig': return crewTarget('jax')
+    case 'shoreLink': return crewTarget('kael')
+    case 'briefing': return crewTarget('nova')
+    case 'glassline': case 'vault': case 'shoreLog': case 'sunspoke':
+    case 'arkPower': case 'arkManifest': case 'arkOpen': return activeFieldTarget(s.story)
+    case 'epilogue': return
   }
   if (!hasCrew(s, 'kael')) return crewTarget('kael')
   const structure = nextStoryStructure(s)
@@ -300,6 +323,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'camp') return 'Rest until morning'
   if (a.type === 'supply') return 'Open supply crate'
   if (a.type === 'archive') return ARCHIVES[a.id].label
+  if (a.type === 'ark') return ARK_STATIONS[a.id].label
   if (a.type === 'activate') return s.story === 'heartbeat' ? 'Send the Ark’s roll call' : 'Answer the signal'
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') return 'Recover hidden cache'
@@ -345,6 +369,23 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         s.story = 'vault'
         return report('The Lumenleaf matches the fibers on the blanket. I’ve loaded the calibration into your beacon. Try it at the research dome. And Warden? Don’t let the recorder tell you who counts as a patient.', 'discover')
       }
+      if (s.story === 'secondSignal' && a.id === 'lyra') {
+        s.story = 'shoreLog'
+        return report('The reply came from an Ion Coast beacon, not the Ark. Same three-breath gap as the maglev signal. Whoever taught the coast to listen wanted us to find that beacon.', 'discover')
+      }
+      if (s.story === 'rig' && a.id === 'jax') {
+        s.story = 'sunspoke'
+        return report('That shore link needs clean power, not more power. The solar field in Copper Expanse has a Sunspoke regulator. Take the spare; it’s the one with my lousy paint job.', 'talk')
+      }
+      if (s.story === 'shoreLink' && a.id === 'kael') {
+        s.story = 'briefing'
+        reward(s, 100)
+        return report(CHAPTERS[4].ending, 'signal')
+      }
+      if (s.story === 'briefing' && a.id === 'nova') {
+        s.story = 'arkPower'
+        return report('Power first, names second, hatch last. The Ark will load the old manifest when you power it up. Replace it with our roll call before you touch the lock. I’ll stay on your radio.', 'talk')
+      }
       if (a.id === 'kael' && s.story === 'sample') return report('Nova found green threads in the blanket. Go ask what they’ve made of it.', 'talk')
       if (a.id === 'jax' && s.story === 'heartbeat') return report('Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.', 'talk')
       return report(c.dialogue[chapter(s) - 1], 'talk')
@@ -364,6 +405,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.story = 'heartbeat'
       reward(s, 60)
       return report('The recorder plays the captain’s last order: “I cut the main aerial. The Ark’s recovery protocol was about to seal the Vault passengers out. Forty-seven alive. If you find this, call them by name.”', 'discover')
+    }
+    if (a.id === 'shoreLog' && s.story === 'shoreLog') {
+      s.story = 'rig'
+      reward(s, 40)
+      return report('A hand-set repeater sends the captain’s last instruction: “I grounded the ship behind the beacons. It won’t answer on the main channel. Use the shore link.” A wiring map follows. Jax will know what it needs.', 'discover')
+    }
+    if (a.id === 'sunspoke' && s.story === 'sunspoke') {
+      s.story = 'shoreLink'
+      reward(s, 60)
+      return report('The spare is still in its rack, under a crooked arrow painted in yellow. You free the regulator without cutting power to the field. Kael can fit it to the shore link.', 'salvage')
     }
     return report('There’s no new entry in this archive.')
   }
@@ -426,9 +477,23 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!perk(s, 'jax') && !s.energy) return report('Too tired. Rest at the lantern camp.')
     if (!perk(s, 'jax')) s.energy--
     const finished = chapter(s)
-    s.story = s.story === 'landing' ? 'triangulate' : 'freeroam'
+    s.story = s.story === 'landing' ? 'triangulate' : 'secondSignal'
     reward(s, 100)
     return report(CHAPTERS[finished].ending, 'signal')
+  }
+  if (a.type === 'ark') {
+    if (s.story !== a.id) return report('That station isn’t ready.')
+    if (a.id === 'arkPower') {
+      s.story = 'arkManifest'
+      return report(ARK_STATIONS.arkPower.response, 'signal')
+    }
+    if (a.id === 'arkManifest') {
+      s.story = 'arkOpen'
+      return report(ARK_STATIONS.arkManifest.response, 'signal')
+    }
+    s.story = 'epilogue'
+    reward(s, 150)
+    return report(CHAPTERS[5].ending, 'signal')
   }
   if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
   if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
@@ -473,12 +538,13 @@ export function eatCrop(s: State) {
 }
 
 export function targets(s: State): Array<Action & Point> {
+  const fieldTarget = activeFieldTarget(s.story)
   return [
     ...crewOrder.map(crewTarget),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
-    ...(s.story === 'glassline' || s.story === 'vault' ? [archiveTarget(s.story)] : []),
+    ...(fieldTarget ? [fieldTarget] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
@@ -533,22 +599,67 @@ export function save(s: State) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
 }
 
+function restore(data: unknown): State | null {
+  if (!data || typeof data !== 'object') return null
+  const { complete, savedAt, ...state } = data as Record<string, unknown> & { complete?: boolean }
+  if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
+    state.story = complete ? 'triangulate' : 'landing'
+  }
+  if (state.story === 'freeroam') state.story = 'secondSignal'
+  if (!Object.hasOwn(STORY_CHAPTER, state.story as string)) return null
+  const s = state as State
+  s.sites ??= {}
+  s.upgrades ??= {}
+  s.crewSkills ??= []
+  if (!Object.keys(newState()).every(key => Object.hasOwn(s, key))) return null
+  relocateIfBlocked(s)
+  return s
+}
+
 export function load(): State | null {
   try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
-    if (!data || typeof data !== 'object') return null
-    const { complete, ...state } = data
-    if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
-      state.story = complete ? 'triangulate' : 'landing'
-    }
-    if (!Object.hasOwn(STORY_CHAPTER, state.story)) return null
-    state.sites ??= {}
-    state.upgrades ??= {}
-    state.crewSkills ??= []
-    if (!Object.keys(newState()).every(key => Object.hasOwn(state, key))) return null
-    relocateIfBlocked(state)
-    return state
+return restore(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null'))
   } catch {
     return null
   }
+}
+
+export type SlotInfo = {
+  slot: number
+  day: number
+  time: number
+  chapter: number
+  savedAt: number
+}
+
+export function saveSlot(s: State, slot: number) {
+  try {
+    localStorage.setItem(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }))
+  } catch { /* storage unavailable */ }
+}
+
+export function loadSlot(slot: number): State | null {
+  try {
+    return restore(JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null'))
+  } catch {
+    return null
+  }
+}
+
+export function slotSavedAt(slot: number): number {
+  try {
+    const data = JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null')
+    return typeof data?.savedAt === 'number' ? data.savedAt : 0
+  } catch {
+    return 0
+  }
+}
+
+export function listSlots(): Array<SlotInfo | null> {
+  return Array.from({ length: SLOT_COUNT }, (_, i) => {
+    const slot = i + 1
+    const s = loadSlot(slot)
+    if (!s) return null
+    return { slot, day: s.day, time: s.time, chapter: chapter(s), savedAt: slotSavedAt(slot) }
+  })
 }

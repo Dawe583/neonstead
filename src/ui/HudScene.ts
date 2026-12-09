@@ -9,7 +9,11 @@ import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
+import { weatherAt } from '../systems/weather'
+import { loadSettings, storeSettings } from '../systems/settings'
+import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
+import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
@@ -257,12 +261,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private hud(s: State) {
     const { w, h, mission, vitals, map, crew, pack } = this.layout
-    const zone = ZONES[zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))]
+    const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
+    const zone = ZONES[zoneId]
+    const weather = weatherAt(zoneId, s.day, s.time)
     const activeChapter = CHAPTERS[this.endingChapter ?? chapter(s)]
     const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
     this.text('NEONSTEAD', 33, 29, 19, gold, 850)
-    this.text((this.location ?? zone.name).toUpperCase(), 179, 34, 12, this.location ? gold : zone.color, 750)
+    const showWeather = !this.location && weather.kind !== 'clear'
+    this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
+    if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
     this.panel({ x: w - 358, y: 20, w: 338, h: 44 })
     this.text(clock, w - 344, 34, 13, ink, 650)
     this.button({ x: w - 222, y: 28, w: 112, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
@@ -409,7 +417,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
     const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? 268 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? 358 : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
@@ -437,12 +445,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       label('✦  NEONSTEAD · PAUSED')
       title('Field menu')
       button('Resume expedition', 108, () => this.show(), true)
-      button('Toggle fullscreen · F11 / Alt+Enter', 153, () => {
-        if (window.neonstead) window.neonstead.fullscreen()
-        else if (this.scale.isFullscreen) this.scale.stopFullscreen()
-        else this.scale.startFullscreen()
-      })
-      if (window.neonstead) button('Quit to desktop', 198, () => {
+      button('PC settings  ↗', 153, () => this.show('settings'))
+      button('Save slots  ↗', 198, () => this.show('saves'))
+      button('Toggle fullscreen · F11 / Alt+Enter', 243, () => this.fullscreen())
+      if (window.neonstead) button('Quit to desktop', 288, () => {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
@@ -456,6 +462,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.show()
         this.colony.resume()
       }, true)
+    } else if (overlay === 'settings') {
+      this.settingsModal(x, y, wide)
+    } else if (overlay === 'saves') {
+      this.savesModal(s, x, y, wide)
     } else {
       label(overlay === 'skills' ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE')
       title(overlay === 'skills' ? 'Crew skills' : 'Colony plans')
@@ -463,6 +473,95 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       if (overlay === 'skills') this.skills(s, x + 26, y + 103)
       else this.plans(s, x + 26, y + 103)
     }
+  }
+
+  private fullscreen() {
+    if (window.neonstead) window.neonstead.fullscreen()
+    else if (this.scale.isFullscreen) this.scale.stopFullscreen()
+    else this.scale.startFullscreen()
+  }
+
+  private settingsModal(x: number, y: number, wide: number) {
+    this.text('✦  PC SETTINGS', x + 26, y + 22, 13, gold, 800)
+    this.text('Settings', x + 26, y + 52, 31, ink, 800)
+    this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+    const rowX = x + 26
+    const rowW = wide - 52
+    let row = y + 108
+
+    const settings = loadSettings()
+    this.text('AUDIO VOLUME', rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 20, w: 44, h: 30 }, '−', () => this.setVolume(this.audio.volume - 10))
+    this.rect({ x: rowX + 56, y: row + 31, w: rowW - 158, h: 8 }, '#443649')
+    this.rect({ x: rowX + 56, y: row + 31, w: (rowW - 158) * this.audio.volume / 100, h: 8 }, mint)
+    this.button({ x: rowX + rowW - 102, y: row + 20, w: 44, h: 30 }, '+', () => this.setVolume(this.audio.volume + 10))
+    this.text(this.audio.volume + '%', rowX + rowW - 44, row + 27, 14, ink, 700)
+    row += 66
+
+    this.text('MUSIC', rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
+      `Music ${this.audio.musicEnabled ? 'On' : 'Off'} · M`, () => this.toggleMusic(), false, this.audio.musicEnabled)
+    row += 66
+
+    this.text('DISPLAY', rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
+      (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · F11 / Alt+Enter — click to toggle',
+      () => this.fullscreen())
+    row += 66
+
+    this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
+    const motionLabels: Record<MotionSetting, string> = { auto: 'Auto · system setting', on: 'On · minimal animation', off: 'Off · full animation' }
+    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 }, motionLabels[settings.motion] + '  — click to cycle', () => {
+      const order: MotionSetting[] = ['auto', 'on', 'off']
+      const motion = order[(order.indexOf(loadSettings().motion) + 1) % order.length]
+      storeSettings({ volume: this.audio.volume, motion })
+      this.paint()
+    })
+    row += 62
+    this.button({ x: rowX, y: row, w: rowW, h: 32 }, 'Back to menu', () => this.show('pause'), false, true)
+  }
+
+  private setVolume(volume: number) {
+    this.audio.setVolume(volume)
+    void this.audio.unlock().then(() => this.audio.play('talk'))
+    this.paint()
+  }
+
+  private savesModal(s: State, x: number, y: number, wide: number) {
+    this.text('✦  EXPEDITION ARCHIVE', x + 26, y + 22, 13, gold, 800)
+    this.text('Save slots', x + 26, y + 52, 31, ink, 800)
+    this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+    const rowX = x + 26
+    const rowW = wide - 52
+    const slots = listSlots()
+    slots.forEach((info, i) => {
+      const row = y + 104 + i * 58
+      this.rect({ x: rowX, y: row, w: rowW, h: 48 }, '#282533')
+      this.ctx.strokeStyle = line
+      this.ctx.strokeRect(rowX + .5, row + .5, rowW - 1, 47)
+      if (info) {
+        const when = new Date(info.savedAt)
+        const stamp = `${pad(when.getHours())}:${pad(when.getMinutes())}`
+        this.text(`SLOT ${info.slot} · DAY ${pad(info.day)} · CHAPTER ${info.chapter}`, rowX + 12, row + 8, 13, ink, 700)
+        this.text(`Saved at ${stamp}`, rowX + 12, row + 27, 11, muted)
+      } else {
+        this.text(`SLOT ${i + 1} · EMPTY`, rowX + 12, row + 8, 13, muted, 700)
+        this.text('No expedition archived here yet', rowX + 12, row + 27, 11, muted)
+      }
+      this.button({ x: rowX + rowW - 176, y: row + 9, w: 80, h: 30 }, 'Save', () => {
+        saveSlot(s, i + 1)
+        this.message(`Expedition archived in slot ${i + 1}.`)
+        this.paint()
+      })
+      this.button({ x: rowX + rowW - 88, y: row + 9, w: 80, h: 30 }, 'Load', () => {
+        const restored = loadSlot(i + 1)
+        if (!restored) return
+        this.show()
+        this.colony.startPlay(restored)
+        this.message(`Expedition restored from slot ${i + 1}.`, 'Warden’s journal')
+      }, !info)
+    })
+    this.text('Slots are manual archives — the expedition also autosaves as you play.', rowX, y + 104 + 3 * 58 + 6, 11, muted)
   }
 
   private skills(s: State, x: number, y: number) {

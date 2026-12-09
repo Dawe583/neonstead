@@ -6,19 +6,21 @@ import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../dat
 import type { InteriorId } from '../data/interiors'
 import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES } from '../data/story'
+import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
+import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
-import { drawExpedition, drawFieldRecords } from './expeditionArt'
+import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { drawGround, isWaterPixel, shoreline } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
@@ -63,9 +65,11 @@ export class ColonyScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
   private room?: { id: InteriorId; point: Point; player: Phaser.GameObjects.Image; art: InteriorArt }
   private transitioning = false
+  private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
   private records!: Phaser.GameObjects.Graphics
+  private ark!: Phaser.GameObjects.Graphics
   private fx!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private marker!: Phaser.GameObjects.Graphics
@@ -91,7 +95,6 @@ export class ColonyScene extends Phaser.Scene {
   private prompt?: string
   private sparks: Spark[] = []
   private layout!: ReturnType<typeof hudLayout>
-  private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
@@ -115,6 +118,7 @@ export class ColonyScene extends Phaser.Scene {
     drawExpedition(this.add.graphics().setDepth(-5))
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
+    this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
@@ -228,13 +232,19 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   startPlay(s: State) {
+    this.cancelRoomFade?.()
+    this.transitioning = false
     this.s = s
     this.started = true
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.direction = 'down'
     this.player.setTexture('warden-down-0')
-    this.cameras.main.centerOn(s.x, s.y)
+    if (this.room) {
+      this.clearRoom()
+      this.exterior.setVisible(true)
+      this.resizeCamera()
+    } else this.cameras.main.centerOn(s.x, s.y)
     this.refresh()
     this.saveProgress()
   }
@@ -260,9 +270,11 @@ export class ColonyScene extends Phaser.Scene {
     const target = this.target
     if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
-    const wasFreeroam = this.s.story === 'freeroam'
+    const wasEpilogue = this.s.story === 'epilogue'
     const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
-    if (chapter(this.s) !== before || (!wasFreeroam && this.s.story === 'freeroam')) {
+    const awakened = !wasEpilogue && this.s.story === 'epilogue'
+    if (chapter(this.s) !== before || awakened) {
+      if (awakened && !this.motionReduced()) this.cameras.main.flash(380, 255, 222, 164)
       this.activePlay = false
       this.audio.maskMusic('finale', true)
       this.ui.ending(before)
@@ -271,7 +283,7 @@ export class ColonyScene extends Phaser.Scene {
     } else if (target.type === 'site-log' || target.type === 'site-cache') {
       this.ui.message(text, SITES[target.id].name)
     } else {
-      const source = target.type === 'archive' ? (target.id === 'glassline' ? 'Glassline dispatch' : 'Vault recorder') : undefined
+      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : undefined
       this.ui.message(text, source)
     }
     this.refresh()
@@ -282,7 +294,7 @@ export class ColonyScene extends Phaser.Scene {
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.audio.maskMusic('finale', false)
-    if (this.s.story === 'freeroam') this.ui.message('The relay is listening. Keep exploring the sector.')
+    if (this.s.story === 'epilogue') this.ui.message('The Ark’s lights stay on. Neonstead is yours to grow.', 'Epilogue')
     this.refresh()
   }
 
@@ -321,6 +333,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPixelEffects()
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
+    drawArk(this.ark, this.s)
     this.drawDoors()
     this.room?.art.sync(this.s.plot)
     this.syncTarget()
@@ -364,7 +377,7 @@ export class ColonyScene extends Phaser.Scene {
   private feedback(cue: Cue, point: Point = this.s) {
     this.audio.play(cue)
     const color = sparkColors[cue]
-    if (!color || this.motion.matches || this.room) return
+    if (!color || this.room || this.motionReduced()) return
     const build = cue === 'build'
     if (build) this.cameras.main.shake(125, .003)
     for (let i = 0; i < (build ? 19 : 9); i++) {
@@ -373,6 +386,10 @@ export class ColonyScene extends Phaser.Scene {
         vx: (Math.random() - .5) * (build ? 80 : 55), vy: -25 - Math.random() * 42,
       })
     }
+  }
+
+  private motionReduced() {
+    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
   }
 
   private syncPlayerPosition() {
@@ -411,6 +428,12 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  private clearRoom() {
+    this.room?.art.destroy()
+    this.room?.player.destroy()
+    this.room = undefined
+  }
+
   private changeRoom(id?: InteriorId) {
     this.transitioning = true
     this.syncTarget()
@@ -421,11 +444,7 @@ export class ColonyScene extends Phaser.Scene {
         const art = new InteriorArt(this, id)
         const player = this.add.image(0, 0, 'warden-up-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
         this.room = { id, point: { ...ROOM_SPAWN }, art, player }
-      } else if (this.room) {
-        this.room.art.destroy()
-        this.room.player.destroy()
-        this.room = undefined
-      }
+      } else this.clearRoom()
       this.direction = id ? 'up' : 'down'
       this.input.keyboard!.resetKeys()
       this.exterior.setVisible(!this.room)
@@ -434,18 +453,27 @@ export class ColonyScene extends Phaser.Scene {
       this.saveProgress()
     }
     const finish = () => {
+      this.cancelRoomFade = undefined
       this.transitioning = false
       this.syncTarget()
     }
-    if (this.motion.matches) {
+    if (this.motionReduced()) {
       swap()
       finish()
     } else {
-      camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      const { FADE_OUT_COMPLETE, FADE_IN_COMPLETE } = Phaser.Cameras.Scene2D.Events
+      const fadeIn = () => {
         swap()
-        camera.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, finish)
+        camera.once(FADE_IN_COMPLETE, finish)
         camera.fadeIn(200, 25, 17, 32)
-      })
+      }
+      this.cancelRoomFade = () => {
+        camera.off(FADE_OUT_COMPLETE, fadeIn)
+        camera.off(FADE_IN_COMPLETE, finish)
+        camera.fadeEffect.reset()
+        this.cancelRoomFade = undefined
+      }
+      camera.once(FADE_OUT_COMPLETE, fadeIn)
       camera.fadeOut(155, 25, 17, 32)
     }
   }
@@ -505,7 +533,7 @@ export class ColonyScene extends Phaser.Scene {
     this.audio.update()
     if (this.room) {
       const station = !this.panelOpen && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
-      this.room.art.update(time, station, this.motion.matches)
+      this.room.art.update(time, station, this.motionReduced())
     } else {
       this.cull()
       this.effects(time)
@@ -513,7 +541,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private animateActors(time: number) {
-    const still = this.motion.matches
+    const still = this.motionReduced()
     const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     const player = this.room?.player ?? this.player
     player.setTexture(`warden-${this.direction}-${frame}`)
@@ -546,10 +574,117 @@ export class ColonyScene extends Phaser.Scene {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
       at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
     }
+    if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
+    if (this.s.story === 'epilogue') {
+      at(ARK, 0, -15, 76, 0xffd18e, 1.2)
+      at(ARK, -43, -42, 41, 0xffd18e, .8)
+      at(ARK, 43, -42, 41, 0xffd18e, .8)
+    }
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
     return lights
+  }
+
+  private weather(time: number, view: Phaser.Geom.Rectangle, g: Phaser.GameObjects.Graphics, add: Phaser.GameObjects.Graphics, dark: number) {
+    const zone = zoneAt(Math.floor(this.s.x / TILE), Math.floor(this.s.y / TILE))
+    const report = weatherAt(zone, this.s.day, this.s.time)
+    const still = this.motionReduced()
+    if (report.kind === 'neon-rain') {
+      const count = Math.round(90 * report.intensity)
+      const span = 64
+      for (let i = 0; i < count; i++) {
+        const seed = hash(i, this.s.day, 301)
+        const speed = 340 + hash(i, 2, 302) * 130
+        const drift = speed * .34
+        const cycle = view.height + span
+        const fall = still ? hash(i, 3, 303) * cycle : (time / 1000 * speed + hash(i, 3, 303) * cycle) % cycle
+        const rx = view.left - 40 + ((hash(i, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        const ry = view.top - span + fall
+        const x = Math.round(rx)
+        const y = Math.round(ry)
+        const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
+        g.fillStyle(tint, .5).fillRect(x, y, 1, 7)
+        if (dark > .25) add.fillStyle(tint, .3 * dark).fillRect(x, y, 1, 7)
+      }
+      for (let i = 0; i < 8; i++) {
+        const seed = hash(i, this.s.day, 311)
+        const px = Math.round(view.left + hash(i, 5, 312) * view.width)
+        const py = Math.round(view.top + hash(i, 6, 313) * view.height)
+        const ripple = (time / 700 + seed * 4) % 1
+        if (ripple < .3) g.lineStyle(1, 0x9fdcff, .35 * (1 - ripple / .3)).strokeEllipse(px, py, 3 + ripple * 22, 1 + ripple * 8)
+      }
+    } else if (report.kind === 'ember-dust') {
+      const count = Math.round(70 * report.intensity)
+      for (let i = 0; i < count; i++) {
+        const speed = 12 + hash(i, 1, 321) * 26
+        const sway = still ? 0 : Math.sin(time / 900 + i) * 6
+        const wx = (hash(i, 2, 322) * (view.width + 80) + (still ? hash(i, 7, 327) * 200 : time / 1000 * speed)) % (view.width + 80)
+        const x = Math.round(view.left - 40 + wx + sway)
+        const y = Math.round(view.top + hash(i, 3, 323) * view.height + (still ? 0 : Math.sin(time / 1300 + i * 2) * 5))
+        const color = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
+        g.fillStyle(color, .3 + .25 * hash(i, 4, 324)).fillRect(x, y, i % 5 === 0 ? 2 : 1, 1)
+      }
+      if (report.intensity > .6) {
+        g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
+      }
+    } else if (report.kind === 'aurora') {
+      const bands = 3
+      for (let band = 0; band < bands; band++) {
+        const baseY = view.top + 14 + band * 26
+        const color = [0x64ffc8, 0x9d8cff, 0x6fd7ff][band]
+        for (let x = Math.round(view.left); x < view.right; x += 7) {
+          const wave = still ? Math.sin(x / 90 + band) * 12 : Math.sin(x / 90 + band + time / 2400) * 12 + Math.sin(x / 41 - time / 1700 + band * 2) * 7
+          const y = Math.round(baseY + wave)
+          const glow = .16 * report.intensity * (1 - band * .22)
+          add.fillStyle(color, glow).fillRect(x, y, 7, 16 - band * 3)
+          add.fillStyle(color, glow * .5).fillRect(x, y + 16 - band * 3, 7, 12)
+        }
+      }
+    }
+
+    for (const kind of crittersFor(zone, report.kind)) {
+      this.critters(time, view, g, add, kind, dark)
+    }
+  }
+
+  private critters(time: number, view: Phaser.Geom.Rectangle, g: Phaser.GameObjects.Graphics, add: Phaser.GameObjects.Graphics, kind: 'moth' | 'drone' | 'firefly' | 'skimmer', dark: number) {
+    const still = this.motionReduced()
+    const count = kind === 'drone' ? 2 : 4
+    for (let i = 0; i < count; i++) {
+      const phase = hash(i, kind.length, 401)
+      const spanX = view.width + 120
+      const travel = still ? phase * spanX : (time / 1000 * (kind === 'skimmer' ? 55 : kind === 'drone' ? 24 : 10) + phase * spanX) % spanX
+      const dir = hash(i, 2, 402) > .5 ? 1 : -1
+      const x = Math.round(dir > 0 ? view.left - 60 + travel : view.right + 60 - travel)
+      const baseY = view.top + hash(i, 3, 403) * view.height * .7 + view.height * .1
+      const bob = still ? 0 : Math.sin(time / (kind === 'moth' ? 160 : 480) + i * 2) * (kind === 'moth' ? 5 : 2)
+      const y = Math.round(baseY + bob)
+      if (x < view.left - 10 || x > view.right + 10) continue
+      if (kind === 'drone') {
+        g.fillStyle(0x3a4152, 1).fillRect(x - 2, y - 1, 5, 3)
+        g.fillStyle(0x8f9ab5, 1).fillRect(x - 1, y - 2, 3, 1)
+        const blink = Math.sin(time / 300 + i * 5) > .4
+        add.fillStyle(blink ? 0xff5f6d : 0x54181d, blink ? .9 : .5).fillRect(x + (dir > 0 ? 2 : -2), y - 1, 1, 1)
+        g.fillStyle(0x6f7a95, .5).fillRect(x - 3, y - 3, 1, 1).fillRect(x + 3, y - 3, 1, 1)
+      } else if (kind === 'moth') {
+        const flutter = still ? 0 : Math.round(Math.sin(time / 90 + i * 3) * 1)
+        g.fillStyle(0xd9c9a8, .85).fillRect(x - 1, y - flutter, 1, 2).fillRect(x + 1, y + flutter, 1, 2)
+        g.fillStyle(0x8a7a5c, 1).fillRect(x, y, 1, 1)
+      } else if (kind === 'firefly') {
+        const pulse = Math.max(0, Math.sin(time / 800 + i * 2.6))
+        if (dark > .2) {
+          add.fillStyle(0xc8ff9a, pulse * dark).fillRect(x, y, 1, 1)
+          if (pulse > .5) add.fillStyle(0xc8ff9a, .3 * pulse * dark).fillRect(x - 1, y - 1, 3, 3)
+        } else {
+          g.fillStyle(0x5a6e4a, .8).fillRect(x, y, 1, 1)
+        }
+      } else {
+        g.fillStyle(0xbfd9e2, .9).fillRect(x - 2, y, 5, 1)
+        g.fillStyle(0x7fa2b5, .9).fillRect(x - 1, y - 1, 3, 1)
+        if (dark > .3) add.fillStyle(0x9fdcff, .4 * dark).fillRect(x - dir * 3, y, 1, 1)
+      }
+    }
   }
 
   private cull() {
@@ -584,6 +719,8 @@ export class ColonyScene extends Phaser.Scene {
       if (c.x - 200 > WIDTH * TILE) c.x = -200
       c.setAlpha(.45 * (1 - dark))
     }
+
+    this.weather(time, view, g, add, dark)
 
     const x0 = Math.max(0, Math.floor(view.left / TILE))
     const y0 = Math.max(0, Math.floor(view.top / TILE))
@@ -694,7 +831,8 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66) : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : 18
+      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66)
+        : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : mark.type === 'ark' ? (mark.id === 'arkManifest' ? 34 : 21) : 18
       const bounce = Math.round(Math.abs(Math.sin(time / 260)) * 3)
       const top = y - height - bounce
       const ratio = camera.zoom / this.layout.scale

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { ARCHIVES } from '../data/story'
+import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { SAVE_KEY, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -169,7 +169,7 @@ describe('The Ark story', () => {
     expect(storyTarget(s)).toMatchObject({ type: 'crop' })
   })
 
-  it('opens both archives in sequence and uses shelter, farming, and the relay to reach freeroam', () => {
+  it('opens both archives in sequence and uses shelter, farming, and the relay to reach Chapter 4', () => {
     const s = newState()
     const lyra = { type: 'crew', id: 'lyra' } as const
     const kael = { type: 'crew', id: 'kael' } as const
@@ -227,8 +227,73 @@ describe('The Ark story', () => {
     expect(storyTarget(s)).toMatchObject(relay)
     expect(interact(s, relay)).toContain('forty-seven cabin lights')
     expect(interact(s, relay)).toBe('No new signal.')
-    expect(objective(s)).toContain('Chapter complete')
+    expect(chapter(s)).toBe(4)
+    expect(objective(s)).toContain('Ion Coast')
+    expect(storyTarget(s)).toMatchObject(lyra)
+  })
+
+  it('follows the second signal across biomes and wakes the Ark in order', () => {
+    const s = newState()
+    buildThroughRelay(s)
+    s.story = 'secondSignal'
+    const open = { type: 'ark', id: 'arkOpen' } as const
+    const coast = { type: 'archive', id: 'shoreLog' } as const
+    expect(interact(s, open)).toContain('isn’t ready')
+    expect(interact(s, coast)).toContain('no new entry')
+    const advance = (text: string) => {
+      const target = storyTarget(s)!
+      const point = [target, { x: target.x, y: target.y + 1 }, { x: target.x, y: target.y - 1 }]
+        .map(world).find(p => canOccupy(s, p.x, p.y))!
+      Object.assign(s, point)
+      expect(currentTarget(s)).toEqual(target)
+      expect(interact(s, currentTarget(s)!)).toContain(text)
+    }
+    advance('three-breath gap')
+    expect(storyTarget(s)).toMatchObject(coast)
+    advance('wiring map')
+    advance('Sunspoke regulator')
+    expect(objective(s)).toContain('Copper Expanse')
+    advance('crooked arrow')
+    advance('She left us a way in')
+    expect(chapter(s)).toBe(5)
+    expect(interact(s, open)).toContain('isn’t ready')
+    advance('Power first, names second, hatch last')
+    expect(storyTarget(s)).toMatchObject(ARK_STATIONS.arkPower)
+    advance('47 PASSENGERS MARKED ABSENT')
+    expect(interact(s, open)).toContain('isn’t ready')
+    advance('ALL PASSENGERS ACCOUNTED FOR')
+    advance('the ship’s lights')
+    expect(s.story).toBe('epilogue')
+    expect(objective(s)).toContain('Story complete')
     expect(storyTarget(s)).toBeUndefined()
+    expect(currentTarget(s)).toBeUndefined()
+    const xp = s.xp
+    expect(interact(s, open)).toContain('isn’t ready')
+    expect(s.xp).toBe(xp)
+    expect(interact(s, { type: 'crew', id: 'nova' })).toContain('amended those forty-seven files')
+    expect(interact(s, { type: 'camp' })).toContain('Energy restored')
+    expect(interact(s, { type: 'crop' })).toContain('Bed tilled')
+  })
+
+  it.each(['freeroam', 'arkManifest', 'epilogue'] as const)('restores %s with the right finale objective', story => {
+    const s = newState()
+    buildThroughRelay(s)
+    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...s, story })]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      const restored = load()!
+      expect(restored).toEqual({ ...s, story: story === 'freeroam' ? 'secondSignal' : story })
+      if (story === 'freeroam') expect(storyTarget(restored)).toMatchObject({ type: 'crew', id: 'lyra' })
+      if (story === 'arkManifest') expect(storyTarget(restored)).toMatchObject({ type: 'ark', id: 'arkManifest' })
+      if (story === 'epilogue') expect(storyTarget(restored)).toBeUndefined()
+      save(restored)
+      expect(load()).toEqual(restored)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it.each([false, true])('migrates a v1 save with Chapter 1 complete = %s and round-trips new progress', complete => {
@@ -638,5 +703,52 @@ describe('Crew branches', () => {
     expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 2 })
     interact(s, { type: 'salvage', id: 2 })
     expect(storyTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
+  })
+})
+
+describe('Save slots', () => {
+  function storage() {
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('stores and restores independent slots with metadata', () => {
+    storage()
+    try {
+      expect(listSlots()).toEqual([null, null, null])
+      const a = newState()
+      a.day = 3
+      a.xp = 140
+      const b = newState()
+      b.day = 9
+      saveSlot(a, 1)
+      saveSlot(b, 3)
+      expect(loadSlot(1)).toEqual(a)
+      expect(loadSlot(2)).toBeNull()
+      expect(loadSlot(3)).toEqual(b)
+      const slots = listSlots()
+      expect(slots[0]).toMatchObject({ slot: 1, day: 3 })
+      expect(slots[1]).toBeNull()
+      expect(slots[2]).toMatchObject({ slot: 3, day: 9 })
+      expect(slots[0]!.savedAt).toBeGreaterThan(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps slots separate from the autosave key', () => {
+    const map = storage()
+    try {
+      const s = newState()
+      saveSlot(s, 2)
+      expect(map.has(SAVE_KEY)).toBe(false)
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
