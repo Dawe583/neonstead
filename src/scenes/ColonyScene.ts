@@ -37,6 +37,15 @@ const sparkColors: Partial<Record<Cue, number>> = {
 }
 type Spark = Point & { vx: number; vy: number; color: number; birth: number; life: number }
 const CODES = Phaser.Input.Keyboard.KeyCodes
+function compact<T>(items: T[], keep: (item: T) => boolean) {
+  let write = 0
+  for (let read = 0; read < items.length; read++) {
+    const item = items[read]
+    if (keep(item)) items[write++] = item
+  }
+  items.length = write
+}
+
 const gameKeys = {
   up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
   action: CODES.E, food: CODES.FOUR,
@@ -396,6 +405,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private updateFloaters(time: number) {
+    let write = 0
     for (const f of this.floaters) {
       const life = (time - f.born) / 1200
       if (life >= 1) {
@@ -403,8 +413,9 @@ export class ColonyScene extends Phaser.Scene {
         continue
       }
       f.text.setPosition(f.text.x, f.text.y - .35).setAlpha(1 - life * life)
+      this.floaters[write++] = f
     }
-    this.floaters = this.floaters.filter(f => time - f.born < 1200)
+    this.floaters.length = write
   }
 
   private updateHud() {
@@ -871,7 +882,7 @@ export class ColonyScene extends Phaser.Scene {
       add.lineStyle(1, 0xff8fc7, .7 * (1 - life)).strokeEllipse(r.x, r.y - 58, 8 + life * 70, 4 + life * 30)
     }
 
-    this.puffs = this.puffs.filter(p => time - p.born < 420)
+    compact(this.puffs, p => time - p.born < 420)
     for (const p of this.puffs) {
       const life = (time - p.born) / 420
       const color = zoneAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'canopy' ? 0x6f8a72 : 0xc9a484
@@ -902,7 +913,7 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     const m = this.marker.clear()
-    this.sparks = this.sparks.filter(spark => time - spark.birth < spark.life)
+    compact(this.sparks, spark => time - spark.birth < spark.life)
     for (const spark of this.sparks) {
       const age = Math.max(0, time - spark.birth)
       const seconds = age / 1000
