@@ -19,7 +19,7 @@ import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
-import { exportSlot, importSlot, listSlots, loadSlot, saveSlot } from '../systems/state'
+import { PORTABLE_SAVE_MAX_BYTES, exportSlot, importSlot, listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
@@ -888,6 +888,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const file = input.files?.[0]
       input.remove()
       if (!file) return
+      if (file.size > PORTABLE_SAVE_MAX_BYTES) {
+        this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        this.paint()
+        return
+      }
       void file.text().then(serialized => {
         if (importSlot(serialized, slot)) {
           this.message(this.t('saves.imported', { slot }), 'Warden’s journal')

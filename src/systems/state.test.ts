@@ -1518,3 +1518,8 @@ it('exports and imports portable save slots without touching autosave', () => {
     vi.unstubAllGlobals()
   }
 })
+
+it('rejects oversized portable expedition imports before parsing', () => {
+  const oversized = JSON.stringify({ format: 'neonstead-save', exportVersion: 1, state: newState(), padding: 'x'.repeat(300000) })
+  expect(importPortableState(oversized)).toBeNull()
+})

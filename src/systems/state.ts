@@ -995,6 +995,7 @@ export function listSlots(): Array<SlotInfo | null> {
 
 export const PORTABLE_SAVE_FORMAT = 'neonstead-save'
 export const PORTABLE_SAVE_VERSION = 1
+export const PORTABLE_SAVE_MAX_BYTES = 128 * 1024
 
 export function exportPortableState(s: State) {
   return JSON.stringify({
@@ -1006,6 +1007,7 @@ export function exportPortableState(s: State) {
 }
 
 export function importPortableState(serialized: string): State | null {
+  if (new Blob([serialized]).size > PORTABLE_SAVE_MAX_BYTES) return null
   try {
     const data = JSON.parse(serialized)
     if (data?.format !== PORTABLE_SAVE_FORMAT || data?.exportVersion !== PORTABLE_SAVE_VERSION) return null
