@@ -83,7 +83,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 10: Localization and release readiness
 
-- [ ] Task 25: Add Czech/English localization foundation for the UI shell
+- [x] Task 25: Add Czech/English localization foundation for the UI shell
 - [ ] Task 26: Localize core gameplay guidance and interaction feedback
 - [ ] Task 27: Add release versioning, changelog and launch verification docs
 

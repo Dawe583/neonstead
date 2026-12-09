@@ -594,11 +594,11 @@
 **Description:** Add a persistent language setting and translation lookup with Czech and English resources, then localize the title, pause, settings and core shell controls as the first vertical slice.
 
 **Acceptance criteria:**
-- [ ] English remains the default and exact fallback for missing translations.
-- [ ] Czech can be selected in settings and persists.
-- [ ] Title, pause and settings shell labels visibly switch language.
-- [ ] Invalid stored language values fall back safely.
-- [ ] Tests cover translation fallback, interpolation where present and settings parsing.
+- [x] English remains the default and exact fallback for missing translations.
+- [x] Czech can be selected in settings and persists.
+- [x] Title, pause and settings shell labels visibly switch language.
+- [x] Invalid stored language values fall back safely.
+- [x] Tests cover translation fallback, interpolation where present and settings parsing.
 
 **Verification:** i18n/settings tests pass, `npm run ci` passes, manual Czech/English UI check.
 
