@@ -1,16 +1,20 @@
 import { CAMP, CHAPTER, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, structureOrder } from '../data/colony'
 import type { Cost, CrewId, Inventory, Structure } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
+import type { SiteId } from '../data/expedition'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'crop' | 'camp' | 'supply' | 'activate' }
+  | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
 export type State = {
   x: number; y: number; day: number; time: number; energy: number
   inventory: Inventory; xp: number; spent: number
   crew: Partial<Record<CrewId, number>>; structures: Structure[]; wrecks: number[]
   plot: Plot; supply: boolean; complete: boolean; discovered: Zone[]
+  sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
@@ -21,7 +25,7 @@ export function newState(): State {
   return {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
-    crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, complete: false, discovered: ['flats'],
+    crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, complete: false, discovered: ['flats'], sites: {},
   }
 }
 
@@ -138,10 +142,25 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'camp') return 'Rest until morning'
   if (a.type === 'supply') return 'Open supply crate'
   if (a.type === 'activate') return 'Answer the signal'
+  if (a.type === 'site-log') return SITES[a.id].log.name
+  if (a.type === 'site-cache') return 'Recover hidden cache'
   return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
 }
 
 export function interact(s: State, a: Action): string {
+  if (a.type === 'site-log') {
+    if (!s.sites[a.id]) s.sites[a.id] = 'charted'
+    return SITES[a.id].log.text
+  }
+  if (a.type === 'site-cache') {
+    if (!s.sites[a.id]) return 'No cache located. Check the landmark’s field record.'
+    if (s.sites[a.id] === 'recovered') return 'The cache is empty.'
+    s.sites[a.id] = 'recovered'
+    const { loot, text } = SITES[a.id].cache
+    transfer(s.inventory, loot, 1)
+    reward(s, 30)
+    return text + ' Recovered ' + formatCost(loot) + '. +30 XP.'
+  }
   if (a.type === 'crew') {
     const c = CREW[a.id]
     if (hasCrew(s, a.id)) return c.idle
@@ -239,6 +258,12 @@ export function targets(s: State): Array<Action & Point> {
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
+    ...siteIds.flatMap((id): Array<Action & Point> => {
+      const { log, cache } = SITES[id]
+      const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
+      if (s.sites[id] === 'charted') points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      return points
+    }),
   ]
 }
 
@@ -274,7 +299,8 @@ export function save(s: State) {
 export function load(): State | null {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
-    if (!data || !Object.keys(newState()).every(key => Object.hasOwn(data, key))) return null
+    if (!data || !Object.keys(newState()).every(key => key === 'sites' || Object.hasOwn(data, key))) return null
+    data.sites ??= {}
     relocateIfBlocked(data)
     return data
   } catch {

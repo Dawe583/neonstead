@@ -23,7 +23,7 @@ Recruits gain XP alongside the Warden from story milestones, salvage, harvest, a
 
 ### Sector NS–01
 
-96 × 64 tiles with a central settlement, looping roads, camera follow and a live minimap. Every outer region contains optional salvage and pays XP on first discovery.
+112 × 80 tiles with a central settlement, looping roads, camera follow and a live minimap. Every outer region contains optional salvage and awards XP on first discovery. Each of the five regions has a handcrafted landmark with a field record and directions to a hidden, one-time supply cache.
 
 - **Ember Flats:** rose dust, lantern camps and the Warden’s first three building sites.
 - **Glassline Ruins:** tilted communications towers, lit consoles, and the old maglev right-of-way.

@@ -22,6 +22,8 @@ Open the localhost URL that Vite prints. Choose **Start expedition**. The game s
 
 Follow the mission log and the gold objective marker. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
+Look for the outlined squares on the sector map to find five frontier landmarks. Use the field record at each site, then follow its directions to find a one-time supply cache. Opened caches and charted landmarks carry over when you continue your expedition.
+
 ## Develop
 
 ```sh

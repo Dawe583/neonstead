@@ -1,0 +1,57 @@
+import type { Cost } from './colony'
+import type { Zone } from './world'
+
+type Site = {
+  zone: Zone
+  x: number
+  y: number
+  name: string
+  log: { x: number; y: number; name: string; text: string }
+  cache: { x: number; y: number; loot: Cost; text: string }
+}
+
+export const SITES = {
+  lantern: {
+    zone: 'flats', x: 63, y: 38, name: 'Lantern Depot',
+    log: { x: 63, y: 39, name: 'Read the depot chalkboard', text: 'FIRST WINTER: One cup per person. No exceptions, even for the foreman. “Left a spare under the broken lamp southwest of the depot. It’s for whoever comes next.”' },
+    cache: { x: 59, y: 41, loot: { seed: 2, crop: 1 }, text: 'Someone wrapped a fresh leaf and seeds in a child’s winter scarf.' },
+  },
+  station: {
+    zone: 'ruins', x: 13, y: 7, name: 'Last Light Station',
+    log: { x: 13, y: 8, name: 'Power the departure board', text: 'LAST TRAIN 04:12 — Held for the families coming up from Tunnel B. No further departures. “Platform key and spares are behind the fallen ticket gate to the west.”' },
+    cache: { x: 8, y: 9, loot: { alloy: 1, circuit: 2 }, text: 'The stationmaster’s key is rusted through; the spares are still good.' },
+  },
+  yard: {
+    zone: 'dunes', x: 99, y: 13, name: 'Sunspoke Salvage Yard',
+    log: { x: 99, y: 14, name: 'Read the crane manifest', text: 'Recovery order: solar frames before sundown; no more pulling wrecks with people still inside. “Good stock’s under the striped pallet southeast of the crane. Leave the other pile for the dust.”' },
+    cache: { x: 104, y: 16, loot: { alloy: 3, circuit: 1 }, text: 'The braided cable and clean brackets are sorted by size, ready for another shift.' },
+  },
+  nursery: {
+    zone: 'canopy', x: 20, y: 65, name: 'Fernwake Nursery',
+    log: { x: 20, y: 66, name: 'Cycle the nursery airlock', text: 'Trial 26: roots punched through the irrigation trays. Trial 27: we stopped calling it an escape. “Field stock’s in the planter southwest of the dome. Give it dirt, not glass.”' },
+    cache: { x: 15, y: 68, loot: { crop: 2, seed: 2 }, text: 'Living cuttings curl toward the light as the false bottom lifts.' },
+  },
+  tide: {
+    zone: 'coast', x: 73, y: 66, name: 'Tidemark Listening Post',
+    log: { x: 73, y: 67, name: 'Play the tide recorder', text: 'The tide gauge plays three knocks, then a reply from beneath the waves. “If we miss the boat, look in the mooring locker southeast of the receiver. Keep listening.”' },
+    cache: { x: 78, y: 69, loot: { circuit: 2, crop: 1 }, text: 'A waxed ration and two coils sit beneath a stack of pencilled tide tables.' },
+  },
+} satisfies Record<string, Site>
+
+export type SiteId = keyof typeof SITES
+export const siteIds = Object.keys(SITES) as SiteId[]
+
+export function siteGround(x: number, y: number) {
+  return siteIds.find(id => {
+    const p = SITES[id]
+    return Math.abs(x - p.x) <= 6 && y >= p.y - 4 && y <= p.y + 4
+  })
+}
+
+export function siteBlocked(x: number, y: number) {
+  return siteIds.some(id => {
+    const p = SITES[id]
+    const dx = Math.abs(x - p.x)
+    return (y === p.y && dx <= 2) || (y === p.y - 1 && dx <= 1)
+  })
+}
