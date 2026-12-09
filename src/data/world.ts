@@ -1,4 +1,6 @@
-import { siteBlocked, siteGround } from './expedition'
+import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
+import { SITES, siteBlocked, siteGround } from './expedition'
+import { ARCHIVES } from './story'
 
 export const WIDTH = 112
 export const HEIGHT = 80
@@ -66,10 +68,73 @@ export function terrain(x: number, y: number) {
   return 'ground'
 }
 
+export type Block = { x: number; y: number; w: number; h: number; zone: Zone; v: number; face: 'up' | 'down' }
+
+const CORE = { x1: 38, y1: 23, x2: 58, y2: 38 }
+const blockSizes: Record<Zone, { w: number[]; h: number[] }> = {
+  flats: { w: [3, 4, 5], h: [2, 2, 3] },
+  ruins: { w: [3, 4, 5, 6], h: [2, 3, 3] },
+  dunes: { w: [3, 4, 5], h: [2, 3] },
+  canopy: { w: [3, 4, 5], h: [2, 3] },
+  coast: { w: [3, 4], h: [2, 2, 3] },
+}
+
+function planBlocks() {
+  const keep = [CAMP, PLOT, SUPPLY, START, ...WRECKS, ...Object.values(STRUCTURES), ...Object.values(CREW), ...Object.values(ARCHIVES)]
+  const blocks: Block[] = []
+  const taken = new Uint8Array(WIDTH * HEIGHT)
+  const fits = (bx: number, by: number, w: number, h: number) => {
+    if (bx < 2 || by < 3 || bx + w > WIDTH - 2 || by + h > HEIGHT - 2) return false
+    const zone = zoneAt(bx, by + h - 1)
+    for (let y = by - 1; y <= by + h; y++) for (let x = bx - 1; x <= bx + w; x++) {
+      if (taken[x + y * WIDTH] || terrain(x, y) !== 'ground' || siteGround(x, y)) return false
+      if (zoneAt(x, y) !== zone || (x >= CORE.x1 && x <= CORE.x2 && y >= CORE.y1 && y <= CORE.y2)) return false
+    }
+    if (landmarks.some(p => p.x >= bx - 3 && p.x <= bx + w + 2 && p.y >= by - 2 && p.y <= by + h + 2)) return false
+    return !keep.some(p => p.x >= bx - 2 && p.x <= bx + w + 1 && p.y >= by - 2 && p.y <= by + h + 1)
+  }
+  const place = (bx: number, by: number, w: number, h: number, face: Block['face']) => {
+    if (!fits(bx, by, w, h)) return false
+    for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++) taken[x + y * WIDTH] = 1
+    blocks.push({ x: bx, y: by, w, h, zone: zoneAt(bx, by + h - 1), v: noise(bx, by, 31) % 4, face })
+    return true
+  }
+  const pick = <T>(list: T[], x: number, y: number, seed: number) => list[noise(x, y, seed) % list.length]
+  for (const [x1, y1, x2, y2] of roads) {
+    const horizontal = y1 === y2
+    const length = horizontal ? x2 - x1 : y2 - y1
+    for (const side of [-1, 1]) {
+      for (let k = 1; k < length;) {
+        const ax = horizontal ? x1 + k : x1
+        const ay = horizontal ? y1 : y1 + k
+        const z = zoneAt(ax, ay)
+        const w = pick(blockSizes[z].w, ax, ay + side, 32)
+        const h = pick(blockSizes[z].h, ax + side, ay, 33)
+        let ok = false
+        if (horizontal) ok = place(ax, side < 0 ? ay - 3 - h + 1 : ay + 3, w, h, side < 0 ? 'down' : 'up')
+        else ok = place(side < 0 ? ax - 3 - w + 1 : ax + 3, ay, w, h, 'down')
+        k += ok ? (horizontal ? w + 1 : h + 1) : 1
+      }
+    }
+  }
+  for (let y = 4; y < HEIGHT - 4; y += 3) for (let x = 3; x < WIDTH - 6; x += 2) {
+    if (noise(x, y, 34) < 78) continue
+    const z = zoneAt(x, y)
+    place(x, y, pick(blockSizes[z].w, x, y, 35), pick(blockSizes[z].h, x, y, 36), 'down')
+  }
+  return { blocks, taken }
+}
+
+let plan: ReturnType<typeof planBlocks> | undefined
+export const blocks = () => (plan ??= planBlocks()).blocks
+export const blockAt = (x: number, y: number) =>
+  x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && (plan ??= planBlocks()).taken[x + y * WIDTH] === 1
+
 export function decoration(x: number, y: number) {
   const z = zoneAt(x, y)
   const n = noise(x, y, 9)
   if (terrain(x, y) !== 'ground') return null
+  if (blockAt(x, y)) return null
   if (siteGround(x, y)) return null
   if (landmarks.some(p => Math.abs(p.x - x) <= 2 && Math.abs(p.y - y) <= 2)) return null
   if (z === 'flats') {
@@ -85,7 +150,7 @@ export function decoration(x: number, y: number) {
 export function walkable(x: number, y: number) {
   if (x < 1 || y < 1 || x >= WIDTH - 1 || y >= HEIGHT - 1 || terrain(x, y) === 'water') return false
   if (landmarks.some(p => p.x === x && p.y === y && p.type !== 'gate')) return false
-  if (siteBlocked(x, y)) return false
+  if (siteBlocked(x, y) || blockAt(x, y)) return false
   const prop = decoration(x, y)
   return prop !== 'tree' && prop !== 'console' && prop !== 'solar'
 }
