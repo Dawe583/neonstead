@@ -512,11 +512,11 @@
 **Description:** Generalize Mira’s one-off request flow so Tobin and Ila can also accept, progress, complete and persist their item requests using their existing data and dialogue.
 
 **Acceptance criteria:**
-- [ ] All three settlers expose accept/complete states through interactions.
-- [ ] Each request consumes the correct distinct item and rewards completion exactly once.
-- [ ] Completed requests persist through save/load.
-- [ ] Epilogue guidance accounts for unfinished settler requests.
-- [ ] Existing Mira behavior remains compatible with migrated saves.
+- [x] All three settlers expose accept/complete states through interactions.
+- [x] Each request consumes the correct distinct item and rewards completion exactly once.
+- [x] Completed requests persist through save/load.
+- [x] Epilogue guidance accounts for unfinished settler requests.
+- [x] Existing Mira behavior remains compatible with migrated saves.
 
 **Verification:** settler/economy tests pass, migration tests pass, `npm run ci` passes, manual gameplay check.
 
