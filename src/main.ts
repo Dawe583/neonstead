@@ -3,6 +3,7 @@ import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { GameAudio } from './systems/audio'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
+import { APP_VERSION } from './version'
 import './canvas.css'
 
 if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
@@ -72,4 +73,4 @@ const watchPixelRatio = () => {
 watchPixelRatio()
 fitToWindow()
 
-if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui }
+if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }

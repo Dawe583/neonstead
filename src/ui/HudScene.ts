@@ -22,6 +22,7 @@ import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
+import { APP_VERSION } from '../version'
 
 declare global {
   interface Window {
@@ -623,6 +624,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         window.neonstead!.quit()
       })
       this.text(this.t('pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      this.text('v' + APP_VERSION, x + wide - 26, y + height - 26, 11, muted, 600, 'right')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
       label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
