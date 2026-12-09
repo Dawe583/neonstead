@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { ARCHIVES, ARK_STATIONS } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
@@ -268,7 +268,7 @@ describe('The Ark story', () => {
     expect(s.story).toBe('epilogue')
     expect(objective(s)).toContain('Epilogue:')
     expect(storyTarget(s)).toBeUndefined()
-    expect(currentTarget(s)).toBeUndefined()
+    expect(currentTarget(s)).toMatchObject({ type: 'restore' })
     const xp = s.xp
     expect(interact(s, open)).toContain('isn’t ready')
     expect(s.xp).toBe(xp)
@@ -782,6 +782,69 @@ describe('Settler requests', () => {
     interact(s, { type: 'settler', id })
     expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
     expect(s.xp).toBe(repeatXp)
+  })
+})
+
+describe('Ark restoration projects', () => {
+  it('restores the medbay once for a permanent energy benefit', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.emberRoot = 2
+    s.inventory.circuit = 1
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'medbay' }))
+    expect(actionLabel(s, { type: 'restore', id: 'medbay' })).toContain('Restore Ark medbay')
+    const energy = maxEnergy(s)
+    const text = interact(s, { type: 'restore', id: 'medbay' })
+    expect(text).toContain('+2 maximum energy')
+    expect(s.arkProjects).toEqual(['medbay'])
+    expect(s.inventory).toMatchObject({ emberRoot: 0, circuit: 0 })
+    expect(maxEnergy(s)).toBe(energy + 2)
+    s.inventory.emberRoot = 2
+    s.inventory.circuit = 1
+    interact(s, { type: 'restore', id: 'medbay' })
+    expect(s.inventory).toMatchObject({ emberRoot: 2, circuit: 1 })
+  })
+
+  it('restarts Ark hydroponics for a bounded morning crop benefit', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.crop = 2
+    s.inventory.seed = 1
+    interact(s, { type: 'restore', id: 'hydroponics' })
+    expect(s.arkProjects).toEqual(['hydroponics'])
+    s.inventory.crop = 0
+    interact(s, { type: 'camp' })
+    expect(s.inventory.crop).toBe(1)
+  })
+
+  it('guides epilogue players toward unfinished restoration projects', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    expect(objective(s)).toContain('restore Ark systems (0/2)')
+    s.arkProjects.push('medbay')
+    expect(objective(s)).toContain('restore Ark systems (1/2)')
+    s.arkProjects.push('hydroponics')
+    expect(objective(s)).not.toContain('restore Ark systems')
+  })
+
+  it('keeps restoration stations unavailable before the epilogue', () => {
+    const s = newState()
+    s.story = 'arkOpen'
+    expect(targets(s).some(target => target.type === 'restore')).toBe(false)
+    expect(interact(s, { type: 'restore', id: 'medbay' })).toContain('not ready')
+  })
+
+  it('migrates version 9 saves with restoration state available', () => {
+    const legacy = { ...newState(), saveVersion: 9 } as Partial<State>
+    delete legacy.arkProjects
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.arkProjects).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

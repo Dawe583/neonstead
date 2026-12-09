@@ -1,3 +1,5 @@
+import type { Cost } from './colony'
+
 export const CHAPTERS = {
   1: {
     number: '01',
@@ -79,3 +81,18 @@ export const ARK_STATIONS = {
 } as const
 
 export type ArkStation = keyof typeof ARK_STATIONS
+
+export const ARK_PROJECTS = {
+  medbay: {
+    x: 72, y: 52, label: 'Restore Ark medbay', cost: { emberRoot: 2, circuit: 1 } satisfies Cost,
+    response: 'The medbay lights cycle from amber to white. Emberroot resin seals the old filters, and the first clean oxygen metrics in years stabilize across the ward.',
+    effect: '+2 maximum energy',
+  },
+  hydroponics: {
+    x: 74, y: 52, label: 'Restart Ark hydroponics', cost: { crop: 2, seed: 1 } satisfies Cost,
+    response: 'You thread Lumenleaf cuttings into the Ark’s dormant growth lattice. By morning the first leaf rack is glowing again.',
+    effect: '+1 Lumenleaf each morning',
+  },
+} as const
+export type ArkProjectId = keyof typeof ARK_PROJECTS
+export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics']

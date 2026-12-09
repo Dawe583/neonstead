@@ -6,8 +6,8 @@ import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK_STATIONS, CHAPTERS, STORY_CHAPTER } from '../data/story'
-import type { ArkStation, StoryStep } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
+import type { ArkProjectId, ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { crewPosition, settlerPosition } from './schedules'
 import { weatherAt } from './weather'
@@ -16,7 +16,7 @@ import type { Zone } from '../data/world'
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
-  | { type: 'ark'; id: ArkStation }
+  | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover'
@@ -29,6 +29,7 @@ export type State = {
   sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
   upgrades: Partial<Record<Structure, 2 | 3>>
   construction: Partial<Record<Structure, number>>; crewSkills: SkillId[]
+  arkProjects: ArkProjectId[]
   caravan: CaravanState
   condensedDay: number
   tunedDay: number
@@ -41,7 +42,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 9
+export const SAVE_VERSION = 10
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -51,7 +52,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
   }
 }
 
@@ -85,6 +86,7 @@ const trained = (s: State, id: SkillId) => s.crewSkills.includes(id)
 export const caravanArrived = (s: State) => s.caravan.arrived || chapter(s) >= 3
 export const maxEnergy = (s: State) => 12 + 2 * s.spent + (perk(s, 'nova') ? 2 : 0)
   + 2 * Math.max(0, structureTier(s, 'habitat') - 1) + (trained(s, 'reserveCell') ? 4 : 0)
+  + (s.arkProjects.includes('medbay') ? 2 : 0)
 
 export function colonyVitals(s: State) {
   const habitat = structureTier(s, 'habitat')
@@ -267,6 +269,8 @@ export function objective(s: State) {
         if (openRequests.includes('mira')) activities.push('help Mira repair the caravan brakes')
         else if (openRequests.length) activities.push(`help the caravan settlers (${caravanOrder.length - openRequests.length}/${caravanOrder.length} requests done)`)
       }
+      const restored = arkProjectOrder.filter(id => s.arkProjects.includes(id)).length
+      if (restored < arkProjectOrder.length) activities.push(`restore Ark systems (${restored}/${arkProjectOrder.length})`)
       const caches = siteIds.filter(id => s.sites[id] === 'recovered').length
       if (caches < siteIds.length) activities.push(`recover landmark caches (${caches}/${siteIds.length})`)
       if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push('upgrade colony structures')
@@ -382,6 +386,10 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'camp') return 'Rest until morning'
   if (a.type === 'supply') return 'Open supply crate'
   if (a.type === 'archive') return ARCHIVES[a.id].label
+  if (a.type === 'restore') {
+    const project = ARK_PROJECTS[a.id]
+    return s.arkProjects.includes(a.id) ? `${project.label} · restored` : `${project.label} · ${formatCost(project.cost)}`
+  }
   if (a.type === 'ark') return ARK_STATIONS[a.id].label
   if (a.type === 'activate') return s.story === 'heartbeat' ? 'Send the Ark’s roll call' : 'Answer the signal'
   if (a.type === 'condense') return s.condensedDay === s.day ? 'Condenser reservoir recharging' : `Fill canteen · +${1 + structureTier(s, 'condenser')} energy`
@@ -633,6 +641,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 100)
     return report(CHAPTERS[finished].ending, 'signal')
   }
+  if (a.type === 'restore') {
+    if (s.story !== 'epilogue') return report('That restoration station is not ready.')
+    if (s.arkProjects.includes(a.id)) return report(ARK_PROJECTS[a.id].label + ' is already restored.', 'talk')
+    const project = ARK_PROJECTS[a.id]
+    if (!canAfford(s.inventory, project.cost)) return report('Required to restore: ' + formatCost(shortfall(s.inventory, project.cost)) + '.')
+    transfer(s.inventory, project.cost, -1)
+    s.arkProjects.push(a.id)
+    reward(s, 100)
+    return report(`${project.response} ${project.effect}. +100 XP.`, 'build')
+  }
   if (a.type === 'ark') {
     if (s.story !== a.id) return report('That station isn’t ready.')
     if (a.id === 'arkPower') {
@@ -733,6 +751,7 @@ export function targets(s: State): Array<Action & Point> {
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
     ...(fieldTarget ? [fieldTarget] : []),
+    ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
@@ -780,13 +799,14 @@ function nextDay(s: State) {
   const xp = relay > 1 ? 10 * (relay - 1) + 10 * Number(trained(s, 'uplink')) : 0
   const comfort = colonyVitals(s).comfort
   const meal = comfort >= 4 ? 1 : 0
+  const arkGrown = s.arkProjects.includes('hydroponics') ? 1 : 0
   const hauling = s.caravan.requests.mira === 'done' && s.day % 2 === 0 ? 1 : 0
   const preserved = s.caravan.requests.tobin === 'done' && s.day % 2 === 1 ? 1 : 0
   const propagated = s.caravan.requests.ila === 'done' && s.day % 3 === 0 ? 1 : 0
   const comfortXp = comfort >= 4 ? 5 : 0
   s.inventory.alloy += alloy + hauling
   s.inventory.circuit += circuit
-  s.inventory.crop += meal + preserved
+  s.inventory.crop += meal + preserved + arkGrown
   s.inventory.seed += propagated
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
@@ -800,6 +820,7 @@ function nextDay(s: State) {
     hauling ? '+1 caravan alloy' : '',
     circuit ? `+${circuit} circuits` : '',
     meal ? '+1 Lumenleaf' : '',
+    arkGrown ? '+1 Ark-grown Lumenleaf' : '',
     preserved ? '+1 preserved Lumenleaf' : '',
     propagated ? '+1 propagated Glowseed' : '',
     xp ? `+${xp} XP per recruit` : '',
@@ -852,6 +873,11 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   8: state => {
     state.construction = typeof state.construction === 'object' && state.construction ? state.construction : {}
+  },
+  9: state => {
+    state.arkProjects = Array.isArray(state.arkProjects)
+      ? state.arkProjects.filter(id => typeof id === 'string' && id in ARK_PROJECTS)
+      : []
   },
 }
 

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
-import { ARK, ARK_STATIONS } from '../data/story'
+import { ARK, ARK_PROJECTS, ARK_STATIONS, arkProjectOrder } from '../data/story'
 import { world } from '../systems/state'
 import type { State } from '../systems/state'
 
@@ -259,7 +259,8 @@ export function drawFieldRecords(g: Phaser.GameObjects.Graphics, s: State) {
   }
 }
 
-export function drawArk(g: Phaser.GameObjects.Graphics, { story }: State) {
+export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {
+  const { story } = s
   g.clear()
   const linked = story === 'briefing' || story === 'arkPower'
   const powered = story === 'arkManifest' || story === 'arkOpen'
@@ -317,6 +318,22 @@ export function drawArk(g: Phaser.GameObjects.Graphics, { story }: State) {
   }
   r(0x879ca2, -1, -97, 2, 13)
   r(windowColor, -3, -98, 6, 3)
+
+  if (awake) for (const id of arkProjectOrder) {
+    const project = ink(g, world(ARK_PROJECTS[id]))
+    const restored = s.arkProjects.includes(id)
+    project(dark, -8, -17, 16, 14)
+    project(0x59636e, -7, -16, 14, 2)
+    project(restored ? teal : 0xd69b70, -5, -12, 10, 4)
+    if (id === 'medbay') {
+      project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
+      project(restored ? ivory : 0x8d6f70, -4, -12, 8, 2)
+    } else {
+      project(restored ? 0xb8df8f : 0x6f7565, -4, -8, 3, 3)
+      project(restored ? 0xb8df8f : 0x6f7565, 1, -8, 3, 3)
+      project(0x43594d, -1, -7, 2, 5)
+    }
+  }
 
   const ready = { arkPower: linked || powered || awake, arkManifest: powered || awake, arkOpen: story === 'arkOpen' || awake }
   for (const id of ['arkPower', 'arkManifest', 'arkOpen'] as const) {
