@@ -264,7 +264,7 @@ describe('The Ark story', () => {
     advance('ALL PASSENGERS ACCOUNTED FOR')
     advance('the ship’s lights')
     expect(s.story).toBe('epilogue')
-    expect(objective(s)).toContain('Story complete')
+    expect(objective(s)).toContain('Epilogue:')
     expect(storyTarget(s)).toBeUndefined()
     expect(currentTarget(s)).toBeUndefined()
     const xp = s.xp
@@ -428,6 +428,20 @@ describe('Caravan interaction', () => {
     const epilogue = interact(s, { type: 'settler', id: 'mira' })
     expect(epilogue).toContain('respectfully declined')
     expect(epilogue).not.toBe(chapter3)
+  })
+})
+
+describe('Epilogue guidance', () => {
+  it('offers concrete optional activities instead of only story completion', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    const text = objective(s)
+    expect(text).toContain('help Mira repair the caravan brakes')
+    expect(text).toContain('recover landmark caches')
+    expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
+    s.caravan.requests.mira = 'done'
+    expect(objective(s)).not.toContain('caravan brakes')
   })
 })
 

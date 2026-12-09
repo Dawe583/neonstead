@@ -4,6 +4,7 @@ export const CHAPTERS = {
     name: 'A Light in the Dust',
     title: 'Somebody heard us.',
     ending: 'The relay catches a voice beneath the storms: “Neonstead, we saw your light. Don’t let them put it out.” Then the ridge answers in lights of its own.',
+    unlocked: 'Unlocked: follow the maglev signal into Glassline Ruins and prepare shelter for the caravan.',
     next: 'Continue to Chapter 02',
   },
   2: {
@@ -11,6 +12,7 @@ export const CHAPTERS = {
     name: 'Ghosts on the Maglev',
     title: 'Leave the porch light on.',
     ending: 'At dusk the caravan rolls in on silent wheels. A child hands Kael an Ark blanket stitched with forty-seven names. On its tag, where a destination should be, someone has written: VERDANT VAULT.',
+    unlocked: 'Unlocked: the caravan camp in Ember Flats, where Mira, Tobin and Ila now wait.',
     next: 'Continue to Chapter 03',
   },
   3: {
@@ -18,6 +20,7 @@ export const CHAPTERS = {
     name: 'The Vault That Grew Back',
     title: 'One light for every name.',
     ending: 'Your roll call goes out one name at a time. The Ark’s main channel stays silent, but forty-seven cabin lights answer over the ridge. Then an unfamiliar beacon at Ion Coast flashes back: WE COUNTED THEM TOO.',
+    unlocked: 'Unlocked: follow the second signal to Ion Coast and trace its hand-set relay chain.',
     next: 'Continue to Chapter 04',
   },
   4: {
@@ -25,6 +28,7 @@ export const CHAPTERS = {
     name: 'The Second Signal',
     title: 'Silence was a shield.',
     ending: 'Kael fits the regulator to the shore link. “She didn’t leave the ship to die. She left us a way in.” Behind the last rank of beacons, a seam of emergency lights traces the Ark’s hull.',
+    unlocked: 'Unlocked: board the Ark on Ion Coast and restore power, manifest and gangway in order.',
     next: 'Continue to Chapter 05',
   },
   5: {
@@ -32,6 +36,7 @@ export const CHAPTERS = {
     name: 'The Ark Wakes',
     title: 'You are cleared to come home.',
     ending: 'The Ark answers in forty-seven voices, played back from the roll call you sent. Then its doors open. People on the beach hold up lanterns, and for the first time since landing, the ship’s lights are the ones guiding them home.',
+    unlocked: 'Unlocked: freeplay epilogue — colony upgrades, settler requests, caches and crew training remain available.',
     next: 'Keep playing',
   },
 } as const

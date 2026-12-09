@@ -233,7 +233,16 @@ export function objective(s: State) {
     case 'arkPower': return 'Route shore power at the Ark’s gangway on Ion Coast.'
     case 'arkManifest': return 'Upload the roll call at the Ark’s manifest terminal.'
     case 'arkOpen': return 'Release the gangway lock and wake the Ark.'
-    case 'epilogue': return 'Story complete. Build, farm, train your crew, or explore the sector.'
+    case 'epilogue': {
+      const activities: string[] = []
+      if (caravanArrived(s) && s.caravan.requests.mira !== 'done') activities.push('help Mira repair the caravan brakes')
+      const caches = siteIds.filter(id => s.sites[id] === 'recovered').length
+      if (caches < siteIds.length) activities.push(`recover landmark caches (${caches}/${siteIds.length})`)
+      if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push('upgrade colony structures')
+      if (skillPoints(s) > 0 || crewOrder.some(id => crewSkillPoints(s, id) > 0)) activities.push('train the expedition crew')
+      if (!activities.length) activities.push('explore the sector at your own pace')
+      return 'Epilogue: ' + activities.slice(0, 3).join(' · ') + '.'
+    }
   }
   if (!hasCrew(s, 'kael')) return 'Find Kael Vance by the west road.'
   for (const id of structureOrder) {

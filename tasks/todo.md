@@ -157,13 +157,13 @@
 **Description:** Make chapter endings explain what changed mechanically and give the player a clear continuing thread after the Ark wakes.
 
 **Acceptance criteria:**
-- [ ] Chapter completion screens include a concise unlocked/changed summary.
-- [ ] Epilogue objective text offers concrete optional activities rather than only “story complete”.
-- [ ] No ending text contradicts the visible caravan/Ark state.
+- [x] Chapter completion screens include a concise unlocked/changed summary.
+- [x] Epilogue objective text offers concrete optional activities rather than only “story complete”.
+- [x] No ending text contradicts the visible caravan/Ark state.
 
 **Verification:**
-- [ ] Tests pass: `npm test`
-- [ ] Manual check of at least one chapter ending and epilogue state.
+- [x] Tests pass: `npm test`
+- [x] Manual check of at least one chapter ending and epilogue state.
 
 **Dependencies:** Task 5
 

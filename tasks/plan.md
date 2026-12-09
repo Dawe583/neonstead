@@ -44,7 +44,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 3: Story-complete polish
 
-- [ ] Task 7: Improve chapter completion messaging and epilogue guidance
+- [x] Task 7: Improve chapter completion messaging and epilogue guidance
 - [ ] Task 8: Add lightweight crew/settler schedule movement
 - [ ] Task 9: Expand interiors where they reinforce the living-colony loop
 

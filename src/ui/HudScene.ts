@@ -552,7 +552,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
     const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
@@ -600,7 +600,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const milestone = CHAPTERS[this.endingChapter!]
       label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
       title(milestone.title)
-      copy(milestone.ending, 101)
+      const afterEnding = copy(milestone.ending, 101)
+      this.text('WHAT CHANGED', x + 26, afterEnding + 8, 11, gold, 800)
+      this.wrap(milestone.unlocked, x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
       button(milestone.next + '  →', height - 60, () => {
         this.endingChapter = undefined
         this.show()
