@@ -114,7 +114,7 @@ export class ColonyScene extends Phaser.Scene {
 
   preload() {
     for (const effect of PIXEL_EFFECTS) {
-      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.png`, `assets/fx/${effect.id}.json`)
+      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
     }
   }
 
