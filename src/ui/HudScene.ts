@@ -18,7 +18,7 @@ import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -485,7 +485,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
     const zone = ZONES[zoneId]
     const weather = weatherAt(zoneId, s.day, s.time)
-    const activeChapter = CHAPTERS[this.endingChapter ?? chapter(s)]
+    const activeChapterId = this.endingChapter ?? chapter(s)
+    const activeChapter = CHAPTERS[activeChapterId]
     const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
     this.text('NEONSTEAD', 33, 29, 19, gold, 850)
@@ -501,8 +502,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)
     if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, this.t('hud.missionLog'), `CH. ${activeChapter.number} / 05`, gold)) {
-    this.text(activeChapter.name, mission.x + 14, mission.y + 43, 14, gold, 700)
-    const next = this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s)
+    this.fitText(chapterText(activeChapterId, 'name'), mission.x + 14, mission.y + 43, mission.w - 28, 14, gold, 700)
+    const next = this.endingChapter ? this.t('ending.completePrefix') + chapterText(activeChapterId, 'next') : objective(s)
     const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
     const facilities = expanded ? facilityOrder : structureOrder
     facilities.forEach((id, i) => {
@@ -723,12 +724,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text('v' + APP_VERSION, x + wide - 26, y + height - 26, 11, muted, 600, 'right')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
-      label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
-      title(milestone.title)
-      const afterEnding = copy(milestone.ending, 101)
-      this.text('WHAT CHANGED', x + 26, afterEnding + 8, 11, gold, 800)
-      this.wrap(milestone.unlocked, x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
-      button(milestone.next + '  →', height - 60, () => {
+      label(this.t('ending.chapterComplete', { chapter: milestone.number }))
+      title(chapterText(this.endingChapter!, 'title'))
+      const afterEnding = copy(chapterText(this.endingChapter!, 'ending'), 101)
+      this.text(this.t('ending.whatChanged'), x + 26, afterEnding + 8, 11, gold, 800)
+      this.wrap(chapterText(this.endingChapter!, 'unlocked'), x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
+      button(chapterText(this.endingChapter!, 'next') + '  →', height - 60, () => {
         this.endingChapter = undefined
         this.show()
         this.colony.resume()

@@ -7,7 +7,7 @@ import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
-import type { ArkProjectId, ArkStation, StoryStep } from '../data/story'
+import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { translate } from './i18n'
 import { crewPosition, settlerPosition } from './schedules'
@@ -187,6 +187,10 @@ export function itemDisplayName(id: keyof Inventory) {
 
 export function structureDisplayName(id: Structure) {
   return text('structure.' + id)
+}
+
+export function chapterText(id: Chapter, field: 'name' | 'title' | 'ending' | 'unlocked' | 'next') {
+  return text(`chapter.${id}.${field}`)
 }
 
 export function formatCost(cost: Cost) {

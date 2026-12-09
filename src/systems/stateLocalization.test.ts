@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { actionLabel, eatCrop, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
+import { actionLabel, chapterText, eatCrop, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
 
 function czechStorage() {
   vi.stubGlobal('localStorage', {
@@ -86,4 +86,12 @@ it('localizes camp, supply and salvage feedback into Czech', () => {
   const salvage = interact(s, { type: 'salvage', id: 0 })
   expect(salvage).toContain('Získáno')
   expect(salvage).toContain('+25 XP')
+})
+
+it('localizes chapter completion card text', () => {
+  czechStorage()
+  expect(chapterText(1, 'name')).toBe('Světlo v prachu')
+  expect(chapterText(1, 'next')).toBe('Pokračovat ke kapitole 02')
+  expect(chapterText(5, 'unlocked')).toContain('volná epilogová hra')
+  expect(chapterText(5, 'ending')).toContain('čtyřiceti sedmi hlasy')
 })
