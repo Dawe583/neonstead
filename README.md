@@ -20,11 +20,12 @@ To play the browser build, run `npm run dev` and open the local Vite URL. Browse
 | **WASD** or **arrow keys** | Walk |
 | **E** | Use the closest point of interest (or click the in-game action button) |
 | **4** | Eat a harvested Lumenleaf to restore energy |
-| **Esc** | Open the pause menu or close an open dossier |
+| **Esc** | Close an open dossier or menu, dismiss the field message, or open the pause menu when the log is clear |
+| **M** | Toggle ambient music (also available in the HUD; this device remembers the setting) |
 | **F11** or **Alt+Enter** | Toggle fullscreen and windowed mode |
 | **Tab**, **Enter** | Select and activate in-game buttons |
 
-Follow the mission log and the gold objective marker. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
+Follow the mission log and the gold objective marker. An arrow inside the clear play area points toward objectives outside it. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
 Open **Crew skills** after recruiting a survivor to see their two training branches and spend their own skill points. After answering the first transmission, open **Colony plans** and visit the marked pads to construct new facilities and upgrade any building through Tier III. Start with a Scrap Foundry and a Sky Scanner for renewable alloy and circuits at dawn; resting at camp also advances to dawn.
 

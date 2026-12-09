@@ -13,6 +13,8 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structu
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'crop' | 'camp' | 'supply' | 'activate' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
+export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
+  | 'tend' | 'water' | 'harvest' | 'denied' | 'discover'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
 export type State = {
   x: number; y: number; day: number; time: number; energy: number
@@ -190,6 +192,11 @@ function salvageTarget(s: State, cost: Cost): (Action & Point) | undefined {
 }
 
 export function objective(s: State) {
+  if (needsRest(s, chapterTarget(s))) {
+    return s.inventory.crop
+      ? 'Low energy. Rest at the lantern camp or eat Lumenleaf (4).'
+      : 'Low energy. Rest at the lantern camp to continue.'
+  }
   switch (s.story) {
     case 'triangulate': return 'Talk to Lyra Voss on the ridge about the signal.'
     case 'glassline': return 'Read the dispatch at the tower in Glassline Ruins.'
@@ -219,12 +226,38 @@ export function objective(s: State) {
     const cost = buildCost(s, id)
     return canAfford(s.inventory, cost)
       ? 'Build the ' + STRUCTURES[id].name + ' at its marked pad.'
-      : 'Salvage wrecks for the ' + STRUCTURES[id].name + ': ' + formatCost(cost) + '.'
+      : 'Still needed for the ' + STRUCTURES[id].name + ': ' + formatCost(shortfall(s.inventory, cost)) + '. Salvage wrecks.'
   }
   return 'Return to the Signal Relay and answer the transmission.'
 }
 
+function shortfall(inv: Inventory, cost: Cost): Cost {
+  const missing: Cost = {}
+  for (const id of Object.keys(cost) as (keyof Inventory)[]) {
+    if (inv[id] < cost[id]!) missing[id] = cost[id]! - inv[id]
+  }
+  return missing
+}
+
+function needsRest(s: State, target: Action | undefined) {
+  if (target?.type === 'build') return s.energy < constructionEnergy(s)
+  if (s.energy > 0) return false
+  if (target?.type === 'salvage') return !trained(s, 'fieldKit')
+  if (target?.type === 'activate') return !perk(s, 'jax')
+  return target?.type === 'crop' && (s.plot !== 'tilled' || s.inventory.seed > 0) && !freeCropAction(s)
+}
+
+function freeCropAction(s: State) {
+  return (s.plot === 'planted' && structureTier(s, 'condenser') >= 2)
+    || (s.plot === 'bare' && trained(s, 'fieldcraft')) || (s.plot === 'ripe' && trained(s, 'logistics'))
+}
+
 export function storyTarget(s: State): (Action & Point) | undefined {
+  const target = chapterTarget(s)
+  return needsRest(s, target) ? { type: 'camp', ...CAMP } : target
+}
+
+function chapterTarget(s: State): (Action & Point) | undefined {
   switch (s.story) {
     case 'triangulate': return crewTarget('lyra')
     case 'glassline': return archiveTarget('glassline')
@@ -273,80 +306,85 @@ export function actionLabel(s: State, a: Action): string {
   return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
 }
 
-export function interact(s: State, a: Action): string {
+export function interact(s: State, a: Action, feedback?: (effect: InteractionEffect) => void): string {
+  const report = (text: string, effect: InteractionEffect = 'denied') => {
+    feedback?.(effect)
+    return text
+  }
   if (a.type === 'site-log') {
-    if (!s.sites[a.id]) s.sites[a.id] = 'charted'
-    return SITES[a.id].log.text
+    const firstVisit = !s.sites[a.id]
+    if (firstVisit) s.sites[a.id] = 'charted'
+    return report(SITES[a.id].log.text, firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
-    if (!s.sites[a.id]) return 'No cache located. Check the landmark’s field record.'
-    if (s.sites[a.id] === 'recovered') return 'The cache is empty.'
+    if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
+    if (s.sites[a.id] === 'recovered') return report('The cache is empty.')
     s.sites[a.id] = 'recovered'
     const { loot, text } = SITES[a.id].cache
     transfer(s.inventory, loot, 1)
     reward(s, 30)
-    return text + ' Recovered ' + formatCost(loot) + '. +30 XP.'
+    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.', 'salvage')
   }
   if (a.type === 'crew') {
     const c = CREW[a.id]
     if (hasCrew(s, a.id)) {
       if (s.story === 'triangulate' && a.id === 'lyra') {
         s.story = 'glassline'
-        return 'I put the static between two notes and listened for the gap. Three breaths. It’s the old Glassline maglev call sign. Find the dispatch tower; the gold marker is on your map.'
+        return report('I put the static between two notes and listened for the gap. Three breaths. It’s the old Glassline maglev call sign. Find the dispatch tower; the gold marker is on your map.', 'discover')
       }
       if (s.story === 'shelter' && a.id === 'kael') {
-        if (!canAfford(s.inventory, shelterCost)) return 'One strip of alloy and I can brace the last bunk. Tell them we’ll leave the porch light on.'
+        if (!canAfford(s.inventory, shelterCost)) return report('One strip of alloy and I can brace the last bunk. Tell them we’ll leave the porch light on.')
         transfer(s.inventory, shelterCost, -1)
         s.story = 'sample'
         reward(s, 100)
-        return 'I can make room. Might have to move my tools. Don’t tell anyone I said that.'
+        return report('I can make room. Might have to move my tools. Don’t tell anyone I said that.', 'build')
       }
       if (s.story === 'sample' && a.id === 'nova') {
-        if (!s.inventory.crop) return 'The blanket has living green fibers. A fresh Lumenleaf will let me calibrate the Vault’s old recorder. I prescribe gardening.'
+        if (!s.inventory.crop) return report('The blanket has living green fibers. A fresh Lumenleaf will let me calibrate the Vault’s old recorder. I prescribe gardening.')
         transfer(s.inventory, { crop: 1 }, -1)
         s.story = 'vault'
-        return 'The Lumenleaf matches the fibers on the blanket. I’ve loaded the calibration into your beacon. Try it at the research dome. And Warden? Don’t let the recorder tell you who counts as a patient.'
+        return report('The Lumenleaf matches the fibers on the blanket. I’ve loaded the calibration into your beacon. Try it at the research dome. And Warden? Don’t let the recorder tell you who counts as a patient.', 'discover')
       }
-      if (a.id === 'kael' && s.story === 'sample') return 'Nova found green threads in the blanket. Go ask what they’ve made of it.'
-      if (a.id === 'jax' && s.story === 'heartbeat') return 'Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.'
-      return c.dialogue[chapter(s) - 1]
+      if (a.id === 'kael' && s.story === 'sample') return report('Nova found green threads in the blanket. Go ask what they’ve made of it.', 'talk')
+      if (a.id === 'jax' && s.story === 'heartbeat') return report('Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.', 'talk')
+      return report(c.dialogue[chapter(s) - 1], 'talk')
     }
-    if (!crewReady(s, a.id)) return c.waiting
+    if (!crewReady(s, a.id)) return report(c.waiting)
     s.crew[a.id] = 0
     reward(s, 30)
-    return c.intro
+    return report(c.intro, 'recruit')
   }
   if (a.type === 'archive') {
     if (a.id === 'glassline' && s.story === 'glassline') {
       s.story = 'shelter'
       reward(s, 40)
-      return 'The dispatch ticker stutters to life: “Caravan seven, carrying Ark evacuees. Cold car. No berth. We saw your light.” Below it, someone has scratched: DON’T MAKE US KNOCK TWICE.'
+      return report('The dispatch ticker stutters to life: “Caravan seven, carrying Ark evacuees. Cold car. No berth. We saw your light.” Below it, someone has scratched: DON’T MAKE US KNOCK TWICE.', 'discover')
     }
     if (a.id === 'vault' && s.story === 'vault') {
       s.story = 'heartbeat'
       reward(s, 60)
-      return 'The recorder plays the captain’s last order: “I cut the main aerial. The Ark’s recovery protocol was about to seal the Vault passengers out. Forty-seven alive. If you find this, call them by name.”'
+      return report('The recorder plays the captain’s last order: “I cut the main aerial. The Ark’s recovery protocol was about to seal the Vault passengers out. Forty-seven alive. If you find this, call them by name.”', 'discover')
     }
-    return 'There’s no new entry in this archive.'
+    return report('There’s no new entry in this archive.')
   }
   if (a.type === 'camp') {
     const production = nextDay(s)
     s.time = 8 * 60
     s.energy = maxEnergy(s)
-    return 'Morning breaks over Ember Flats. Energy restored.' + (production ? ' ' + production : '')
+    return report('Morning breaks over Ember Flats. Energy restored.' + (production ? ' ' + production : ''), 'rest')
   }
   if (a.type === 'supply') {
-    if (s.supply) return 'The crate is empty.'
+    if (s.supply) return report('The crate is empty.')
     s.supply = true
     transfer(s.inventory, { seed: 2 }, 1)
-    return 'A sealed packet survived the landing. +2 Glowseed.'
+    return report('A sealed packet survived the landing. +2 Glowseed.', 'salvage')
   }
   if (a.type === 'salvage') {
-    if (s.wrecks.includes(a.id)) return 'Nothing usable left.'
+    if (s.wrecks.includes(a.id)) return report('Nothing usable left.')
     const wreck = WRECKS[a.id]
-    if (!wreck) return 'No wreck here.'
+    if (!wreck) return report('No wreck here.')
     if (!trained(s, 'fieldKit')) {
-      if (!s.energy) return 'Too tired. Rest at the lantern camp.'
+      if (!s.energy) return report('Too tired. Rest at the lantern camp.')
       s.energy--
     }
     s.wrecks.push(a.id)
@@ -354,22 +392,25 @@ export function interact(s: State, a: Action): string {
     transfer(s.inventory, loot, 1)
     reward(s, 25)
     practice(s, 'kael', 10)
-    return 'Recovered ' + formatCost(loot) + '. +25 XP.'
+    return report('Recovered ' + formatCost(loot) + '. +25 XP.', 'salvage')
   }
   if (a.type === 'build') {
     const { id } = a
     const tier = nextTier(s, id)
     const name = STRUCTURES[id].name
-    if (!tier) return name + ' is at its highest tier.'
+    if (!tier) return report(name + ' is at its highest tier.', 'talk')
     if (!readyToBuild(s, id)) {
-      if (tier > 1 || !structureOrder.includes(id)) return 'Answer the Signal Relay to unlock colony projects and upgrades.'
-      return objective(s)
+      if (tier > 1) return report(name + ' is online. Answer the Signal Relay to unlock upgrades.', 'talk')
+      if (!structureOrder.includes(id)) return report('Answer the Signal Relay to unlock colony projects and upgrades.')
+      return report(objective(s))
     }
     const cost = projectCost(s, id, tier)
-    if (!canAfford(s.inventory, cost)) return 'Required: ' + formatCost(cost) + '.'
-    if (reservesShelterAlloy(s, id, cost)) return 'Keep 1 Alloy for the caravan. Build the Scrap Foundry first for a renewable supply.'
+    if (!canAfford(s.inventory, cost)) {
+      return report((tier === 1 ? 'Still needed: ' : 'Required to upgrade: ') + formatCost(shortfall(s.inventory, cost)) + '.')
+    }
+    if (reservesShelterAlloy(s, id, cost)) return report('Keep 1 Alloy for the caravan. Build the Scrap Foundry first for a renewable supply.')
     const energy = constructionEnergy(s)
-    if (s.energy < energy) return `Building takes ${energy} energy. Rest at the lantern camp.`
+    if (s.energy < energy) return report(`Building takes ${energy} energy. Rest at the lantern camp.`)
     transfer(s.inventory, cost, -1)
     s.energy -= energy
     if (tier === 1) s.structures.push(id)
@@ -378,34 +419,32 @@ export function interact(s: State, a: Action): string {
     const xp = tier === 1 ? 60 : 40 + tier * 10
     reward(s, xp)
     practice(s, 'jax', 15)
-    return `${name} ${tierLabel[tier]} online. +${xp} XP.`
+    return report(`${name} ${tierLabel[tier]} online. +${xp} XP.`, 'build')
   }
   if (a.type === 'activate') {
-    if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return 'No new signal.'
-    if (!perk(s, 'jax') && !s.energy) return 'Too tired. Rest at the lantern camp.'
+    if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
+    if (!perk(s, 'jax') && !s.energy) return report('Too tired. Rest at the lantern camp.')
     if (!perk(s, 'jax')) s.energy--
     const finished = chapter(s)
     s.story = s.story === 'landing' ? 'triangulate' : 'freeroam'
     reward(s, 100)
-    return CHAPTERS[finished].ending
+    return report(CHAPTERS[finished].ending, 'signal')
   }
-  if (s.plot === 'watered') return 'The seedling will be ready after you rest at camp.'
-  if (s.plot === 'tilled' && !s.inventory.seed) return 'No Glowseed. Check the supply crate southeast of the camp.'
-  if (s.plot === 'planted' && !built(s, 'condenser')) return 'Build the Water Condenser to water this bed.'
-  const free = (s.plot === 'planted' && structureTier(s, 'condenser') >= 2)
-    || (s.plot === 'bare' && trained(s, 'fieldcraft')) || (s.plot === 'ripe' && trained(s, 'logistics'))
-  if (!free) {
-    if (!s.energy) return 'Too tired. Rest at the lantern camp.'
+  if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
+  if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
+  if (s.plot === 'planted' && !built(s, 'condenser')) return report('Build the Water Condenser to water this bed.')
+  if (!freeCropAction(s)) {
+    if (!s.energy) return report('Too tired. Rest at the lantern camp.')
     s.energy--
   }
   if (s.plot === 'bare') {
     s.plot = 'tilled'
-    return 'Bed tilled. Plant Glowseed here.'
+    return report('Bed tilled. Plant Glowseed here.', 'tend')
   }
   if (s.plot === 'tilled') {
     s.inventory.seed--
     s.plot = 'planted'
-    return 'Glowseed planted. Water it from the condenser.'
+    return report('Glowseed planted. Water it from the condenser.', 'tend')
   }
   if (s.plot === 'planted') {
     if (structureTier(s, 'condenser') === 3) {
@@ -413,7 +452,7 @@ export function interact(s: State, a: Action): string {
       return 'The advanced condenser ripened the Lumenleaf. Ready to harvest.'
     }
     s.plot = 'watered'
-    return 'Seedling watered. Rest at camp to advance to morning.'
+    return report('Seedling watered. Rest at camp to advance to morning.', 'water')
   }
   s.plot = 'bare'
   const crop = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany'))
@@ -421,7 +460,7 @@ export function interact(s: State, a: Action): string {
   transfer(s.inventory, { crop, seed }, 1)
   reward(s, 40)
   practice(s, 'nova', 15)
-  return `Harvested ${crop} Lumenleaf and ${seed} Glowseed. +40 XP. Press 4 to eat.`
+  return report(`Harvested ${crop} Lumenleaf and ${seed} Glowseed. +40 XP. Press 4 to eat.`, 'harvest')
 }
 
 export function eatCrop(s: State) {

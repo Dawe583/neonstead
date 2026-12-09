@@ -8,9 +8,10 @@ import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
-import { TILE, actionLabel, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, currentTarget, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
+import type { GameAudio } from '../systems/audio'
+import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import type { State } from '../systems/state'
-import { contains, escapeOverlay, hudLayout } from './hudLayout'
+import { contains, escapeAction, hudLayout } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 
 declare global {
@@ -41,6 +42,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private state?: State
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
+  private interactionLabel?: string
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
@@ -48,7 +50,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private focus = -1
   private pressed = -1
 
-  constructor(private saved?: State | null) {
+  constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
   }
 
@@ -98,6 +100,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  prompt(label?: string) {
+    this.interactionLabel = label
+    this.paint()
+  }
+
   message(text: string, name = 'Field log', portrait?: CrewId) {
     this.fieldMessage = { text, name, portrait }
     this.paint()
@@ -130,7 +137,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
     } else if (key === 'Escape' && !event.repeat) {
-      this.show(escapeOverlay(this.overlay))
+      const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
+      if (action === 'dismiss') this.dismissMessage()
+      else this.show(action)
+    } else if (event.code === 'KeyM' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      this.toggleMusic()
     } else if (key === 'Tab' && this.controls.length) {
       const size = this.controls.length
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
@@ -152,6 +163,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.show()
     this.colony.startPlay(resume && this.saved ? this.saved : newState())
     this.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
+    void this.audio.unlock().then(() => this.audio.play('start'))
+  }
+
+  private toggleMusic() {
+    this.audio.toggleMusic()
+    void this.audio.unlock()
+    this.paint()
+  }
+
+  private dismissMessage() {
+    this.fieldMessage = undefined
+    this.paint()
   }
 
   private paint() {
@@ -238,9 +261,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
     this.text('NEONSTEAD', 33, 29, 19, gold, 850)
     this.text(zone.name.toUpperCase(), 179, 34, 12, zone.color, 750)
-    this.panel({ x: w - 252, y: 20, w: 232, h: 44 })
-    this.text(clock, w - 238, 34, 13, ink, 650)
-    this.button({ x: w - 103, y: 28, w: 74, h: 28 }, 'Esc Menu', () => this.show('pause'))
+    this.panel({ x: w - 358, y: 20, w: 338, h: 44 })
+    this.text(clock, w - 344, 34, 13, ink, 650)
+    this.button({ x: w - 222, y: 28, w: 112, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
+    this.button({ x: w - 103, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
 
     const expanded = colonyUnlocked(s)
     this.panel(expanded ? mission : { ...mission, h: 194 }, gold)
@@ -298,12 +322,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(String(s.inventory[id]), x + 104, y + 9, 14, ink, 750, 'right')
     })
 
-    const target = currentTarget(s)
+    const label = this.interactionLabel
     const x = w / 2 - 190, y = h - 167
     this.panel({ x, y, w: 380, h: 43 })
     this.button({ x: x + 9, y: y + 7, w: 361, h: 28 },
-      target ? 'E  ·  ' + actionLabel(s, target) : 'WASD / ↑ ↓ ← → Move · Explore to interact',
-      () => this.colony.perform(), !target, Boolean(target))
+      label ? 'E  ·  ' + label : 'WASD / ↑ ↓ ← → Move · Explore to interact',
+      () => this.colony.perform(), !label, Boolean(label))
     if (this.fieldMessage) this.drawMessage(w / 2 - 216, y - 14, this.fieldMessage)
   }
 
@@ -316,7 +340,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
     const textX = x + (portrait ? 65 : 15)
-    const width = x + 389 - textX
+    const width = x + 417 - textX
     const height = Math.max(portrait ? 68 : 58, this.lines(text, width, 14).length * 19 + 37)
     const y = bottom - height
     this.panel({ x, y, w: 432, h: height }, gold)
@@ -326,10 +350,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
     this.wrap(text, textX, y + 29, width)
-    this.button({ x: x + 399, y: y + 9, w: 25, h: 26 }, '×', () => {
-      this.fieldMessage = undefined
-      this.paint()
-    })
+    this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
   private buildMap() {

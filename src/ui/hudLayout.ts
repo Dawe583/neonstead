@@ -11,6 +11,7 @@ export function hudLayout(width: number, height: number) {
     crew: { x: w - 252, y: h - 234, w: 232, h: 214 },
     map: { x: w - 252, y: 78, w: 232, h: 221 },
     pack: { x: w / 2 - 246, y: h - 112, w: 492, h: 92 },
+    objectiveArea: { x: 270, y: 82, w: w - 540, h: h - 382 },
   }
 }
 
@@ -24,4 +25,18 @@ export function escapeOverlay(overlay?: Overlay): Overlay | undefined {
   if (overlay === 'confirm') return 'title'
   if (overlay === 'title' || overlay === 'ending') return overlay
   return overlay ? undefined : 'pause'
+}
+
+export function escapeAction(overlay: Overlay | undefined, hasFieldMessage: boolean) {
+  return !overlay && hasFieldMessage ? 'dismiss' : escapeOverlay(overlay)
+}
+
+export function objectiveIndicator(area: Bounds, x: number, y: number) {
+  const cx = area.x + area.w / 2
+  const cy = area.y + area.h / 2
+  const dx = x - cx, dy = y - cy
+  const edge = Math.max(Math.abs(dx) / (area.w / 2), Math.abs(dy) / (area.h / 2))
+  if (edge <= 1) return
+  const length = Math.hypot(dx, dy)
+  return { x: cx + dx / edge, y: cy + dy / edge, ux: dx / length, uy: dy / length }
 }

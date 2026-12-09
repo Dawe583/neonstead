@@ -9,13 +9,21 @@ import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
-import { TILE, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
+import type { Cue, GameAudio } from '../systems/audio'
+import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
 
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
+const sparkColors: Partial<Record<Cue, number>> = {
+  recruit: 0xffc991, salvage: 0xfbc291, build: 0xffd3a1, tend: 0xc7ad88,
+  water: 0x95e8df, harvest: 0xcde992, rest: 0xffc187, eat: 0xcde992,
+  signal: 0xffdda5, train: 0xdba9ed, discover: 0xa9e4d4,
+}
+type Spark = Point & { vx: number; vy: number; color: number; birth: number; life: number }
 const CODES = Phaser.Input.Keyboard.KeyCodes
 const gameKeys = {
   up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
@@ -25,6 +33,7 @@ const gameKeys = {
 
 export interface ColonyUI {
   updateHud(s: State): void
+  prompt(label?: string): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -38,11 +47,17 @@ export class ColonyScene extends Phaser.Scene {
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
   private activePlay = false
+  private started = false
   private panelOpen = false
   private autosave = 0
   private uiTimer = 0
+  private target?: Action & Point
+  private prompt?: string
+  private sparks: Spark[] = []
+  private layout!: ReturnType<typeof hudLayout>
+  private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-  constructor(private s: State, private ui: ColonyUI) {
+  constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
   }
 
@@ -85,6 +100,8 @@ export class ColonyScene extends Phaser.Scene {
 
   private resizeCamera() {
     const { width, height } = this.scale.gameSize
+    if (!width || !height) return
+    this.layout = hudLayout(width, height)
     const camera = this.cameras.main
     camera.setSize(width, height)
     camera.setZoom(Math.max(height / 320, width / 680))
@@ -94,23 +111,30 @@ export class ColonyScene extends Phaser.Scene {
 
   startPlay(s: State) {
     this.s = s
+    this.started = true
     this.activePlay = true
+    this.input.keyboard!.resetKeys()
     this.direction = 'down'
     this.player.setTexture('warden-down-0')
     this.cameras.main.centerOn(s.x, s.y)
     this.refresh()
-    save(this.s)
+    this.saveProgress()
   }
 
-  perform(action?: Action) {
+  saveProgress() {
+    if (this.started) save(this.s)
+  }
+
+  perform() {
     if (!this.activePlay || this.panelOpen) return
-    const target = action ?? currentTarget(this.s)
-    if (!target) return
+    const target = this.target
+    if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
     const wasFreeroam = this.s.story === 'freeroam'
-    const text = interact(this.s, target)
+    const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
     if (chapter(this.s) !== before || (!wasFreeroam && this.s.story === 'freeroam')) {
       this.activePlay = false
+      this.audio.maskMusic('finale', true)
       this.ui.ending(before)
     } else if (target.type === 'crew') {
       this.ui.message(text, CREW[target.id].name, target.id)
@@ -121,37 +145,40 @@ export class ColonyScene extends Phaser.Scene {
       this.ui.message(text, source)
     }
     this.refresh()
-    save(this.s)
+    this.saveProgress()
   }
 
   resume() {
     this.activePlay = true
-    this.ui.updateHud(this.s)
-  }
-
-  saveProgress() {
-    if (this.activePlay) save(this.s)
+    this.input.keyboard!.resetKeys()
+    this.audio.maskMusic('finale', false)
+    if (this.s.story === 'freeroam') this.ui.message('The relay is listening. Keep exploring the sector.')
+    this.refresh()
   }
 
   eat() {
     if (!this.activePlay || this.panelOpen) return
+    const energy = this.s.energy
     this.ui.message(eatCrop(this.s))
+    this.feedback(this.s.energy > energy ? 'eat' : 'denied')
     this.refresh()
-    save(this.s)
+    this.saveProgress()
   }
 
   train() {
     if (!this.activePlay || !spendSkill(this.s)) return
     this.ui.message('Endurance trained. +2 maximum energy.')
+    this.feedback('train')
     this.refresh()
-    save(this.s)
+    this.saveProgress()
   }
 
   trainCompanion(crew: CrewId, skill: SkillId) {
     if (!this.activePlay || !trainCrew(this.s, crew, skill)) return
     this.ui.message(`${CREW[crew].name} learned ${SKILLS[skill].name}.`, 'Crew training', crew)
+    this.feedback('train')
     this.refresh()
-    save(this.s)
+    this.saveProgress()
   }
 
   panel(open: boolean) {
@@ -163,7 +190,30 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPlayerPosition()
     drawObjects(this.objects, this.s)
     drawFieldRecords(this.records, this.s)
+    this.syncTarget()
     this.ui.updateHud(this.s)
+  }
+
+  private syncTarget() {
+    this.target = this.activePlay ? currentTarget(this.s) : undefined
+    const label = this.target && actionLabel(this.s, this.target)
+    if (label === this.prompt) return
+    this.prompt = label
+    this.ui.prompt(label)
+  }
+
+  private feedback(cue: Cue, point: Point = this.s) {
+    this.audio.play(cue)
+    const color = sparkColors[cue]
+    if (!color || this.motion.matches) return
+    const build = cue === 'build'
+    if (build) this.cameras.main.shake(125, .003)
+    for (let i = 0; i < (build ? 19 : 9); i++) {
+      this.sparks.push({
+        ...point, color, birth: this.time.now, life: 340 + Math.random() * 360,
+        vx: (Math.random() - .5) * (build ? 80 : 55), vy: -25 - Math.random() * 42,
+      })
+    }
   }
 
   private syncPlayerPosition() {
@@ -182,15 +232,23 @@ export class ColonyScene extends Phaser.Scene {
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
       const y = held('down', 'arrowDown') - held('up', 'arrowUp')
+      let moving = false
       if (x || y) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
         const speed = dt * SPEED / Math.hypot(x, y)
+        const { x: beforeX, y: beforeY } = this.s
         this.walk(x * speed, y * speed)
-        this.syncPlayerPosition()
-        const text = discover(this.s)
-        if (text) this.ui.message(text, 'New region')
+        moving = beforeX !== this.s.x || beforeY !== this.s.y
+        if (moving) {
+          this.syncPlayerPosition()
+          const text = discover(this.s)
+          if (text) {
+            this.ui.message(text, 'New region')
+            this.feedback('discover')
+          }
+        }
       }
-      this.player.setTexture(`warden-${this.direction}-${x || y ? 1 + Math.floor(time / 115) % 2 : 0}`)
+      this.player.setTexture(`warden-${this.direction}-${moving ? 1 + Math.floor(time / 115) % 2 : 0}`)
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
       const centerX = camera.scrollX + camera.width / 2
@@ -198,11 +256,12 @@ export class ColonyScene extends Phaser.Scene {
       camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
       const plot = this.s.plot
       tick(this.s, dt)
+      this.syncTarget()
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt
       if (this.autosave > 2) {
         this.autosave = 0
-        save(this.s)
+        this.saveProgress()
       }
       this.uiTimer += dt
       if (this.uiTimer > .12) {
@@ -214,6 +273,7 @@ export class ColonyScene extends Phaser.Scene {
     const hours = this.s.time / 60
     const daylight = Math.sin((hours - 5) / 14 * Math.PI)
     this.tint.setAlpha(.49 * (1 - Math.max(0, daylight)))
+    this.audio.update()
     this.effects(time)
   }
 
@@ -246,12 +306,38 @@ export class ColonyScene extends Phaser.Scene {
       const color = noise(i, 1) > 50 ? 0xf1c798 : 0x8ce4bd
       g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
     }
-    if (!this.activePlay) return
+    this.sparks = this.sparks.filter(spark => time - spark.birth < spark.life)
+    for (const spark of this.sparks) {
+      const age = Math.max(0, time - spark.birth)
+      const seconds = age / 1000
+      g.fillStyle(spark.color, 1 - age / spark.life)
+        .fillRect(Math.round(spark.x + spark.vx * seconds), Math.round(spark.y + spark.vy * seconds + 36 * seconds ** 2), 2, 2)
+    }
+    if (!this.activePlay || this.panelOpen) return
+    if (this.target) {
+      const { x, y } = world(this.target)
+      g.lineStyle(1, 0xf7d29a, .46 + .24 * pulse)
+        .strokeEllipse(x, y + 5, 18, 8)
+    }
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
+      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? (relay === 3 ? 57 : 47)
+        : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
+      const view = camera.worldView
+      const ratio = camera.zoom / this.layout.scale
+      const arrow = objectiveIndicator(this.layout.objectiveArea, (x - view.left) * ratio, (y - height - view.top) * ratio)
+      if (arrow) {
+        const ex = Math.round(view.left + arrow.x / ratio)
+        const ey = Math.round(view.top + arrow.y / ratio)
+        const { ux, uy } = arrow
+        g.fillStyle(0x34263d, .9).fillRect(ex - 7, ey - 7, 14, 14)
+        g.fillStyle(0xf7d29a, .8 + pulse * .2)
+          .fillTriangle(ex + ux * 5, ey + uy * 5, ex - ux * 3 - uy * 4, ey - uy * 3 + ux * 4,
+            ex - ux * 3 + uy * 4, ey - uy * 3 - ux * 4)
+        return
+      }
       g.fillStyle(0x34263d, .95).fillRect(x - 4, y - height - 5 - j, 8, 6)
       g.fillStyle(0xf7d29a, 1).fillRect(x - 2, y - height - 4 - j, 4, 3)
       g.fillRect(x - 1, y - height - 1 - j, 2, 2)

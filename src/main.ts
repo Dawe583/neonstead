@@ -1,13 +1,20 @@
 import Phaser from 'phaser'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
+import { GameAudio } from './systems/audio'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import './canvas.css'
 
 const saved = load()
-const ui = new HudScene(saved)
-const scene = new ColonyScene(saved ?? newState(), ui)
+const audio = new GameAudio()
+const ui = new HudScene(saved, audio)
+const scene = new ColonyScene(saved ?? newState(), ui, audio)
 ui.bind(scene)
+window.addEventListener('pagehide', () => scene.saveProgress())
+document.addEventListener('visibilitychange', () => {
+  audio.maskMusic('hidden', document.hidden)
+  if (document.hidden) scene.saveProgress()
+})
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -17,6 +24,7 @@ new Phaser.Game({
   backgroundColor: '#483c4b',
   pixelArt: true,
   roundPixels: true,
+  audio: { noAudio: true },
   scene: [scene, ui],
   callbacks: {
     postBoot: game => game.canvas.setAttribute('aria-label', 'Neonstead game'),
