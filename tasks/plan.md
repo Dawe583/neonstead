@@ -66,6 +66,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 17: Add weather preparation choices with meaningful tradeoffs
 - [x] Task 18: Add visible construction stages for colony projects
 
+### Phase 7: Presentation and accessibility depth
+
+- [ ] Task 19: Add separate music and effects mixing controls
+- [ ] Task 20: Add scalable HUD text and colorblind-safe objective markers
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony

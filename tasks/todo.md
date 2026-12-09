@@ -463,3 +463,43 @@
 **Dependencies:** Task 17
 
 **Estimated scope:** Large: 6–9 files
+
+
+---
+
+## Task 19: Add separate music and effects mixing controls
+
+**Description:** Split the current single audio volume control into master, music and effects mixing controls while preserving existing music on/off behavior and reduced-motion settings.
+
+**Acceptance criteria:**
+- [ ] Master, music and effects volumes persist independently.
+- [ ] Existing settings load safely with defaults for missing values.
+- [ ] Music mute still does not mute interaction cues.
+- [ ] Settings UI remains compact and readable.
+- [ ] Audio tests cover independent gain scaling.
+
+**Verification:** settings/audio unit tests pass, `npm run ci` passes, manual settings check.
+
+**Dependencies:** Task 18
+
+**Files likely touched:** `src/systems/settings.ts`, `src/systems/audio.ts`, `src/ui/HudScene.ts`
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 20: Add scalable HUD text and colorblind-safe objective markers
+
+**Description:** Add a player-facing HUD scale setting and make objective markers distinguishable by shape/icon rather than color alone.
+
+**Acceptance criteria:**
+- [ ] HUD scale persists and changes canvas HUD layout legibly.
+- [ ] Objective/target markers remain distinguishable without relying on hue.
+- [ ] Compact HUD panels still fit small windows.
+- [ ] Settings and layout behavior are covered by tests where practical.
+
+**Verification:** HUD/layout tests pass, `npm run ci` passes, manual small/large window check.
+
+**Dependencies:** Task 19
+
+**Estimated scope:** Large: 5–8 files
