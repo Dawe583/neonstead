@@ -27,7 +27,8 @@ export type State = {
   crew: Partial<Record<CrewId, number>>; structures: Structure[]; wrecks: number[]
   plot: Plot; supply: boolean; story: StoryStep; discovered: Zone[]
   sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
-  upgrades: Partial<Record<Structure, 2 | 3>>; crewSkills: SkillId[]
+  upgrades: Partial<Record<Structure, 2 | 3>>
+  construction: Partial<Record<Structure, number>>; crewSkills: SkillId[]
   caravan: CaravanState
   condensedDay: number
   tunedDay: number
@@ -40,7 +41,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 8
+export const SAVE_VERSION = 9
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -50,7 +51,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
   }
 }
 
@@ -554,6 +555,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     s.energy -= energy
     if (tier === 1) s.structures.push(id)
     else s.upgrades[id] = tier
+    s.construction[id] = s.day + 1
     relocateIfBlocked(s)
     const xp = tier === 1 ? 60 : 40 + tier * 10
     reward(s, xp)
@@ -781,10 +783,12 @@ function nextDay(s: State) {
   s.inventory.circuit += circuit
   s.inventory.crop += meal
   for (const id of crewOrder) practice(s, id, xp)
+  const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
+  for (const id of completed) delete s.construction[id]
   const weather = weatherAt('flats', s.day, 8 * 60).kind
   const shelterXp = secured && (weather === 'neon-rain' || weather === 'ember-dust') ? 30 : 0
   if (shelterXp) reward(s, shelterXp)
-  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '', shelterXp ? '+30 XP for keeping the colony steady' : '']
+  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '', shelterXp ? '+30 XP for keeping the colony steady' : '', ...completed.map(id => `${STRUCTURES[id].name} construction complete`)]
     .filter(Boolean).join(' · ')
 }
 
@@ -827,6 +831,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   7: state => {
     state.securedDay = typeof state.securedDay === 'number' ? state.securedDay : 0
+  },
+  8: state => {
+    state.construction = typeof state.construction === 'object' && state.construction ? state.construction : {}
   },
 }
 

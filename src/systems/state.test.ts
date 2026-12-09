@@ -997,6 +997,34 @@ function finishFirstContact(s: State) {
   interact(s, { type: 'activate' })
 }
 
+describe('Visible construction stages', () => {
+  it('keeps a new facility usable while visibly finishing construction until morning', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
+    const day = s.day
+    interact(s, { type: 'build', id: 'refinery' })
+    expect(structureTier(s, 'refinery')).toBe(1)
+    expect(s.construction.refinery).toBe(day + 1)
+    const text = interact(s, { type: 'camp' })
+    expect(s.construction.refinery).toBeUndefined()
+    expect(text).toContain('Scrap Foundry construction complete')
+  })
+
+  it('migrates version 8 saves with construction state available', () => {
+    const legacy = { ...newState(), saveVersion: 8 } as Partial<State>
+    delete legacy.construction
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.construction).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Colony projects', () => {
   it('emits construction and rest cues for facility upgrades and dawn production', () => {
     const s = newState()
