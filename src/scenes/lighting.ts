@@ -32,25 +32,32 @@ function lightTexture(scene: Phaser.Scene) {
 }
 
 export class Lighting {
-  private shade: Phaser.GameObjects.RenderTexture
-  private bloom: Phaser.GameObjects.RenderTexture
+  private shade!: Phaser.GameObjects.RenderTexture
+  private bloom!: Phaser.GameObjects.RenderTexture
+  private size = ''
   darkness = 0
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene) {
     lightTexture(scene)
-    this.shade = scene.add.renderTexture(0, 0, 4, 4).setScrollFactor(0).setDepth(9000)
-    this.bloom = scene.add.renderTexture(0, 0, 4, 4).setScrollFactor(0).setDepth(9100).setBlendMode(Phaser.BlendModes.ADD)
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
     const w = Math.ceil(camera.displayWidth) + 2
     const h = Math.ceil(camera.displayHeight) + 2
-    for (const rt of [this.shade, this.bloom]) rt.resize(w, h).setPosition(camera.width / 2, camera.height / 2)
+    if (this.size === `${w}x${h}`) return
+    this.size = `${w}x${h}`
+    this.shade?.destroy()
+    this.bloom?.destroy()
+    // Fresh textures: resizing a RenderTexture leaves a stale WebGL viewport on some drivers (ANGLE), dropping every stamp.
+    this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9000)
+    this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9100)
+      .setBlendMode(Phaser.BlendModes.ADD)
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
     const { darkness, warmth } = ambient(hours)
     this.darkness = darkness
+    if (!this.shade) return
     const view = camera.worldView
     const ox = Math.round(view.left) - 1
     const oy = Math.round(view.top) - 1
