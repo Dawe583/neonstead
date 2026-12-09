@@ -5,6 +5,12 @@ import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import './canvas.css'
 
+if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed', err))
+  })
+}
+
 const saved = load()
 const audio = new GameAudio()
 const ui = new HudScene(saved, audio)
