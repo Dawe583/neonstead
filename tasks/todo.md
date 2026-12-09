@@ -643,3 +643,152 @@
 **Dependencies:** Task 26
 
 **Estimated scope:** Small/Medium: 3–5 files
+
+
+---
+
+## Task 28: Reproduce and fix the desktop packaging matrix
+
+**Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
+
+**Acceptance criteria:**
+- [ ] Linux AppImage packaging is reproduced locally in a Linux container or VM.
+- [ ] Windows packaging failure is either reproduced or narrowed to a documented platform-specific step.
+- [ ] The fix is isolated in the desktop packaging PR.
+- [ ] Artifact names match the upload paths.
+- [ ] Release docs accurately state what is verified.
+
+**Verification:** local Linux package build passes, `npm run ci` passes, GitHub packaging matrix status is checked.
+
+**Dependencies:** Task 27
+
+**Files likely touched:** `.github/workflows/desktop.yml`, `package.json`, `docs/RELEASE.md`
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 29: Replace static controls documentation with contextual onboarding hints
+
+**Description:** Teach controls through small contextual hint toasts/markers instead of the removed permanent bottom instruction panel.
+
+**Acceptance criteria:**
+- [ ] Movement/interaction hints appear only when relevant during the first minutes or first new contexts.
+- [ ] Hints respect remapped bindings and selected language.
+- [ ] Hints are compact and do not cover the player or objective.
+- [ ] Hint completion/dismissal persists without adding unstable save fields.
+- [ ] Reduced-motion mode avoids animated distraction.
+
+**Verification:** input/i18n/state tests pass, `npm run ci` passes, manual new-game check.
+
+**Dependencies:** Task 26
+
+**Files likely touched:** `src/ui/HudScene.ts`, `src/systems/settings.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 30: Add chapter completion cards with colony unlock summaries
+
+**Description:** Replace brief chapter transition text with a compact card that states what changed in the colony, which system unlocked, and what the player can do next.
+
+**Acceptance criteria:**
+- [ ] Every chapter transition has accurate unlock/consequence text.
+- [ ] Cards are dismissible, keyboard accessible and respect reduced motion.
+- [ ] Epilogue guidance remains available after dismissal.
+- [ ] Czech and English text are localized.
+- [ ] Existing chapter progression tests still pass.
+
+**Verification:** state/i18n tests pass, `npm run ci` passes, manual chapter-transition check.
+
+**Dependencies:** Task 29
+
+**Files likely touched:** `src/data/story.ts`, `src/ui/HudScene.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 31: Localize settler and crew dialogue for the main loop
+
+**Description:** Extend localization beyond shell/objectives into high-frequency settler requests, crew branch prompts and common dialogue feedback while preserving exact English behavior.
+
+**Acceptance criteria:**
+- [ ] Settler request acceptance/completion feedback is localized.
+- [ ] Crew recruitment/training prompts are localized.
+- [ ] Dynamic names, resources and quantities interpolate correctly.
+- [ ] Long prose dialogue falls back safely where not yet translated.
+- [ ] Tests cover representative Czech and English flows.
+
+**Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
+
+**Dependencies:** Task 26
+
+**Files likely touched:** `src/systems/i18n.ts`, `src/systems/state.ts`, `src/data/colony.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 32: Add an automated renderer performance smoke budget
+
+**Description:** Add a repeatable local smoke check that detects severe renderer regressions using stable proxy metrics such as texture flush count, visible sprite count and production bundle/runtime counters.
+
+**Acceptance criteria:**
+- [ ] The check runs locally without manual browser interaction.
+- [ ] Thresholds are documented as regression guards rather than exact FPS promises.
+- [ ] The check is integrated into `npm run ci` only if fast and reliable.
+- [ ] Failure output names the regressed metric.
+- [ ] Docs explain how to run and interpret it.
+
+**Verification:** performance smoke passes on current build, intentional test fixture or dry-run demonstrates failure detection, `npm run ci` passes.
+
+**Dependencies:** Task 28
+
+**Files likely touched:** `tools/perf-smoke.mjs`, `tools/ci-local.sh`, `docs/RELEASE.md`, tests/config
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 33: Add portable save export and import recovery
+
+**Description:** Let players export a save slot as a small portable file/text payload and import it into another browser or desktop install with validation, migration and backup preservation.
+
+**Acceptance criteria:**
+- [ ] Export contains no unrelated localStorage data.
+- [ ] Import validates shape/version before touching existing saves.
+- [ ] Imported saves pass through the normal migration path.
+- [ ] Existing slot backups are not overwritten before successful validation.
+- [ ] Errors are understandable in English and Czech.
+
+**Verification:** save migration/import tests pass, `npm run ci` passes, manual export/import check.
+
+**Dependencies:** Task 27
+
+**Files likely touched:** `src/systems/save.ts`, `src/ui/HudScene.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Large: 5–6 files
+
+---
+
+## Task 34: Complete launch dependency and release automation hardening
+
+**Description:** Close the remaining dependency audit posture, artifact naming, release tagging and documented rollback/retry flow without claiming unverified platform support.
+
+**Acceptance criteria:**
+- [ ] Dependency audit has either zero actionable high-severity production issues or documented accepted dev-only risk.
+- [ ] Release artifacts use consistent platform/arch/version naming.
+- [ ] Release docs include exact local CI commands and known GitHub/Vercel limitations.
+- [ ] A release checklist links changelog, version, tests and manual matrix.
+- [ ] No release automation publishes artifacts without explicit human triggering.
+
+**Verification:** audit evidence is recorded, `npm run ci` passes, docs/version tests pass.
+
+**Dependencies:** Tasks 28, 32 and 33
+
+**Files likely touched:** `docs/RELEASE.md`, `CHANGELOG.md`, `package.json`, workflows
+
+**Estimated scope:** Medium: 3–5 files
+

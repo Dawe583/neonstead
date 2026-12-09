@@ -87,12 +87,32 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 26: Localize core gameplay guidance and interaction feedback
 - [x] Task 27: Add release versioning, changelog and launch verification docs
 
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony
 - [x] The epilogue suggests meaningful continuing activities
 - [x] NPC movement is bounded and preserves 60 FPS
 - [x] Full local CI and a manual gameplay pass complete
+
+### Phase 11: Onboarding, launch hardening and regression confidence
+
+- [ ] Task 28: Reproduce and fix the desktop packaging matrix
+- [ ] Task 29: Replace static controls documentation with contextual onboarding hints
+- [ ] Task 30: Add chapter completion cards with colony unlock summaries
+- [ ] Task 31: Localize settler and crew dialogue for the main loop
+- [ ] Task 32: Add an automated renderer performance smoke budget
+- [ ] Task 33: Add portable save export and import recovery
+- [ ] Task 34: Complete launch dependency and release automation hardening
+
+### Checkpoint: Launch confidence
+
+- [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
+- [ ] New players can learn controls without the removed static instruction panel
+- [ ] Chapter completions explain unlocks and colony consequences
+- [ ] Renderer performance regressions fail locally before reaching GitHub
+- [ ] Saves can be moved between web/desktop installs without corrupting existing slots
+
 
 ## Risks and Mitigations
 
