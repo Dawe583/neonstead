@@ -86,6 +86,7 @@ export class ColonyScene extends Phaser.Scene {
   private glow!: Phaser.GameObjects.Graphics
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
+  private auroras: Phaser.GameObjects.TileSprite[] = []
   private lighting!: Lighting
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
   private shown: Phaser.GameObjects.Image[][] = []
@@ -170,6 +171,20 @@ export class ColonyScene extends Phaser.Scene {
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
+    const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
+    for (let band = 0; band < auroraColors.length; band++) {
+      const key = paint(this, `aurora-${band}`, 128, 44, 0, 0, (r) => {
+        for (let x = 0; x < 128; x++) {
+          const wave = Math.sin(x / 128 * Math.PI * 2 + band) * 10 + Math.sin(x / 128 * Math.PI * 4) * 5
+          const y = Math.round(12 + wave)
+          const height = 16 - band * 3
+          r(auroraColors[band], x, y, 1, height, .5)
+          r(auroraColors[band], x, y + height, 1, 12, .25)
+        }
+      }, { outline: false })
+      this.auroras.push(this.add.tileSprite(0, 0, 1, 44, key)
+        .setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false))
+    }
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
     this.createPixelEffects()
@@ -763,19 +778,14 @@ export class ColonyScene extends Phaser.Scene {
         g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
       }
     } else if (report.kind === 'aurora') {
-      const bands = 3
-      for (let band = 0; band < bands; band++) {
-        const baseY = view.top + 14 + band * 26
-        const color = [0x64ffc8, 0x9d8cff, 0x6fd7ff][band]
-        for (let x = Math.round(view.left); x < view.right; x += 7) {
-          const wave = still ? Math.sin(x / 90 + band) * 12 : Math.sin(x / 90 + band + time / 2400) * 12 + Math.sin(x / 41 - time / 1700 + band * 2) * 7
-          const y = Math.round(baseY + wave)
-          const glow = .16 * report.intensity * (1 - band * .22)
-          add.fillStyle(color, glow).fillRect(x, y, 7, 16 - band * 3)
-          add.fillStyle(color, glow * .5).fillRect(x, y + 16 - band * 3, 7, 12)
-        }
+      for (const [band, aurora] of this.auroras.entries()) {
+        aurora.setVisible(true)
+        aurora.setPosition(view.left, view.top + band * 26 + (still ? 0 : Math.sin(time / 1700 + band * 2) * 5))
+        aurora.setSize(view.width, 44)
+        aurora.tilePositionX = still ? band * 31 : time / 90 + band * 31
+        aurora.setAlpha(.32 * report.intensity * (1 - band * .22))
       }
-    }
+    } else for (const aurora of this.auroras) aurora.setVisible(false)
 
     for (const kind of crittersFor(zone, report.kind)) {
       this.critters(time, view, g, add, kind, dark)
