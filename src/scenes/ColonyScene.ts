@@ -182,9 +182,9 @@ export class ColonyScene extends Phaser.Scene {
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
     const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
     for (let band = 0; band < auroraColors.length; band++) {
-      const key = paint(this, `aurora-${band}`, 128, 44, 0, 0, (r) => {
-        for (let x = 0; x < 128; x++) {
-          const wave = Math.sin(x / 128 * Math.PI * 2 + band) * 10 + Math.sin(x / 128 * Math.PI * 4) * 5
+      const key = paint(this, `aurora-${band}`, 256, 44, 0, 0, (r) => {
+        for (let x = 0; x < 256; x++) {
+          const wave = Math.sin(x / 256 * Math.PI * 2 + band) * 8 + Math.sin(x / 256 * Math.PI * 4) * 3
           const y = Math.round(12 + wave)
           const height = 16 - band * 3
           r(auroraColors[band], x, y, 1, height, .5)
