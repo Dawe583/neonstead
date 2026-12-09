@@ -11,6 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "ci": "bash tools/ci-local.sh",
+    "ci:desktop": "bash tools/ci-local.sh --desktop",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env NEONSTEAD_DEV_URL=http://127.0.0.1:5173/ electron .\"",
     "desktop:package": "npm run build && electron-builder",
     "desktop": "npm run build && electron .",
