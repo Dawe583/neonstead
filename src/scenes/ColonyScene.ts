@@ -830,7 +830,8 @@ export class ColonyScene extends Phaser.Scene {
     const y0 = Math.max(0, Math.floor(view.top / TILE))
     const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
     const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
+    if (x1 >= 77) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (terrain(tx, ty) !== 'water') continue
       for (let k = 0; k < 2; k++) {
         const seed = hash(tx, ty, 20 + k)
