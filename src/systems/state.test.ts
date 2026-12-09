@@ -477,6 +477,50 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Signal relay station', () => {
+  it('tunes the relay once per day for a circuit and persists the cooldown', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.inventory.circuit = 0
+    const xp = s.xp
+    const text = interact(s, { type: 'tune' })
+    expect(text).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.tunedDay).toBe(s.day)
+    expect(interact(s, { type: 'tune' })).toContain('already tuned')
+    expect(s.inventory.circuit).toBe(1)
+    s.day++
+    interact(s, { type: 'tune' })
+    expect(s.inventory.circuit).toBe(2)
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()!.tunedDay).toBe(s.day)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 3 saves with the relay tuning cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 3 } as Partial<State>
+    delete legacy.tunedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.tunedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Water condenser station', () => {
   it('restores a small amount of energy once per day and persists the cooldown', () => {
     const s = newState()
