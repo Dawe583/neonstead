@@ -44,6 +44,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private portraits = new Map<CrewId, HTMLCanvasElement>()
   private ctx!: CanvasRenderingContext2D
   private layout!: ReturnType<typeof hudLayout>
+  private reducedMotionMedia?: MediaQueryList
   private state?: State
   private location?: string
   private overlay?: Overlay = 'title'
@@ -141,7 +142,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private motionReduced() {
-    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+    this.reducedMotionMedia ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+    return reducedMotionActive(loadSettings().motion, this.reducedMotionMedia)
   }
 
   private revealedText(text: string) {

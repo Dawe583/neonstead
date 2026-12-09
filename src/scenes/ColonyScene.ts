@@ -107,6 +107,7 @@ export class ColonyScene extends Phaser.Scene {
   private leadX = 0
   private leadY = 0
   private layout!: ReturnType<typeof hudLayout>
+  private reducedMotionMedia?: MediaQueryList
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
@@ -447,7 +448,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private motionReduced() {
-    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+    this.reducedMotionMedia ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+    return reducedMotionActive(loadSettings().motion, this.reducedMotionMedia)
   }
 
   private syncPlayerPosition() {
