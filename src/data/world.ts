@@ -154,7 +154,11 @@ export const blocks = () => (plan ??= planBlocks()).blocks
 export const blockAt = (x: number, y: number) =>
   x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && (plan ??= planBlocks()).taken[x + y * WIDTH] === 1
 
-export function decoration(x: number, y: number) {
+type Decoration = 'scrub' | 'rock' | 'flowers' | 'barrel' | 'console' | 'rubble' | 'sign' | 'pipe' | 'crate' | 'solar' | 'cactus' | 'tree' | 'fern' | 'mushroom' | 'crystal' | 'reeds'
+const DECORATION_KINDS: (Decoration | null)[] = [null, 'scrub', 'rock', 'flowers', 'barrel', 'console', 'rubble', 'sign', 'pipe', 'crate', 'solar', 'cactus', 'tree', 'fern', 'mushroom', 'crystal', 'reeds']
+const decorationCache = new Uint8Array(WIDTH * HEIGHT).fill(255)
+
+function computeDecoration(x: number, y: number): Decoration | null {
   const z = zoneAt(x, y)
   const n = noise(x, y, 9)
   if (terrain(x, y) !== 'ground') return null
@@ -169,6 +173,16 @@ export function decoration(x: number, y: number) {
   if (z === 'dunes') return n > 95 ? 'solar' : n > 86 ? 'scrub' : n > 81 ? 'cactus' : n > 77 ? 'barrel' : null
   if (z === 'canopy') return n > 83 ? 'tree' : n > 74 ? 'scrub' : n > 66 ? 'fern' : n > 60 ? 'mushroom' : null
   return n > 95 ? 'crystal' : n > 85 ? 'rock' : n > 79 ? 'reeds' : n > 76 ? 'crate' : null
+}
+
+export function decoration(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return computeDecoration(x, y)
+  const index = x + y * WIDTH
+  const cached = decorationCache[index]
+  if (cached !== 255) return DECORATION_KINDS[cached]
+  const computed = computeDecoration(x, y)
+  decorationCache[index] = DECORATION_KINDS.indexOf(computed)
+  return computed
 }
 
 export function walkable(x: number, y: number) {
