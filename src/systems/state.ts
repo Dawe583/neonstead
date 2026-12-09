@@ -15,7 +15,7 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'ark'; id: ArkStation }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
@@ -33,13 +33,14 @@ export type State = {
   tunedDay: number
   scannedDay: number
   smeltedDay: number
+  securedDay: number
   nursery: Plot
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 8
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -49,7 +50,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
+    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
   }
 }
 
@@ -384,6 +385,11 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'tune') return s.tunedDay === s.day ? 'Relay already tuned today' : 'Tune relay · +1 circuit'
   if (a.type === 'scan') return s.scannedDay === s.day ? 'Sky scan already mapped today' : 'Scan sky currents'
   if (a.type === 'meal') return s.inventory.emberRoot ? 'Share Emberroot meal' : 'No Emberroot meal'
+  if (a.type === 'secure') {
+    if (s.securedDay === s.day) return 'Shelters already secured for tonight'
+    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
+    return `Secure shelters · -1 Alloy · ${forecast} tomorrow`
+  }
   if (a.type === 'smelt') return s.smeltedDay === s.day ? 'Foundry crucible cooling' : `Smelt spare alloy · -2 Alloy +${Math.max(1, structureTier(s, 'refinery'))} Circuits`
   if (a.type === 'nursery') return { bare: 'Till Emberroot nursery', tilled: 'Plant Emberseed', planted: 'Water Emberseed', watered: 'Inspect Emberroot', ripe: 'Harvest Emberroot' }[s.nursery]
   if (a.type === 'site-log') return SITES[a.id].log.name
@@ -574,6 +580,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
   }
+  if (a.type === 'secure') {
+    if (!built(s, 'habitat')) return report('The Field Habitat is not online.')
+    if (s.securedDay === s.day) return report('The shelters are already secured for tonight.')
+    if (!s.inventory.alloy) return report('You need 1 Alloy for braces, seals and shutter pins.')
+    s.inventory.alloy--
+    s.securedDay = s.day
+    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
+    return report(`Shelters secured against tomorrow’s ${forecast}.`, 'build')
+  }
   if (a.type === 'smelt') {
     const tier = structureTier(s, 'refinery')
     if (!tier) return report('The Scrap Foundry is not online.')
@@ -751,6 +766,7 @@ export function tick(s: State, seconds: number) {
 }
 
 function nextDay(s: State) {
+  const secured = s.securedDay === s.day
   s.day++
   if (s.plot === 'watered') s.plot = 'ripe'
   if (s.nursery === 'watered') s.nursery = 'ripe'
@@ -765,7 +781,10 @@ function nextDay(s: State) {
   s.inventory.circuit += circuit
   s.inventory.crop += meal
   for (const id of crewOrder) practice(s, id, xp)
-  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '']
+  const weather = weatherAt('flats', s.day, 8 * 60).kind
+  const shelterXp = secured && (weather === 'neon-rain' || weather === 'ember-dust') ? 30 : 0
+  if (shelterXp) reward(s, shelterXp)
+  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '', shelterXp ? '+30 XP for keeping the colony steady' : '']
     .filter(Boolean).join(' · ')
 }
 
@@ -805,6 +824,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   6: state => {
     state.smeltedDay = typeof state.smeltedDay === 'number' ? state.smeltedDay : 0
+  },
+  7: state => {
+    state.securedDay = typeof state.securedDay === 'number' ? state.securedDay : 0
   },
 }
 

@@ -477,6 +477,68 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Weather preparation', () => {
+  it('secures habitat shelters once per day for one alloy', () => {
+    const s = newState()
+    expect(interact(s, { type: 'secure' })).toContain('Field Habitat is not online')
+    s.structures.push('habitat')
+    s.inventory.alloy = 1
+    const energy = s.energy
+    const text = interact(s, { type: 'secure' })
+    expect(text).toContain('Shelters secured')
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.energy).toBe(energy)
+    expect(s.securedDay).toBe(s.day)
+    expect(interact(s, { type: 'secure' })).toContain('already secured')
+  })
+
+  it('turns correct preparation before severe weather into colony XP without helping on clear days', () => {
+    const severeDay = Array.from({ length: 30 }, (_, i) => i + 1)
+      .find(day => day > 1 && ['neon-rain', 'ember-dust'].includes(weatherAt('flats', day, 8 * 60).kind))!
+    const clearDay = Array.from({ length: 30 }, (_, i) => i + 1)
+      .find(day => day > 1 && weatherAt('flats', day, 8 * 60).kind === 'clear')!
+
+    const prepared = newState()
+    prepared.structures.push('habitat')
+    prepared.inventory.alloy = 1
+    prepared.day = severeDay - 1
+    interact(prepared, { type: 'secure' })
+    const xp = prepared.xp
+    interact(prepared, { type: 'camp' })
+    expect(prepared.day).toBe(severeDay)
+    expect(prepared.xp).toBe(xp + 30)
+
+    const unprepared = newState()
+    unprepared.structures.push('habitat')
+    unprepared.day = severeDay - 1
+    const unpreparedXp = unprepared.xp
+    interact(unprepared, { type: 'camp' })
+    expect(unprepared.xp).toBe(unpreparedXp)
+
+    const clear = newState()
+    clear.structures.push('habitat')
+    clear.inventory.alloy = 1
+    clear.day = clearDay - 1
+    interact(clear, { type: 'secure' })
+    const clearXp = clear.xp
+    interact(clear, { type: 'camp' })
+    expect(clear.xp).toBe(clearXp)
+  })
+
+  it('migrates version 7 saves with shelter preparation available', () => {
+    const legacy = { ...newState(), saveVersion: 7 } as Partial<State>
+    delete legacy.securedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.securedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Foundry conversion station', () => {
   it('requires the Scrap Foundry before converting alloy', () => {
     const s = newState()
