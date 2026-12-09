@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CREW, START, STRUCTURES, WRECKS, structureOrder } from '../data/colony'
-import { ARCHIVES } from '../data/story'
+import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
+import { ARCHIVES } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, save, skillPoints, spendSkill, storyTarget, world } from './state'
 import type { State } from './state'
@@ -180,15 +181,16 @@ describe('The Ark story', () => {
     const legacy = newState()
     buildThroughRelay(legacy)
     if (complete) interact(legacy, { type: 'activate' })
-    const { story, ...progress } = legacy
-    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete })]])
+    const { story, sites, ...progress } = legacy
+    if (complete) sites.station = 'recovered'
+    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete, ...(complete ? { sites } : {}) })]])
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key),
       setItem: (key: string, value: string) => storage.set(key, value),
     })
     try {
       const restored = load()!
-      expect(restored).toEqual({ ...progress, story })
+      expect(restored).toEqual({ ...progress, story, sites })
       if (!complete) interact(restored, { type: 'activate' })
       interact(restored, { type: 'crew', id: 'lyra' })
       expect(restored.story).toBe('glassline')
@@ -287,6 +289,76 @@ describe('Sector map', () => {
     expect(regions.size).toBe(5)
     for (const point of [...Object.values(CREW), ...Object.values(STRUCTURES), ...WRECKS]) {
       expect(queue.some(p => Math.abs(p.x - point.x) + Math.abs(p.y - point.y) <= 1)).toBe(true)
+    }
+    expect(zoneAt(ARCHIVES.glassline.x, ARCHIVES.glassline.y)).toBe('ruins')
+    expect(zoneAt(ARCHIVES.vault.x, ARCHIVES.vault.y)).toBe('canopy')
+    for (const point of [...Object.values(ARCHIVES), CAMP, PLOT, SUPPLY]) {
+      expect(queue.some(p => Math.abs(p.x - point.x) + Math.abs(p.y - point.y) <= 1)).toBe(true)
+    }
+    expect(new Set(siteIds.map(id => SITES[id].zone)).size).toBe(5)
+    for (const { x, y, zone, log, cache } of Object.values(SITES)) {
+      expect(zoneAt(x, y)).toBe(zone)
+      expect(walkable(x, y)).toBe(false)
+      for (const point of [log, cache]) {
+        expect(zoneAt(point.x, point.y)).toBe(zone)
+        expect(seen.has(point.x + point.y * WIDTH)).toBe(true)
+      }
+    }
+  })
+})
+
+describe('Landmark expeditions', () => {
+  it.each(siteIds)('reveals and awards the %s cache only once', id => {
+    const s = newState()
+    const { log, cache } = SITES[id]
+    Object.assign(s, world(cache))
+    expect(currentTarget(s)).toBeUndefined()
+    expect(interact(s, { type: 'site-cache', id })).toContain('No cache located')
+    const before = { ...s.inventory }
+
+    Object.assign(s, world(log))
+    const terminal = currentTarget(s)!
+    expect(terminal).toMatchObject({ type: 'site-log', id })
+    expect(interact(s, terminal)).toBe(log.text)
+    expect(s.sites[id]).toBe('charted')
+    expect(s.inventory).toEqual(before)
+
+    Object.assign(s, world(cache))
+    const hatch = currentTarget(s)!
+    expect(hatch).toMatchObject({ type: 'site-cache', id })
+    expect(interact(s, hatch)).toContain(cache.text)
+    expect(s.sites[id]).toBe('recovered')
+    for (const [item, amount] of Object.entries(cache.loot)) {
+      const key = item as keyof State['inventory']
+      expect(s.inventory[key]).toBe(before[key] + amount)
+    }
+    const recovered = { ...s.inventory }
+    expect(currentTarget(s)).toBeUndefined()
+    expect(interact(s, hatch)).toBe('The cache is empty.')
+    interact(s, terminal)
+    expect(s.inventory).toEqual(recovered)
+    expect(s.sites[id]).toBe('recovered')
+    expect(s.xp).toBe(30)
+  })
+
+  it('continues pre-expedition saves and persists recovered cache progress', () => {
+    const { sites, ...legacy } = newState()
+    legacy.xp = 60
+    const storage = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(legacy as State)
+      const restored = load()!
+      expect(restored).toMatchObject({ xp: 60, sites })
+      interact(restored, { type: 'site-log', id: 'station' })
+      interact(restored, { type: 'site-cache', id: 'station' })
+      save(restored)
+      expect(load()).toMatchObject({ xp: 90, sites: { station: 'recovered' } })
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 })
