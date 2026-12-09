@@ -68,7 +68,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 7: Presentation and accessibility depth
 
-- [ ] Task 19: Add separate music and effects mixing controls
+- [x] Task 19: Add separate music and effects mixing controls
 - [ ] Task 20: Add scalable HUD text and colorblind-safe objective markers
 
 ### Checkpoint: Story-complete polish

@@ -472,11 +472,11 @@
 **Description:** Split the current single audio volume control into master, music and effects mixing controls while preserving existing music on/off behavior and reduced-motion settings.
 
 **Acceptance criteria:**
-- [ ] Master, music and effects volumes persist independently.
-- [ ] Existing settings load safely with defaults for missing values.
-- [ ] Music mute still does not mute interaction cues.
-- [ ] Settings UI remains compact and readable.
-- [ ] Audio tests cover independent gain scaling.
+- [x] Master, music and effects volumes persist independently.
+- [x] Existing settings load safely with defaults for missing values.
+- [x] Music mute still does not mute interaction cues.
+- [x] Settings UI remains compact and readable.
+- [x] Audio tests cover independent gain scaling.
 
 **Verification:** settings/audio unit tests pass, `npm run ci` passes, manual settings check.
 
