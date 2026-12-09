@@ -178,32 +178,32 @@ function drawHeadAndFace(buf: PixelCanvas, id: CrewId, pal: CharacterPalette) {
   buf.rect(19, 8, 4, 1, pal.hair.spec)
 
   if (id === 'kael') {
-    // Rugged short hair + silver-grey temples
-    buf.rect(14, 13, 18, 3, pal.hair.mid)
-    buf.rect(15, 11, 14, 2, pal.hair.light)
-    buf.rect(14, 16, 2, 4, '#9b8d90') // silver temple left
-    buf.rect(32, 16, 2, 4, '#7d7074') // silver temple right
+    // Rugged short hair + silver-grey temples (clean forehead clearance)
+    buf.rect(14, 11, 20, 4, pal.hair.mid)
+    buf.rect(15, 10, 14, 2, pal.hair.light)
+    buf.rect(14, 15, 2, 4, '#a6989b') // silver temple left
+    buf.rect(32, 15, 2, 4, '#87797d') // silver temple right
     // Thick furrowed brows
-    buf.rect(16, 18, 6, 2, pal.hair.dark)
-    buf.rect(26, 18, 6, 2, pal.hair.dark)
+    buf.rect(16, 18, 6, 1, pal.hair.dark)
+    buf.rect(26, 18, 6, 1, pal.hair.dark)
     buf.px(21, 19, pal.skin.shadow)
-    // Eyes
-    drawEye(buf, 17, 20, '#4c3832', pal.hair.dark)
-    drawEye(buf, 26, 20, '#4c3832', pal.hair.dark)
+    // Warm hazel-brown eyes
+    drawEye(buf, 17, 20, '#6e4e42', pal.hair.dark)
+    drawEye(buf, 26, 20, '#6e4e42', pal.hair.dark)
     // Nose bridge & weathered cheek crease
     buf.rect(23, 20, 2, 5, pal.skin.light)
     buf.rect(24, 24, 2, 1, pal.skin.shadow)
     buf.px(22, 24, pal.skin.shadow)
     buf.px(29, 24, pal.skin.shadow)
-    // Full layered beard & mustache
-    buf.shadedEllipse(24, 29, 9.2, 4.8, pal.hair)
-    buf.rect(15, 25, 3, 5, pal.hair.mid)
-    buf.rect(30, 25, 3, 5, pal.hair.shadow)
+    // Full sculpted beard & mustache
+    buf.shadedEllipse(24, 29.5, 8.6, 4.4, pal.hair)
+    buf.rect(15, 25, 3, 4, pal.hair.mid)
+    buf.rect(30, 25, 3, 4, pal.hair.shadow)
     buf.rect(19, 26, 10, 2, pal.hair.light) // mustache
-    buf.px(17, 28, '#9b8d90') // grey beard fleck
-    buf.px(28, 30, '#87787c')
+    buf.px(18, 28, '#a6989b') // grey beard fleck
+    buf.px(28, 30, '#8d7f83')
     // Warm stoic mouth tucked under mustache
-    buf.rect(21, 28, 6, 1, '#7a453c')
+    buf.rect(21, 28, 6, 1, '#854e43')
     buf.rect(22, 29, 4, 1, pal.hair.dark)
   } else if (id === 'nova') {
     // Polished white-silver ceramic cranial plating + glowing center telemetry LED
@@ -230,11 +230,12 @@ function drawHeadAndFace(buf: PixelCanvas, id: CrewId, pal: CharacterPalette) {
     buf.rect(21, 28, 6, 1, pal.skin.dark)
     buf.rect(22, 29, 4, 1, pal.skin.shadow)
   } else if (id === 'lyra') {
-    // Side-swept amethyst bangs framing face
-    buf.rect(14, 11, 14, 5, pal.hair.mid)
-    buf.rect(16, 10, 10, 2, pal.hair.light)
-    buf.rect(26, 12, 8, 4, pal.hair.shadow)
-    buf.line(15, 15, 22, 16, pal.hair.light)
+    // Side-swept amethyst bangs with natural parting
+    buf.rect(14, 11, 12, 4, pal.hair.mid)
+    buf.rect(16, 10, 9, 2, pal.hair.light)
+    buf.rect(27, 12, 7, 4, pal.hair.shadow)
+    buf.line(15, 14, 23, 16, pal.hair.light)
+    buf.px(26, 14, pal.skin.light) // soft brow-part peek
     // Front shoulder braid on right side
     buf.shadedRect(30, 30, 5, 15, pal.hair)
     buf.rect(31, 32, 2, 11, pal.hair.light)

@@ -25,10 +25,10 @@ type WalkPose = {
 
 function poseFor(frame: number): WalkPose {
   if (frame === 1) {
-    return { bob: -1, leftLegY: -2, rightLegY: 1, leftArmY: 1, rightArmY: -1, strideX: 3, armSwingX: 2, breathe: false }
+    return { bob: -1, leftLegY: -2, rightLegY: 1, leftArmY: 1, rightArmY: -1, strideX: 4, armSwingX: 3, breathe: false }
   }
   if (frame === 3) {
-    return { bob: -1, leftLegY: 1, rightLegY: -2, leftArmY: -1, rightArmY: 1, strideX: -3, armSwingX: -2, breathe: false }
+    return { bob: -1, leftLegY: 1, rightLegY: -2, leftArmY: -1, rightArmY: 1, strideX: -4, armSwingX: -3, breathe: false }
   }
   if (frame === 4) {
     return { bob: 0, leftLegY: 0, rightLegY: 0, leftArmY: 0, rightArmY: 0, strideX: 0, armSwingX: 0, breathe: true }
@@ -168,8 +168,8 @@ function drawLegsFrontBack(buf: PixelCanvas, id: ActorId, pal: CharacterPalette,
 function drawLegsSide(buf: PixelCanvas, id: ActorId, pal: CharacterPalette, dir: 'left' | 'right', pose: WalkPose) {
   const facing = dir === 'right' ? 1 : -1
   const stride = pose.strideX * facing
-  const backX = 14 - Math.round(stride * 0.75)
-  const frontX = 14 + Math.round(stride * 0.75)
+  const backX = 14 - Math.round(stride * 0.8)
+  const frontX = 14 + Math.round(stride * 0.8)
   const liftBack = stride > 0 ? -1 : 0
   const liftFront = stride < 0 ? -1 : 0
 
@@ -265,12 +265,12 @@ function drawTorsoFrontBack(buf: PixelCanvas, id: ActorId, pal: CharacterPalette
       // Split coat hem
       buf.rect(15, 29 + bob, 2, 3, pal.pants.dark)
     } else if (id === 'lyra') {
-      // Layered poncho collar + draped amethyst scarf + rose receiver satchel
+      // Layered poncho collar + draped lavender scarf + rose receiver satchel
       buf.shadedRect(11, 17 + bob, 10, 4, pal.coat)
-      buf.rect(12, 18 + bob, 8, 1, pal.coat.spec)
+      buf.rect(12, 18 + bob, 8, 2, pal.coat.spec)
       // Scarf tail hanging down left chest
-      buf.rect(12, 20 + bob, 3, 8, pal.coat.light)
-      buf.rect(14, 20 + bob, 1, 8, pal.coat.shadow)
+      buf.rect(12, 20 + bob, 3, 8, pal.coat.spec)
+      buf.rect(14, 20 + bob, 1, 8, pal.coat.light)
       buf.px(13, 26 + bob, pal.accent.mid)
       // Rose signal receiver at right hip
       buf.rect(18, 26 + bob, 3, 4, pal.under.dark)
