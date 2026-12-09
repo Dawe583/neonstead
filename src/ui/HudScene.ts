@@ -558,7 +558,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
     const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 520 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
@@ -642,39 +642,59 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     let row = y + 108
 
     const settings = loadSettings()
-    this.text('AUDIO VOLUME', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: 44, h: 30 }, '−', () => this.setVolume(this.audio.volume - 10))
-    this.rect({ x: rowX + 56, y: row + 31, w: rowW - 158, h: 8 }, '#443649')
-    this.rect({ x: rowX + 56, y: row + 31, w: (rowW - 158) * this.audio.volume / 100, h: 8 }, mint)
-    this.button({ x: rowX + rowW - 102, y: row + 20, w: 44, h: 30 }, '+', () => this.setVolume(this.audio.volume + 10))
-    this.text(this.audio.volume + '%', rowX + rowW - 44, row + 27, 14, ink, 700)
-    row += 66
+    this.volumeControl('MASTER VOLUME', this.audio.volume, rowX, row, rowW, value => this.setVolume(value))
+    row += 54
+    this.volumeControl('MUSIC MIX', this.audio.musicVolume, rowX, row, rowW, value => this.setMusicVolume(value))
+    row += 54
+    this.volumeControl('EFFECTS MIX', this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
+    row += 58
 
     this.text('MUSIC', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
+    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 },
       `Music ${this.audio.musicEnabled ? 'On' : 'Off'} · M`, () => this.toggleMusic(), false, this.audio.musicEnabled)
-    row += 66
+    row += 56
 
     this.text('DISPLAY', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
+    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 },
       (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · F11 / Alt+Enter — click to toggle',
       () => this.fullscreen())
-    row += 66
+    row += 56
 
     this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
     const motionLabels: Record<MotionSetting, string> = { auto: 'Auto · system setting', on: 'On · minimal animation', off: 'Off · full animation' }
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 }, motionLabels[settings.motion] + '  — click to cycle', () => {
+    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 }, motionLabels[settings.motion] + '  — click to cycle', () => {
       const order: MotionSetting[] = ['auto', 'on', 'off']
       const motion = order[(order.indexOf(loadSettings().motion) + 1) % order.length]
-      storeSettings({ volume: this.audio.volume, motion })
+      storeSettings({ ...loadSettings(), motion })
       this.paint()
     })
-    row += 62
+    row += 52
     this.button({ x: rowX, y: row, w: rowW, h: 32 }, 'Back to menu', () => this.show('pause'), false, true)
+  }
+
+  private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {
+    this.text(label, x, y, 12, muted, 700)
+    this.button({ x, y: y + 18, w: 44, h: 28 }, '−', () => set(value - 10))
+    this.rect({ x: x + 56, y: y + 28, w: w - 158, h: 8 }, '#443649')
+    this.rect({ x: x + 56, y: y + 28, w: (w - 158) * value / 100, h: 8 }, mint)
+    this.button({ x: x + w - 102, y: y + 18, w: 44, h: 28 }, '+', () => set(value + 10))
+    this.text(value + '%', x + w - 44, y + 25, 14, ink, 700)
   }
 
   private setVolume(volume: number) {
     this.audio.setVolume(volume)
+    void this.audio.unlock().then(() => this.audio.play('talk'))
+    this.paint()
+  }
+
+  private setMusicVolume(volume: number) {
+    this.audio.setMusicVolume(volume)
+    void this.audio.unlock()
+    this.paint()
+  }
+
+  private setEffectsVolume(volume: number) {
+    this.audio.setEffectsVolume(volume)
     void this.audio.unlock().then(() => this.audio.play('talk'))
     this.paint()
   }
