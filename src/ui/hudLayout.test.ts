@@ -50,3 +50,25 @@ describe('canvas HUD', () => {
     expect(objectiveIndicator(area, 512, 900)).toEqual({ x: 512, y: area.y + area.h, ux: 0, uy: 1 })
   })
 })
+
+describe('HUD scaling density', () => {
+  it('keeps panels compact instead of filling the screen at high resolutions', () => {
+    // Physical size should grow much slower than resolution: 4K must not double 1080p panels.
+    const fullhd = hudLayout(1920, 1080).scale
+    const qhd = hudLayout(2560, 1440).scale
+    const uhd = hudLayout(3840, 2160).scale
+    expect(uhd).toBeLessThanOrEqual(1.6)
+    expect(uhd / fullhd).toBeLessThan(1.6)
+    expect(qhd).toBeGreaterThanOrEqual(fullhd)
+  })
+
+  it('keeps the same physical size on HiDPI screens when the pixel ratio is passed', () => {
+    const standard = hudLayout(1920, 1080, 1).scale
+    const retina = hudLayout(3840, 2160, 2).scale
+    expect(retina / standard).toBeCloseTo(2, 1)
+  })
+
+  it('still shrinks to fit small windows', () => {
+    expect(hudLayout(800, 600).scale).toBeCloseTo(Math.min(800 / 1024, 600 / 648), 5)
+  })
+})

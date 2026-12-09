@@ -1,7 +1,12 @@
 export type Bounds = { x: number; y: number; w: number; h: number }
 
-export function hudLayout(width: number, height: number) {
-  const scale = Math.min(width / 1024, height / 648)
+// HUD panels target a constant physical size (like a native PC game's UI) instead of
+// a constant fraction of the screen: at FullHD/QHD/4K the floating cards stay compact
+// and leave the world visible. `dpr` converts game units (device pixels) to CSS size.
+export function hudLayout(width: number, height: number, dpr = 1) {
+  const fit = Math.min(width / 1024, height / 648)
+  const target = Math.min(1.6, Math.max(1.05, height / dpr / 900)) * dpr
+  const scale = Math.min(fit, target)
   const w = Math.ceil(width / scale)
   const h = Math.ceil(height / scale)
   return {

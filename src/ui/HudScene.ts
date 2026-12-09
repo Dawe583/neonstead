@@ -57,6 +57,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private focus = -1
   private pressed = -1
   private renderScale = 1
+  private collapsedPanels = new Set<string>()
+  private hudHidden = false
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
@@ -64,6 +66,23 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   bind(colony: ColonyScene) {
     this.colony = colony
+    try {
+      const stored = JSON.parse(localStorage.getItem('neonstead-hud') ?? '{}')
+      if (Array.isArray(stored.collapsed)) this.collapsedPanels = new Set(stored.collapsed)
+      this.hudHidden = Boolean(stored.hidden)
+    } catch { /* fresh or unreadable preferences */ }
+  }
+
+  private storePanels() {
+    try {
+      localStorage.setItem('neonstead-hud', JSON.stringify({ collapsed: [...this.collapsedPanels], hidden: this.hudHidden }))
+    } catch { /* storage unavailable */ }
+  }
+
+  private toggleHud() {
+    this.hudHidden = !this.hudHidden
+    this.storePanels()
+    this.paint()
   }
 
   create() {
@@ -158,7 +177,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private resize() {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
-    this.layout = hudLayout(width, height)
+    this.layout = hudLayout(width, height, Math.max(1, window.devicePixelRatio || 1))
     // Supersample the HUD canvas so text and panels stay crisp at FullHD/QHD/4K
     // and on HiDPI/Retina displays instead of being linearly upscaled. Game
     // units are device pixels, so layout.scale is the exact upscale the bitmap
@@ -188,6 +207,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
       if (action === 'dismiss') this.dismissMessage()
       else this.show(action)
+    } else if (event.code === 'KeyH' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
+      this.toggleHud()
     } else if (event.code === 'KeyM' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       this.toggleMusic()
     } else if (key === 'Tab' && this.controls.length) {
@@ -308,7 +329,30 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private heading(box: Bounds, title: string, meta: string) {
     const { x, y, w } = box
     this.text(title, x + 14, y + 12, 17, ink, 700)
-    this.text(meta, x + w - 14, y + 16, 11, mint, 700, 'right')
+    this.text(meta, x + w - 34, y + 16, 11, mint, 700, 'right')
+  }
+
+  // Draws a floating card's panel and heading. When the card is collapsed only a slim
+  // title strip is drawn and the body is skipped; clicking the heading toggles both ways.
+  private collapse(id: string, box: Bounds, title: string, meta: string, accent = mint): boolean {
+    if (this.collapsedPanels.has(id)) {
+      this.panel({ x: box.x, y: box.y, w: box.w, h: 34 }, accent)
+      this.text(title, box.x + 14, box.y + 9, 13, ink, 700)
+      this.text('▸', box.x + box.w - 22, box.y + 9, 12, muted, 700)
+      this.controls.push({
+        box: { x: box.x, y: box.y, w: box.w, h: 34 },
+        run: () => { this.collapsedPanels.delete(id); this.storePanels(); this.paint() },
+      })
+      return true
+    }
+    this.panel(box, accent)
+    this.heading(box, title, meta)
+    this.text('▾', box.x + box.w - 22, box.y + 13, 12, muted, 700)
+    this.controls.push({
+      box: { x: box.x, y: box.y, w: box.w, h: 30 },
+      run: () => { this.collapsedPanels.add(id); this.storePanels(); this.paint() },
+    })
+    return false
   }
 
   private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
@@ -342,14 +386,15 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const showWeather = !this.location && weather.kind !== 'clear'
     this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
     if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
-    this.panel({ x: w - 358, y: 20, w: 338, h: 44 })
-    this.text(clock, w - 344, 34, 13, ink, 650)
-    this.button({ x: w - 222, y: 28, w: 112, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
-    this.button({ x: w - 103, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
+    this.panel({ x: w - 432, y: 20, w: 412, h: 44 })
+    this.text(clock, w - 418, 34, 13, ink, 650)
+    this.button({ x: w - 296, y: 28, w: 104, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
+    this.button({ x: w - 185, y: 28, w: 80, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
+    this.button({ x: w - 98, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
 
+    if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)
-    this.panel(expanded ? mission : { ...mission, h: 194 }, gold)
-    this.heading(mission, 'Mission log', `CH. ${activeChapter.number} / 05`)
+    if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, 'Mission log', `CH. ${activeChapter.number} / 05`, gold)) {
     this.text(activeChapter.name, mission.x + 14, mission.y + 43, 14, gold, 700)
     const next = this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s)
     const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
@@ -360,16 +405,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
     })
     if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, 'Colony plans  ↗', () => this.show('plans'))
+    }
 
-    this.panel(vitals)
-    this.heading(vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))
+    if (!this.collapse('vitals', vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))) {
     this.meter(vitals.x + 14, vitals.y + 44, 'ENERGY', s.energy, maxEnergy(s), mint)
     this.meter(vitals.x + 14, vitals.y + 77, 'EXPERIENCE', s.xp % 100, 100, '#d7b3eb')
     this.button({ x: vitals.x + 12, y: vitals.y + 113, w: vitals.w - 24, h: 29 },
       `Train Endurance · ${skillPoints(s)} SP`, () => this.colony.train(), skillPoints(s) < 1)
+    }
 
-    this.panel(crew, '#d7b3eb')
-    this.heading(crew, 'Crew manifest', Object.keys(s.crew).length + ' / 4')
+    if (!this.collapse('crew', crew, 'Crew manifest', Object.keys(s.crew).length + ' / 4', '#d7b3eb')) {
     crewOrder.forEach((id, i) => {
       const member = CREW[id]
       const xp = s.crew[id]
@@ -383,13 +428,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
     this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
       points ? `Crew skills · ${points} SP` : 'Crew skills  ↗', () => this.show('skills'), !Object.keys(s.crew).length)
+    }
 
-    this.panel(map)
-    this.heading(map, 'Sector map', pad(s.discovered.length) + ' / 05')
+    if (!this.collapse('map', map, 'Sector map', pad(s.discovered.length) + ' / 05')) {
     this.drawMap(s, map.x + 25, map.y + 40)
+    }
 
-    this.panel(pack, gold)
-    this.heading(pack, 'Field pack', 'INVENTORY')
+    if (!this.collapse('pack', pack, 'Field pack', 'INVENTORY', gold)) {
     hotbar.forEach((id, i) => {
       const item = ITEMS[id]
       const x = pack.x + 12 + i * 118
@@ -402,6 +447,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(item.name, x + 8, y + 17, 11, item.color, 650)
       this.text(String(s.inventory[id]), x + 104, y + 9, 14, ink, 750, 'right')
     })
+    }
+    }
 
     const label = this.interactionLabel
     const x = w / 2 - 190, y = h - 167
@@ -488,7 +535,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
     const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? 358 : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
@@ -519,16 +566,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       button('Keep my save', 158, () => this.show('title'), true)
       button('Replace save and start', 202, () => this.begin(false))
     } else if (overlay === 'pause') {
-      label('✦  NEONSTEAD · PAUSED')
-      title('Field menu')
-      button('Resume expedition', 108, () => this.show(), true)
-      button('PC settings  ↗', 153, () => this.show('settings'))
-      button('Save slots  ↗', 198, () => this.show('saves'))
-      button('Toggle fullscreen · F11 / Alt+Enter', 243, () => this.fullscreen())
-      if (window.neonstead) button('Quit to desktop', 288, () => {
+      this.text('NEONSTEAD', x + 26, y + 18, 30, gold, 850)
+      this.text(`FIELD MENU · DAY ${pad(s.day)} · CHAPTER ${CHAPTERS[chapter(s)].number} / 05`, x + 28, y + 56, 12, mint, 750)
+      this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')
+      button('Resume expedition · Esc', 94, () => this.show(), true)
+      button(this.hudHidden ? 'Interface panels · hidden — show (H)' : 'Interface panels · visible — hide (H)', 139, () => this.toggleHud())
+      button('PC settings  ↗', 184, () => this.show('settings'))
+      button('Save slots  ↗', 229, () => this.show('saves'))
+      button('Toggle fullscreen · F11 / Alt+Enter', 274, () => this.fullscreen())
+      if (window.neonstead) button('Quit to desktop', 319, () => {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
+      this.text('WASD move · E interact · H panels · M music · Tab/Enter menu', x + wide / 2, y + height - 26, 11, muted, 500, 'center')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
       label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
