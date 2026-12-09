@@ -533,10 +533,10 @@
 **Description:** Use completed settler requests and colony comfort to create small deterministic dawn bonuses that feel like colony jobs without adding micromanagement.
 
 **Acceptance criteria:**
-- [ ] Completed settler requests unlock distinct useful bonuses.
-- [ ] Colony comfort affects at least one additional non-food bonus.
-- [ ] Dawn income remains bounded and deterministic.
-- [ ] Saves migrate safely and tests cover the bonuses.
+- [x] Completed settler requests unlock distinct useful bonuses.
+- [x] Colony comfort affects at least one additional non-food bonus.
+- [x] Dawn income remains bounded and deterministic.
+- [x] Saves migrate safely and tests cover the bonuses.
 
 **Verification:** economy/state tests pass, migration tests pass, `npm run ci` passes, manual dawn check.
 

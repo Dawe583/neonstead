@@ -74,7 +74,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 8: Living colony completion
 
 - [x] Task 21: Complete all caravan settler request chains
-- [ ] Task 22: Add settler job and comfort renewable bonuses
+- [x] Task 22: Add settler job and comfort renewable bonuses
 
 ### Checkpoint: Story-complete polish
 
