@@ -1,6 +1,6 @@
 # Neonstead
 
-A warm 2D pixel-art frontier colony RPG for PC browsers. Play **Chapter 1: A Light in the Dust**: recruit four survivors, bring the first three buildings online, and find out who is calling in from beyond the ridge.
+A warm 2D pixel-art frontier colony RPG for PC browsers. Recruit four survivors and bring the first three buildings online in **A Light in the Dust**. Then follow the signal to Glassline, make room for a stranded caravan, and find out why the Ark went silent in **Ghosts on the Maglev** and **The Vault That Grew Back**.
 
 ## Play locally
 
@@ -23,6 +23,8 @@ Open the localhost URL that Vite prints. Choose **Start expedition**. The game s
 Follow the mission log and the gold objective marker. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
 Open **Crew skills** after recruiting a survivor to see their two training branches and spend their own skill points. After answering the first transmission, open **Colony plans** and visit the marked pads to construct new facilities and upgrade any building through Tier III. Start with a Scrap Foundry and a Sky Scanner for renewable alloy and circuits at dawn; resting at camp also advances to dawn.
+
+Look for the outlined squares on the sector map to find five frontier landmarks. Use the field record at each site, then follow its directions to find a one-time supply cache. Opened caches and charted landmarks carry over when you continue your expedition.
 
 ## Develop
 

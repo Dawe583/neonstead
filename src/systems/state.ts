@@ -1,18 +1,25 @@
-import { CAMP, CHAPTER, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
+import { CAMP, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { Cost, CrewId, Inventory, Structure, Tier } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
+import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
+import { ARCHIVES, CHAPTERS, STORY_CHAPTER } from '../data/story'
+import type { StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
-  | { type: 'salvage'; id: number } | { type: 'crop' | 'camp' | 'supply' | 'activate' }
+  | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' }
+  | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
 export type State = {
   x: number; y: number; day: number; time: number; energy: number
   inventory: Inventory; xp: number; spent: number
   crew: Partial<Record<CrewId, number>>; structures: Structure[]; wrecks: number[]
-  plot: Plot; supply: boolean; complete: boolean; discovered: Zone[]
+  plot: Plot; supply: boolean; story: StoryStep; discovered: Zone[]
+  sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
   upgrades: Partial<Record<Structure, 2 | 3>>; crewSkills: SkillId[]
 }
 export type Point = { x: number; y: number }
@@ -24,7 +31,7 @@ export function newState(): State {
   return {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
-    crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, complete: false, discovered: ['flats'],
+    crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
     upgrades: {}, crewSkills: [],
   }
 }
@@ -147,15 +154,62 @@ const crewReady = (s: State, id: CrewId) => id === 'kael'
   || (id === 'nova' && built(s, 'habitat'))
   || ((id === 'lyra' || id === 'jax') && built(s, 'condenser'))
 const nextStoryStructure = (s: State) => structureOrder.find(id => !built(s, id))
+export const colonyUnlocked = (s: State) => s.story !== 'landing'
 export const readyToBuild = (s: State, id: Structure) => built(s, id)
-  ? s.complete && nextTier(s, id) !== undefined
-  : !structureOrder.includes(id) ? s.complete
+  ? colonyUnlocked(s) && nextTier(s, id) !== undefined
+  : !structureOrder.includes(id) ? colonyUnlocked(s)
   : nextStoryStructure(s) === id
   && hasCrew(s, id === 'habitat' ? 'kael' : id === 'condenser' ? 'nova' : 'lyra')
   && (id !== 'relay' || hasCrew(s, 'jax'))
 
+export const chapter = (s: State) => STORY_CHAPTER[s.story]
+const crewTarget = (id: CrewId): Action & Point => ({ type: 'crew', id, ...CREW[id] })
+const archiveTarget = (id: keyof typeof ARCHIVES): Action & Point => ({ type: 'archive', id, ...ARCHIVES[id] })
+const relayTarget = (): Action & Point => ({ type: 'activate', ...STRUCTURES.relay })
+const shelterCost = { alloy: 1 }
+
+export function reservesShelterAlloy(s: State, id: Structure, cost: Cost) {
+  return chapter(s) === 2 && id !== 'refinery' && !built(s, 'refinery')
+    && s.inventory.alloy - (cost.alloy ?? 0) < shelterCost.alloy
+}
+
+function salvageTarget(s: State, cost: Cost): (Action & Point) | undefined {
+  let nearest: (Action & Point) | undefined
+  let distance = Infinity
+  for (const [id, wreck] of WRECKS.entries()) {
+    if (s.wrecks.includes(id) || !((cost.alloy ?? 0) > s.inventory.alloy && wreck.alloy
+      || (cost.circuit ?? 0) > s.inventory.circuit && wreck.circuit)) continue
+    const point = world(wreck)
+    const delta = Math.hypot(s.x - point.x, s.y - point.y)
+    if (delta < distance) {
+      distance = delta
+      nearest = { type: 'salvage', id, ...wreck }
+    }
+  }
+  return nearest
+}
+
 export function objective(s: State) {
-  if (s.complete) return 'Chapter complete · Grow your colony from the marked pads.'
+  switch (s.story) {
+    case 'triangulate': return 'Talk to Lyra Voss on the ridge about the signal.'
+    case 'glassline': return 'Read the dispatch at the tower in Glassline Ruins.'
+    case 'shelter': return canAfford(s.inventory, shelterCost)
+      ? 'Bring 1 Alloy to Kael Vance to fit out the Field Habitat for the caravan.'
+      : built(s, 'refinery') ? 'Rest at the lantern camp for the Scrap Foundry’s next alloy shipment.'
+      : 'Salvage a wreck for 1 Alloy to fit out the Field Habitat.'
+    case 'sample':
+      if (s.inventory.crop) return 'Bring a Lumenleaf to Nova 7 to open the Vault recorder.'
+      if (s.plot === 'watered') return 'Rest at the lantern camp, then harvest the Lumenleaf.'
+      if (s.plot === 'ripe') return 'Harvest the Lumenleaf from the hydroponic bed.'
+      if (s.plot === 'planted') return 'Water the Glowseed at the hydroponic bed.'
+      if (s.plot === 'tilled') return s.inventory.seed
+        ? 'Plant a Glowseed in the hydroponic bed.'
+        : 'Open the supply crate southeast of camp for Glowseed.'
+      return 'Till the hydroponic bed southeast of camp to grow a Lumenleaf.'
+    case 'vault': return 'Read the recorder at the research dome in Verdant Vault.'
+    case 'heartbeat': return 'Return to the Signal Relay and send the Ark’s roll call.'
+    case 'freeroam': return 'Chapter complete · Freeroam. Grow your colony from the marked pads.'
+  }
   if (!hasCrew(s, 'kael')) return 'Find Kael Vance by the west road.'
   for (const id of structureOrder) {
     if (built(s, id)) continue
@@ -171,29 +225,32 @@ export function objective(s: State) {
 }
 
 export function storyTarget(s: State): (Action & Point) | undefined {
-  if (s.complete) return
-  const crew = (id: CrewId): Action & Point => ({ type: 'crew', id, ...CREW[id] })
-  if (!hasCrew(s, 'kael')) return crew('kael')
+  switch (s.story) {
+    case 'triangulate': return crewTarget('lyra')
+    case 'glassline': return archiveTarget('glassline')
+    case 'shelter':
+      if (canAfford(s.inventory, shelterCost)) return crewTarget('kael')
+      if (built(s, 'refinery')) return { type: 'camp', ...CAMP }
+      return salvageTarget(s, shelterCost) ?? crewTarget('kael')
+    case 'sample':
+      if (s.inventory.crop) return crewTarget('nova')
+      if (s.plot === 'watered') return { type: 'camp', ...CAMP }
+      if (s.plot === 'tilled' && !s.inventory.seed && !s.supply) return { type: 'supply', ...SUPPLY }
+      return { type: 'crop', ...PLOT }
+    case 'vault': return archiveTarget('vault')
+    case 'heartbeat': return relayTarget()
+    case 'freeroam': return
+  }
+  if (!hasCrew(s, 'kael')) return crewTarget('kael')
   const structure = nextStoryStructure(s)
-  if (!structure) return { type: 'activate', ...STRUCTURES.relay }
-  if (structure === 'condenser' && !hasCrew(s, 'nova')) return crew('nova')
-  if (structure === 'relay' && !hasCrew(s, 'lyra')) return crew('lyra')
-  if (structure === 'relay' && !hasCrew(s, 'jax')) return crew('jax')
+  if (!structure) return relayTarget()
+  if (structure === 'condenser' && !hasCrew(s, 'nova')) return crewTarget('nova')
+  if (structure === 'relay' && !hasCrew(s, 'lyra')) return crewTarget('lyra')
+  if (structure === 'relay' && !hasCrew(s, 'jax')) return crewTarget('jax')
   const cost = buildCost(s, structure)
   if (!canAfford(s.inventory, cost)) {
-    let nearest: (Action & Point) | undefined
-    let distance = Infinity
-    for (const [id, wreck] of WRECKS.entries()) {
-      if (s.wrecks.includes(id) || !((cost.alloy ?? 0) > s.inventory.alloy && wreck.alloy
-        || (cost.circuit ?? 0) > s.inventory.circuit && wreck.circuit)) continue
-      const point = world(wreck)
-      const delta = Math.hypot(s.x - point.x, s.y - point.y)
-      if (delta < distance) {
-        distance = delta
-        nearest = { type: 'salvage', id, ...wreck }
-      }
-    }
-    if (nearest) return nearest
+    const salvage = salvageTarget(s, cost)
+    if (salvage) return salvage
   }
   return { type: 'build', id: structure, ...STRUCTURES[structure] }
 }
@@ -209,20 +266,68 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'salvage') return 'Salvage wreck'
   if (a.type === 'camp') return 'Rest until morning'
   if (a.type === 'supply') return 'Open supply crate'
-  if (a.type === 'activate') return 'Answer the signal'
+  if (a.type === 'archive') return ARCHIVES[a.id].label
+  if (a.type === 'activate') return s.story === 'heartbeat' ? 'Send the Ark’s roll call' : 'Answer the signal'
+  if (a.type === 'site-log') return SITES[a.id].log.name
+  if (a.type === 'site-cache') return 'Recover hidden cache'
   return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
 }
 
 export function interact(s: State, a: Action): string {
+  if (a.type === 'site-log') {
+    if (!s.sites[a.id]) s.sites[a.id] = 'charted'
+    return SITES[a.id].log.text
+  }
+  if (a.type === 'site-cache') {
+    if (!s.sites[a.id]) return 'No cache located. Check the landmark’s field record.'
+    if (s.sites[a.id] === 'recovered') return 'The cache is empty.'
+    s.sites[a.id] = 'recovered'
+    const { loot, text } = SITES[a.id].cache
+    transfer(s.inventory, loot, 1)
+    reward(s, 30)
+    return text + ' Recovered ' + formatCost(loot) + '. +30 XP.'
+  }
   if (a.type === 'crew') {
     const c = CREW[a.id]
-    if (hasCrew(s, a.id)) return c.idle
-    if (!crewReady(s, a.id)) return a.id === 'nova'
-      ? 'Build the Field Habitat first. My patients need shelter.'
-      : 'Build the Water Condenser first. We can’t settle without water.'
+    if (hasCrew(s, a.id)) {
+      if (s.story === 'triangulate' && a.id === 'lyra') {
+        s.story = 'glassline'
+        return 'I put the static between two notes and listened for the gap. Three breaths. It’s the old Glassline maglev call sign. Find the dispatch tower; the gold marker is on your map.'
+      }
+      if (s.story === 'shelter' && a.id === 'kael') {
+        if (!canAfford(s.inventory, shelterCost)) return 'One strip of alloy and I can brace the last bunk. Tell them we’ll leave the porch light on.'
+        transfer(s.inventory, shelterCost, -1)
+        s.story = 'sample'
+        reward(s, 100)
+        return 'I can make room. Might have to move my tools. Don’t tell anyone I said that.'
+      }
+      if (s.story === 'sample' && a.id === 'nova') {
+        if (!s.inventory.crop) return 'The blanket has living green fibers. A fresh Lumenleaf will let me calibrate the Vault’s old recorder. I prescribe gardening.'
+        transfer(s.inventory, { crop: 1 }, -1)
+        s.story = 'vault'
+        return 'The Lumenleaf matches the fibers on the blanket. I’ve loaded the calibration into your beacon. Try it at the research dome. And Warden? Don’t let the recorder tell you who counts as a patient.'
+      }
+      if (a.id === 'kael' && s.story === 'sample') return 'Nova found green threads in the blanket. Go ask what they’ve made of it.'
+      if (a.id === 'jax' && s.story === 'heartbeat') return 'Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.'
+      return c.dialogue[chapter(s) - 1]
+    }
+    if (!crewReady(s, a.id)) return c.waiting
     s.crew[a.id] = 0
     reward(s, 30)
     return c.intro
+  }
+  if (a.type === 'archive') {
+    if (a.id === 'glassline' && s.story === 'glassline') {
+      s.story = 'shelter'
+      reward(s, 40)
+      return 'The dispatch ticker stutters to life: “Caravan seven, carrying Ark evacuees. Cold car. No berth. We saw your light.” Below it, someone has scratched: DON’T MAKE US KNOCK TWICE.'
+    }
+    if (a.id === 'vault' && s.story === 'vault') {
+      s.story = 'heartbeat'
+      reward(s, 60)
+      return 'The recorder plays the captain’s last order: “I cut the main aerial. The Ark’s recovery protocol was about to seal the Vault passengers out. Forty-seven alive. If you find this, call them by name.”'
+    }
+    return 'There’s no new entry in this archive.'
   }
   if (a.type === 'camp') {
     const production = nextDay(s)
@@ -262,6 +367,7 @@ export function interact(s: State, a: Action): string {
     }
     const cost = projectCost(s, id, tier)
     if (!canAfford(s.inventory, cost)) return 'Required: ' + formatCost(cost) + '.'
+    if (reservesShelterAlloy(s, id, cost)) return 'Keep 1 Alloy for the caravan. Build the Scrap Foundry first for a renewable supply.'
     const energy = constructionEnergy(s)
     if (s.energy < energy) return `Building takes ${energy} energy. Rest at the lantern camp.`
     transfer(s.inventory, cost, -1)
@@ -275,12 +381,13 @@ export function interact(s: State, a: Action): string {
     return `${name} ${tierLabel[tier]} online. +${xp} XP.`
   }
   if (a.type === 'activate') {
-    if (s.complete || !built(s, 'relay')) return 'No new signal.'
+    if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return 'No new signal.'
     if (!perk(s, 'jax') && !s.energy) return 'Too tired. Rest at the lantern camp.'
     if (!perk(s, 'jax')) s.energy--
-    s.complete = true
+    const finished = chapter(s)
+    s.story = s.story === 'landing' ? 'triangulate' : 'freeroam'
     reward(s, 100)
-    return CHAPTER.ending
+    return CHAPTERS[finished].ending
   }
   if (s.plot === 'watered') return 'The seedling will be ready after you rest at camp.'
   if (s.plot === 'tilled' && !s.inventory.seed) return 'No Glowseed. Check the supply crate southeast of the camp.'
@@ -328,12 +435,20 @@ export function eatCrop(s: State) {
 
 export function targets(s: State): Array<Action & Point> {
   return [
-    ...crewOrder.map(id => ({ type: 'crew' as const, id, x: CREW[id].x, y: CREW[id].y })),
-    ...(s.complete ? facilityOrder : structureOrder)
-      .map(id => ({ ...(id === 'relay' && built(s, id) && !s.complete ? { type: 'activate' as const } : { type: 'build' as const, id }), x: STRUCTURES[id].x, y: STRUCTURES[id].y })),
+    ...crewOrder.map(crewTarget),
+    ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
+      ? relayTarget()
+      : { type: 'build' as const, id, ...STRUCTURES[id] }),
+    ...(s.story === 'glassline' || s.story === 'vault' ? [archiveTarget(s.story)] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
+    ...siteIds.flatMap((id): Array<Action & Point> => {
+      const { log, cache } = SITES[id]
+      const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
+      if (s.sites[id] === 'charted') points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      return points
+    }),
   ]
 }
 
@@ -383,11 +498,17 @@ export function load(): State | null {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
     if (!data || typeof data !== 'object') return null
-    data.upgrades ??= {}
-    data.crewSkills ??= []
-    if (!Object.keys(newState()).every(key => Object.hasOwn(data, key))) return null
-    relocateIfBlocked(data)
-    return data
+    const { complete, ...state } = data
+    if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
+      state.story = complete ? 'triangulate' : 'landing'
+    }
+    if (!Object.hasOwn(STORY_CHAPTER, state.story)) return null
+    state.sites ??= {}
+    state.upgrades ??= {}
+    state.crewSkills ??= []
+    if (!Object.keys(newState()).every(key => Object.hasOwn(state, key))) return null
+    relocateIfBlocked(state)
+    return state
   } catch {
     return null
   }

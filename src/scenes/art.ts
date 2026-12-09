@@ -3,7 +3,7 @@ import { CAMP, PLOT, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder }
 import type { Structure, Tier } from '../data/colony'
 import { decoration, landmarks, noise, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
-import { TILE, structureTier, world } from '../systems/state'
+import { TILE, colonyUnlocked, structureTier, world } from '../systems/state'
 import type { State } from '../systems/state'
 
 type Ink = (color: number, x: number, y: number, w: number, h: number, alpha?: number) => void
@@ -384,7 +384,7 @@ export function drawObjects(g: Phaser.GameObjects.Graphics, s: State) {
       r(0xf2c6a0, 8, 2, 2, 1)
     }
   }
-  for (const id of s.complete ? facilityOrder : structureOrder) {
+  for (const id of colonyUnlocked(s) ? facilityOrder : structureOrder) {
     const p = world(STRUCTURES[id])
     const r = ink(g, p.x, p.y)
     const tier = structureTier(s, id)
