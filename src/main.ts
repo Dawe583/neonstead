@@ -26,9 +26,9 @@ const plugins = import.meta.env.DEV
   : undefined
 
 // Render crisply without letting Retina backing stores multiply the GPU fill cost.
-// Above 1.5 device pixels the marginal sharpness is small compared with the large
-// framebuffer cost of a full-screen WebGL game.
-const MAX_RENDER_PIXEL_RATIO = 1.5
+// Above 1.25 device pixels the marginal sharpness is small compared with the large
+// framebuffer cost of a full-screen WebGL game, especially for nearest-neighbor pixel art.
+const MAX_RENDER_PIXEL_RATIO = 1.25
 const pixelRatio = () => Math.min(MAX_RENDER_PIXEL_RATIO, Math.max(1, window.devicePixelRatio || 1))
 
 const game = new Phaser.Game({
