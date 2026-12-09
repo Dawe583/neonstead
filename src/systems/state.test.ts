@@ -685,6 +685,69 @@ describe('Saved positions', () => {
   })
 })
 
+describe('Emberroot nursery', () => {
+  it('uses greenhouse harvests to seed the Emberroot nursery', () => {
+    const s = newState()
+    s.structures.push('greenhouse')
+    s.plot = 'ripe'
+    interact(s, { type: 'crop' })
+    expect(s.inventory.emberSeed).toBe(1)
+  })
+
+  it('grows, waters, ripens and harvests Emberroot through the nursery cycle', () => {
+    const s = newState()
+    s.structures.push('greenhouse', 'condenser')
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('tilled')
+    expect(interact(s, { type: 'nursery' })).toContain('No Emberseed')
+    s.inventory.emberSeed = 1
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('planted')
+    expect(s.inventory.emberSeed).toBe(0)
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('watered')
+    interact(s, { type: 'camp' })
+    expect(s.nursery).toBe('ripe')
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('bare')
+    expect(s.inventory.emberRoot).toBe(2)
+    expect(s.inventory.emberSeed).toBe(1)
+  })
+})
+
+describe('Emberroot colony meals', () => {
+  it('migrates version 5 saves with ember farming stock and nursery state', () => {
+    const legacy = { ...newState(), saveVersion: 5 } as Partial<State>
+    delete legacy.nursery
+    legacy.inventory = { alloy: 2, circuit: 1, seed: 3, crop: 1 } as State['inventory']
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.nursery).toBe('bare')
+      expect(restored.inventory).toMatchObject({ alloy: 2, circuit: 1, seed: 3, crop: 1, emberSeed: 0, emberRoot: 0 })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('shares Emberroot as a crew meal instead of duplicating Lumenleaf energy food', () => {
+    const s = newState()
+    s.crew = { kael: 10, nova: 20 }
+    s.inventory.emberRoot = 1
+    s.energy = 4
+    const xp = s.xp
+    const text = interact(s, { type: 'meal' })
+    expect(text).toContain('shared meal')
+    expect(s.inventory.emberRoot).toBe(0)
+    expect(s.energy).toBe(4)
+    expect(s.xp).toBe(xp + 20)
+    expect(s.crew.kael).toBe(30)
+    expect(s.crew.nova).toBe(40)
+    expect(interact(s, { type: 'meal' })).toContain('No Emberroot')
+  })
+})
+
 describe('Hydroponics', () => {
   it('needs clean water, then grows overnight and restores energy', () => {
     const s = newState()

@@ -64,6 +64,8 @@ export const ITEMS = {
   circuit: { name: 'Circuits', color: '#75ddcc' },
   seed: { name: 'Glowseed', color: '#d69ee7' },
   crop: { name: 'Lumenleaf', color: '#b8df8f' },
+  emberSeed: { name: 'Emberseed', color: '#e89b66' },
+  emberRoot: { name: 'Emberroot', color: '#f0bd78' },
 } as const
 export type Item = keyof typeof ITEMS
 export type Inventory = Record<Item, number>
