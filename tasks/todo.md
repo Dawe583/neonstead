@@ -405,18 +405,18 @@
 **Description:** Give the Scrap Foundry an active interior station that converts surplus alloy into circuits once per day, with higher tiers improving the conversion output without replacing passive production.
 
 **Acceptance criteria:**
-- [ ] The conversion cost, output, cooldown and energy cost are covered by tests.
-- [ ] The station requires a built Scrap Foundry and higher tiers improve output.
-- [ ] Existing saves migrate safely with the new conversion cooldown.
-- [ ] The interaction is available inside the Scrap Foundry interior.
-- [ ] Passive dawn production remains unchanged.
+- [x] The conversion cost, output, cooldown and energy cost are covered by tests.
+- [x] The station requires a built Scrap Foundry and higher tiers improve output.
+- [x] Existing saves migrate safely with the new conversion cooldown.
+- [x] The interaction is available inside the Scrap Foundry interior.
+- [x] Passive dawn production remains unchanged.
 
 **Verification:**
-- [ ] Economy unit tests pass.
-- [ ] Migration tests pass.
-- [ ] Interior tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual gameplay check of the conversion station.
+- [x] Economy unit tests pass.
+- [x] Migration tests pass.
+- [x] Interior tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual gameplay check of the conversion station.
 
 **Dependencies:** Task 15
 
