@@ -81,6 +81,10 @@ export class ColonyScene extends Phaser.Scene {
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
   private sceneLights: Light[] = []
+  private lightBuffer: Light[] = []
+  private dynamicLightCache: Light[] = []
+  private dynamicLightKey = ''
+  private relayPulseLight?: Light
   private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
@@ -649,7 +653,20 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private dynamicLights(time: number) {
-    const lights: Light[] = []
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(',')].join('|')
+    if (key !== this.dynamicLightKey) {
+      this.dynamicLightKey = key
+      this.dynamicLightCache = []
+      this.relayPulseLight = undefined
+    }
+    const lights = this.dynamicLightCache
+    if (lights.length) {
+      const playerLight = lights[lights.length - 1]
+      playerLight.x = this.s.x
+      playerLight.y = this.s.y - 4
+      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(time / 300)
+      return lights
+    }
     const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
       const w = world(p)
       lights.push({ x: w.x + dx, y: w.y + dy, radius, color, intensity, flicker })
@@ -665,6 +682,7 @@ export class ColonyScene extends Phaser.Scene {
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
       at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
+      this.relayPulseLight = lights[lights.length - 1]
     }
     if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
     if (this.s.story === 'epilogue') {
@@ -800,7 +818,11 @@ export class ColonyScene extends Phaser.Scene {
     const camera = this.cameras.main
     const view = camera.worldView
     const hours = this.s.time / 60
-    this.lighting.render(camera, hours, this.sceneLights.concat(this.dynamicLights(time)), time)
+    const lights = this.lightBuffer
+    lights.length = 0
+    for (const light of this.sceneLights) lights.push(light)
+    for (const light of this.dynamicLights(time)) lights.push(light)
+    this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
     const g = this.fx.clear()
     const add = this.glow.clear()
