@@ -59,11 +59,13 @@
     },
     "win": {
       "target": "nsis"
-    }
+    },
+    "npmRebuild": "false"
   },
   "overrides": {
     "i18next": "^27.2.11",
     "i18next-http-backend": "^4.1.2",
     "tar": "^8.1.5"
-  }
+  },
+  "author": "David Sak"
 }
