@@ -132,7 +132,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return shown + '░'.repeat(Math.min(1, text.length - count))
   }
 
+  private lastAnimPaint = 0
+
   update(time: number) {
+    if (this.overlay && !this.motionReduced() && time - this.lastAnimPaint > 40) {
+      this.lastAnimPaint = time
+      this.paint()
+    }
     const msg = this.fieldMessage
     if (!msg || this.motionReduced()) return
     const count = Math.floor((time - this.revealStart) / 16)
@@ -220,10 +226,31 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (this.overlay) {
       this.controls = []
       this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
+      this.embers(w, h)
       this.modal(this.state, this.overlay)
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.texture.refresh()
+  }
+
+  private embers(w: number, h: number) {
+    if (this.motionReduced()) return
+    const t = this.time.now / 1000
+    const { ctx } = this
+    for (let i = 0; i < 42; i++) {
+      const seed = (i * 2654435761 % 977) / 977
+      const seed2 = (i * 40503 % 691) / 691
+      const speed = 9 + seed2 * 17
+      const x = ((seed * 1.7 + seed2) % 1) * w + Math.sin(t / 3 + i) * 9
+      const y = h - ((t * speed + seed * h * 3) % (h + 60)) + 30
+      const fade = Math.min(1, Math.min(y / 90, (h - y) / 130 + .2))
+      const warm = i % 3
+      ctx.fillStyle = warm === 0 ? '#ffc890' : warm === 1 ? '#aeeed4' : '#d7b3eb'
+      ctx.globalAlpha = Math.max(0, .14 + .3 * seed2) * Math.max(0, fade)
+      const size = seed > .8 ? 2.4 : 1.5
+      ctx.fillRect(x, y, size, size)
+    }
+    ctx.globalAlpha = 1
   }
 
   private rect({ x, y, w, h }: Bounds, color: string) {
@@ -462,12 +489,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (overlay === 'title') {
       label('✦  NEONSTEAD · FRONTIER COLONY RPG')
       title('Build a home.')
+      const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
+      this.ctx.globalAlpha = .18 + .3 * pulse
+      this.text('Hear the signal.', x + 25, y + 89, 31, mint, 800)
+      this.text('Hear the signal.', x + 27, y + 91, 31, mint, 800)
+      this.ctx.globalAlpha = 1
       this.text('Hear the signal.', x + 26, y + 90, 31, mint, 800)
       copy(INTRO, 146)
       if (this.saved) button('Continue expedition  →', 230, () => this.begin(true), true)
       button(this.saved ? 'New expedition' : 'Start expedition  →', this.saved ? 275 : 230,
         () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
       if (window.neonstead) button('Quit to desktop', this.saved ? 320 : 275, () => window.neonstead!.quit())
+      this.text('WASD / arrows · walk      E · interact      Esc · menu      M · music', x + wide / 2, y + height - 22, 11, muted, 500, 'center')
     } else if (overlay === 'confirm') {
       label('✦  NEW EXPEDITION')
       title('Start over?')
