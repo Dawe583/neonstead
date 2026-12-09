@@ -6,7 +6,7 @@ import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
-import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, exportPortableState, importPortableState, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1476,4 +1476,23 @@ describe('Save slots', () => {
       vi.unstubAllGlobals()
     }
   })
+})
+
+it('round-trips a portable exported expedition state', () => {
+  const s = newState()
+  s.day = 7
+  s.inventory.alloy = 4
+  s.structures.push('habitat')
+  const serialized = exportPortableState(s)
+  expect(JSON.parse(serialized).format).toBe('neonstead-save')
+  const restored = importPortableState(serialized)
+  expect(restored?.day).toBe(7)
+  expect(restored?.inventory.alloy).toBe(4)
+  expect(restored?.structures).toEqual(['habitat'])
+})
+
+it('rejects malformed or foreign portable expedition exports', () => {
+  expect(importPortableState('not json')).toBeNull()
+  expect(importPortableState(JSON.stringify({ format: 'other', state: newState() }))).toBeNull()
+  expect(importPortableState(JSON.stringify({ format: 'neonstead-save', exportVersion: 999, state: newState() }))).toBeNull()
 })

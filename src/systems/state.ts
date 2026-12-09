@@ -992,3 +992,25 @@ export function listSlots(): Array<SlotInfo | null> {
     return { slot, day: s.day, time: s.time, chapter: chapter(s), savedAt: slotSavedAt(slot) }
   })
 }
+
+export const PORTABLE_SAVE_FORMAT = 'neonstead-save'
+export const PORTABLE_SAVE_VERSION = 1
+
+export function exportPortableState(s: State) {
+  return JSON.stringify({
+    format: PORTABLE_SAVE_FORMAT,
+    exportVersion: PORTABLE_SAVE_VERSION,
+    exportedAt: Date.now(),
+    state: s,
+  })
+}
+
+export function importPortableState(serialized: string): State | null {
+  try {
+    const data = JSON.parse(serialized)
+    if (data?.format !== PORTABLE_SAVE_FORMAT || data?.exportVersion !== PORTABLE_SAVE_VERSION) return null
+    return restore(data.state)
+  } catch {
+    return null
+  }
+}
