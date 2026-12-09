@@ -1,15 +1,15 @@
 import Phaser from 'phaser'
-import { INTRO } from './data/story'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { GameAudio } from './systems/audio'
 import { load, newState } from './systems/state'
-import { Shell } from './ui/shell'
-import './style.css'
+import { HudScene } from './ui/HudScene'
+import './canvas.css'
 
 const saved = load()
 const audio = new GameAudio()
-const ui = new Shell(document.querySelector<HTMLElement>('#app')!, Boolean(saved), audio.musicEnabled)
+const ui = new HudScene(saved, audio)
 const scene = new ColonyScene(saved ?? newState(), ui, audio)
+ui.bind(scene)
 window.addEventListener('pagehide', () => scene.saveProgress())
 document.addEventListener('visibilitychange', () => {
   audio.maskMusic('hidden', document.hidden)
@@ -18,36 +18,15 @@ document.addEventListener('visibilitychange', () => {
 
 new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'game',
+  parent: 'app',
   ...VIEW,
+  scale: { mode: Phaser.Scale.RESIZE },
   backgroundColor: '#483c4b',
   pixelArt: true,
   roundPixels: true,
   audio: { noAudio: true },
-  input: { mouse: false, touch: false },
-  scene: [scene],
+  scene: [scene, ui],
   callbacks: {
-    postBoot(game) {
-      game.events.once(Phaser.Core.Events.POST_STEP, () => {
-        ui.bind({
-          start(resume) {
-            scene.startPlay(resume && saved ? saved : newState())
-            ui.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
-            void audio.unlock().then(() => audio.play('start'))
-          },
-          perform: () => scene.perform(),
-          eat: () => scene.eat(),
-          train: () => scene.train(),
-          trainCompanion: (crew, skill) => scene.trainCompanion(crew, skill),
-          panel: open => scene.panel(open),
-          resume: () => scene.resume(),
-          music() {
-            const enabled = audio.toggleMusic()
-            void audio.unlock()
-            return enabled
-          },
-        })
-      })
-    },
+    postBoot: game => game.canvas.setAttribute('aria-label', 'Neonstead game'),
   },
 })

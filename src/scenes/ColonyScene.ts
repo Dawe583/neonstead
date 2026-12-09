@@ -12,10 +12,11 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
 
-export const VIEW = { width: 480, height: 288 }
+export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const sparkColors: Partial<Record<Cue, number>> = {
   recruit: 0xffc991, salvage: 0xfbc291, build: 0xffd3a1, tend: 0xc7ad88,
@@ -31,7 +32,7 @@ const gameKeys = {
 }
 
 export interface ColonyUI {
-  update(s: State): void
+  updateHud(s: State): void
   prompt(label?: string): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
@@ -53,6 +54,7 @@ export class ColonyScene extends Phaser.Scene {
   private target?: Action & Point
   private prompt?: string
   private sparks: Spark[] = []
+  private layout!: ReturnType<typeof hudLayout>
   private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
@@ -82,16 +84,29 @@ export class ColonyScene extends Phaser.Scene {
       this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setDepth(4)
     }
     this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setDepth(5)
-    this.tint = this.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x232147)
-      .setOrigin(0).setScrollFactor(0).setDepth(6).setAlpha(0)
+    this.tint = this.add.rectangle(0, 0, 1, 1, 0x232147)
+      .setScrollFactor(0).setDepth(6).setAlpha(0)
     this.glow = this.add.graphics().setDepth(7)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
-    this.cameras.main.centerOn(this.s.x, this.s.y)
-    this.keys = this.input.keyboard!.addKeys(gameKeys, false) as typeof this.keys
+    this.resizeCamera()
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
+    this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
     this.refresh()
+  }
+
+  private resizeCamera() {
+    const { width, height } = this.scale.gameSize
+    if (!width || !height) return
+    this.layout = hudLayout(width, height)
+    const camera = this.cameras.main
+    camera.setSize(width, height)
+    camera.setZoom(Math.max(height / 320, width / 680))
+    camera.centerOn(this.s.x, this.s.y)
+    this.tint.setPosition(width / 2, height / 2).setSize(camera.displayWidth + 2, camera.displayHeight + 2)
   }
 
   startPlay(s: State) {
@@ -176,7 +191,7 @@ export class ColonyScene extends Phaser.Scene {
     drawObjects(this.objects, this.s)
     drawFieldRecords(this.records, this.s)
     this.syncTarget()
-    this.ui.update(this.s)
+    this.ui.updateHud(this.s)
   }
 
   private syncTarget() {
@@ -226,7 +241,6 @@ export class ColonyScene extends Phaser.Scene {
         moving = beforeX !== this.s.x || beforeY !== this.s.y
         if (moving) {
           this.syncPlayerPosition()
-          this.syncTarget()
           const text = discover(this.s)
           if (text) {
             this.ui.message(text, 'New region')
@@ -237,10 +251,12 @@ export class ColonyScene extends Phaser.Scene {
       this.player.setTexture(`warden-${this.direction}-${moving ? 1 + Math.floor(time / 115) % 2 : 0}`)
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
-      camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
-        camera.scrollY + VIEW.height / 2 + (this.s.y - camera.scrollY - VIEW.height / 2) * ease)
+      const centerX = camera.scrollX + camera.width / 2
+      const centerY = camera.scrollY + camera.height / 2
+      camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
       const plot = this.s.plot
       tick(this.s, dt)
+      this.syncTarget()
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt
       if (this.autosave > 2) {
@@ -250,7 +266,7 @@ export class ColonyScene extends Phaser.Scene {
       this.uiTimer += dt
       if (this.uiTimer > .12) {
         this.uiTimer = 0
-        this.ui.update(this.s)
+        this.ui.updateHud(this.s)
       }
     }
 
@@ -285,8 +301,8 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.structures.includes('observatory')) lamp(STRUCTURES.observatory, -2, -27, 0xa9dcff)
     if (this.s.structures.includes('greenhouse')) lamp(STRUCTURES.greenhouse, 1, -10, 0xc5f6a8)
     for (let i = 0; i < 34; i++) {
-      const x = Math.floor(camera.scrollX / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (VIEW.width + 64))
-      const y = Math.floor(camera.scrollY / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (VIEW.height + 64)
+      const x = Math.floor(camera.worldView.left / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (camera.displayWidth + 64))
+      const y = Math.floor(camera.worldView.top / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (camera.displayHeight + 64)
       const color = noise(i, 1) > 50 ? 0xf1c798 : 0x8ce4bd
       g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
     }
@@ -297,7 +313,7 @@ export class ColonyScene extends Phaser.Scene {
       g.fillStyle(spark.color, 1 - age / spark.life)
         .fillRect(Math.round(spark.x + spark.vx * seconds), Math.round(spark.y + spark.vy * seconds + 36 * seconds ** 2), 2, 2)
     }
-    if (!this.activePlay) return
+    if (!this.activePlay || this.panelOpen) return
     if (this.target) {
       const { x, y } = world(this.target)
       g.lineStyle(1, 0xf7d29a, .46 + .24 * pulse)
@@ -310,15 +326,12 @@ export class ColonyScene extends Phaser.Scene {
         : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
       const view = camera.worldView
-      const dx = x - view.centerX
-      const dy = y - height - view.centerY
-      const edge = Math.max(Math.abs(dx) / (view.width / 2 - 13), Math.abs(dy) / (view.height / 2 - 13))
-      if (edge > 1) {
-        const ex = Math.round(view.centerX + dx / edge)
-        const ey = Math.round(view.centerY + dy / edge)
-        const length = Math.hypot(dx, dy)
-        const ux = dx / length
-        const uy = dy / length
+      const ratio = camera.zoom / this.layout.scale
+      const arrow = objectiveIndicator(this.layout.objectiveArea, (x - view.left) * ratio, (y - height - view.top) * ratio)
+      if (arrow) {
+        const ex = Math.round(view.left + arrow.x / ratio)
+        const ey = Math.round(view.top + arrow.y / ratio)
+        const { ux, uy } = arrow
         g.fillStyle(0x34263d, .9).fillRect(ex - 7, ey - 7, 14, 14)
         g.fillStyle(0xf7d29a, .8 + pulse * .2)
           .fillTriangle(ex + ux * 5, ey + uy * 5, ex - ux * 3 - uy * 4, ey - uy * 3 + ux * 4,
