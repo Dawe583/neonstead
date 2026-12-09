@@ -903,8 +903,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private savesModal(s: State, x: number, y: number, wide: number) {
-    this.text('✦  EXPEDITION ARCHIVE', x + 26, y + 22, 13, gold, 800)
-    this.text('Save slots', x + 26, y + 52, 31, ink, 800)
+    this.text(this.t('saves.kicker'), x + 26, y + 22, 13, gold, 800)
+    this.text(this.t('saves.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
     const rowW = wide - 52
@@ -919,20 +919,20 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.text(`SLOT ${info.slot} · DAY ${pad(info.day)} · CHAPTER ${info.chapter}`, rowX + 12, row + 8, 13, ink, 700)
         this.text(`Saved at ${stamp}`, rowX + 12, row + 27, 11, muted)
       } else {
-        this.text(`SLOT ${i + 1} · EMPTY`, rowX + 12, row + 8, 13, muted, 700)
+        this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
         this.text('No expedition archived here yet', rowX + 12, row + 27, 11, muted)
       }
-      this.button({ x: rowX + rowW - 244, y: row + 9, w: 52, h: 30 }, 'Save', () => {
+      this.button({ x: rowX + rowW - 244, y: row + 9, w: 52, h: 30 }, this.t('saves.save'), () => {
         saveSlot(s, i + 1)
-        this.message(`Expedition archived in slot ${i + 1}.`)
+        this.message(this.t('saves.saved', { slot: i + 1 }))
         this.paint()
       })
-      this.button({ x: rowX + rowW - 186, y: row + 9, w: 52, h: 30 }, 'Load', () => {
+      this.button({ x: rowX + rowW - 186, y: row + 9, w: 52, h: 30 }, this.t('saves.load'), () => {
         const restored = loadSlot(i + 1)
         if (!restored) return
         this.show()
         this.colony.startPlay(restored)
-        this.message(`Expedition restored from slot ${i + 1}.`, 'Warden’s journal')
+        this.message(this.t('saves.restored', { slot: i + 1 }), 'Warden’s journal')
       }, !info)
       this.button({ x: rowX + rowW - 128, y: row + 9, w: 62, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
       this.button({ x: rowX + rowW - 60, y: row + 9, w: 52, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))

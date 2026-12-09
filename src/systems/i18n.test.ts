@@ -23,3 +23,13 @@ it('localizes portable save transfer controls', () => {
   expect(translate('cs', 'saves.imported')).toBe('Expedice importována do slotu {slot}.')
   expect(translate('cs', 'saves.importFailed')).toBe('Soubor expedice nejde použít.')
 })
+
+it('localizes expedition archive labels', () => {
+  expect(translate('cs', 'saves.kicker')).toBe('✦  ARCHIV EXPEDICE')
+  expect(translate('cs', 'saves.title')).toBe('Sloty uložených her')
+  expect(translate('cs', 'saves.empty')).toBe('SLOT {slot} · PRÁZDNÝ')
+  expect(translate('cs', 'saves.save')).toBe('Uložit')
+  expect(translate('cs', 'saves.load')).toBe('Načíst')
+  expect(translate('cs', 'saves.saved')).toBe('Expedice archivována do slotu {slot}.')
+  expect(translate('cs', 'saves.restored')).toBe('Expedice obnovena ze slotu {slot}.')
+})
