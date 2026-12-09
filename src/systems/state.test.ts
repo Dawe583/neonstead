@@ -785,6 +785,43 @@ describe('Settler requests', () => {
   })
 })
 
+describe('Settler colony jobs', () => {
+  it('adds bounded deterministic dawn bonuses from completed requests and high comfort', () => {
+    const s = newState()
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.upgrades.habitat = 2
+    s.caravan.arrived = true
+    s.caravan.requests = { mira: 'done', tobin: 'done', ila: 'done' }
+    s.inventory = { ...s.inventory, alloy: 0, circuit: 0, seed: 0, crop: 0 }
+    s.day = 1
+
+    const first = interact(s, { type: 'camp' })
+    expect(s.day).toBe(2)
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.inventory.crop).toBe(1)
+    expect(s.xp).toBe(5)
+    expect(first).toContain('caravan alloy')
+    expect(first).toContain('comfortable colony')
+
+    const second = interact(s, { type: 'camp' })
+    expect(s.day).toBe(3)
+    expect(s.inventory.crop).toBe(3)
+    expect(s.inventory.seed).toBe(1)
+    expect(second).toContain('preserved Lumenleaf')
+    expect(second).toContain('propagated Glowseed')
+  })
+
+  it('does not grant settler job bonuses before their requests are complete', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.day = 1
+    interact(s, { type: 'camp' })
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.inventory.crop).toBe(0)
+    expect(s.inventory.seed).toBe(1)
+  })
+})
+
 describe('Saved positions', () => {
   it.each([
     ...structureOrder.map(id => ({ kind: STRUCTURES[id].name, tile: STRUCTURES[id] })),

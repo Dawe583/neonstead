@@ -778,17 +778,35 @@ function nextDay(s: State) {
   const circuit = scanner ? scanner + Number(trained(s, 'signalSweep')) : 0
   const relay = structureTier(s, 'relay')
   const xp = relay > 1 ? 10 * (relay - 1) + 10 * Number(trained(s, 'uplink')) : 0
-  const meal = colonyVitals(s).comfort >= 4 ? 1 : 0
-  s.inventory.alloy += alloy
+  const comfort = colonyVitals(s).comfort
+  const meal = comfort >= 4 ? 1 : 0
+  const hauling = s.caravan.requests.mira === 'done' && s.day % 2 === 0 ? 1 : 0
+  const preserved = s.caravan.requests.tobin === 'done' && s.day % 2 === 1 ? 1 : 0
+  const propagated = s.caravan.requests.ila === 'done' && s.day % 3 === 0 ? 1 : 0
+  const comfortXp = comfort >= 4 ? 5 : 0
+  s.inventory.alloy += alloy + hauling
   s.inventory.circuit += circuit
-  s.inventory.crop += meal
+  s.inventory.crop += meal + preserved
+  s.inventory.seed += propagated
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
   for (const id of completed) delete s.construction[id]
   const weather = weatherAt('flats', s.day, 8 * 60).kind
   const shelterXp = secured && (weather === 'neon-rain' || weather === 'ember-dust') ? 30 : 0
   if (shelterXp) reward(s, shelterXp)
-  return [alloy ? `+${alloy} alloy` : '', circuit ? `+${circuit} circuits` : '', meal ? '+1 Lumenleaf' : '', xp ? `+${xp} XP per recruit` : '', shelterXp ? '+30 XP for keeping the colony steady' : '', ...completed.map(id => `${STRUCTURES[id].name} construction complete`)]
+  if (comfortXp) s.xp += comfortXp
+  return [
+    alloy ? `+${alloy} alloy` : '',
+    hauling ? '+1 caravan alloy' : '',
+    circuit ? `+${circuit} circuits` : '',
+    meal ? '+1 Lumenleaf' : '',
+    preserved ? '+1 preserved Lumenleaf' : '',
+    propagated ? '+1 propagated Glowseed' : '',
+    xp ? `+${xp} XP per recruit` : '',
+    comfortXp ? '+5 XP from a comfortable colony' : '',
+    shelterXp ? '+30 XP for keeping the colony steady' : '',
+    ...completed.map(id => `${STRUCTURES[id].name} construction complete`),
+  ]
     .filter(Boolean).join(' · ')
 }
 
