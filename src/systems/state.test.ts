@@ -4,7 +4,7 @@ import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, SAVE_VERSION, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -278,6 +278,7 @@ describe('The Ark story', () => {
   it.each(['freeroam', 'arkManifest', 'epilogue'] as const)('restores %s with the right finale objective', story => {
     const s = newState()
     buildThroughRelay(s)
+    s.caravan.arrived = true
     const { saveVersion: _saveVersion, ...unversioned } = s
     const storage = new Map([[SAVE_KEY, JSON.stringify({ ...unversioned, story })]])
     vi.stubGlobal('localStorage', {
@@ -359,6 +360,45 @@ describe('Save versioning', () => {
     storage(JSON.stringify({ ...newState(), saveVersion: SAVE_VERSION + 1 }))
     try {
       expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Caravan persistence', () => {
+  it('starts absent, arrives when Chapter 2 is completed and round-trips', () => {
+    const s = newState()
+    expect(caravanArrived(s)).toBe(false)
+    expect(s.caravan).toEqual({ arrived: false, requests: {} })
+    s.crew.kael = 0
+    s.story = 'shelter'
+    s.inventory.alloy = 1
+    interact(s, { type: 'crew', id: 'kael' })
+    expect(s.story).toBe('sample')
+    expect(caravanArrived(s)).toBe(true)
+    s.caravan.requests.mira = 'offered'
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()).toEqual(s)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates a version 1 Chapter 3 save into an arrived caravan', () => {
+    const legacy = { ...newState(), story: 'sample', saveVersion: 1 } as Partial<State>
+    delete legacy.caravan
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.caravan).toEqual({ arrived: true, requests: {} })
     } finally {
       vi.unstubAllGlobals()
     }

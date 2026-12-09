@@ -1,5 +1,6 @@
 import { CAMP, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { Cost, CrewId, Inventory, Structure, Tier } from '../data/colony'
+import { type CaravanState } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
@@ -24,12 +25,13 @@ export type State = {
   plot: Plot; supply: boolean; story: StoryStep; discovered: Zone[]
   sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
   upgrades: Partial<Record<Structure, 2 | 3>>; crewSkills: SkillId[]
+  caravan: CaravanState
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -39,7 +41,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [], saveVersion: SAVE_VERSION,
+    upgrades: {}, crewSkills: [], caravan: { arrived: false, requests: {} }, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -70,6 +72,7 @@ export const crewLevel = (xp: number) => 1 + Math.floor(xp / 60)
 const hasCrew = (s: State, id: CrewId) => s.crew[id] !== undefined
 const perk = (s: State, id: CrewId) => crewLevel(s.crew[id] ?? 0) >= 2
 const trained = (s: State, id: SkillId) => s.crewSkills.includes(id)
+export const caravanArrived = (s: State) => s.caravan.arrived || chapter(s) >= 3
 export const maxEnergy = (s: State) => 12 + 2 * s.spent + (perk(s, 'nova') ? 2 : 0)
   + 2 * Math.max(0, structureTier(s, 'habitat') - 1) + (trained(s, 'reserveCell') ? 4 : 0)
 export const skillPoints = (s: State) => playerLevel(s) - 1 - s.spent
@@ -362,6 +365,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (!canAfford(s.inventory, shelterCost)) return report('One strip of alloy and I can brace the last bunk. Tell them we’ll leave the porch light on.')
         transfer(s.inventory, shelterCost, -1)
         s.story = 'sample'
+        s.caravan.arrived = true
         reward(s, 100)
         return report('I can make room. Might have to move my tools. Don’t tell anyone I said that.', 'build')
       }
@@ -609,6 +613,14 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
       state.story = complete ? 'triangulate' : 'landing'
     }
     if (state.story === 'freeroam') state.story = 'secondSignal'
+  },
+  1: state => {
+    const existing = state.caravan as Partial<CaravanState> | undefined
+    const chapterNumber = STORY_CHAPTER[state.story as StoryStep] ?? 1
+    state.caravan = {
+      arrived: existing?.arrived === true || chapterNumber >= 3,
+      requests: existing?.requests && typeof existing.requests === 'object' ? existing.requests : {},
+    }
   },
 }
 

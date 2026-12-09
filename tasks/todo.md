@@ -54,13 +54,13 @@
 **Description:** Define the first caravan settlers as data and extend game state with a small persistent record of their presence, request progress and dialogue-relevant flags.
 
 **Acceptance criteria:**
-- [ ] At least three named settlers are defined in data with role, color, position/camp anchor and dialogue lines.
-- [ ] State tracks caravan arrival and per-settler request completion without large nested mutable objects.
-- [ ] Caravan state round-trips through save/load.
-- [ ] Caravan arrival is derived from story progress for existing saves where possible.
+- [x] At least three named settlers are defined in data with role, color, position/camp anchor and dialogue lines.
+- [x] State tracks caravan arrival and per-settler request completion without large nested mutable objects.
+- [x] Caravan state round-trips through save/load.
+- [x] Caravan arrival is derived from story progress for existing saves where possible.
 
 **Verification:**
-- [ ] Focused tests pass: `npm test -- src/systems/state.test.ts src/data/colony.test.ts` if present, otherwise the nearest affected tests.
+- [x] Focused tests pass: `npm test -- src/systems/state.test.ts src/data/colony.test.ts` if present, otherwise the nearest affected tests.
 - [ ] Full tests pass: `npm test`
 
 **Dependencies:** Task 2
@@ -112,7 +112,7 @@
 
 **Verification:**
 - [ ] Focused tests pass: `npm test -- src/systems/state.test.ts`
-- [ ] Full tests pass: `npm test`
+- [x] Full tests pass: `npm test`
 - [ ] Manual gameplay check confirms prompt and message card.
 
 **Dependencies:** Task 4

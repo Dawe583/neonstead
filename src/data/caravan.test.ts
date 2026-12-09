@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { CARAVAN_SETTLERS, caravanOrder } from './caravan'
+import { walkable } from './world'
+
+describe('caravan settlers', () => {
+  it('defines three distinct settlers with chapter-aware dialogue', () => {
+    expect(caravanOrder).toHaveLength(3)
+    expect(new Set(caravanOrder).size).toBe(3)
+    for (const id of caravanOrder) {
+      expect(CARAVAN_SETTLERS[id].dialogue).toHaveLength(5)
+      expect(CARAVAN_SETTLERS[id].name.length).toBeGreaterThan(3)
+    }
+  })
+
+  it('places the camp on distinct walkable tiles near the colony', () => {
+    const positions = caravanOrder.map(id => {
+      const settler = CARAVAN_SETTLERS[id]
+      expect(walkable(settler.x, settler.y), `${id} at ${settler.x},${settler.y}`).toBe(true)
+      return `${settler.x},${settler.y}`
+    })
+    expect(new Set(positions).size).toBe(positions.length)
+  })
+})

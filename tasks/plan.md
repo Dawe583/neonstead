@@ -20,7 +20,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 1: Align design/tooling documentation with the implemented game
 - [x] Task 2: Add versioned save migrations with regression coverage
-- [ ] Task 3: Add caravan state, data model and persistence foundation
+- [x] Task 3: Add caravan state, data model and persistence foundation
 
 ### Checkpoint: Foundation
 

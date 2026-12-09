@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CARAVAN_SETTLERS } from './caravan'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES } from './expedition'
 import { ARCHIVES, ARK_STATIONS } from './story'
@@ -46,6 +47,7 @@ describe('building blocks', () => {
       ...WRECKS,
       ...Object.values(STRUCTURES),
       ...Object.values(CREW),
+      ...Object.values(CARAVAN_SETTLERS),
       ...Object.values(ARCHIVES),
       ...Object.values(ARK_STATIONS),
       ...Object.values(SITES).flatMap(s => [s.log, s.cache]),

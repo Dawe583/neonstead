@@ -1,0 +1,42 @@
+export const CARAVAN_SETTLERS = {
+  mira: {
+    name: 'Mira Sen', role: 'Caravan quartermaster', color: '#f2a66d', x: 37, y: 32,
+    request: { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for the wagon brakes' },
+    dialogue: [
+      'We saw your beacon before we saw the buildings. That is the correct order on this frontier.',
+      'Forty-seven beds, and not one of us asked for a palace. A dry corner is enough.',
+      'The child with the blanket slept through the maglev stopping. I do not know how. I am grateful.',
+      'The coast people measure distance in tides. I am learning to count that way too.',
+      'The Ark asked if we needed transport elsewhere. Mira Sen, passenger zero, respectfully declined.',
+    ],
+  },
+  tobin: {
+    name: 'Tobin Vale', role: 'Wheelwright', color: '#c98768', x: 35, y: 34,
+    request: { item: 'circuit' as const, amount: 1, label: 'one Circuit for the cold-box charger' },
+    dialogue: [
+      'A wagon wheel is just a circle that agreed to carry everybody.',
+      'Your engineer Kael welds like he is apologizing to the metal. Good hands.',
+      'I keep one spoke from every wheel that survived the cold car. It is becoming a heavy collection.',
+      'The shore riggers promised me a winch that does not scream. I will believe it when I hear nothing.',
+      'I am taking the old caravan harness apart tomorrow. We are done being a moving target.',
+    ],
+  },
+  ila: {
+    name: 'Ila Ren', role: 'Blanket keeper', color: '#a9d984', x: 39, y: 34,
+    request: { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for the seed pocket' },
+    dialogue: [
+      'The blanket is not really mine. I am just the one who remembers where it goes.',
+      'Nova says the green threads are alive. I told the blanket not to get a big head about it.',
+      'I counted the names twice. Once for the Vault and once because the first time made me cry.',
+      'The tide beacon sounds like somebody breathing underwater. I like it anyway.',
+      'I put the blanket in the Ark sunlight. It looked less old there. Not new. Just less tired.',
+    ],
+  },
+} as const
+export type SettlerId = keyof typeof CARAVAN_SETTLERS
+export const caravanOrder: SettlerId[] = ['mira', 'tobin', 'ila']
+export type CaravanRequestStatus = 'offered' | 'done'
+export type CaravanState = {
+  arrived: boolean
+  requests: Partial<Record<SettlerId, CaravanRequestStatus>>
+}
