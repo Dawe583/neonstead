@@ -1,4 +1,6 @@
 node_modules/
 dist/
 release/
+.pixel-effects-tmp/
+art-src/audio/
 *.local
