@@ -408,6 +408,19 @@ describe('Caravan persistence', () => {
 })
 
 describe('Caravan interaction', () => {
+  it('moves recruited crew interaction targets with their schedules', () => {
+    const s = newState()
+    const clearDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
+    s.day = clearDay
+    s.time = 12 * 60
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject({ x: CREW.kael.x, y: CREW.kael.y })
+    s.crew.kael = 1
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject(CREW.kael.work)
+    s.time = 23 * 60
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject(CREW.kael.rest)
+  })
+
   it('omits settler targets before arrival and adds all three after arrival', () => {
     const s = newState()
     expect(targets(s).filter(a => a.type === 'settler')).toHaveLength(0)

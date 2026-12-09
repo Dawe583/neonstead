@@ -1,6 +1,7 @@
 export const CREW = {
   kael: {
     name: 'Kael Vance', role: 'Field engineer', color: '#ed996e', x: 39, y: 30,
+    work: { x: 39, y: 30 }, rest: { x: 41, y: 30 },
     perk: 'Salvager · +1 alloy from wrecks at Lv. 2',
     intro: 'A home that survives the night. That’s my kind of miracle. Put me to work, Warden.',
     waiting: '',
@@ -14,6 +15,7 @@ export const CREW = {
   },
   nova: {
     name: 'Nova 7', role: 'Systems medic', color: '#69dbc4', x: 46, y: 25,
+    work: { x: 46, y: 25 }, rest: { x: 45, y: 27 },
     perk: 'Recovery · +2 max energy at Lv. 2',
     intro: 'I was built to keep people alive. Nobody specified they had to be the people who built me.',
     waiting: 'A habitat first. I can treat a dust cough, Warden. I cannot treat an entire atmosphere.',
@@ -27,6 +29,7 @@ export const CREW = {
   },
   lyra: {
     name: 'Lyra Voss', role: 'Signal cartographer', color: '#d091dc', x: 56, y: 26,
+    work: { x: 56, y: 26 }, rest: { x: 56, y: 29 },
     perk: 'Tuner · 1 fewer circuit for the relay at Lv. 2',
     intro: 'There’s a voice under the static. I can map it, but I’ll need a relay that can hear past the ridge.',
     waiting: 'The ridge carries sound beautifully. Unfortunately it doesn’t carry water. Build a condenser; then I can stay and listen.',
@@ -40,6 +43,7 @@ export const CREW = {
   },
   jax: {
     name: 'Jax Calder', role: 'Rigger and pilot', color: '#f0c571', x: 57, y: 35,
+    work: { x: 57, y: 35 }, rest: { x: 55, y: 34 },
     perk: 'Efficient rig · activation costs no energy at Lv. 2',
     intro: 'Nobody wanted to fly into that storm. I’m Nobody. Give me a lift crew and I’ll raise your antenna.',
     waiting: 'I can land in a sandstorm, but I refuse to drink one. Get a condenser online and you’ve got a pilot.',
