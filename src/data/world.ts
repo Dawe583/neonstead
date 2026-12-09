@@ -62,11 +62,24 @@ export const landmarks = [
   { ...ARK, type: 'ark' },
 ] as const
 
-export function terrain(x: number, y: number) {
+const TERRAIN_KINDS = ['ground', 'road', 'water'] as const
+
+function computeTerrain(x: number, y: number) {
   if (isRoad(x, y)) return 'road'
   const z = zoneAt(x, y)
   if (z === 'coast' && x > 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55) return 'water'
   return 'ground'
+}
+
+const terrainCache = new Uint8Array(WIDTH * HEIGHT)
+for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+  const kind = computeTerrain(x, y)
+  terrainCache[x + y * WIDTH] = kind === 'road' ? 1 : kind === 'water' ? 2 : 0
+}
+
+export function terrain(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return computeTerrain(x, y)
+  return TERRAIN_KINDS[terrainCache[x + y * WIDTH]]
 }
 
 export type Block = { x: number; y: number; w: number; h: number; zone: Zone; v: number; face: 'up' | 'down' }
