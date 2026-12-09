@@ -61,6 +61,13 @@ describe('building interiors', () => {
   })
 
 
+
+  it('uses the Glowhouse nursery station for Emberroot', () => {
+    expect(INTERIORS.greenhouse.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'nursery' },
+    }))
+  })
+
   it('places a real scanning station inside the Sky Scanner', () => {
     expect(INTERIORS.observatory).toBeDefined()
     expect(INTERIORS.observatory.name).toBe('Sky Scanner')
@@ -81,7 +88,8 @@ describe('building interiors', () => {
     interact(s, INTERIORS.refinery.stations[0].action)
     expect(s.upgrades.refinery).toBe(2)
     interact(s, INTERIORS.greenhouse.stations[0].action)
-    expect(s.plot).toBe('tilled')
+    expect(s.nursery).toBe('tilled')
+    expect(s.plot).toBe('bare')
     s.energy = 4
     interact(s, INTERIORS.condenser.stations[0].action)
     expect(s.energy).toBe(6)

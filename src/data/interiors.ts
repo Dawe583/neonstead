@@ -76,7 +76,7 @@ export const INTERIORS = {
       { kind: 'bedCrop', x: 166, y: 106, w: 65, h: 30, color: 0xe6bd7b },
       { kind: 'barrel', x: 104, y: 106, w: 16, h: 21 },
     ],
-    stations: [{ x: 198, y: 86, action: { type: 'crop' } }],
+    stations: [{ x: 198, y: 86, action: { type: 'nursery' } }],
   },
   relay: {
     name: STRUCTURES.relay.name, exterior: STRUCTURES.relay, doorX: 0,
