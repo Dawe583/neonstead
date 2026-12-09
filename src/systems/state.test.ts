@@ -437,6 +437,51 @@ describe('Caravan interaction', () => {
   })
 })
 
+describe('Water condenser station', () => {
+  it('restores a small amount of energy once per day and persists the cooldown', () => {
+    const s = newState()
+    s.structures.push('condenser')
+    s.energy = 4
+    const xp = s.xp
+    const text = interact(s, { type: 'condense' })
+    expect(text).toContain('+2 energy')
+    expect(s.energy).toBe(6)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.condensedDay).toBe(s.day)
+    expect(interact(s, { type: 'condense' })).toContain('still recharging')
+    expect(s.energy).toBe(6)
+    s.day++
+    s.energy = 4
+    interact(s, { type: 'condense' })
+    expect(s.energy).toBe(6)
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()!.condensedDay).toBe(s.day)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 2 saves with the condenser cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 2 } as Partial<State>
+    delete legacy.condensedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.condensedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Epilogue guidance', () => {
   it('offers concrete optional activities instead of only story completion', () => {
     const s = newState()
