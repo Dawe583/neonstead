@@ -14,7 +14,7 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
-import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
+import { TILE, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -53,7 +53,6 @@ type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
   updateHud(s: State, location?: string): void
-  prompt(label?: string): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -98,7 +97,6 @@ export class ColonyScene extends Phaser.Scene {
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
-  private prompt?: string
   private sparks: Spark[] = []
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
@@ -428,28 +426,8 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncTarget() {
     this.target = undefined
-    let label: string | undefined
-    if (this.activePlay && !this.transitioning) {
-      if (this.room) {
-        const station = interiorTarget(this.room.id, this.room.point)
-        const name = INTERIORS[this.room.id].name
-        if (this.nearRoomExit()) label = 'Exit ' + name
-        else if (station) {
-          label = station.label ?? actionLabel(this.s, station.action)
-          if (station.action.type === 'build') label = label.replace(name, 'facility')
-        }
-      } else {
-        const entrance = nearbyInterior(this.s)
-        if (entrance) label = 'Enter ' + INTERIORS[entrance].name
-        else {
-          this.target = currentTarget(this.s)
-          label = this.target && actionLabel(this.s, this.target)
-        }
-      }
-    }
-    if (label === this.prompt) return
-    this.prompt = label
-    this.ui.prompt(label)
+    if (!this.activePlay || this.transitioning || this.room || nearbyInterior(this.s)) return
+    this.target = currentTarget(this.s)
   }
 
   private feedback(cue: Cue, point: Point = this.s) {

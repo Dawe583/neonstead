@@ -133,10 +133,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
-  prompt() {
-    // Interaction prompts were removed with the bottom control strip.
-  }
-
   message(text: string, name = 'Field log', portrait?: CrewId) {
     this.fieldMessage = { text, name, portrait }
     this.revealStart = this.time.now
