@@ -704,7 +704,7 @@ function nextDay(s: State) {
 }
 
 export function save(s: State) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
+  try { writeStored(SAVE_KEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
 }
 
 type MutableSave = Record<string, unknown> & { complete?: boolean }
@@ -759,9 +759,32 @@ function restore(data: unknown): State | null {
   return s
 }
 
+const backupKey = (key: string) => `${key}.backup`
+
+function decodeSave(serialized: string | null) {
+  if (!serialized) return null
+  try {
+    const data = JSON.parse(serialized)
+    const state = restore(data)
+    return state ? { state, data } : null
+  } catch {
+    return null
+  }
+}
+
+function readStored(key: string) {
+  return decodeSave(localStorage.getItem(key)) ?? decodeSave(localStorage.getItem(backupKey(key)))
+}
+
+function writeStored(key: string, serialized: string) {
+  const previous = localStorage.getItem(key)
+  if (previous && decodeSave(previous)) localStorage.setItem(backupKey(key), previous)
+  localStorage.setItem(key, serialized)
+}
+
 export function load(): State | null {
   try {
-return restore(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null'))
+    return readStored(SAVE_KEY)?.state ?? null
   } catch {
     return null
   }
@@ -777,13 +800,13 @@ export type SlotInfo = {
 
 export function saveSlot(s: State, slot: number) {
   try {
-    localStorage.setItem(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }))
+    writeStored(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }))
   } catch { /* storage unavailable */ }
 }
 
 export function loadSlot(slot: number): State | null {
   try {
-    return restore(JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null'))
+    return readStored(slotKey(slot))?.state ?? null
   } catch {
     return null
   }
@@ -791,7 +814,7 @@ export function loadSlot(slot: number): State | null {
 
 export function slotSavedAt(slot: number): number {
   try {
-    const data = JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null')
+    const data = readStored(slotKey(slot))?.data
     return typeof data?.savedAt === 'number' ? data.savedAt : 0
   } catch {
     return 0

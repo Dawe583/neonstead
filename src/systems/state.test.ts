@@ -1038,6 +1038,76 @@ describe('Crew branches', () => {
   })
 })
 
+describe('Save backup recovery', () => {
+  function storage() {
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('keeps the previous valid autosave as a backup and loads it after corruption', () => {
+    const map = storage()
+    try {
+      const first = newState()
+      first.day = 2
+      save(first)
+      const second = { ...first, day: 4 }
+      save(second)
+      expect(JSON.parse(map.get(`${SAVE_KEY}.backup`)!)).toMatchObject({ day: 2 })
+      map.set(SAVE_KEY, '{interrupted')
+      expect(load()).toMatchObject({ day: 2, saveVersion: SAVE_VERSION })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates a legacy backup when the primary autosave is corrupt', () => {
+    const legacy = newState() as Partial<State>
+    delete legacy.saveVersion
+    const map = storage()
+    map.set(SAVE_KEY, '{interrupted')
+    map.set(`${SAVE_KEY}.backup`, JSON.stringify(legacy))
+    try {
+      expect(load()).toMatchObject({ saveVersion: SAVE_VERSION, story: 'landing' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('fails safely when autosave primary and backup are both corrupt', () => {
+    const map = storage()
+    map.set(SAVE_KEY, '{primary')
+    map.set(`${SAVE_KEY}.backup`, '{backup')
+    try {
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('protects save slots with independent backups and metadata fallback', () => {
+    const map = storage()
+    try {
+      const first = newState()
+      first.day = 3
+      saveSlot(first, 2)
+      const second = { ...first, day: 6 }
+      saveSlot(second, 2)
+      const key = `${SAVE_KEY}.slot.2`
+      expect(JSON.parse(map.get(`${key}.backup`)!)).toMatchObject({ day: 3 })
+      map.set(key, '{interrupted')
+      expect(loadSlot(2)).toMatchObject({ day: 3 })
+      expect(listSlots()[1]).toMatchObject({ slot: 2, day: 3 })
+      expect(listSlots()[1]!.savedAt).toBeGreaterThan(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Save slots', () => {
   function storage() {
     const map = new Map<string, string>()
