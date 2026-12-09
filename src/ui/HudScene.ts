@@ -10,7 +10,7 @@ import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
-import { loadSettings, storeSettings } from '../systems/settings'
+import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
@@ -47,6 +47,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private location?: string
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
+  private revealStart = 0
+  private revealCount = 0
   private interactionLabel?: string
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
@@ -113,6 +115,30 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   message(text: string, name = 'Field log', portrait?: CrewId) {
     this.fieldMessage = { text, name, portrait }
+    this.revealStart = this.time.now
+    this.revealCount = 0
+    this.paint()
+  }
+
+  private motionReduced() {
+    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+  }
+
+  private revealedText(text: string) {
+    if (this.motionReduced() || !this.fieldMessage) return text
+    const count = Math.floor((this.time.now - this.revealStart) / 16)
+    if (count >= text.length) return text
+    const shown = text.slice(0, count)
+    return shown + '░'.repeat(Math.min(1, text.length - count))
+  }
+
+  update(time: number) {
+    const msg = this.fieldMessage
+    if (!msg || this.motionReduced()) return
+    const count = Math.floor((time - this.revealStart) / 16)
+    if (count === this.revealCount || count >= msg.text.length + 4) return
+    if (count % 3 === 0) this.audio.play('blip')
+    this.revealCount = count
     this.paint()
   }
 
@@ -366,7 +392,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(portrait)!, x + 12, y + 13, 48, 48)
     }
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
-    this.wrap(text, textX, y + 29, width)
+    this.wrap(this.revealedText(text), textX, y + 29, width)
     this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
