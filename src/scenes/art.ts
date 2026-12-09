@@ -2,10 +2,11 @@ import type Phaser from 'phaser'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
-import { HEIGHT, WIDTH, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
+import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE, colonyUnlocked, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
+import { blockLights, blockSprite } from './buildings'
 import { disk, hash, paint, shade } from './pixels'
 import type { Ink } from './pixels'
 
@@ -793,7 +794,7 @@ export function lampSpots() {
     for (let k = 2; k < length; k += 7) {
       const x = horizontal ? x1 + k : x1 + 2
       const y = horizontal ? y1 + 2 : y1 + k
-      if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y)) continue
+      if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y) || blockAt(x, y)) continue
       if (avoid.some(p => Math.abs(p.x - x) <= 1 && Math.abs(p.y - y) <= 1)) continue
       if (spots.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) < 4)) continue
       spots.push({ x, y, v: zoneAt(x, y) === 'flats' || zoneAt(x, y) === 'dunes' ? 0 : 1 })
@@ -817,7 +818,7 @@ export function clutterSpots() {
   const lamps = lampSpots()
   const cheb = (a: { x: number; y: number }, x: number, y: number) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y))
   for (let y = 1; y < HEIGHT - 1; y++) for (let x = 1; x < WIDTH - 1; x++) {
-    if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y)) continue
+    if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y) || blockAt(x, y)) continue
     if (keep.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1)) continue
     if (lamps.some(p => p.x === x && p.y === y)) continue
     let chance = .05
@@ -835,6 +836,10 @@ export function clutterSpots() {
       else if (d <= 3) { chance = Math.max(chance, .5); builtUp = true }
     }
     if (chance < 0) continue
+    if (!builtUp && [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => blockAt(x + dx, y + dy))) {
+      chance = Math.max(chance, .34)
+      builtUp = true
+    }
     if (x > 34 && x < 61 && y > 22 && y < 38) chance = Math.max(chance, .14)
     if (hash(x, y, 101) > chance) continue
     const z = zoneAt(x, y)
@@ -880,6 +885,13 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     const py = p.y + 4
     add(p.x, py, propSprite(scene, 'lamp', spot.v, 'flats')).setOrigin(.5, 28 / 32).setDepth(py)
     lights.push({ x: p.x + 5, y: py - 24, radius: 54, color: spot.v ? 0x9ff6dc : 0xffc98a, intensity: 1, flicker: hash(spot.x, spot.y, 7) > .9 ? 1 : 0 })
+  }
+  for (const b of blocks()) {
+    const px = (b.x + b.w / 2) * TILE
+    const py = (b.y + b.h) * TILE
+    const sprite = blockSprite(scene, b)
+    add(px, py, sprite.key).setOrigin(sprite.originX, sprite.originY).setDepth(py - 2)
+    lights.push(...blockLights(b, px, py, sprite.height))
   }
   for (const [i, point] of landmarks.entries()) {
     const p = world(point)
