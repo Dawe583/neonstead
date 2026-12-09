@@ -8,7 +8,7 @@ import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
-import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import { FIRST_WATER_TILE_X, HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
@@ -831,7 +831,7 @@ export class ColonyScene extends Phaser.Scene {
     const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
     const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
     // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
-    if (x1 >= 77) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (x1 >= FIRST_WATER_TILE_X) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (terrain(tx, ty) !== 'water') continue
       for (let k = 0; k < 2; k++) {
         const seed = hash(tx, ty, 20 + k)
