@@ -1,6 +1,8 @@
 # Neonstead
 
-A warm 2D pixel-art frontier colony RPG for desktop PCs. Recruit four survivors and bring the first three buildings online in **A Light in the Dust**. Then follow the signal to Glassline, make room for a stranded caravan, and find out why the Ark went silent in **Ghosts on the Maglev** and **The Vault That Grew Back**.
+A warm 2D pixel-art frontier colony RPG for desktop PCs and the browser. Recruit four survivors, rebuild a settlement, shelter a stranded caravan and wake the Ark across five playable chapters. After the finale, the colony stays alive with settler requests, routines, restoration projects, farming, weather preparation and upgradeable buildings.
+
+Current version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and [docs/RELEASE.md](docs/RELEASE.md) for release notes and verification status.
 
 ## Play locally
 
@@ -15,15 +17,19 @@ Neonstead opens fullscreen in its own window, with the mission log, map, invento
 
 To play the browser build, run `npm run dev` and open the local Vite URL. Browser and desktop saves are separate.
 
-| Control | Action |
+| Default control | Action |
 | --- | --- |
 | **WASD** or **arrow keys** | Walk |
 | **E** | Use the closest point of interest (or click the in-game action button) |
 | **4** | Eat a harvested Lumenleaf to restore energy |
+| **5** | Share an Emberroot meal with the expedition crew |
 | **Esc** | Close an open dossier or menu, dismiss the field message, or open the pause menu when the log is clear |
-| **M** | Toggle ambient music (also available in the HUD; this device remembers the setting) |
+| **M** | Toggle ambient music (also available in settings; this device remembers the setting) |
+| **H** | Hide or show the compact interface panels |
 | **F11** or **Alt+Enter** | Toggle fullscreen and windowed mode |
 | **Tab**, **Enter** | Select and activate in-game buttons |
+
+Movement, interaction, quick-use and menu bindings can be remapped in **PC settings**. Settings also include English/Czech shell localization, HUD scale, reduced motion and independent music/effects mixing.
 
 Follow the mission log and the gold objective marker. An arrow inside the clear play area points toward objectives outside it. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
@@ -41,7 +47,7 @@ npm run preview
 
 Vite builds a static site into `dist/`. The Phaser world, sprites and props are drawn in code; no external art or network services are required. Game data is in `src/data`, simulation and saves in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
 
-Run `npm run desktop:package` on Linux to build the AppImage, or on Windows to build the NSIS installer. Packages are written to `release/`; the **Package Neonstead desktop** GitHub Actions workflow also uploads both as artifacts.
+Run `npm run desktop:package` on the target host to build the configured desktop package (AppImage on Linux, NSIS on Windows, DMG/ZIP on macOS). Packages are written to `release/`; the **Package Neonstead desktop** GitHub Actions workflow also uploads Linux and Windows artifacts. Check [docs/RELEASE.md](docs/RELEASE.md) before claiming platform support for a release.
 
 ## Game-development toolbelt
 
