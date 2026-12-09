@@ -18,7 +18,7 @@ import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, importSlot, listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -598,7 +598,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
       this.rect({ x: crew.x + 15, y: y + 23, w: 22, h: 2 }, member.color)
       this.fitText(member.name, crew.x + 47, y, crew.w - 106, 7, member.color, 400, 'left', pixelFont)
-      this.fitText(member.role, crew.x + 47, y + 13, crew.w - 106, 11, muted)
+      this.fitText(crewRole(id), crew.x + 47, y + 13, crew.w - 106, 11, muted)
       this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 7, muted, 400, 'right', pixelFont)
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
@@ -1029,7 +1029,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.paint()
       }, false, id === crew)
     }
-    this.text(xp === undefined ? CREW[crew].role + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`,
+    this.text(xp === undefined ? crewRole(crew) + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`,
       x, y + 42, 13, CREW[crew].color, 750)
     this.text(crewSkillPoints(s, crew) + ' SP AVAILABLE', x + 620, y + 42, 13, mint, 750, 'right')
     this.text(CREW[crew].perk + (level >= 2 ? ' · Active' : ''), x, y + 65, 14)

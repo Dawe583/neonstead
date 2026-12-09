@@ -193,6 +193,10 @@ export function chapterText(id: Chapter, field: 'name' | 'title' | 'ending' | 'u
   return text(`chapter.${id}.${field}`)
 }
 
+export function crewRole(id: CrewId) {
+  return text(`crew.${id}.role`)
+}
+
 export function formatCost(cost: Cost) {
   const czech = loadSettings().language === 'cs'
   return (Object.keys(cost) as (keyof Inventory)[]).map(id => czech ? `${cost[id]}× ${itemDisplayName(id)}` : cost[id] + ' ' + itemDisplayName(id)).join(' + ')

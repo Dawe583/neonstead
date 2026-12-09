@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { actionLabel, chapterText, eatCrop, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
+import { actionLabel, chapterText, crewRole, eatCrop, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
 
 function czechStorage() {
   vi.stubGlobal('localStorage', {
@@ -94,4 +94,12 @@ it('localizes chapter completion card text', () => {
   expect(chapterText(1, 'next')).toBe('Pokračovat ke kapitole 02')
   expect(chapterText(5, 'unlocked')).toContain('volná epilogová hra')
   expect(chapterText(5, 'ending')).toContain('čtyřiceti sedmi hlasy')
+})
+
+it('localizes crew roles in the manifest', () => {
+  czechStorage()
+  expect(crewRole('kael')).toBe('Terénní inženýr')
+  expect(crewRole('nova')).toBe('Systémový medik')
+  expect(crewRole('lyra')).toBe('Kartografka signálu')
+  expect(crewRole('jax')).toBe('Rigger a pilot')
 })
