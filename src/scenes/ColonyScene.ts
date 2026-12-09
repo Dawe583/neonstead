@@ -22,7 +22,7 @@ import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
 import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
-import { drawGround, isWaterPixel, shoreline } from './ground'
+import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
@@ -844,11 +844,17 @@ export class ColonyScene extends Phaser.Scene {
         if (dark > .3) add.fillStyle(0x7fe6d0, .5 * a * dark).fillRect(px, py, 2, 1)
       }
     }
-    for (const p of shoreline) {
-      if (!visible(p.x, p.y, 4)) continue
-      const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
-      if (wave < .2) continue
-      g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+    for (let cy = Math.floor((view.top - 4) / SHORELINE_CELL); cy <= Math.floor((view.bottom + 4) / SHORELINE_CELL); cy++) {
+      for (let cx = Math.floor((view.left - 4) / SHORELINE_CELL); cx <= Math.floor((view.right + 4) / SHORELINE_CELL); cx++) {
+        const cell = shorelineCells.get(cx + cy * 64)
+        if (!cell) continue
+        for (const p of cell) {
+          if (!visible(p.x, p.y, 4)) continue
+          const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
+          if (wave < .2) continue
+          g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+        }
+      }
     }
 
     const camp = world(CAMP)

@@ -21,7 +21,8 @@ const SAND = [0x8f8478, 0xa39581, 0xb6a68c, 0xc7b797]
 const WATER = [0x48a3a6, 0x3a889a, 0x2f6e89, 0x285a7b, 0x214669]
 
 export type Shore = { x: number; y: number }
-export const shoreline: Shore[] = []
+export const SHORELINE_CELL = 64
+export const shorelineCells = new Map<number, Shore[]>()
 export let waterMask = new Uint8Array(0)
 
 function chamfer(mask: (i: number) => boolean) {
@@ -242,10 +243,15 @@ export function drawGround(scene: Phaser.Scene) {
     }
   }
 
-  shoreline.length = 0
+  shorelineCells.clear()
   for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 2) {
     const i = py * W + px
-    if (water[i] && toLand[i] <= 6 && toLand[i] >= 3) shoreline.push({ x: px, y: py })
+    if (!water[i] || toLand[i] > 6 || toLand[i] < 3) continue
+    const point = { x: px, y: py }
+    const key = Math.floor(px / SHORELINE_CELL) + Math.floor(py / SHORELINE_CELL) * 64
+    const cell = shorelineCells.get(key)
+    if (cell) cell.push(point)
+    else shorelineCells.set(key, [point])
   }
   texture.refresh()
   return texture
