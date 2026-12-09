@@ -7,7 +7,7 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
-import { makeActors } from '../entities/sprites'
+import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
@@ -40,6 +40,7 @@ export interface ColonyUI {
 
 export class ColonyScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
+  private crewSprites = new Map<CrewId, Phaser.GameObjects.Image>()
   private objects!: Phaser.GameObjects.Graphics
   private records!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
@@ -81,9 +82,16 @@ export class ColonyScene extends Phaser.Scene {
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
-      this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setDepth(4)
+      const sprite = this.add.image(point.x, point.y + 4, `${id}-down-0`)
+        .setOrigin(.5, 1)
+        .setScale(ACTOR_SCALE)
+        .setDepth(4)
+      this.crewSprites.set(id, sprite)
     }
-    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setDepth(5)
+    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0')
+      .setOrigin(.5, 1)
+      .setScale(ACTOR_SCALE)
+      .setDepth(5)
     this.tint = this.add.rectangle(0, 0, 1, 1, 0x232147)
       .setScrollFactor(0).setDepth(6).setAlpha(0)
     this.glow = this.add.graphics().setDepth(7)
@@ -248,7 +256,16 @@ export class ColonyScene extends Phaser.Scene {
           }
         }
       }
-      this.player.setTexture(`warden-${this.direction}-${moving ? 1 + Math.floor(time / 115) % 2 : 0}`)
+      const walkFrame = moving
+        ? (Math.floor(time / 115) % WALK_FRAMES)
+        : (!this.motion.matches && Math.floor(time / 680) % 2 === 1 ? IDLE_FRAME : 0)
+      this.player.setTexture(`warden-${this.direction}-${walkFrame}`)
+      if (!this.motion.matches) {
+        crewOrder.forEach((id, i) => {
+          const idle = Math.floor((time + i * 240) / 760) % 2 === 1 ? IDLE_FRAME : 0
+          this.crewSprites.get(id)?.setTexture(`${id}-down-${idle}`)
+        })
+      }
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
       const centerX = camera.scrollX + camera.width / 2
@@ -322,7 +339,7 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? (relay === 3 ? 57 : 47)
+      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (relay === 3 ? 57 : 47)
         : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
       const view = camera.worldView
