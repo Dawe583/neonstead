@@ -3,7 +3,7 @@ import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structur
 import type { CrewId, Item, Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
-import { CHAPTERS, INTRO } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL, INTRO } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
@@ -200,7 +200,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private begin(resume: boolean) {
     this.show()
     this.colony.startPlay(resume && this.saved ? this.saved : newState(), !resume)
-    this.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
+    this.message(resume ? 'Expedition restored.' : FIRST_JOURNAL, 'Warden’s journal')
     void this.audio.unlock().then(() => this.audio.play('start'))
   }
 

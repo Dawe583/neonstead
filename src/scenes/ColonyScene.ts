@@ -98,6 +98,7 @@ export class ColonyScene extends Phaser.Scene {
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
   private lastLevel = 1
+  private exhaustedNotified = false
   private introUntil = 0
   private introZoom = 1
   private leadX = 0
@@ -360,6 +361,11 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private trackProgress() {
+    if (!this.s.energy && !this.exhaustedNotified) {
+      this.exhaustedNotified = true
+      this.audio.play('denied')
+      this.spawnFloater('EXHAUSTED · rest at camp', '#e8a05f')
+    } else if (this.s.energy) this.exhaustedNotified = false
     const gained = this.s.xp - this.lastXp
     if (gained > 0) {
       this.lastXp = this.s.xp
@@ -439,6 +445,8 @@ export class ColonyScene extends Phaser.Scene {
     if (!color || this.room || this.motionReduced()) return
     const build = cue === 'build'
     if (build) this.cameras.main.shake(125, .003)
+    if (cue === 'recruit') this.cameras.main.flash(200, 255, 201, 145)
+    if (cue === 'signal') this.cameras.main.flash(300, 255, 221, 165)
     for (let i = 0; i < (build ? 19 : 9); i++) {
       this.sparks.push({
         ...point, color, birth: this.time.now, life: 340 + Math.random() * 360,

@@ -38,6 +38,8 @@ export const CHAPTERS = {
 
 export const INTRO = 'The Ark went dark at dawn. You wake at Ember Flats with a cracked beacon and a four-person landing manifest. Find Kael Vance and give the survivors a reason to stay.'
 
+export const FIRST_JOURNAL = 'Day one. The beacon is cracked, the manifest is four names long, and the fire is still warm. Kael Vance went up the west road before the light died. Start there.'
+
 export const STORY_CHAPTER = {
   landing: 1, triangulate: 2, glassline: 2, shelter: 2,
   sample: 3, vault: 3, heartbeat: 3,
