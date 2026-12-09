@@ -10,6 +10,8 @@ import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
+import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
+import type { InputAction } from '../systems/input'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
@@ -62,6 +64,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private collapsedPanels = new Set<string>()
   private hudHidden = false
   private lastHudKey?: string
+  private capturingBinding?: InputAction
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
@@ -208,10 +211,22 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private key(event: KeyboardEvent) {
     const { key } = event
+    if (this.capturingBinding) {
+      const captured = normalizeKeyEvent(event)
+      if (captured) {
+        const settings = loadSettings()
+        storeSettings({ ...settings, bindings: rebindAction(settings.bindings, this.capturingBinding, captured) })
+        this.colony.rebindInput()
+      }
+      this.capturingBinding = undefined
+      this.paint()
+      event.preventDefault()
+      return
+    }
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
-    } else if (key === 'Escape' && !event.repeat) {
+    } else if ((normalizeKeyEvent(event) === loadSettings().bindings.menu || key === 'Escape') && !event.repeat) {
       const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
       if (action === 'dismiss') this.dismissMessage()
       else this.show(action)
@@ -638,47 +653,75 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text('Settings', x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
-    const rowW = wide - 52
-    let row = y + 108
+    const rowW = 204
+    const inputX = x + 270
+    const inputW = 204
+    let row = y + 102
 
     const settings = loadSettings()
     this.volumeControl('MASTER VOLUME', this.audio.volume, rowX, row, rowW, value => this.setVolume(value))
-    row += 54
+    row += 48
     this.volumeControl('MUSIC MIX', this.audio.musicVolume, rowX, row, rowW, value => this.setMusicVolume(value))
-    row += 54
+    row += 48
     this.volumeControl('EFFECTS MIX', this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
-    row += 58
+    row += 52
 
     this.text('MUSIC', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 },
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
       `Music ${this.audio.musicEnabled ? 'On' : 'Off'} · M`, () => this.toggleMusic(), false, this.audio.musicEnabled)
-    row += 56
+    row += 50
 
     this.text('DISPLAY', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 },
-      (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · F11 / Alt+Enter — click to toggle',
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
+      (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · click to toggle',
       () => this.fullscreen())
-    row += 56
+    row += 50
 
     this.text('HUD SCALE', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 }, `${settings.hudScale}% · click to cycle`, () => {
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, `${settings.hudScale}% · click to cycle`, () => {
       const order = [80, 100, 120] as const
       const hudScale = order[(order.indexOf(loadSettings().hudScale) + 1) % order.length]
       storeSettings({ ...loadSettings(), hudScale })
       this.resize()
     })
-    row += 56
+    row += 50
 
     this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
     const motionLabels: Record<MotionSetting, string> = { auto: 'Auto · system setting', on: 'On · minimal animation', off: 'Off · full animation' }
-    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 }, motionLabels[settings.motion] + '  — click to cycle', () => {
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, motionLabels[settings.motion] + ' — cycle', () => {
       const order: MotionSetting[] = ['auto', 'on', 'off']
       const motion = order[(order.indexOf(loadSettings().motion) + 1) % order.length]
       storeSettings({ ...loadSettings(), motion })
       this.paint()
     })
-    row += 52
-    this.button({ x: rowX, y: row, w: rowW, h: 32 }, 'Back to menu', () => this.show('pause'), false, true)
+
+    let inputRow = y + 102
+    this.text('INPUT BINDINGS', inputX, inputRow, 12, gold, 800)
+    inputRow += 22
+    const labels: Record<InputAction, string> = {
+      up: 'Move up', left: 'Move left', down: 'Move down', right: 'Move right',
+      action: 'Interact', food: 'Eat Lumenleaf', meal: 'Share meal', menu: 'Menu',
+    }
+    for (const action of inputActions) {
+      const capturing = this.capturingBinding === action
+      this.button({ x: inputX, y: inputRow, w: inputW, h: 27 },
+        capturing ? `${labels[action]} · press a key…` : `${labels[action]} · ${bindingLabel(settings.bindings[action])}`,
+        () => {
+          this.capturingBinding = capturing ? undefined : action
+          this.paint()
+        }, false, capturing)
+      inputRow += 33
+    }
+    this.button({ x: inputX, y: inputRow + 3, w: inputW, h: 27 }, 'Reset bindings to defaults', () => {
+      storeSettings({ ...loadSettings(), bindings: { ...defaultBindings } })
+      this.capturingBinding = undefined
+      this.colony.rebindInput()
+      this.paint()
+    })
+    inputRow += 39
+    this.wrap('Click a binding, then press a letter, number, arrow, Space, Enter, Tab or modifier key. Duplicates are moved automatically; Escape remains a menu backup.', inputX, inputRow, inputW, 11, muted, 15)
+
+    this.button({ x: rowX, y: y + 518, w: wide - 52, h: 30 }, 'Back to menu', () => this.show('pause'), false, true)
   }
 
   private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {

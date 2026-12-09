@@ -16,6 +16,8 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { crewPosition, settlerPosition } from '../systems/schedules'
+import { inputActions, keyCode } from '../systems/input'
+import type { InputAction } from '../systems/input'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
@@ -49,10 +51,15 @@ function compact<T>(items: T[], keep: (item: T) => boolean) {
   items.length = write
 }
 
-const gameKeys = {
-  up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
-  action: CODES.E, food: CODES.FOUR, meal: CODES.FIVE,
-  arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
+type GameKey = InputAction | 'arrowUp' | 'arrowLeft' | 'arrowDown' | 'arrowRight'
+
+function gameKeys() {
+  const bindings = loadSettings().bindings
+  const configured = Object.fromEntries(inputActions.map(action => [action, keyCode(bindings[action])])) as Record<InputAction, number>
+  return {
+    ...configured,
+    arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
+  }
 }
 
 const PIXEL_EFFECTS = [
@@ -104,7 +111,7 @@ export class ColonyScene extends Phaser.Scene {
   private dynamicLightKey = ''
   private relayPulseLight?: Light
   private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
-  private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
+  private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
@@ -214,11 +221,20 @@ export class ColonyScene extends Phaser.Scene {
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
-    this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
+    this.rebindInput()
+    this.refresh()
+  }
+
+  rebindInput() {
+    const keyboard = this.input.keyboard!
+    for (const key of new Set(Object.values(this.keys))) {
+      key.removeAllListeners()
+      keyboard.removeKey(key, true, false)
+    }
+    this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
     this.keys.meal.on('down', () => this.shareMeal())
-    this.refresh()
   }
 
   private createPixelEffects() {
@@ -629,7 +645,7 @@ export class ColonyScene extends Phaser.Scene {
   update(time: number, delta: number) {
     const dt = Math.min(delta, 50) / 1000
     if (this.activePlay && !this.panelOpen && !this.transitioning) {
-      const held = (low: keyof typeof gameKeys, high: keyof typeof gameKeys) =>
+      const held = (low: GameKey, high: GameKey) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
       const y = held('down', 'arrowDown') - held('up', 'arrowUp')
