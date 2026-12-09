@@ -633,10 +633,10 @@
 **Description:** Establish versioned release metadata, changelog format and a documented manual launch verification matrix matching the roadmap.
 
 **Acceptance criteria:**
-- [ ] The app has a clear semantic version baseline and visible/debug-accessible version metadata.
-- [ ] Changelog entries describe player-facing changes accurately.
-- [ ] Launch verification covers web, desktop, migration, epilogue, resize/fullscreen and performance.
-- [ ] Docs do not claim unverified platform support.
+- [x] The app has a clear semantic version baseline and visible/debug-accessible version metadata.
+- [x] Changelog entries describe player-facing changes accurately.
+- [x] Launch verification covers web, desktop, migration, epilogue, resize/fullscreen and performance.
+- [x] Docs do not claim unverified platform support.
 
 **Verification:** docs/version tests where practical, `npm run ci` passes.
 
