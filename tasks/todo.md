@@ -207,15 +207,15 @@
 **Description:** Add one high-value interior or interior station that supports the colony fantasy, prioritizing Water Condenser, Signal Relay or Sky Scanner.
 
 **Acceptance criteria:**
-- [ ] One additional structure/landmark interior is enterable and exitable.
-- [ ] At least one interior station performs a real game action.
-- [ ] Collision prevents trapping or unreachable stations.
-- [ ] Existing interiors still work.
+- [x] One additional structure/landmark interior is enterable and exitable.
+- [x] At least one interior station performs a real game action.
+- [x] Collision prevents trapping or unreachable stations.
+- [x] Existing interiors still work.
 
 **Verification:**
-- [ ] Interior tests pass: `npm test -- src/systems/interiors.test.ts`
-- [ ] Full tests pass: `npm test`
-- [ ] Manual gameplay check of entry, station and exit.
+- [x] Interior tests pass: `npm test -- src/systems/interiors.test.ts`
+- [x] Full tests pass: `npm test`
+- [x] Manual gameplay check of entry, station and exit.
 
 **Dependencies:** Task 7
 

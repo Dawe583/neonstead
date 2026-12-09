@@ -24,10 +24,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Checkpoint: Foundation
 
-- [ ] `npm test` passes
-- [ ] `npm run build` passes
-- [ ] Existing saves still load
-- [ ] New save fields survive save/load round-trips
+- [x] `npm test` passes
+- [x] `npm run build` passes
+- [x] Existing saves still load
+- [x] New save fields survive save/load round-trips
 
 ### Phase 2: Visible caravan slice
 
@@ -37,23 +37,23 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Checkpoint: Living colony slice
 
-- [ ] Caravan appears only when story state says it arrived
-- [ ] At least three settlers persist and have distinct dialogue/interactions
-- [ ] Settler interactions do not break existing story objectives
-- [ ] `npm run ci` passes locally
+- [x] Caravan appears only when story state says it arrived
+- [x] At least three settlers persist and have distinct dialogue/interactions
+- [x] Settler interactions do not break existing story objectives
+- [x] `npm run ci` passes locally
 
 ### Phase 3: Story-complete polish
 
 - [x] Task 7: Improve chapter completion messaging and epilogue guidance
 - [x] Task 8: Add lightweight crew/settler schedule movement
-- [ ] Task 9: Expand interiors where they reinforce the living-colony loop
+- [x] Task 9: Expand interiors where they reinforce the living-colony loop
 
 ### Checkpoint: Story-complete polish
 
-- [ ] Ending a chapter clearly states what changed in the colony
-- [ ] The epilogue suggests meaningful continuing activities
-- [ ] NPC movement is bounded and preserves 60 FPS
-- [ ] Full local CI and a manual gameplay pass complete
+- [x] Ending a chapter clearly states what changed in the colony
+- [x] The epilogue suggests meaningful continuing activities
+- [x] NPC movement is bounded and preserves 60 FPS
+- [x] Full local CI and a manual gameplay pass complete
 
 ## Risks and Mitigations
 
