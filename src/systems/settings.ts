@@ -13,9 +13,10 @@ export type Settings = {
   motion: MotionSetting
   language: Language
   bindings: InputBindings
+  dismissedHints: string[]
 }
 
-const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: defaultBindings }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: defaultBindings, dismissedHints: [] }
 
 let cachedStorage: unknown
 let cachedSettings: Settings | undefined
@@ -39,6 +40,7 @@ function parseSettings(raw: string | null | undefined): Settings {
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
       language: ['en', 'cs'].includes(data.language) ? data.language : defaults.language,
       bindings: parseBindings(data.bindings),
+      dismissedHints: Array.isArray(data.dismissedHints) ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && ['move', 'interact', 'quickUse', 'menu'].includes(id)) : [],
     }
   } catch {
     return { ...defaults }

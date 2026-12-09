@@ -11,31 +11,31 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('round-trips volume and motion settings', () => {
   storage()
-  expect(loadSettings()).toEqual({ volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
-  storeSettings({ volume: 35, musicVolume: 45, effectsVolume: 55, hudScale: 120, motion: 'on', language: 'en', bindings: { up: 'I', left: 'J', down: 'K', right: 'L', action: 'SPACE', food: 'F', meal: 'R', menu: 'Q' } })
-  expect(loadSettings()).toEqual({ volume: 35, musicVolume: 45, effectsVolume: 55, hudScale: 120, motion: 'on', language: 'en', bindings: { up: 'I', left: 'J', down: 'K', right: 'L', action: 'SPACE', food: 'F', meal: 'R', menu: 'Q' } })
+  expect(loadSettings()).toEqual({ volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
+  storeSettings({ volume: 35, musicVolume: 45, effectsVolume: 55, hudScale: 120, motion: 'on', language: 'en', bindings: { up: 'I', left: 'J', down: 'K', right: 'L', action: 'SPACE', food: 'F', meal: 'R', menu: 'Q' }, dismissedHints: [] })
+  expect(loadSettings()).toEqual({ volume: 35, musicVolume: 45, effectsVolume: 55, hudScale: 120, motion: 'on', language: 'en', bindings: { up: 'I', left: 'J', down: 'K', right: 'L', action: 'SPACE', food: 'F', meal: 'R', menu: 'Q' }, dismissedHints: [] })
 })
 
 it('clamps out-of-range volume and rejects unknown motion values', () => {
   const { map } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ volume: 240, motion: 'wild' }))
-  expect(loadSettings()).toEqual({ volume: 100, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
+  expect(loadSettings()).toEqual({ volume: 100, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
 })
 
 it('clamps independent music and effects volumes', () => {
   const { map } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ volume: 50, musicVolume: 240, effectsVolume: -8, motion: 'auto' }))
-  expect(loadSettings()).toEqual({ volume: 50, musicVolume: 100, effectsVolume: 0, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
+  expect(loadSettings()).toEqual({ volume: 50, musicVolume: 100, effectsVolume: 0, hudScale: 100, motion: 'auto', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
 })
 
 it('reuses parsed settings without repeatedly hitting storage', () => {
   const { map, api } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ volume: 20, motion: 'off' }))
   expect(loadSettings().volume).toBe(20)
-  expect(loadSettings()).toEqual({ volume: 20, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'off', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
+  expect(loadSettings()).toEqual({ volume: 20, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'off', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
   expect(api.getItem).toHaveBeenCalledTimes(1)
-  storeSettings({ volume: 55, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'on', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
-  expect(loadSettings()).toEqual({ volume: 55, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'on', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' } })
+  storeSettings({ volume: 55, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'on', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
+  expect(loadSettings()).toEqual({ volume: 55, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'on', language: 'en', bindings: { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }, dismissedHints: [] })
 })
 
 it('accepts only supported HUD scale presets', () => {
@@ -58,4 +58,11 @@ it('accepts only supported languages', () => {
   expect(loadSettings().language).toBe('cs')
   storage(new Map([['neonstead.settings.v1', JSON.stringify({ language: 'xx' })]]))
   expect(loadSettings().language).toBe('en')
+})
+
+
+it('round-trips dismissed onboarding hints and rejects unknown hint ids', () => {
+  const { map } = storage()
+  map.set('neonstead.settings.v1', JSON.stringify({ dismissedHints: ['move', 'unknown', 'menu'] }))
+  expect(loadSettings().dismissedHints).toEqual(['move', 'menu'])
 })
