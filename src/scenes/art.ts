@@ -771,6 +771,14 @@ function facility(r: Ink, id: Structure, tier: Tier, base = true) {
 
 const MAIN: Partial<Record<Structure, (r: Ink) => void>> = { habitat, condenser, relay }
 
+function facilityDoor(r: Ink, x: number, accent: number) {
+  r(0x292132, x - 6, -12, 13, 14)
+  r(0x564556, x - 4, -9, 9, 11)
+  r(0x382b40, x - 1, -9, 3, 11)
+  r(accent, x - 4, -11, 9, 2)
+  r(0xffe4b2, x + 2, -4, 2, 1)
+}
+
 export function buildingSprite(scene: Phaser.Scene, id: Structure, tier: Tier) {
   const main = MAIN[id]
   return paint(scene, `building-${id}-${tier}`, 64, 84, 32, 74, r => {
@@ -778,6 +786,8 @@ export function buildingSprite(scene: Phaser.Scene, id: Structure, tier: Tier) {
       if (tier > 1) facility(r, id, tier, false)
       main(r)
     } else facility(r, id, tier)
+    if (id === 'refinery') facilityDoor(r, 8, 0xfaae68)
+    if (id === 'greenhouse') facilityDoor(r, 0, 0xb7e296)
     for (let i = 0; i < tier; i++) {
       r(0x1d1826, i * 5 - tier * 2.5 - 1 | 0, 3, 4, 4)
       r(0xf8d296, i * 5 - tier * 2.5 | 0, 4, 2, 2)

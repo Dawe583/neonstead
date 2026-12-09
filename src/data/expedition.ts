@@ -13,7 +13,7 @@ type Site = {
 export const SITES = {
   lantern: {
     zone: 'flats', x: 63, y: 38, name: 'Lantern Depot',
-    log: { x: 63, y: 39, name: 'Read the depot chalkboard', text: 'FIRST WINTER: One cup per person. No exceptions, even for the foreman. “Left a spare under the broken lamp southwest of the depot. It’s for whoever comes next.”' },
+    log: { x: 64, y: 39, name: 'Read the depot chalkboard', text: 'FIRST WINTER: One cup per person. No exceptions, even for the foreman. “Left a spare under the broken lamp southwest of the depot. It’s for whoever comes next.”' },
     cache: { x: 59, y: 41, loot: { seed: 2, crop: 1 }, text: 'Someone wrapped a fresh leaf and seeds in a child’s winter scarf.' },
   },
   station: {
