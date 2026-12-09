@@ -444,9 +444,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .38), w - 2, Math.floor(h * .34))
     this.ctx.fillStyle = '#1b1827'
     this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .72), w - 2, h)
-    this.ctx.fillStyle = this.pattern('rgba(255, 235, 205, .045)')
+    this.ctx.fillStyle = this.pattern('rgba(255, 235, 205, .065)')
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
-    this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .12)', true)
+    this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .16)', true)
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
     this.ctx.restore()
     this.rect({ x: x + 4, y: y + 3, w: w - 8, h: 2 }, 'rgba(255, 240, 218, .045)')
@@ -523,9 +523,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .42), w - 2, Math.floor(h * .34))
     this.ctx.fillStyle = disabled ? '#222029' : primary ? '#254b43' : '#2c2736'
     this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .76), w - 2, h)
-    this.ctx.fillStyle = this.pattern(disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.04)')
+    this.ctx.fillStyle = this.pattern(disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.055)')
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
-    this.ctx.fillStyle = this.pattern('rgba(0,0,0,.1)', true)
+    this.ctx.fillStyle = this.pattern('rgba(0,0,0,.14)', true)
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
     this.ctx.restore()
     this.strokeChamfer(box, cut, '#05040a', 2)
@@ -564,7 +564,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)
     if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, this.t('hud.missionLog'), `CH. ${activeChapter.number} / 05`, gold)) {
-    this.fitText(chapterText(activeChapterId, 'name'), mission.x + 14, mission.y + 43, mission.w - 28, 14, gold, 700)
+    this.fitText(chapterText(activeChapterId, 'name').toUpperCase(), mission.x + 14, mission.y + 45, mission.w - 28, 8, gold, 400, 'left', pixelFont)
     const next = this.endingChapter ? this.t('ending.completePrefix') + chapterText(activeChapterId, 'next') : objective(s)
     const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
     const facilities = expanded ? facilityOrder : structureOrder
@@ -618,9 +618,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       } else if (id === 'emberRoot') {
         this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
       } else this.rect(slot, '#383042')
-      this.text(pad(i + 1), x + 7, y + 4, 8, muted, 700)
+      this.text(pad(i + 1), x + 7, y + 4, 7, muted, 400, 'left', pixelFont)
       this.fitText(itemDisplayName(id).split(' ')[0].toUpperCase(), x + 7, y + 21, slotWidth - 14, 9, item.color, 750)
-      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 3, 14, ink, 750, 'right')
+      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 4, 9, ink, 400, 'right', pixelFont)
     })
     }
     }
@@ -652,8 +652,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
-    this.text(label, x, y, 10, muted, 650)
-    this.text(amount + ' / ' + total, x + 204, y, 11, fill, 650, 'right')
+    this.text(label, x, y + 1, 7, muted, 400, 'left', pixelFont)
+    this.text(amount + ' / ' + total, x + 204, y + 1, 7, fill, 400, 'right', pixelFont)
     this.fillChamfer({ x, y: y + 16, w: 204, h: 6 }, 3, '#443649')
     if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
   }
@@ -669,7 +669,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.imageSmoothingEnabled = false
       this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
     }
-    this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
+    this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
     this.wrap(this.revealedText(text), textX, y + 29, width)
     this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
