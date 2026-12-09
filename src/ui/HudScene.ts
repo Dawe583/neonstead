@@ -676,7 +676,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private modal(s: State, overlay: Overlay) {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
-    const wide = dossier ? 672 : 500
+    const wide = dossier ? 672 : overlay === 'saves' ? 560 : 500
     const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
@@ -921,28 +921,28 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       if (info) {
         const when = new Date(info.savedAt)
         const stamp = `${pad(when.getHours())}:${pad(when.getMinutes())}`
-        this.text(`SLOT ${info.slot} · DAY ${pad(info.day)} · CHAPTER ${info.chapter}`, rowX + 12, row + 8, 13, ink, 700)
-        this.text(`Saved at ${stamp}`, rowX + 12, row + 27, 11, muted)
+        this.fitText(this.t('saves.summary', { slot: info.slot, day: pad(info.day), chapter: info.chapter }), rowX + 12, row + 8, rowW - 280, 13, ink, 700)
+        this.fitText(this.t('saves.savedAt', { time: stamp }), rowX + 12, row + 27, rowW - 280, 11, muted)
       } else {
         this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
-        this.text('No expedition archived here yet', rowX + 12, row + 27, 11, muted)
+        this.fitText(this.t('saves.emptyCopy'), rowX + 12, row + 27, rowW - 280, 11, muted)
       }
-      this.button({ x: rowX + rowW - 244, y: row + 9, w: 52, h: 30 }, this.t('saves.save'), () => {
+      this.button({ x: rowX + rowW - 254, y: row + 9, w: 48, h: 30 }, this.t('saves.save'), () => {
         saveSlot(s, i + 1)
         this.message(this.t('saves.saved', { slot: i + 1 }))
         this.paint()
       })
-      this.button({ x: rowX + rowW - 186, y: row + 9, w: 52, h: 30 }, this.t('saves.load'), () => {
+      this.button({ x: rowX + rowW - 200, y: row + 9, w: 48, h: 30 }, this.t('saves.load'), () => {
         const restored = loadSlot(i + 1)
         if (!restored) return
         this.show()
         this.colony.startPlay(restored)
         this.message(this.t('saves.restored', { slot: i + 1 }), 'Warden’s journal')
       }, !info)
-      this.button({ x: rowX + rowW - 128, y: row + 9, w: 62, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
-      this.button({ x: rowX + rowW - 60, y: row + 9, w: 52, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
+      this.button({ x: rowX + rowW - 146, y: row + 9, w: 68, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
+      this.button({ x: rowX + rowW - 72, y: row + 9, w: 64, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
     })
-    this.text('Slots are manual archives — the expedition also autosaves as you play.', rowX, y + 104 + 3 * 58 + 6, 11, muted)
+    this.fitText(this.t('saves.footer'), rowX, y + 104 + 3 * 58 + 6, rowW, 11, muted)
   }
 
   private skills(s: State, x: number, y: number) {

@@ -33,3 +33,10 @@ it('localizes expedition archive labels', () => {
   expect(translate('cs', 'saves.saved')).toBe('Expedice archivována do slotu {slot}.')
   expect(translate('cs', 'saves.restored')).toBe('Expedice obnovena ze slotu {slot}.')
 })
+
+it('localizes expedition archive metadata and explanatory copy', () => {
+  expect(translate('cs', 'saves.summary')).toBe('SLOT {slot} · DEN {day} · KAPITOLA {chapter}')
+  expect(translate('cs', 'saves.savedAt')).toBe('Uloženo v {time}')
+  expect(translate('cs', 'saves.emptyCopy')).toBe('Zatím tu není archivovaná žádná expedice')
+  expect(translate('cs', 'saves.footer')).toBe('Sloty jsou ruční archivy — expedice se při hraní také automaticky ukládá.')
+})
