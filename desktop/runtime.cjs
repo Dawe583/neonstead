@@ -1,4 +1,4 @@
-const gameUrl = 'neonstead://game/index.html'
+const gameUrl = process.env.NEONSTEAD_DEV_URL || 'neonstead://game/index.html'
 
 function assetName(raw) {
   const url = new URL(raw)

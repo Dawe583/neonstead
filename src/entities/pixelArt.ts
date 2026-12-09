@@ -1,0 +1,308 @@
+export type RGBA = readonly [number, number, number, number]
+
+export function hexToRgba(hex: string, alpha = 255): RGBA {
+  const clean = hex.startsWith('#') ? hex.slice(1) : hex
+  const n = parseInt(clean, 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, alpha]
+}
+
+export function mixRgba(a: RGBA, b: RGBA, t: number): RGBA {
+  const u = 1 - t
+  return [
+    Math.round(a[0] * u + b[0] * t),
+    Math.round(a[1] * u + b[1] * t),
+    Math.round(a[2] * u + b[2] * t),
+    Math.round(a[3] * u + b[3] * t),
+  ]
+}
+
+export interface ColorRamp {
+  dark: string
+  shadow: string
+  mid: string
+  light: string
+  spec: string
+}
+
+const OUTLINE_TINT: RGBA = [26, 20, 36, 255]
+
+/**
+ * Integer pixel buffer with selective colored outlines and crisp primitives.
+ * Renders deterministically to a 2D canvas without subpixel blur.
+ */
+export class PixelCanvas {
+  readonly data: Uint8ClampedArray
+
+  constructor(readonly width: number, readonly height: number) {
+    this.data = new Uint8ClampedArray(width * height * 4)
+  }
+
+  private idx(x: number, y: number) {
+    return (y * this.width + x) * 4
+  }
+
+  inBounds(x: number, y: number) {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height
+  }
+
+  get(x: number, y: number): RGBA {
+    if (!this.inBounds(x, y)) return [0, 0, 0, 0]
+    const i = this.idx(x, y)
+    return [this.data[i], this.data[i + 1], this.data[i + 2], this.data[i + 3]]
+  }
+
+  px(x: number, y: number, color: string | RGBA, alpha = 255) {
+    const xi = Math.round(x)
+    const yi = Math.round(y)
+    if (!this.inBounds(xi, yi)) return
+    const c = typeof color === 'string' ? hexToRgba(color, alpha) : color
+    const i = this.idx(xi, yi)
+    if (c[3] >= 255) {
+      this.data[i] = c[0]
+      this.data[i + 1] = c[1]
+      this.data[i + 2] = c[2]
+      this.data[i + 3] = 255
+      return
+    }
+    if (c[3] <= 0) return
+    const sa = c[3] / 255
+    const da = this.data[i + 3] / 255
+    const outA = sa + da * (1 - sa)
+    if (outA <= 0) return
+    this.data[i] = Math.round((c[0] * sa + this.data[i] * da * (1 - sa)) / outA)
+    this.data[i + 1] = Math.round((c[1] * sa + this.data[i + 1] * da * (1 - sa)) / outA)
+    this.data[i + 2] = Math.round((c[2] * sa + this.data[i + 2] * da * (1 - sa)) / outA)
+    this.data[i + 3] = Math.round(outA * 255)
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string | RGBA, alpha = 255) {
+    const c = typeof color === 'string' ? hexToRgba(color, alpha) : color
+    const x0 = Math.round(x)
+    const y0 = Math.round(y)
+    const x1 = x0 + Math.round(w)
+    const y1 = y0 + Math.round(h)
+    for (let py = y0; py < y1; py++) {
+      for (let px = x0; px < x1; px++) this.px(px, py, c)
+    }
+  }
+
+  /** Horizontal shaded band: light on left/top, mid center, shadow right/bottom. */
+  shadedRect(x: number, y: number, w: number, h: number, ramp: Pick<ColorRamp, 'shadow' | 'mid' | 'light'>) {
+    const x0 = Math.round(x)
+    const y0 = Math.round(y)
+    const rw = Math.round(w)
+    const rh = Math.round(h)
+    if (rw <= 0 || rh <= 0) return
+    this.rect(x0, y0, rw, rh, ramp.mid)
+    if (rw >= 3) {
+      this.rect(x0, y0, 1, rh, ramp.light)
+      this.rect(x0 + rw - 1, y0, 1, rh, ramp.shadow)
+    }
+    if (rh >= 3) {
+      this.rect(x0, y0 + rh - 1, rw, 1, ramp.shadow)
+    }
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, color: string | RGBA, alpha = 255) {
+    const c = typeof color === 'string' ? hexToRgba(color, alpha) : color
+    const minX = Math.floor(cx - rx)
+    const maxX = Math.ceil(cx + rx)
+    const minY = Math.floor(cy - ry)
+    const maxY = Math.ceil(cy + ry)
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = (px - cx) / rx
+        const dy = (py - cy) / ry
+        if (dx * dx + dy * dy <= 1) this.px(px, py, c)
+      }
+    }
+  }
+
+  /** Shaded sphere/oval lit from top-left for heads, shoulders, and helmets. */
+  shadedEllipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    ramp: Pick<ColorRamp, 'dark' | 'shadow' | 'mid' | 'light'>,
+  ) {
+    const dark = hexToRgba(ramp.dark)
+    const shadow = hexToRgba(ramp.shadow)
+    const mid = hexToRgba(ramp.mid)
+    const light = hexToRgba(ramp.light)
+    const minX = Math.floor(cx - rx)
+    const maxX = Math.ceil(cx + rx)
+    const minY = Math.floor(cy - ry)
+    const maxY = Math.ceil(cy + ry)
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = (px - cx) / rx
+        const dy = (py - cy) / ry
+        if (dx * dx + dy * dy > 1) continue
+        const n = dx * 0.65 + dy * 0.75
+        if (n < -0.35) this.px(px, py, light)
+        else if (n < 0.35) this.px(px, py, mid)
+        else if (n < 0.72) this.px(px, py, shadow)
+        else this.px(px, py, dark)
+      }
+    }
+  }
+
+  line(x0: number, y0: number, x1: number, y1: number, color: string | RGBA, alpha = 255) {
+    const c = typeof color === 'string' ? hexToRgba(color, alpha) : color
+    let ax = Math.round(x0)
+    let ay = Math.round(y0)
+    const bx = Math.round(x1)
+    const by = Math.round(y1)
+    const dx = Math.abs(bx - ax)
+    const dy = Math.abs(by - ay)
+    const sx = ax < bx ? 1 : -1
+    const sy = ay < by ? 1 : -1
+    let err = dx - dy
+    while (true) {
+      this.px(ax, ay, c)
+      if (ax === bx && ay === by) break
+      const e2 = 2 * err
+      if (e2 > -dy) {
+        err -= dy
+        ax += sx
+      }
+      if (e2 < dx) {
+        err += dx
+        ay += sy
+      }
+    }
+  }
+
+  /**
+   * Selective colored outline: wraps any transparent pixel adjacent (4-way)
+   * to an opaque pixel with a darkened, plum-tinted version of that neighbor.
+   * Rows >= skipBelowY are left un-outlined (useful for soft ground shadows).
+   */
+  applySelectiveOutline(strength = 0.68, skipBelowY = this.height) {
+    const snapshot = new Uint8ClampedArray(this.data)
+    const dirs = [
+      [0, -1],
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+    ] as const
+    for (let y = 0; y < Math.min(this.height, skipBelowY); y++) {
+      for (let x = 0; x < this.width; x++) {
+        const i = this.idx(x, y)
+        if (snapshot[i + 3] > 0) continue
+        let r = 0, g = 0, b = 0, count = 0
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx
+          const ny = y + dy
+          if (!this.inBounds(nx, ny) || ny >= skipBelowY) continue
+          const ni = this.idx(nx, ny)
+          if (snapshot[ni + 3] >= 200) {
+            r += snapshot[ni]
+            g += snapshot[ni + 1]
+            b += snapshot[ni + 2]
+            count++
+          }
+        }
+        if (count > 0) {
+          const avg: RGBA = [Math.round(r / count), Math.round(g / count), Math.round(b / count), 255]
+          const outline = mixRgba(avg, OUTLINE_TINT, strength)
+          this.data[i] = outline[0]
+          this.data[i + 1] = outline[1]
+          this.data[i + 2] = outline[2]
+          this.data[i + 3] = 255
+        }
+      }
+    }
+  }
+
+  blitTo(ctx: CanvasRenderingContext2D) {
+    const img = ctx.createImageData(this.width, this.height)
+    img.data.set(this.data)
+    ctx.putImageData(img, 0, 0)
+  }
+}
+
+export interface CharacterPalette {
+  skin: ColorRamp
+  hair: ColorRamp
+  coat: ColorRamp
+  under: ColorRamp
+  pants: ColorRamp
+  boots: ColorRamp
+  accent: ColorRamp
+  eye: string
+  bgDark: string
+  bgMid: string
+  bgLight: string
+}
+
+export const CHARACTER_PALETTES = {
+  warden: {
+    skin: { dark: '#8d5342', shadow: '#c48160', mid: '#e8aa82', light: '#f6c8a6', spec: '#ffe3ca' },
+    hair: { dark: '#1e1629', shadow: '#2d233d', mid: '#413456', light: '#5f4d78', spec: '#8570a1' },
+    coat: { dark: '#1b383c', shadow: '#2b5959', mid: '#48847d', light: '#6ba89e', spec: '#9cd2c6' },
+    under: { dark: '#231e2c', shadow: '#352e41', mid: '#4b4359', light: '#69607a', spec: '#8c839e' },
+    pants: { dark: '#1c1926', shadow: '#2d293b', mid: '#403b52', light: '#59536e', spec: '#76708c' },
+    boots: { dark: '#241a20', shadow: '#3f2c30', mid: '#5e4242', light: '#825f58', spec: '#a68276' },
+    accent: { dark: '#296b64', shadow: '#44a395', mid: '#79dec3', light: '#b5f7e2', spec: '#e6fff7' },
+    eye: '#263845',
+    bgDark: '#26333e',
+    bgMid: '#374c57',
+    bgLight: '#4c6a73',
+  },
+  kael: {
+    skin: { dark: '#6b3b30', shadow: '#965745', mid: '#bf795d', light: '#dda07e', spec: '#f2c1a0' },
+    hair: { dark: '#21161d', shadow: '#35232b', mid: '#4c343d', light: '#6c4f57', spec: '#9b8286' },
+    coat: { dark: '#4a2124', shadow: '#753735', mid: '#a85749', light: '#cc7962', spec: '#e8a285' },
+    under: { dark: '#211e29', shadow: '#332f3d', mid: '#484354', light: '#655f73', spec: '#878196' },
+    pants: { dark: '#1e1c28', shadow: '#312f40', mid: '#464459', light: '#605e75', spec: '#7c7a94' },
+    boots: { dark: '#241819', shadow: '#402926', mid: '#614138', light: '#856050', spec: '#aa8570' },
+    accent: { dark: '#8c5527', shadow: '#c47f3d', mid: '#f2b568', light: '#ffd899', spec: '#fff0cc' },
+    eye: '#332428',
+    bgDark: '#3b242c',
+    bgMid: '#59373f',
+    bgLight: '#7a4d50',
+  },
+  nova: {
+    skin: { dark: '#355c61', shadow: '#548b8d', mid: '#84c4bc', light: '#b6e0d8', spec: '#e2f5f0' },
+    hair: { dark: '#54666e', shadow: '#7d9299', mid: '#b5c7c4', light: '#d7e6e0', spec: '#f2faf7' },
+    coat: { dark: '#1d3642', shadow: '#2d5361', mid: '#447685', light: '#689eab', spec: '#9bcad4' },
+    under: { dark: '#1c2430', shadow: '#2c394a', mid: '#425369', light: '#5d738c', spec: '#839bb5' },
+    pants: { dark: '#1c2633', shadow: '#2b3b4d', mid: '#3f556b', light: '#59748c', spec: '#7a98b0' },
+    boots: { dark: '#1e2833', shadow: '#324252', mid: '#4f6578', light: '#758fa3', spec: '#a6bfd1' },
+    accent: { dark: '#26786b', shadow: '#44b8a0', mid: '#86f2d4', light: '#c4ffed', spec: '#ebfff8' },
+    eye: '#a2ffde',
+    bgDark: '#1f333d',
+    bgMid: '#2e4d59',
+    bgLight: '#426d7a',
+  },
+  lyra: {
+    skin: { dark: '#805249', shadow: '#b37d6d', mid: '#daa890', light: '#efd0ba', spec: '#fce7d7' },
+    hair: { dark: '#2a1a3d', shadow: '#422a5c', mid: '#614180', light: '#8560a6', spec: '#b08ccf' },
+    coat: { dark: '#362147', shadow: '#54356b', mid: '#785091', light: '#9d74b5', spec: '#c49ed9' },
+    under: { dark: '#241d33', shadow: '#392e4f', mid: '#53456e', light: '#72628f', spec: '#9687b3' },
+    pants: { dark: '#221c30', shadow: '#352c4a', mid: '#4b4066', light: '#655885', spec: '#8578a6' },
+    boots: { dark: '#261c2e', shadow: '#402f4a', mid: '#5e476b', light: '#80658f', spec: '#a68ab5' },
+    accent: { dark: '#8a408c', shadow: '#c26bc2', mid: '#f0a3eb', light: '#ffd1fa', spec: '#ffedfd' },
+    eye: '#38254a',
+    bgDark: '#302342',
+    bgMid: '#493661',
+    bgLight: '#664d82',
+  },
+  jax: {
+    skin: { dark: '#5e342f', shadow: '#854e45', mid: '#ad6d5c', light: '#cf937c', spec: '#e8b9a2' },
+    hair: { dark: '#241724', shadow: '#3d263a', mid: '#5b3952', light: '#7d5470', spec: '#a37894' },
+    coat: { dark: '#3b2e1e', shadow: '#5c482e', mid: '#826843', light: '#ab8d5e', spec: '#d1b584' },
+    under: { dark: '#4a3d33', shadow: '#756252', mid: '#a89079', light: '#d6bfa6', spec: '#f2e2cf' },
+    pants: { dark: '#21222b', shadow: '#343645', mid: '#4b4e61', light: '#676b80', spec: '#888da3' },
+    boots: { dark: '#261b18', shadow: '#422f28', mid: '#63483b', light: '#876856', spec: '#ad8e79' },
+    accent: { dark: '#8c6b23', shadow: '#c79e3c', mid: '#f7d472', light: '#ffeaab', spec: '#fff8db' },
+    eye: '#2d2029',
+    bgDark: '#3b3025',
+    bgMid: '#594937',
+    bgLight: '#7a654b',
+  },
+} as const satisfies Record<string, CharacterPalette>
+
+export type ActorId = keyof typeof CHARACTER_PALETTES

@@ -8,10 +8,10 @@ With Node.js 22.12+:
 
 ```sh
 npm ci
-npm run desktop:dev
+npm run desktop
 ```
 
-Neonstead opens fullscreen in its own window, with the mission log, map, inventory and crew panels drawn over the world. Choose **Start expedition**. The game saves automatically on this PC; choose **Continue expedition** on return.
+Neonstead opens fullscreen in its own window, with the mission log, map, inventory and crew panels drawn over the world. Choose **Start expedition**. The game saves automatically on this PC; choose **Continue expedition** on return. For development with hot reloading, use `npm run desktop:dev`.
 
 To play the browser build, run `npm run dev` and open the local Vite URL. Browser and desktop saves are separate.
 
@@ -42,5 +42,17 @@ npm run preview
 Vite builds a static site into `dist/`. The Phaser world, sprites and props are drawn in code; no external art or network services are required. Game data is in `src/data`, simulation and saves in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
 
 Run `npm run desktop:package` on Linux to build the AppImage, or on Windows to build the NSIS installer. Packages are written to `release/`; the **Package Neonstead desktop** GitHub Actions workflow also uploads both as artifacts.
+
+## Game-development toolbelt
+
+```sh
+npm run assets:fx      # regenerate pixelfx sprite atlases
+npm run assets:atlas   # pack art-src/sprites into a Phaser atlas when hand-drawn sprites exist
+npm run assets:sfx     # render jsfxr reference sounds for sound-design comparison
+npm run tools:desktop  # install Tiled, LDtk and Pixelorama locally
+npm run tools:skills   # install the pixelfx agent skill locally
+```
+
+The development server also loads the Phaser Inspector panel for live game/scene tuning. See [the toolbelt reference](docs/TOOLBELT.md) for every integrated or evaluated tool.
 
 See [the game design](docs/GAME_DESIGN.md) for the crew, world and five-chapter outline.

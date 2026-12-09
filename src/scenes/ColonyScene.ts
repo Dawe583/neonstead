@@ -7,7 +7,7 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
-import { FRAME, makeActors } from '../entities/sprites'
+import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
@@ -35,7 +35,14 @@ const gameKeys = {
   action: CODES.E, food: CODES.FOUR,
   arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
 }
-const ORIGIN_Y = FRAME.footY / FRAME.height
+
+const PIXEL_EFFECTS = [
+  { id: 'campfire', frames: 36, pivotY: .875 },
+  { id: 'energy-core', frames: 29, pivotY: .88 },
+  { id: 'hologram', frames: 48, pivotY: .885 },
+  { id: 'plasma-ball', frames: 36, pivotY: .923 },
+] as const
+type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
   updateHud(s: State): void
@@ -61,6 +68,7 @@ export class ColonyScene extends Phaser.Scene {
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
   private sceneLights: Light[] = []
+  private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
   private moving = false
@@ -81,6 +89,12 @@ export class ColonyScene extends Phaser.Scene {
     super('colony')
   }
 
+  preload() {
+    for (const effect of PIXEL_EFFECTS) {
+      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.png`, `assets/fx/${effect.id}.json`)
+    }
+  }
+
   create() {
     this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
     for (const image of drawScenery(this, this.sceneLights)) {
@@ -96,9 +110,9 @@ export class ColonyScene extends Phaser.Scene {
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
-      this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, ORIGIN_Y).setDepth(point.y + 4)
+      this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4)
     }
-    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, ORIGIN_Y)
+    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
     this.fx = this.add.graphics().setDepth(8500)
     const cloud = paint(this, 'cloud', 96, 48, 48, 24, (r) => {
       for (let i = 0; i < 9; i++) {
@@ -134,7 +148,50 @@ export class ColonyScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
+    this.createPixelEffects()
     this.refresh()
+  }
+
+  private createPixelEffects() {
+    for (const effect of PIXEL_EFFECTS) {
+      const key = `fx-${effect.id}`
+      if (!this.anims.exists(key)) {
+        this.anims.create({
+          key,
+          frames: this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 }),
+          frameRate: 12,
+          repeat: -1,
+        })
+      }
+      this.animatedFx[effect.id] = this.add.sprite(0, 0, key)
+        .setOrigin(.5, effect.pivotY)
+        .setScale(.2)
+        .play(key)
+    }
+
+    const camp = world(CAMP)
+    this.animatedFx.campfire.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
+    this.animatedFx['energy-core'].setScale(.19)
+    this.animatedFx.hologram.setScale(.22)
+    this.animatedFx['plasma-ball'].setScale(.19)
+    for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
+    this.syncPixelEffects()
+  }
+
+  private syncPixelEffects() {
+    const refinery = world(STRUCTURES.refinery)
+    const relay = world(STRUCTURES.relay)
+    const observatory = world(STRUCTURES.observatory)
+    this.animatedFx['energy-core']
+      .setPosition(refinery.x + 2, refinery.y - 2)
+      .setVisible(Boolean(structureTier(this.s, 'refinery')))
+    this.animatedFx.hologram
+      .setPosition(relay.x, relay.y - 8)
+      .setVisible(Boolean(structureTier(this.s, 'relay')))
+    this.animatedFx['plasma-ball']
+      .setPosition(observatory.x - 2, observatory.y - 12)
+      .setVisible(Boolean(structureTier(this.s, 'observatory')))
+    for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
   }
 
   private resizeCamera() {
@@ -228,6 +285,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private refresh() {
     this.syncPlayerPosition()
+    this.syncPixelEffects()
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
     this.syncTarget()
@@ -322,7 +380,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private animateActors(time: number) {
-    const frame = this.moving ? 1 + Math.floor(time / 110) % 4 : Math.floor(time / 650) % 2 ? 5 : 0
+    const still = this.motion.matches
+    const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     this.player.setTexture(`warden-${this.direction}-${frame}`)
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
@@ -330,7 +389,7 @@ export class ColonyScene extends Phaser.Scene {
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
       const facing: Direction = !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
-      image.setTexture(`${id}-${facing}-${Math.floor(time / 700 + i * .37) % 2 ? 5 : 0}`)
+      image.setTexture(`${id}-${facing}-${!still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0}`)
     }
   }
 

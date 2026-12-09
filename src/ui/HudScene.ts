@@ -6,7 +6,7 @@ import { SKILLS, skillBranches } from '../data/skills'
 import { CHAPTERS, INTRO } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
-import { drawPortrait } from '../entities/portraits'
+import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
@@ -66,7 +66,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.map = this.buildMap()
     for (const id of crewOrder) {
       const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 24
+      canvas.width = canvas.height = PORTRAIT_SIZE
       drawPortrait(canvas, id)
       this.portraits.set(id, canvas)
     }
@@ -339,14 +339,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
-    const textX = x + (portrait ? 65 : 15)
+    const textX = x + (portrait ? 70 : 15)
     const width = x + 417 - textX
-    const height = Math.max(portrait ? 68 : 58, this.lines(text, width, 14).length * 19 + 37)
+    const height = Math.max(portrait ? 74 : 58, this.lines(text, width, 14).length * 19 + 37)
     const y = bottom - height
     this.panel({ x, y, w: 432, h: height }, gold)
     if (portrait) {
       this.ctx.imageSmoothingEnabled = false
-      this.ctx.drawImage(this.portraits.get(portrait)!, x + 13, y + 13, 42, 42)
+      this.ctx.drawImage(this.portraits.get(portrait)!, x + 12, y + 13, 48, 48)
     }
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
     this.wrap(text, textX, y + 29, width)
