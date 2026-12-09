@@ -531,7 +531,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.strokeChamfer(box, cut, '#05040a', 2)
     this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), focused ? gold : primary ? '#8cd3b7' : 'rgba(142, 119, 150, .72)', focused ? 2 : 1)
     if (primary) for (let i = 0; i < 3; i++) this.rect({ x: x + 5, y: y + 5 + i * 7, w: 2, h: 4 }, mint)
-    this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, 9, disabled ? '#a59aac' : ink, 400, 'center', pixelFont)
+    const displayFont = label.length <= 28 ? pixelFont : bodyFont
+    this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, displayFont === pixelFont ? 9 : 12, disabled ? '#a59aac' : ink, displayFont === pixelFont ? 400 : 650, 'center', displayFont)
     if (!disabled) this.controls.push({
       box,
       run: () => {
@@ -744,7 +745,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
-    const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
+    const label = (value: string) => this.fitText(value, x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     const title = (value: string) => this.text(value, x + 26, y + 52, 31, ink, 800)
     const copy = (value: string, offset = 108) => this.wrap(value, x + 26, y + offset, wide - 52, 16, muted, 22)
     const button = (value: string, offset: number, run: () => void, primary = false) =>
@@ -772,8 +773,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       button(this.t('confirm.keep'), 158, () => this.show('title'), true)
       button(this.t('confirm.replace'), 202, () => this.begin(false))
     } else if (overlay === 'pause') {
-      this.text(this.t('pause.title'), x + 26, y + 18, 30, gold, 850)
-      this.text(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 56, 12, mint, 750)
+      this.fitText(this.t('pause.title'), x + 26, y + 22, wide - 52, 18, gold, 400, 'left', pixelFont)
+      this.fitText(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 58, wide - 56, 7, mint, 400, 'left', pixelFont)
       this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')
       button(this.t('pause.resume'), 94, () => this.show(), true)
       button(this.hudHidden ? this.t('pause.panelsHidden') : this.t('pause.panelsVisible'), 139, () => this.toggleHud())
@@ -818,7 +819,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private settingsModal(x: number, y: number, wide: number) {
-    this.text(this.t('settings.kicker'), x + 26, y + 22, 13, gold, 800)
+    this.fitText(this.t('settings.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     this.text(this.t('settings.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
@@ -835,18 +836,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.volumeControl(this.t('settings.effectsMix'), this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
     row += 52
 
-    this.text(this.t('settings.music'), rowX, row, 12, muted, 700)
+    this.fitText(this.t('settings.music'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
       this.t(this.audio.musicEnabled ? 'settings.musicOn' : 'settings.musicOff'), () => this.toggleMusic(), false, this.audio.musicEnabled)
     row += 50
 
-    this.text(this.t('settings.display'), rowX, row, 12, muted, 700)
+    this.fitText(this.t('settings.display'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
       this.t(this.scale.isFullscreen || Boolean(window.neonstead) ? 'settings.fullscreen' : 'settings.windowed'),
       () => this.fullscreen())
     row += 50
 
-    this.text(this.t('settings.hudScale'), rowX, row, 12, muted, 700)
+    this.fitText(this.t('settings.hudScale'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, this.t('settings.hudScaleValue', { scale: settings.hudScale }), () => {
       const order = [80, 100, 120] as const
       const hudScale = order[(order.indexOf(loadSettings().hudScale) + 1) % order.length]
@@ -855,7 +856,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
     row += 50
 
-    this.text(this.t('settings.reducedMotion'), rowX, row, 12, muted, 700)
+    this.fitText(this.t('settings.reducedMotion'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     const motionLabels: Record<MotionSetting, string> = { auto: this.t('settings.motionAuto'), on: this.t('settings.motionOn'), off: this.t('settings.motionOff') }
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, motionLabels[settings.motion] + ' — cycle', () => {
       const order: MotionSetting[] = ['auto', 'on', 'off']
@@ -865,14 +866,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
     row += 50
 
-    this.text(this.t('settings.language'), rowX, row, 12, muted, 700)
+    this.fitText(this.t('settings.language'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, settings.language === 'cs' ? 'Čeština · click for English' : 'English · klikni pro češtinu', () => {
       storeSettings({ ...loadSettings(), language: loadSettings().language === 'cs' ? 'en' : 'cs' })
       this.paint()
     })
 
     let inputRow = y + 102
-    this.text(this.t('settings.inputBindings'), inputX, inputRow, 12, gold, 800)
+    this.fitText(this.t('settings.inputBindings'), inputX, inputRow + 2, inputW, 7, gold, 400, 'left', pixelFont)
     inputRow += 22
     const labels: Record<InputAction, string> = {
       up: this.t('input.up'), left: this.t('input.left'), down: this.t('input.down'), right: this.t('input.right'),
@@ -972,7 +973,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private savesModal(s: State, x: number, y: number, wide: number) {
-    this.text(this.t('saves.kicker'), x + 26, y + 22, 13, gold, 800)
+    this.fitText(this.t('saves.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     this.text(this.t('saves.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
