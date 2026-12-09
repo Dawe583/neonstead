@@ -19,7 +19,7 @@ import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
-import { listSlots, loadSlot, saveSlot } from '../systems/state'
+import { exportSlot, importSlot, listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
@@ -863,6 +863,45 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  private exportPortableSlot(slot: number) {
+    const exported = exportSlot(slot)
+    if (!exported) return
+    const blob = new Blob([exported], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `neonstead-expedition-slot-${slot}.json`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    this.message(this.t('saves.exported', { slot }), 'Warden’s journal')
+    this.paint()
+  }
+
+  private importPortableSlot(slot: number) {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'application/json,.json'
+    input.style.display = 'none'
+    input.onchange = () => {
+      const file = input.files?.[0]
+      input.remove()
+      if (!file) return
+      void file.text().then(serialized => {
+        if (importSlot(serialized, slot)) {
+          this.message(this.t('saves.imported', { slot }), 'Warden’s journal')
+        } else {
+          this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        }
+        this.paint()
+      })
+    }
+    input.addEventListener('cancel', () => input.remove())
+    document.body.appendChild(input)
+    input.click()
+  }
+
   private savesModal(s: State, x: number, y: number, wide: number) {
     this.text('✦  EXPEDITION ARCHIVE', x + 26, y + 22, 13, gold, 800)
     this.text('Save slots', x + 26, y + 52, 31, ink, 800)
@@ -883,18 +922,20 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.text(`SLOT ${i + 1} · EMPTY`, rowX + 12, row + 8, 13, muted, 700)
         this.text('No expedition archived here yet', rowX + 12, row + 27, 11, muted)
       }
-      this.button({ x: rowX + rowW - 176, y: row + 9, w: 80, h: 30 }, 'Save', () => {
+      this.button({ x: rowX + rowW - 244, y: row + 9, w: 52, h: 30 }, 'Save', () => {
         saveSlot(s, i + 1)
         this.message(`Expedition archived in slot ${i + 1}.`)
         this.paint()
       })
-      this.button({ x: rowX + rowW - 88, y: row + 9, w: 80, h: 30 }, 'Load', () => {
+      this.button({ x: rowX + rowW - 186, y: row + 9, w: 52, h: 30 }, 'Load', () => {
         const restored = loadSlot(i + 1)
         if (!restored) return
         this.show()
         this.colony.startPlay(restored)
         this.message(`Expedition restored from slot ${i + 1}.`, 'Warden’s journal')
       }, !info)
+      this.button({ x: rowX + rowW - 128, y: row + 9, w: 62, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
+      this.button({ x: rowX + rowW - 60, y: row + 9, w: 52, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
     })
     this.text('Slots are manual archives — the expedition also autosaves as you play.', rowX, y + 104 + 3 * 58 + 6, 11, muted)
   }

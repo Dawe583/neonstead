@@ -15,3 +15,11 @@ it('falls back to English and then to the key for missing translations', () => {
 it('interpolates values without changing surrounding translated text', () => {
   expect(translate('cs', 'pause.dayChapter', { day: '03', chapter: '02' })).toBe('DEN 03 · KAPITOLA 02 / 05')
 })
+
+it('localizes portable save transfer controls', () => {
+  expect(translate('cs', 'saves.export')).toBe('Exportovat')
+  expect(translate('cs', 'saves.import')).toBe('Importovat')
+  expect(translate('cs', 'saves.exported')).toBe('Slot {slot} exportován do souboru.')
+  expect(translate('cs', 'saves.imported')).toBe('Expedice importována do slotu {slot}.')
+  expect(translate('cs', 'saves.importFailed')).toBe('Soubor expedice nejde použít.')
+})
