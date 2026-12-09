@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { bayer } from './pixels'
 import type { Light } from './art'
+import { lightingActive } from './lightingMath'
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -66,8 +67,10 @@ export class Lighting {
     this.bloom.clear()
     if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
     if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
-    this.bloom.setVisible(darkness > .01)
-    if (darkness < .03 && warmth < .02) return
+    const active = lightingActive(darkness, warmth)
+    this.shade.setVisible(active)
+    this.bloom.setVisible(active && darkness > .01)
+    if (!active) return
     for (const light of lights) {
       if (light.x + light.radius < view.left || light.x - light.radius > view.right
         || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
