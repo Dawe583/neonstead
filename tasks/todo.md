@@ -615,10 +615,10 @@
 **Description:** Extract and translate the highest-frequency gameplay feedback, objectives, item/structure names and interaction prompts without changing game behavior.
 
 **Acceptance criteria:**
-- [ ] Objectives, common feedback and action labels respect the selected language.
-- [ ] Dynamic numbers/resources interpolate correctly.
-- [ ] Missing strings visibly fall back to English rather than crashing.
-- [ ] Tests cover representative English/Czech interactions.
+- [x] Objectives, common feedback and action labels respect the selected language.
+- [x] Dynamic numbers/resources interpolate correctly.
+- [x] Missing strings visibly fall back to English rather than crashing.
+- [x] Tests cover representative English/Czech interactions.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
 
