@@ -184,7 +184,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private resize() {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
-    this.layout = hudLayout(width, height, Math.max(1, window.devicePixelRatio || 1))
+    const renderPixelRatio = window.innerWidth ? width / window.innerWidth : 1
+    this.layout = hudLayout(width, height, Math.max(1, renderPixelRatio))
     // Supersample the HUD canvas so text and panels stay crisp at FullHD/QHD/4K
     // and on HiDPI/Retina displays instead of being linearly upscaled. Game
     // units are device pixels, so layout.scale is the exact upscale the bitmap
