@@ -44,6 +44,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private ctx!: CanvasRenderingContext2D
   private layout!: ReturnType<typeof hudLayout>
   private state?: State
+  private location?: string
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
   private interactionLabel?: string
@@ -99,8 +100,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.key(event))
   }
 
-  updateHud(s: State) {
+  updateHud(s: State, location?: string) {
     this.state = s
+    this.location = location
     this.paint()
   }
 
@@ -266,8 +268,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
     this.text('NEONSTEAD', 33, 29, 19, gold, 850)
-    this.text(zone.name.toUpperCase(), 179, 34, 12, zone.color, 750)
-    if (weather.kind !== 'clear') this.text('· ' + weather.label.toUpperCase(), 179 + this.ctx.measureText(zone.name.toUpperCase()).width + 40, 34, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
+    const showWeather = !this.location && weather.kind !== 'clear'
+    this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
+    if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
     this.panel({ x: w - 358, y: 20, w: 338, h: 44 })
     this.text(clock, w - 344, 34, 13, ink, 650)
     this.button({ x: w - 222, y: 28, w: 112, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())

@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import { CAMP, CREW, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
+import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
+import type { InteriorId } from '../data/interiors'
 import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
@@ -10,15 +12,17 @@ import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
-import { crittersFor, weatherAt } from '../systems/weather'
+import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
+import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { drawGround, isWaterPixel, shoreline } from './ground'
-import { loadSettings, reducedMotionActive } from '../systems/settings'
+import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
 
@@ -47,7 +51,7 @@ const PIXEL_EFFECTS = [
 type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
-  updateHud(s: State): void
+  updateHud(s: State, location?: string): void
   prompt(label?: string): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
@@ -56,7 +60,12 @@ export interface ColonyUI {
 type Puff = { x: number; y: number; born: number }
 
 export class ColonyScene extends Phaser.Scene {
+  private exterior!: Phaser.GameObjects.Layer
+  private doors!: Phaser.GameObjects.Graphics
   private player!: Phaser.GameObjects.Image
+  private room?: { id: InteriorId; point: Point; player: Phaser.GameObjects.Image; art: InteriorArt }
+  private transitioning = false
+  private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
   private records!: Phaser.GameObjects.Graphics
@@ -131,9 +140,9 @@ export class ColonyScene extends Phaser.Scene {
       this.clouds.push(this.add.image(hash(i, 0, 11) * WIDTH * TILE, hash(i, 1, 11) * HEIGHT * TILE, cloud)
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
-    this.lighting = new Lighting(this)
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
     this.marker = this.add.graphics().setDepth(9300)
+    this.doors = this.add.graphics().setDepth(-3)
     const vignette = this.textures.createCanvas('vignette', 256, 160)!
     const ctx = vignette.getContext()
     const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
@@ -143,6 +152,11 @@ export class ColonyScene extends Phaser.Scene {
     ctx.fillRect(0, 0, 256, 160)
     vignette.refresh()
     this.vignette = this.add.image(0, 0, 'vignette').setScrollFactor(0).setDepth(9400)
+    this.createPixelEffects()
+    const outside = this.children.getChildren().slice()
+    this.exterior = this.add.layer()
+    this.exterior.add(outside)
+    this.lighting = new Lighting(this, this.exterior)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
     this.resizeCamera()
@@ -151,7 +165,6 @@ export class ColonyScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
-    this.createPixelEffects()
     this.refresh()
   }
 
@@ -203,6 +216,15 @@ export class ColonyScene extends Phaser.Scene {
     this.layout = hudLayout(width, height)
     const camera = this.cameras.main
     camera.setSize(width, height)
+    if (this.room) {
+      const { scale } = this.layout
+      const availableHeight = height - 246 * scale
+      const zoom = Math.min((width - 544 * scale) / ROOM_SIZE.width, availableHeight / ROOM_SIZE.height)
+      camera.removeBounds().setZoom(zoom).setBackgroundColor(0x211a29)
+      camera.centerOn(ROOM_SIZE.width / 2, ROOM_SIZE.height / 2 + (height / 2 - 72 * scale - availableHeight / 2) / zoom)
+      return
+    }
+    camera.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE).setBackgroundColor(0x483c4b)
     camera.setZoom(Math.max(height / 320, width / 680))
     camera.centerOn(this.s.x, this.s.y)
     this.vignette.setPosition(width / 2, height / 2).setDisplaySize(camera.displayWidth + 2, camera.displayHeight + 2)
@@ -210,13 +232,19 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   startPlay(s: State) {
+    this.cancelRoomFade?.()
+    this.transitioning = false
     this.s = s
     this.started = true
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.direction = 'down'
     this.player.setTexture('warden-down-0')
-    this.cameras.main.centerOn(s.x, s.y)
+    if (this.room) {
+      this.clearRoom()
+      this.exterior.setVisible(true)
+      this.resizeCamera()
+    } else this.cameras.main.centerOn(s.x, s.y)
     this.refresh()
     this.saveProgress()
   }
@@ -226,7 +254,19 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   perform() {
-    if (!this.activePlay || this.panelOpen) return
+    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (this.room) {
+      const { id, point } = this.room
+      if (this.nearRoomExit()) return this.changeRoom()
+      const station = interiorTarget(id, point)
+      if (!station) return this.audio.play('denied')
+      this.ui.message(interact(this.s, station.action, cue => this.audio.play(cue)), INTERIORS[id].name)
+      this.refresh()
+      this.saveProgress()
+      return
+    }
+    const entrance = nearbyInterior(this.s)
+    if (entrance) return this.changeRoom(entrance)
     const target = this.target
     if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
@@ -259,7 +299,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   eat() {
-    if (!this.activePlay || this.panelOpen) return
+    if (!this.activePlay || this.panelOpen || this.transitioning) return
     const energy = this.s.energy
     this.ui.message(eatCrop(this.s))
     this.feedback(this.s.energy > energy ? 'eat' : 'denied')
@@ -294,13 +334,41 @@ export class ColonyScene extends Phaser.Scene {
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
     drawArk(this.ark, this.s)
+    this.drawDoors()
+    this.room?.art.sync(this.s.plot)
     this.syncTarget()
-    this.ui.updateHud(this.s)
+    this.updateHud()
+  }
+
+  private updateHud() {
+    this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name)
+  }
+
+  private nearRoomExit() {
+    return this.room && Math.abs(this.room.point.x - ROOM_EXIT.x) <= 13 && this.room.point.y >= ROOM_EXIT.y - 13
   }
 
   private syncTarget() {
-    this.target = this.activePlay ? currentTarget(this.s) : undefined
-    const label = this.target && actionLabel(this.s, this.target)
+    this.target = undefined
+    let label: string | undefined
+    if (this.activePlay && !this.transitioning) {
+      if (this.room) {
+        const station = interiorTarget(this.room.id, this.room.point)
+        const name = INTERIORS[this.room.id].name
+        if (this.nearRoomExit()) label = 'Exit ' + name
+        else if (station) {
+          label = station.label ?? actionLabel(this.s, station.action)
+          if (station.action.type === 'build') label = label.replace(name, 'facility')
+        }
+      } else {
+        const entrance = nearbyInterior(this.s)
+        if (entrance) label = 'Enter ' + INTERIORS[entrance].name
+        else {
+          this.target = currentTarget(this.s)
+          label = this.target && actionLabel(this.s, this.target)
+        }
+      }
+    }
     if (label === this.prompt) return
     this.prompt = label
     this.ui.prompt(label)
@@ -309,7 +377,7 @@ export class ColonyScene extends Phaser.Scene {
   private feedback(cue: Cue, point: Point = this.s) {
     this.audio.play(cue)
     const color = sparkColors[cue]
-    if (!color || this.motionReduced()) return
+    if (!color || this.room || this.motionReduced()) return
     const build = cue === 'build'
     if (build) this.cameras.main.shake(125, .003)
     for (let i = 0; i < (build ? 19 : 9); i++) {
@@ -325,17 +393,94 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private syncPlayerPosition() {
-    this.player.setPosition(Math.round(this.s.x), Math.round(this.s.y) + 4).setDepth(Math.round(this.s.y) + 4)
+    const { x, y } = this.room?.point ?? this.s
+    const player = this.room?.player ?? this.player
+    player.setPosition(Math.round(x), Math.round(y) + 4).setDepth(Math.round(y) + 4)
   }
 
   private walk(dx: number, dy: number) {
+    if (this.room) {
+      const { id, point } = this.room
+      if (canOccupyInterior(id, point.x + dx, point.y)) point.x += dx
+      if (canOccupyInterior(id, point.x, point.y + dy)) point.y += dy
+      if (leavingInterior(point)) this.changeRoom()
+      return
+    }
+    const before = { x: this.s.x, y: this.s.y }
     if (canOccupy(this.s, this.s.x + dx, this.s.y)) this.s.x += dx
     if (canOccupy(this.s, this.s.x, this.s.y + dy)) this.s.y += dy
+    const entrance = enteringInterior(this.s, before)
+    if (entrance) {
+      Object.assign(this.s, before)
+      this.changeRoom(entrance)
+    }
+  }
+
+  private drawDoors() {
+    const g = this.doors.clear()
+    for (const id of interiorIds) {
+      if (id !== 'lantern' && !structureTier(this.s, id)) continue
+      const { x, y } = exteriorDoor(id)
+      const color = INTERIORS[id].palette.accent
+      g.fillStyle(0x2b1d31, .78).fillRect(x - 7, y - 1, 15, 4)
+      g.fillStyle(color).fillRect(x - 5, y, 11, 1)
+      g.fillStyle(0xffdfab).fillRect(x - 1, y, 3, 1).fillRect(x, y + 4, 1, 1)
+    }
+  }
+
+  private clearRoom() {
+    this.room?.art.destroy()
+    this.room?.player.destroy()
+    this.room = undefined
+  }
+
+  private changeRoom(id?: InteriorId) {
+    this.transitioning = true
+    this.syncTarget()
+    this.moving = false
+    const camera = this.cameras.main
+    const swap = () => {
+      if (id) {
+        const art = new InteriorArt(this, id)
+        const player = this.add.image(0, 0, 'warden-up-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
+        this.room = { id, point: { ...ROOM_SPAWN }, art, player }
+      } else this.clearRoom()
+      this.direction = id ? 'up' : 'down'
+      this.input.keyboard!.resetKeys()
+      this.exterior.setVisible(!this.room)
+      this.resizeCamera()
+      this.refresh()
+      this.saveProgress()
+    }
+    const finish = () => {
+      this.cancelRoomFade = undefined
+      this.transitioning = false
+      this.syncTarget()
+    }
+    if (this.motionReduced()) {
+      swap()
+      finish()
+    } else {
+      const { FADE_OUT_COMPLETE, FADE_IN_COMPLETE } = Phaser.Cameras.Scene2D.Events
+      const fadeIn = () => {
+        swap()
+        camera.once(FADE_IN_COMPLETE, finish)
+        camera.fadeIn(200, 25, 17, 32)
+      }
+      this.cancelRoomFade = () => {
+        camera.off(FADE_OUT_COMPLETE, fadeIn)
+        camera.off(FADE_IN_COMPLETE, finish)
+        camera.fadeEffect.reset()
+        this.cancelRoomFade = undefined
+      }
+      camera.once(FADE_OUT_COMPLETE, fadeIn)
+      camera.fadeOut(155, 25, 17, 32)
+    }
   }
 
   update(time: number, delta: number) {
     const dt = Math.min(delta, 50) / 1000
-    if (this.activePlay && !this.panelOpen) {
+    if (this.activePlay && !this.panelOpen && !this.transitioning) {
       const held = (low: keyof typeof gameKeys, high: keyof typeof gameKeys) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
@@ -344,12 +489,13 @@ export class ColonyScene extends Phaser.Scene {
       if (x || y) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
         const speed = dt * SPEED / Math.hypot(x, y)
-        const { x: beforeX, y: beforeY } = this.s
+        const point = this.room?.point ?? this.s
+        const { x: beforeX, y: beforeY } = point
         this.walk(x * speed, y * speed)
-        moving = beforeX !== this.s.x || beforeY !== this.s.y
+        moving = !this.transitioning && (beforeX !== point.x || beforeY !== point.y)
         if (moving) {
           this.syncPlayerPosition()
-          const text = discover(this.s)
+          const text = !this.room && discover(this.s)
           if (text) {
             this.ui.message(text, 'New region')
             this.feedback('discover')
@@ -357,7 +503,7 @@ export class ColonyScene extends Phaser.Scene {
         }
       }
       this.moving = moving
-      if (this.moving && time - this.lastStep > 170) {
+      if (!this.room && this.moving && time - this.lastStep > 170) {
         this.lastStep = time
         if (!isWaterPixel(this.s.x, this.s.y + 6)) this.puffs.push({ x: this.s.x + (Math.random() * 4 - 2), y: this.s.y + 4, born: time })
       }
@@ -365,7 +511,7 @@ export class ColonyScene extends Phaser.Scene {
       const ease = Math.min(1, dt * 10)
       const centerX = camera.scrollX + camera.width / 2
       const centerY = camera.scrollY + camera.height / 2
-      camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
+      if (!this.room) camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
       const plot = this.s.plot
       tick(this.s, dt)
       this.syncTarget()
@@ -378,21 +524,28 @@ export class ColonyScene extends Phaser.Scene {
       this.uiTimer += dt
       if (this.uiTimer > .12) {
         this.uiTimer = 0
-        this.ui.updateHud(this.s)
+        this.updateHud()
       }
     }
 
     if (!this.activePlay || this.panelOpen) this.moving = false
     this.animateActors(time)
-    this.cull()
     this.audio.update()
-    this.effects(time)
+    if (this.room) {
+      const station = !this.panelOpen && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
+      this.room.art.update(time, station, this.motionReduced())
+    } else {
+      this.cull()
+      this.effects(time)
+    }
   }
 
   private animateActors(time: number) {
     const still = this.motionReduced()
     const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
-    this.player.setTexture(`warden-${this.direction}-${frame}`)
+    const player = this.room?.player ?? this.player
+    player.setTexture(`warden-${this.direction}-${frame}`)
+    if (this.room) return
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
       const dx = this.s.x - image.x

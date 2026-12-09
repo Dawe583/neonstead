@@ -37,7 +37,7 @@ export class Lighting {
   private size = ''
   darkness = 0
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer) {
     lightTexture(scene)
   }
 
@@ -52,6 +52,7 @@ export class Lighting {
     this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9000)
     this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9100)
       .setBlendMode(Phaser.BlendModes.ADD)
+    this.layer.add([this.shade, this.bloom])
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
