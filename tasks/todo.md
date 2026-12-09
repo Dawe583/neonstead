@@ -396,3 +396,70 @@
 - `src/scenes/ColonyScene.ts`
 
 **Estimated scope:** Large: 5–8 files
+
+
+---
+
+## Task 16: Add a foundry conversion station for surplus alloy
+
+**Description:** Give the Scrap Foundry an active interior station that converts surplus alloy into circuits once per day, with higher tiers improving the conversion output without replacing passive production.
+
+**Acceptance criteria:**
+- [ ] The conversion cost, output, cooldown and energy cost are covered by tests.
+- [ ] The station requires a built Scrap Foundry and higher tiers improve output.
+- [ ] Existing saves migrate safely with the new conversion cooldown.
+- [ ] The interaction is available inside the Scrap Foundry interior.
+- [ ] Passive dawn production remains unchanged.
+
+**Verification:**
+- [ ] Economy unit tests pass.
+- [ ] Migration tests pass.
+- [ ] Interior tests pass.
+- [ ] `npm run ci` passes.
+- [ ] Manual gameplay check of the conversion station.
+
+**Dependencies:** Task 15
+
+**Files likely touched:**
+- `src/systems/state.ts`
+- `src/data/interiors.ts`
+- `src/systems/state.test.ts`
+- `src/systems/interiors.test.ts`
+
+**Estimated scope:** Small/Medium: 4 files
+
+---
+
+## Task 17: Add weather preparation choices with meaningful tradeoffs
+
+**Description:** Use existing weather and camp systems to create a small preparation decision before severe weather, such as securing shelters for comfort or exposing collectors for extra resources.
+
+**Acceptance criteria:**
+- [ ] At least one preparation choice persists per day and is covered by tests.
+- [ ] Weather state affects the result in a predictable deterministic way.
+- [ ] The choice has a tradeoff rather than a strictly dominant outcome.
+- [ ] Existing weather schedules and migration behavior remain safe.
+
+**Verification:** weather/economy tests, migration tests, `npm run ci`, manual gameplay check.
+
+**Dependencies:** Task 16
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 18: Add visible construction stages for colony projects
+
+**Description:** Replace instant appearance-only construction with lightweight visible project stages for at least one colony structure while preserving current instant build mechanics where needed.
+
+**Acceptance criteria:**
+- [ ] Project state serializes and migrates safely.
+- [ ] Construction has a visible intermediate state in the world.
+- [ ] The main quest cannot soft-lock during staged construction.
+- [ ] Tests cover completion and save/load behavior.
+
+**Verification:** state/scene tests, migration tests, `npm run ci`, manual gameplay check.
+
+**Dependencies:** Task 17
+
+**Estimated scope:** Large: 6–9 files
