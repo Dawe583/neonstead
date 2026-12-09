@@ -16,6 +16,7 @@ describe('desktop runtime', () => {
     expect(assetName('neonstead://game/assets/%2e%2e%2findex.js')).toBeUndefined()
     expect(assetName('neonstead://elsewhere/index.html')).toBeUndefined()
     expect(assetName('https://game/index.html')).toBeUndefined()
+    expect(assetName('not a url')).toBeUndefined()
   })
 
   it('matches only the desktop fullscreen shortcuts on key down', () => {
