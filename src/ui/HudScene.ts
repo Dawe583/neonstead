@@ -3,14 +3,14 @@ import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structur
 import type { CrewId, Item, Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
-import { CHAPTERS, INTRO } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL, INTRO } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
-import { loadSettings, storeSettings } from '../systems/settings'
+import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
@@ -47,6 +47,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private location?: string
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
+  private revealStart = 0
+  private revealCount = 0
   private interactionLabel?: string
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
@@ -114,6 +116,36 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   message(text: string, name = 'Field log', portrait?: CrewId) {
     this.fieldMessage = { text, name, portrait }
+    this.revealStart = this.time.now
+    this.revealCount = 0
+    this.paint()
+  }
+
+  private motionReduced() {
+    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+  }
+
+  private revealedText(text: string) {
+    if (this.motionReduced() || !this.fieldMessage) return text
+    const count = Math.floor((this.time.now - this.revealStart) / 16)
+    if (count >= text.length) return text
+    const shown = text.slice(0, count)
+    return shown + '░'.repeat(Math.min(1, text.length - count))
+  }
+
+  private lastAnimPaint = 0
+
+  update(time: number) {
+    if (this.overlay && !this.motionReduced() && time - this.lastAnimPaint > 40) {
+      this.lastAnimPaint = time
+      this.paint()
+    }
+    const msg = this.fieldMessage
+    if (!msg || this.motionReduced()) return
+    const count = Math.floor((time - this.revealStart) / 16)
+    if (count === this.revealCount || count >= msg.text.length + 4) return
+    if (count % 3 === 0) this.audio.play('blip')
+    this.revealCount = count
     this.paint()
   }
 
@@ -177,8 +209,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private begin(resume: boolean) {
     this.show()
-    this.colony.startPlay(resume && this.saved ? this.saved : newState())
-    this.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
+    this.colony.startPlay(resume && this.saved ? this.saved : newState(), !resume)
+    this.message(resume ? 'Expedition restored.' : FIRST_JOURNAL, 'Warden’s journal')
     void this.audio.unlock().then(() => this.audio.play('start'))
   }
 
@@ -205,10 +237,31 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (this.overlay) {
       this.controls = []
       this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
+      this.embers(w, h)
       this.modal(this.state, this.overlay)
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.texture.refresh()
+  }
+
+  private embers(w: number, h: number) {
+    if (this.motionReduced()) return
+    const t = this.time.now / 1000
+    const { ctx } = this
+    for (let i = 0; i < 42; i++) {
+      const seed = (i * 2654435761 % 977) / 977
+      const seed2 = (i * 40503 % 691) / 691
+      const speed = 9 + seed2 * 17
+      const x = ((seed * 1.7 + seed2) % 1) * w + Math.sin(t / 3 + i) * 9
+      const y = h - ((t * speed + seed * h * 3) % (h + 60)) + 30
+      const fade = Math.min(1, Math.min(y / 90, (h - y) / 130 + .2))
+      const warm = i % 3
+      ctx.fillStyle = warm === 0 ? '#ffc890' : warm === 1 ? '#aeeed4' : '#d7b3eb'
+      ctx.globalAlpha = Math.max(0, .14 + .3 * seed2) * Math.max(0, fade)
+      const size = seed > .8 ? 2.4 : 1.5
+      ctx.fillRect(x, y, size, size)
+    }
+    ctx.globalAlpha = 1
   }
 
   private rect({ x, y, w, h }: Bounds, color: string) {
@@ -267,7 +320,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
     this.ctx.lineWidth = 1
     this.text(label, x + w / 2, y + (h - 13) / 2, 13, disabled ? '#a59aac' : ink, 650, 'center')
-    if (!disabled) this.controls.push({ box, run })
+    if (!disabled) this.controls.push({
+      box,
+      run: () => {
+        void this.audio.unlock()
+        this.audio.play('click')
+        run()
+      },
+    })
   }
 
   private hud(s: State) {
@@ -370,7 +430,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(portrait)!, x + 12, y + 13, 48, 48)
     }
     this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
-    this.wrap(text, textX, y + 29, width)
+    this.wrap(this.revealedText(text), textX, y + 29, width)
     this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
@@ -440,12 +500,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (overlay === 'title') {
       label('✦  NEONSTEAD · FRONTIER COLONY RPG')
       title('Build a home.')
+      const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
+      this.ctx.globalAlpha = .18 + .3 * pulse
+      this.text('Hear the signal.', x + 25, y + 89, 31, mint, 800)
+      this.text('Hear the signal.', x + 27, y + 91, 31, mint, 800)
+      this.ctx.globalAlpha = 1
       this.text('Hear the signal.', x + 26, y + 90, 31, mint, 800)
       copy(INTRO, 146)
       if (this.saved) button('Continue expedition  →', 230, () => this.begin(true), true)
       button(this.saved ? 'New expedition' : 'Start expedition  →', this.saved ? 275 : 230,
         () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
       if (window.neonstead) button('Quit to desktop', this.saved ? 320 : 275, () => window.neonstead!.quit())
+      this.text('WASD / arrows · walk      E · interact      Esc · menu      M · music', x + wide / 2, y + height - 22, 11, muted, 500, 'center')
     } else if (overlay === 'confirm') {
       label('✦  NEW EXPEDITION')
       title('Start over?')

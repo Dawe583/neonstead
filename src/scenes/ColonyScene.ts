@@ -85,6 +85,7 @@ export class ColonyScene extends Phaser.Scene {
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
+  private stepFlip = false
   private puffs: Puff[] = []
   private activePlay = false
   private started = false
@@ -94,6 +95,14 @@ export class ColonyScene extends Phaser.Scene {
   private target?: Action & Point
   private prompt?: string
   private sparks: Spark[] = []
+  private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
+  private lastXp = 0
+  private lastLevel = 1
+  private exhaustedNotified = false
+  private introUntil = 0
+  private introZoom = 1
+  private leadX = 0
+  private leadY = 0
   private layout!: ReturnType<typeof hudLayout>
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
@@ -237,12 +246,14 @@ export class ColonyScene extends Phaser.Scene {
     this.lighting.resize(camera)
   }
 
-  startPlay(s: State) {
+  startPlay(s: State, cinematic = false) {
     this.cancelRoomFade?.()
     this.transitioning = false
     this.s = s
     this.started = true
     this.activePlay = true
+    this.lastXp = s.xp
+    this.lastLevel = 1 + Math.floor(s.xp / 100)
     this.input.keyboard!.resetKeys()
     this.direction = 'down'
     this.player.setTexture('warden-down-0')
@@ -251,6 +262,13 @@ export class ColonyScene extends Phaser.Scene {
       this.exterior.setVisible(true)
       this.resizeCamera()
     } else this.cameras.main.centerOn(s.x, s.y)
+    if (cinematic && !this.room && !this.motionReduced()) {
+      const camp = world(CAMP)
+      this.cameras.main.centerOn((s.x + camp.x * 2) / 3, (s.y + camp.y * 2) / 3 - 30)
+      this.cameras.main.fadeIn(750, 25, 17, 32)
+      this.introUntil = this.time.now + 1500
+      this.introZoom = this.cameras.main.zoom
+    }
     this.refresh()
     this.saveProgress()
   }
@@ -276,8 +294,10 @@ export class ColonyScene extends Phaser.Scene {
     const target = this.target
     if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
+    const stepBefore = this.s.story
     const wasEpilogue = this.s.story === 'epilogue'
     const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
+    if (this.s.story !== stepBefore) this.time.delayedCall(210, () => this.audio.play('objective'))
     const awakened = !wasEpilogue && this.s.story === 'epilogue'
     if (chapter(this.s) !== before || awakened) {
       if (awakened && !this.motionReduced()) this.cameras.main.flash(380, 255, 222, 164)
@@ -346,6 +366,51 @@ export class ColonyScene extends Phaser.Scene {
     this.updateHud()
   }
 
+  private trackProgress() {
+    if (!this.s.energy && !this.exhaustedNotified) {
+      this.exhaustedNotified = true
+      this.audio.play('denied')
+      this.spawnFloater('EXHAUSTED · rest at camp', '#e8a05f')
+    } else if (this.s.energy) this.exhaustedNotified = false
+    const gained = this.s.xp - this.lastXp
+    if (gained > 0) {
+      this.lastXp = this.s.xp
+      this.spawnFloater(`+${gained} XP`, '#d7b3eb')
+    } else if (gained < 0) this.lastXp = this.s.xp
+    const level = 1 + Math.floor(this.s.xp / 100)
+    if (level > this.lastLevel) {
+      this.lastLevel = level
+      this.audio.play('levelup')
+      if (!this.motionReduced()) this.cameras.main.flash(220, 215, 179, 235)
+      this.spawnFloater('LEVEL ' + level + '!', '#ffc890', true)
+    }
+  }
+
+  private spawnFloater(value: string, color: string, big = false) {
+    if (this.room) return
+    const text = this.add.text(this.s.x, this.s.y - 14, value, {
+      fontFamily: 'monospace', fontSize: big ? '26px' : '18px', color,
+      stroke: '#1d1826', strokeThickness: 4,
+    }).setOrigin(.5, 1).setDepth(9500).setScale(.5)
+    this.floaters.push({ text, born: this.time.now })
+    if (this.floaters.length > 6) {
+      const old = this.floaters.shift()!
+      old.text.destroy()
+    }
+  }
+
+  private updateFloaters(time: number) {
+    for (const f of this.floaters) {
+      const life = (time - f.born) / 1200
+      if (life >= 1) {
+        f.text.destroy()
+        continue
+      }
+      f.text.setPosition(f.text.x, f.text.y - .35).setAlpha(1 - life * life)
+    }
+    this.floaters = this.floaters.filter(f => time - f.born < 1200)
+  }
+
   private updateHud() {
     this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name)
   }
@@ -386,6 +451,8 @@ export class ColonyScene extends Phaser.Scene {
     if (!color || this.room || this.motionReduced()) return
     const build = cue === 'build'
     if (build) this.cameras.main.shake(125, .003)
+    if (cue === 'recruit') this.cameras.main.flash(200, 255, 201, 145)
+    if (cue === 'signal') this.cameras.main.flash(300, 255, 221, 165)
     for (let i = 0; i < (build ? 19 : 9); i++) {
       this.sparks.push({
         ...point, color, birth: this.time.now, life: 340 + Math.random() * 360,
@@ -494,7 +561,10 @@ export class ColonyScene extends Phaser.Scene {
       let moving = false
       if (x || y) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
-        const speed = dt * SPEED / Math.hypot(x, y)
+        const len = Math.hypot(x, y)
+        this.leadX = x / len * 15
+        this.leadY = y / len * 11
+        const speed = dt * SPEED / len
         const point = this.room?.point ?? this.s
         const { x: beforeX, y: beforeY } = point
         this.walk(x * speed, y * speed)
@@ -511,13 +581,25 @@ export class ColonyScene extends Phaser.Scene {
       this.moving = moving
       if (!this.room && this.moving && time - this.lastStep > 170) {
         this.lastStep = time
+        this.stepFlip = !this.stepFlip
+        this.audio.play(this.stepFlip ? 'stepLow' : 'stepHigh')
         if (!isWaterPixel(this.s.x, this.s.y + 6)) this.puffs.push({ x: this.s.x + (Math.random() * 4 - 2), y: this.s.y + 4, born: time })
       }
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
       const centerX = camera.scrollX + camera.width / 2
       const centerY = camera.scrollY + camera.height / 2
-      if (!this.room) camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
+      const targetX = this.s.x + this.leadX
+      const targetY = this.s.y + this.leadY
+      if (!this.room) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
+      if (!this.room && time < this.introUntil) {
+        const left = (this.introUntil - time) / 1500
+        camera.setZoom(this.introZoom * (1 + .45 * left * left))
+      } else if (!this.room && this.introUntil && time < this.introUntil + 200) {
+        camera.setZoom(this.introZoom)
+        this.introUntil = 0
+      }
+      this.trackProgress()
       const plot = this.s.plot
       tick(this.s, dt)
       this.syncTarget()
@@ -535,6 +617,7 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     if (!this.activePlay || this.panelOpen) this.moving = false
+    this.updateFloaters(time)
     this.animateActors(time)
     this.audio.update()
     if (this.room) {

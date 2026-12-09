@@ -66,3 +66,5 @@ const watchPixelRatio = () => {
 }
 watchPixelRatio()
 fitToWindow()
+
+if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui }
