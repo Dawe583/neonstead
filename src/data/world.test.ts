@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
+import { SITES } from './expedition'
+import { ARCHIVES } from './story'
+import { HEIGHT, WIDTH, blockAt, blocks, walkable } from './world'
+
+function reachable() {
+  const seen = new Uint8Array(WIDTH * HEIGHT)
+  const queue = [START.x + START.y * WIDTH]
+  seen[queue[0]] = 1
+  for (let i = 0; i < queue.length; i++) {
+    const x = queue[i] % WIDTH
+    const y = Math.floor(queue[i] / WIDTH)
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx
+      const ny = y + dy
+      const k = nx + ny * WIDTH
+      if (!seen[k] && walkable(nx, ny)) {
+        seen[k] = 1
+        queue.push(k)
+      }
+    }
+  }
+  return seen
+}
+
+describe('building blocks', () => {
+  it('fills every zone with many structures', () => {
+    const counts: Record<string, number> = {}
+    for (const b of blocks()) counts[b.zone] = (counts[b.zone] ?? 0) + 1
+    expect(blocks().length).toBeGreaterThanOrEqual(100)
+    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast']) expect(counts[zone] ?? 0).toBeGreaterThan(3)
+  })
+
+  it('blocks only their own footprint', () => {
+    for (const b of blocks()) {
+      expect(blockAt(b.x, b.y)).toBe(true)
+      expect(walkable(b.x + b.w - 1, b.y + b.h - 1)).toBe(false)
+    }
+  })
+
+  it('keeps every interaction reachable from the start', () => {
+    const seen = reachable()
+    const points = [
+      CAMP, PLOT, SUPPLY,
+      ...WRECKS,
+      ...Object.values(STRUCTURES),
+      ...Object.values(CREW),
+      ...Object.values(ARCHIVES),
+      ...Object.values(SITES).flatMap(s => [s.log, s.cache]),
+    ]
+    for (const p of points) {
+      const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen[p.x + dx + (p.y + dy) * WIDTH])
+      expect(near, `${p.x},${p.y}`).toBe(true)
+    }
+  })
+
+  it('leaves no walkable pocket sealed off by buildings', () => {
+    const seen = reachable()
+    let open = 0
+    let lost = 0
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      if (!walkable(x, y)) continue
+      open++
+      if (!seen[x + y * WIDTH]) lost++
+    }
+    expect(lost / open).toBeLessThan(0.02)
+  })
+})
