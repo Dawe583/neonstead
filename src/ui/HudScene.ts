@@ -185,7 +185,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
     const renderPixelRatio = window.innerWidth ? width / window.innerWidth : 1
-    this.layout = hudLayout(width, height, Math.max(1, renderPixelRatio))
+    this.layout = hudLayout(width, height, Math.max(1, renderPixelRatio), loadSettings().hudScale)
     // Supersample the HUD canvas so text and panels stay crisp at FullHD/QHD/4K
     // and on HiDPI/Retina displays instead of being linearly upscaled. Game
     // units are device pixels, so layout.scale is the exact upscale the bitmap
@@ -558,7 +558,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans'
     const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 520 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
@@ -658,6 +658,15 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.button({ x: rowX, y: row + 18, w: rowW, h: 28 },
       (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · F11 / Alt+Enter — click to toggle',
       () => this.fullscreen())
+    row += 56
+
+    this.text('HUD SCALE', rowX, row, 12, muted, 700)
+    this.button({ x: rowX, y: row + 18, w: rowW, h: 28 }, `${settings.hudScale}% · click to cycle`, () => {
+      const order = [80, 100, 120] as const
+      const hudScale = order[(order.indexOf(loadSettings().hudScale) + 1) % order.length]
+      storeSettings({ ...loadSettings(), hudScale })
+      this.resize()
+    })
     row += 56
 
     this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
