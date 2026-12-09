@@ -552,12 +552,12 @@
 **Description:** Add optional post-story restoration stations aboard the Ark that use late-game resources, persist completion and provide useful continuing effects.
 
 **Acceptance criteria:**
-- [ ] At least two distinct restoration projects are available only in the epilogue.
-- [ ] Costs, one-time completion, rewards and persistence are covered by tests.
-- [ ] Medbay restoration uses Emberroot in a way distinct from shared meals.
-- [ ] Hydroponics restoration creates a bounded renewable benefit.
-- [ ] Completed projects are visible on or around the Ark.
-- [ ] Existing story station behavior remains unchanged before the epilogue.
+- [x] At least two distinct restoration projects are available only in the epilogue.
+- [x] Costs, one-time completion, rewards and persistence are covered by tests.
+- [x] Medbay restoration uses Emberroot in a way distinct from shared meals.
+- [x] Hydroponics restoration creates a bounded renewable benefit.
+- [x] Completed projects are visible on or around the Ark.
+- [x] Existing story station behavior remains unchanged before the epilogue.
 
 **Verification:** state/story tests pass, migration tests pass, `npm run ci` passes, manual epilogue gameplay check.
 

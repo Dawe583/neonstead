@@ -78,7 +78,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 9: Epilogue restoration and access
 
-- [ ] Task 23: Add epilogue Ark restoration projects
+- [x] Task 23: Add epilogue Ark restoration projects
 - [ ] Task 24: Add remappable core input bindings
 
 ### Checkpoint: Story-complete polish
