@@ -213,7 +213,7 @@ export class ColonyScene extends Phaser.Scene {
   private resizeCamera() {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
-    this.layout = hudLayout(width, height)
+    this.layout = hudLayout(width, height, Math.max(1, window.devicePixelRatio || 1))
     const camera = this.cameras.main
     camera.setSize(width, height)
     if (this.room) {
