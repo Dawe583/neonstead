@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contains, escapeOverlay, hudLayout } from './hudLayout'
+import { contains, escapeAction, escapeOverlay, hudLayout, objectiveIndicator } from './hudLayout'
 import type { Bounds } from './hudLayout'
 
 const overlap = (a: Bounds, b: Bounds) =>
@@ -31,5 +31,20 @@ describe('canvas HUD', () => {
     expect(escapeOverlay('confirm')).toBe('title')
     expect(escapeOverlay('title')).toBe('title')
     expect(escapeOverlay('ending')).toBe('ending')
+  })
+
+  it('dismisses the field message before pausing without intercepting overlays', () => {
+    expect(escapeAction(undefined, true)).toBe('dismiss')
+    expect(escapeAction(undefined, false)).toBe('pause')
+    expect(escapeAction('skills', true)).toBeUndefined()
+    expect(escapeAction('ending', true)).toBe('ending')
+  })
+
+  it('points toward covered or offscreen objectives without putting the arrow behind HUD cards', () => {
+    const { mission, map, objectiveArea: area } = hudLayout(1024, 648)
+    expect(objectiveIndicator(area, 512, 220)).toBeUndefined()
+    expect(objectiveIndicator(area, mission.x, 180)).toMatchObject({ x: area.x })
+    expect(objectiveIndicator(area, map.x + map.w, 180)).toMatchObject({ x: area.x + area.w })
+    expect(objectiveIndicator(area, 512, 900)).toEqual({ x: 512, y: area.y + area.h, ux: 0, uy: 1 })
   })
 })
