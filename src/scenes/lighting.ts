@@ -38,7 +38,8 @@ function lightTexture(scene: Phaser.Scene) {
 
 export class Lighting {
   private shade!: Phaser.GameObjects.RenderTexture
-  private bloom!: Phaser.GameObjects.RenderTexture
+  private bloomSprites: Phaser.GameObjects.Image[] = []
+  private bloomVisible = 0
   private size = ''
   darkness = 0
 
@@ -52,13 +53,10 @@ export class Lighting {
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
-    this.bloom?.destroy()
     // Fresh textures: resizing a RenderTexture leaves a stale WebGL viewport on some drivers (ANGLE), dropping every stamp.
     this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
       .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
-    this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
-      .setScrollFactor(0).setDepth(9100).setScale(LIGHT_UPSCALE).setBlendMode(Phaser.BlendModes.ADD)
-    this.layer.add([this.shade, this.bloom])
+    this.layer.add(this.shade)
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -69,13 +67,14 @@ export class Lighting {
     const ox = Math.round(view.left) - 1
     const oy = Math.round(view.top) - 1
     this.shade.clear()
-    this.bloom.clear()
     if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
     if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
-    this.bloom.setVisible(active && darkness > .01)
-    if (!active) return
+    if (!active) {
+      for (const sprite of this.bloomSprites) sprite.setVisible(false)
+      return
+    }
     for (const light of lights) {
       if (light.x + light.radius < view.left || light.x - light.radius > view.right
         || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
@@ -86,7 +85,18 @@ export class Lighting {
       const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
       const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
       this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true })
-      this.bloom.stamp('light', undefined, x, y, { scale: scale * .7, alpha: strength * .42 * darkness, tint: light.color })
+      if (darkness > .01) {
+        let sprite = this.bloomSprites[this.bloomVisible]
+        if (!sprite) {
+          sprite = this.scene.add.image(0, 0, 'light').setDepth(9100).setBlendMode(Phaser.BlendModes.ADD)
+          this.layer.add(sprite)
+          this.bloomSprites.push(sprite)
+        }
+        sprite.setPosition(light.x, light.y).setScale(scale * .7 * LIGHT_UPSCALE).setAlpha(strength * .42 * darkness).setTint(light.color).setVisible(true)
+        this.bloomVisible++
+      }
     }
+    for (let i = this.bloomVisible; i < this.bloomSprites.length; i++) this.bloomSprites[i].setVisible(false)
+    this.bloomVisible = 0
   }
 }
