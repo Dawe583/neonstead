@@ -9,7 +9,9 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
+import { translate } from './i18n'
 import { crewPosition, settlerPosition } from './schedules'
+import { loadSettings } from './settings'
 import { weatherAt } from './weather'
 import type { Zone } from '../data/world'
 
@@ -175,8 +177,21 @@ export function buildCost(s: State, id: Structure): Cost {
   return STRUCTURES[id].cost
 }
 
+function text(key: string, values: Record<string, string | number> = {}) {
+  return translate(loadSettings().language, key, values)
+}
+
+export function itemDisplayName(id: keyof Inventory) {
+  return text('item.' + id)
+}
+
+export function structureDisplayName(id: Structure) {
+  return text('structure.' + id)
+}
+
 export function formatCost(cost: Cost) {
-  return (Object.keys(cost) as (keyof Inventory)[]).map(id => cost[id] + ' ' + ITEMS[id].name).join(' + ')
+  const czech = loadSettings().language === 'cs'
+  return (Object.keys(cost) as (keyof Inventory)[]).map(id => czech ? `${cost[id]}× ${itemDisplayName(id)}` : cost[id] + ' ' + itemDisplayName(id)).join(' + ')
 }
 
 const built = (s: State, id: Structure) => s.structures.includes(id)
@@ -231,66 +246,64 @@ function salvageTarget(s: State, cost: Cost): (Action & Point) | undefined {
 
 export function objective(s: State) {
   if (needsRest(s, chapterTarget(s))) {
-    return s.inventory.crop
-      ? 'Low energy. Rest at the lantern camp or eat Lumenleaf (4).'
-      : 'Low energy. Rest at the lantern camp to continue.'
+    return text(s.inventory.crop ? 'objective.lowEnergyCrop' : 'objective.lowEnergy')
   }
   switch (s.story) {
-    case 'triangulate': return 'Talk to Lyra Voss on the ridge about the signal.'
-    case 'glassline': return 'Read the dispatch at the tower in Glassline Ruins.'
+    case 'triangulate': return text('objective.triangulate')
+    case 'glassline': return text('objective.glassline')
     case 'shelter': return canAfford(s.inventory, shelterCost)
-      ? 'Bring 1 Alloy to Kael Vance to fit out the Field Habitat for the caravan.'
-      : built(s, 'refinery') ? 'Rest at the lantern camp for the Scrap Foundry’s next alloy shipment.'
-      : 'Salvage a wreck for 1 Alloy to fit out the Field Habitat.'
+      ? text('objective.shelterBring')
+      : built(s, 'refinery') ? text('objective.shelterRest')
+      : text('objective.shelterSalvage')
     case 'sample':
-      if (s.inventory.crop) return 'Bring a Lumenleaf to Nova 7 to open the Vault recorder.'
-      if (s.plot === 'watered') return 'Rest at the lantern camp, then harvest the Lumenleaf.'
-      if (s.plot === 'ripe') return 'Harvest the Lumenleaf from the hydroponic bed.'
-      if (s.plot === 'planted') return 'Water the Glowseed at the hydroponic bed.'
+      if (s.inventory.crop) return text('objective.sampleBring')
+      if (s.plot === 'watered') return text('objective.sampleRest')
+      if (s.plot === 'ripe') return text('objective.sampleHarvest')
+      if (s.plot === 'planted') return text('objective.sampleWater')
       if (s.plot === 'tilled') return s.inventory.seed
-        ? 'Plant a Glowseed in the hydroponic bed.'
-        : 'Open the supply crate southeast of camp for Glowseed.'
-      return 'Till the hydroponic bed southeast of camp to grow a Lumenleaf.'
-    case 'vault': return 'Read the recorder at the research dome in Verdant Vault.'
-    case 'heartbeat': return 'Return to the Signal Relay and send the Ark’s roll call.'
-    case 'secondSignal': return 'Ask Lyra Voss about the reply from Ion Coast.'
-    case 'shoreLog': return 'Decode the shore beacon at Ion Coast.'
-    case 'rig': return 'Show the beacon’s wiring map to Jax Calder.'
-    case 'sunspoke': return 'Recover the regulator at the solar field in Copper Expanse.'
-    case 'shoreLink': return 'Bring the regulator to Kael Vance in Ember Flats.'
-    case 'briefing': return 'Talk to Nova 7 before boarding the Ark.'
-    case 'arkPower': return 'Route shore power at the Ark’s gangway on Ion Coast.'
-    case 'arkManifest': return 'Upload the roll call at the Ark’s manifest terminal.'
-    case 'arkOpen': return 'Release the gangway lock and wake the Ark.'
+        ? text('objective.samplePlant')
+        : text('objective.sampleSupply')
+      return text('objective.sampleTill')
+    case 'vault': return text('objective.vault')
+    case 'heartbeat': return text('objective.heartbeat')
+    case 'secondSignal': return text('objective.secondSignal')
+    case 'shoreLog': return text('objective.shoreLog')
+    case 'rig': return text('objective.rig')
+    case 'sunspoke': return text('objective.sunspoke')
+    case 'shoreLink': return text('objective.shoreLink')
+    case 'briefing': return text('objective.briefing')
+    case 'arkPower': return text('objective.arkPower')
+    case 'arkManifest': return text('objective.arkManifest')
+    case 'arkOpen': return text('objective.arkOpen')
     case 'epilogue': {
       const activities: string[] = []
       if (caravanArrived(s)) {
         const openRequests = caravanOrder.filter(id => s.caravan.requests[id] !== 'done')
-        if (openRequests.includes('mira')) activities.push('help Mira repair the caravan brakes')
-        else if (openRequests.length) activities.push(`help the caravan settlers (${caravanOrder.length - openRequests.length}/${caravanOrder.length} requests done)`)
+        if (openRequests.includes('mira')) activities.push(text('objective.helpMira'))
+        else if (openRequests.length) activities.push(text('objective.helpSettlers', { done: caravanOrder.length - openRequests.length, total: caravanOrder.length }))
       }
       const restored = arkProjectOrder.filter(id => s.arkProjects.includes(id)).length
-      if (restored < arkProjectOrder.length) activities.push(`restore Ark systems (${restored}/${arkProjectOrder.length})`)
+      if (restored < arkProjectOrder.length) activities.push(text('objective.restoreArk', { done: restored, total: arkProjectOrder.length }))
       const caches = siteIds.filter(id => s.sites[id] === 'recovered').length
-      if (caches < siteIds.length) activities.push(`recover landmark caches (${caches}/${siteIds.length})`)
-      if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push('upgrade colony structures')
-      if (skillPoints(s) > 0 || crewOrder.some(id => crewSkillPoints(s, id) > 0)) activities.push('train the expedition crew')
-      if (!activities.length) activities.push('explore the sector at your own pace')
-      return 'Epilogue: ' + activities.slice(0, 3).join(' · ') + '.'
+      if (caches < siteIds.length) activities.push(text('objective.recoverCaches', { done: caches, total: siteIds.length }))
+      if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push(text('objective.upgradeStructures'))
+      if (skillPoints(s) > 0 || crewOrder.some(id => crewSkillPoints(s, id) > 0)) activities.push(text('objective.trainCrew'))
+      if (!activities.length) activities.push(text('objective.explore'))
+      return text('objective.epiloguePrefix') + activities.slice(0, 3).join(' · ') + '.'
     }
   }
-  if (!hasCrew(s, 'kael')) return 'Find Kael Vance by the west road.'
+  if (!hasCrew(s, 'kael')) return text('objective.findKael')
   for (const id of structureOrder) {
     if (built(s, id)) continue
-    if (id === 'condenser' && !hasCrew(s, 'nova')) return 'Recruit Nova 7 near the north road.'
-    if (id === 'relay' && !hasCrew(s, 'lyra')) return 'Recruit Lyra Voss on the ridge.'
-    if (id === 'relay' && !hasCrew(s, 'jax')) return 'Recruit Jax Calder by the southeast landing pad.'
+    if (id === 'condenser' && !hasCrew(s, 'nova')) return text('objective.recruitNova')
+    if (id === 'relay' && !hasCrew(s, 'lyra')) return text('objective.recruitLyra')
+    if (id === 'relay' && !hasCrew(s, 'jax')) return text('objective.recruitJax')
     const cost = buildCost(s, id)
     return canAfford(s.inventory, cost)
-      ? 'Build the ' + STRUCTURES[id].name + ' at its marked pad.'
-      : 'Still needed for the ' + STRUCTURES[id].name + ': ' + formatCost(shortfall(s.inventory, cost)) + '. Salvage wrecks.'
+      ? text('objective.buildStructure', { name: structureDisplayName(id) })
+      : text('objective.structureShortfall', { name: structureDisplayName(id), cost: formatCost(shortfall(s.inventory, cost)) })
   }
-  return 'Return to the Signal Relay and answer the transmission.'
+  return text('objective.returnRelay')
 }
 
 function shortfall(inv: Inventory, cost: Cost): Cost {
@@ -367,45 +380,45 @@ function chapterTarget(s: State): (Action & Point) | undefined {
 }
 
 export function actionLabel(s: State, a: Action): string {
-  if (a.type === 'crew') return (crewReady(s, a.id) && !hasCrew(s, a.id) ? 'Recruit ' : 'Talk to ') + CREW[a.id].name
+  if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
     const settler = CARAVAN_SETTLERS[a.id]
     const status = s.caravan.requests[a.id]
     const cost: Cost = { [settler.request.item]: settler.request.amount }
-    if (!status) return `Accept request · ${settler.request.label}`
-    if (status === 'accepted') return `${canAfford(s.inventory, cost) ? 'Complete request' : 'Find'} · ${formatCost(cost)}`
-    return 'Talk to ' + settler.name
+    if (!status) return text('action.acceptRequest', { request: settler.request.label })
+    if (status === 'accepted') return `${text(canAfford(s.inventory, cost) ? 'action.completeRequest' : 'action.findRequest')} · ${formatCost(cost)}`
+    return text('action.talk', { name: settler.name })
   }
   if (a.type === 'build') {
     const tier = nextTier(s, a.id)
     const name = STRUCTURES[a.id].name
-    if (!tier || !readyToBuild(s, a.id)) return 'Inspect ' + name
-    return `${tier === 1 ? 'Build' : 'Upgrade'} ${name} ${tierLabel[tier]} · ${formatCost(projectCost(s, a.id, tier))}`
+    if (!tier || !readyToBuild(s, a.id)) return text('action.inspect', { name: structureDisplayName(a.id) })
+    return text(tier === 1 ? 'action.build' : 'action.upgrade', { name: structureDisplayName(a.id), tier: tierLabel[tier], cost: formatCost(projectCost(s, a.id, tier)) })
   }
-  if (a.type === 'salvage') return 'Salvage wreck'
-  if (a.type === 'camp') return 'Rest until morning'
-  if (a.type === 'supply') return 'Open supply crate'
+  if (a.type === 'salvage') return text('action.salvage')
+  if (a.type === 'camp') return text('action.camp')
+  if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
   if (a.type === 'restore') {
     const project = ARK_PROJECTS[a.id]
     return s.arkProjects.includes(a.id) ? `${project.label} · restored` : `${project.label} · ${formatCost(project.cost)}`
   }
   if (a.type === 'ark') return ARK_STATIONS[a.id].label
-  if (a.type === 'activate') return s.story === 'heartbeat' ? 'Send the Ark’s roll call' : 'Answer the signal'
-  if (a.type === 'condense') return s.condensedDay === s.day ? 'Condenser reservoir recharging' : `Fill canteen · +${1 + structureTier(s, 'condenser')} energy`
-  if (a.type === 'tune') return s.tunedDay === s.day ? 'Relay already tuned today' : 'Tune relay · +1 circuit'
-  if (a.type === 'scan') return s.scannedDay === s.day ? 'Sky scan already mapped today' : 'Scan sky currents'
-  if (a.type === 'meal') return s.inventory.emberRoot ? 'Share Emberroot meal' : 'No Emberroot meal'
+  if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
+  if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: 1 + structureTier(s, 'condenser') })
+  if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
+  if (a.type === 'scan') return text(s.scannedDay === s.day ? 'action.scanCooldown' : 'action.scanReady')
+  if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'secure') {
-    if (s.securedDay === s.day) return 'Shelters already secured for tonight'
-    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
-    return `Secure shelters · -1 Alloy · ${forecast} tomorrow`
+    if (s.securedDay === s.day) return text('action.secureCooldown')
+    const forecast = text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind)
+    return text('action.secureReady', { forecast })
   }
-  if (a.type === 'smelt') return s.smeltedDay === s.day ? 'Foundry crucible cooling' : `Smelt spare alloy · -2 Alloy +${Math.max(1, structureTier(s, 'refinery'))} Circuits`
-  if (a.type === 'nursery') return { bare: 'Till Emberroot nursery', tilled: 'Plant Emberseed', planted: 'Water Emberseed', watered: 'Inspect Emberroot', ripe: 'Harvest Emberroot' }[s.nursery]
+  if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: Math.max(1, structureTier(s, 'refinery')) })
+  if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
-  if (a.type === 'site-cache') return 'Recover hidden cache'
-  return { bare: 'Till hydroponic bed', tilled: 'Plant Glowseed', planted: 'Water Glowseed', watered: 'Inspect seedling', ripe: 'Harvest Lumenleaf' }[s.plot]
+  if (a.type === 'site-cache') return text('action.siteCache')
+  return text('crop.' + s.plot)
 }
 
 export function interact(s: State, a: Action, feedback?: (effect: InteractionEffect) => void): string {
@@ -519,13 +532,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const production = nextDay(s)
     s.time = 8 * 60
     s.energy = maxEnergy(s)
-    return report('Morning breaks over Ember Flats. Energy restored.' + (production ? ' ' + production : ''), 'rest')
+    return report(text('feedback.morning') + (production ? ' ' + production : ''), 'rest')
   }
   if (a.type === 'supply') {
-    if (s.supply) return report('The crate is empty.')
+    if (s.supply) return report(text('feedback.supplyEmpty'))
     s.supply = true
     transfer(s.inventory, { seed: 2 }, 1)
-    return report('A sealed packet survived the landing. +2 Glowseed.', 'salvage')
+    return report(text('feedback.supplyFound'), 'salvage')
   }
   if (a.type === 'salvage') {
     if (s.wrecks.includes(a.id)) return report('Nothing usable left.')
@@ -540,7 +553,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     transfer(s.inventory, loot, 1)
     reward(s, 25)
     practice(s, 'kael', 10)
-    return report('Recovered ' + formatCost(loot) + '. +25 XP.', 'salvage')
+    return report(text('feedback.salvageRecovered', { loot: formatCost(loot) }), 'salvage')
   }
   if (a.type === 'build') {
     const { id } = a
@@ -708,12 +721,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (s.plot === 'bare') {
     s.plot = 'tilled'
-    return report('Bed tilled. Plant Glowseed here.', 'tend')
+    return report(text('feedback.cropTilled'), 'tend')
   }
   if (s.plot === 'tilled') {
     s.inventory.seed--
     s.plot = 'planted'
-    return report('Glowseed planted. Water it from the condenser.', 'tend')
+    return report(text('feedback.cropPlanted'), 'tend')
   }
   if (s.plot === 'planted') {
     if (structureTier(s, 'condenser') === 3) {
@@ -721,7 +734,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       return 'The advanced condenser ripened the Lumenleaf. Ready to harvest.'
     }
     s.plot = 'watered'
-    return report('Seedling watered. Rest at camp to advance to morning.', 'water')
+    return report(text('feedback.cropWatered'), 'water')
   }
   s.plot = 'bare'
   const crop = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany'))
@@ -730,16 +743,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (built(s, 'greenhouse')) s.inventory.emberSeed++
   reward(s, 40)
   practice(s, 'nova', 15)
-  return report(`Harvested ${crop} Lumenleaf and ${seed} Glowseed. +40 XP. Press 4 to eat.`, 'harvest')
+  return report(text('feedback.cropHarvested', { crop, seed }), 'harvest')
 }
 
 export function eatCrop(s: State) {
-  if (!s.inventory.crop) return 'No Lumenleaf in your pack.'
-  if (s.energy === maxEnergy(s)) return 'Energy already full.'
+  if (!s.inventory.crop) return text('feedback.noCrop')
+  if (s.energy === maxEnergy(s)) return text('feedback.energyFull')
   s.inventory.crop--
   const energy = Math.min(maxEnergy(s) - s.energy, trained(s, 'triage') ? 6 : 4)
   s.energy += energy
-  return `Lumenleaf eaten. ${energy} energy restored.`
+  return text('feedback.cropEaten', { energy })
 }
 
 export function targets(s: State): Array<Action & Point> {
@@ -816,17 +829,17 @@ function nextDay(s: State) {
   if (shelterXp) reward(s, shelterXp)
   if (comfortXp) s.xp += comfortXp
   return [
-    alloy ? `+${alloy} alloy` : '',
-    hauling ? '+1 caravan alloy' : '',
-    circuit ? `+${circuit} circuits` : '',
-    meal ? '+1 Lumenleaf' : '',
-    arkGrown ? '+1 Ark-grown Lumenleaf' : '',
-    preserved ? '+1 preserved Lumenleaf' : '',
-    propagated ? '+1 propagated Glowseed' : '',
-    xp ? `+${xp} XP per recruit` : '',
-    comfortXp ? '+5 XP from a comfortable colony' : '',
-    shelterXp ? '+30 XP for keeping the colony steady' : '',
-    ...completed.map(id => `${STRUCTURES[id].name} construction complete`),
+    alloy ? text('production.alloy', { count: alloy }) : '',
+    hauling ? text('production.caravanAlloy') : '',
+    circuit ? text('production.circuits', { count: circuit }) : '',
+    meal ? text('production.lumenleaf') : '',
+    arkGrown ? text('production.arkLumenleaf') : '',
+    preserved ? text('production.preservedLumenleaf') : '',
+    propagated ? text('production.propagatedGlowseed') : '',
+    xp ? text('production.crewXp', { count: xp }) : '',
+    comfortXp ? text('production.comfortXp') : '',
+    shelterXp ? text('production.shelterXp') : '',
+    ...completed.map(id => text('production.constructionComplete', { name: structureDisplayName(id) })),
   ]
     .filter(Boolean).join(' · ')
 }

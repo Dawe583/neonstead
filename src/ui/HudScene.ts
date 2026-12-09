@@ -16,7 +16,7 @@ import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -425,29 +425,29 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
     if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)
-    if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, 'Mission log', `CH. ${activeChapter.number} / 05`, gold)) {
+    if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, this.t('hud.missionLog'), `CH. ${activeChapter.number} / 05`, gold)) {
     this.text(activeChapter.name, mission.x + 14, mission.y + 43, 14, gold, 700)
     const next = this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s)
     const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
     const facilities = expanded ? facilityOrder : structureOrder
     facilities.forEach((id, i) => {
       const tier = structureTier(s, id)
-      this.text((tier ? '◆  ' : '◇  ') + STRUCTURES[id].name, mission.x + 14, row + i * 19, 13, tier ? mint : muted)
+      this.text((tier ? '◆  ' : '◇  ') + structureDisplayName(id), mission.x + 14, row + i * 19, 13, tier ? mint : muted)
       this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
     })
-    if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, 'Colony plans  ↗', () => this.show('plans'))
+    if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, this.t('hud.colonyPlans'), () => this.show('plans'))
     }
 
-    if (!this.collapse('vitals', vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))) {
-    this.meter(vitals.x + 14, vitals.y + 44, 'ENERGY', s.energy, maxEnergy(s), mint)
-    this.meter(vitals.x + 14, vitals.y + 77, 'EXPERIENCE', s.xp % 100, 100, '#d7b3eb')
+    if (!this.collapse('vitals', vitals, this.t('hud.expedition'), 'WARDEN · LV ' + playerLevel(s))) {
+    this.meter(vitals.x + 14, vitals.y + 44, this.t('hud.energy'), s.energy, maxEnergy(s), mint)
+    this.meter(vitals.x + 14, vitals.y + 77, this.t('hud.experience'), s.xp % 100, 100, '#d7b3eb')
     const colony = colonyVitals(s)
-    this.text(`COLONY ${colony.residents}/${colony.capacity || '–'} · ${colony.label.toUpperCase()}`, vitals.x + 14, vitals.y + 100, 10, colony.comfort >= 4 ? mint : colony.comfort ? gold : muted, 650)
+    this.text(this.t('hud.colonyVitals', { residents: colony.residents, capacity: colony.capacity || '–', label: this.t('comfort.' + colony.label.toLowerCase() as TranslationKey) }), vitals.x + 14, vitals.y + 100, 10, colony.comfort >= 4 ? mint : colony.comfort ? gold : muted, 650)
     this.button({ x: vitals.x + 12, y: vitals.y + 113, w: vitals.w - 24, h: 29 },
-      `Train Endurance · ${skillPoints(s)} SP`, () => this.colony.train(), skillPoints(s) < 1)
+      this.t('hud.trainEndurance', { points: skillPoints(s) }), () => this.colony.train(), skillPoints(s) < 1)
     }
 
-    if (!this.collapse('crew', crew, 'Crew manifest', Object.keys(s.crew).length + ' / 4', '#d7b3eb')) {
+    if (!this.collapse('crew', crew, this.t('hud.crewManifest'), Object.keys(s.crew).length + ' / 4', '#d7b3eb')) {
     crewOrder.forEach((id, i) => {
       const member = CREW[id]
       const xp = s.crew[id]
@@ -456,18 +456,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
       this.text(member.name, crew.x + 47, y, 12, member.color, 700)
       this.text(member.role, crew.x + 47, y + 13, 11, muted)
-      this.text(xp === undefined ? 'AWAY' : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
+      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
     this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
-      points ? `Crew skills · ${points} SP` : 'Crew skills  ↗', () => this.show('skills'), !Object.keys(s.crew).length)
+      points ? this.t('hud.crewSkillsPoints', { points }) : this.t('hud.crewSkills'), () => this.show('skills'), !Object.keys(s.crew).length)
     }
 
-    if (!this.collapse('map', map, 'Sector map', pad(s.discovered.length) + ' / 05')) {
+    if (!this.collapse('map', map, this.t('hud.sectorMap'), pad(s.discovered.length) + ' / 05')) {
     this.drawMap(s, map.x + 25, map.y + 40)
     }
 
-    if (!this.collapse('pack', pack, 'Field pack', 'INVENTORY', gold)) {
+    if (!this.collapse('pack', pack, this.t('hud.fieldPack'), this.t('hud.inventory'), gold)) {
     const gap = 6
     const slotWidth = (pack.w - 24 - gap * (hotbar.length - 1)) / hotbar.length
     hotbar.forEach((id, i) => {
@@ -481,7 +481,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
       } else this.rect(slot, '#383042')
       this.text(pad(i + 1), x + 7, y + 4, 9, muted)
-      this.text(item.name, x + 7, y + 17, 10, item.color, 650)
+      this.text(itemDisplayName(id), x + 7, y + 17, 10, item.color, 650)
       this.text(String(s.inventory[id]), x + slotWidth - 7, y + 9, 14, ink, 750, 'right')
     })
     }
@@ -839,7 +839,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private plans(s: State, x: number, y: number) {
     for (const [i, id] of facilityOrder.entries()) {
-      this.button({ x, y: y + i * 36, w: 166, h: 30 }, STRUCTURES[id].name, () => {
+      this.button({ x, y: y + i * 36, w: 166, h: 30 }, structureDisplayName(id), () => {
         this.selectedFacility = id
         this.paint()
       }, false, id === this.selectedFacility)
@@ -851,7 +851,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const energy = constructionEnergy(s)
     const reserved = cost && canAfford(s.inventory, cost) && reservesShelterAlloy(s, id, cost)
     x += 190
-    this.text(STRUCTURES[id].name, x, y + 2, 20, ink, 750)
+    this.text(structureDisplayName(id), x, y + 2, 20, ink, 750)
     this.text(tier ? 'TIER ' + tierLabel[tier] : 'UNBUILT', x, y + 36, 13, gold, 750)
     if (tier) this.wrap(FACILITIES[id][tier - 1], x, y + 58, 421)
     if (next && cost) {
