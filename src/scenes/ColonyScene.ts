@@ -10,6 +10,7 @@ import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
+import { crittersFor, weatherAt } from '../systems/weather'
 import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -17,6 +18,7 @@ import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
 import { drawGround, isWaterPixel, shoreline } from './ground'
+import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
 
@@ -83,7 +85,6 @@ export class ColonyScene extends Phaser.Scene {
   private prompt?: string
   private sparks: Spark[] = []
   private layout!: ReturnType<typeof hudLayout>
-  private motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
@@ -303,7 +304,7 @@ export class ColonyScene extends Phaser.Scene {
   private feedback(cue: Cue, point: Point = this.s) {
     this.audio.play(cue)
     const color = sparkColors[cue]
-    if (!color || this.motion.matches) return
+    if (!color || this.motionReduced()) return
     const build = cue === 'build'
     if (build) this.cameras.main.shake(125, .003)
     for (let i = 0; i < (build ? 19 : 9); i++) {
@@ -312,6 +313,10 @@ export class ColonyScene extends Phaser.Scene {
         vx: (Math.random() - .5) * (build ? 80 : 55), vy: -25 - Math.random() * 42,
       })
     }
+  }
+
+  private motionReduced() {
+    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
   }
 
   private syncPlayerPosition() {
@@ -380,7 +385,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private animateActors(time: number) {
-    const still = this.motion.matches
+    const still = this.motionReduced()
     const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     this.player.setTexture(`warden-${this.direction}-${frame}`)
     for (const [i, id] of crewOrder.entries()) {
@@ -417,6 +422,107 @@ export class ColonyScene extends Phaser.Scene {
     return lights
   }
 
+  private weather(time: number, view: Phaser.Geom.Rectangle, g: Phaser.GameObjects.Graphics, add: Phaser.GameObjects.Graphics, dark: number) {
+    const zone = zoneAt(Math.floor(this.s.x / TILE), Math.floor(this.s.y / TILE))
+    const report = weatherAt(zone, this.s.day, this.s.time)
+    const still = this.motionReduced()
+    if (report.kind === 'neon-rain') {
+      const count = Math.round(90 * report.intensity)
+      const span = 64
+      for (let i = 0; i < count; i++) {
+        const seed = hash(i, this.s.day, 301)
+        const speed = 340 + hash(i, 2, 302) * 130
+        const drift = speed * .34
+        const cycle = view.height + span
+        const fall = still ? hash(i, 3, 303) * cycle : (time / 1000 * speed + hash(i, 3, 303) * cycle) % cycle
+        const rx = view.left - 40 + ((hash(i, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        const ry = view.top - span + fall
+        const x = Math.round(rx)
+        const y = Math.round(ry)
+        const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
+        g.fillStyle(tint, .5).fillRect(x, y, 1, 7)
+        if (dark > .25) add.fillStyle(tint, .3 * dark).fillRect(x, y, 1, 7)
+      }
+      for (let i = 0; i < 8; i++) {
+        const seed = hash(i, this.s.day, 311)
+        const px = Math.round(view.left + hash(i, 5, 312) * view.width)
+        const py = Math.round(view.top + hash(i, 6, 313) * view.height)
+        const ripple = (time / 700 + seed * 4) % 1
+        if (ripple < .3) g.lineStyle(1, 0x9fdcff, .35 * (1 - ripple / .3)).strokeEllipse(px, py, 3 + ripple * 22, 1 + ripple * 8)
+      }
+    } else if (report.kind === 'ember-dust') {
+      const count = Math.round(70 * report.intensity)
+      for (let i = 0; i < count; i++) {
+        const speed = 12 + hash(i, 1, 321) * 26
+        const sway = still ? 0 : Math.sin(time / 900 + i) * 6
+        const wx = (hash(i, 2, 322) * (view.width + 80) + (still ? hash(i, 7, 327) * 200 : time / 1000 * speed)) % (view.width + 80)
+        const x = Math.round(view.left - 40 + wx + sway)
+        const y = Math.round(view.top + hash(i, 3, 323) * view.height + (still ? 0 : Math.sin(time / 1300 + i * 2) * 5))
+        const color = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
+        g.fillStyle(color, .3 + .25 * hash(i, 4, 324)).fillRect(x, y, i % 5 === 0 ? 2 : 1, 1)
+      }
+      if (report.intensity > .6) {
+        g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
+      }
+    } else if (report.kind === 'aurora') {
+      const bands = 3
+      for (let band = 0; band < bands; band++) {
+        const baseY = view.top + 14 + band * 26
+        const color = [0x64ffc8, 0x9d8cff, 0x6fd7ff][band]
+        for (let x = Math.round(view.left); x < view.right; x += 7) {
+          const wave = still ? Math.sin(x / 90 + band) * 12 : Math.sin(x / 90 + band + time / 2400) * 12 + Math.sin(x / 41 - time / 1700 + band * 2) * 7
+          const y = Math.round(baseY + wave)
+          const glow = .16 * report.intensity * (1 - band * .22)
+          add.fillStyle(color, glow).fillRect(x, y, 7, 16 - band * 3)
+          add.fillStyle(color, glow * .5).fillRect(x, y + 16 - band * 3, 7, 12)
+        }
+      }
+    }
+
+    for (const kind of crittersFor(zone, report.kind)) {
+      this.critters(time, view, g, add, kind, dark)
+    }
+  }
+
+  private critters(time: number, view: Phaser.Geom.Rectangle, g: Phaser.GameObjects.Graphics, add: Phaser.GameObjects.Graphics, kind: 'moth' | 'drone' | 'firefly' | 'skimmer', dark: number) {
+    const still = this.motionReduced()
+    const count = kind === 'drone' ? 2 : 4
+    for (let i = 0; i < count; i++) {
+      const phase = hash(i, kind.length, 401)
+      const spanX = view.width + 120
+      const travel = still ? phase * spanX : (time / 1000 * (kind === 'skimmer' ? 55 : kind === 'drone' ? 24 : 10) + phase * spanX) % spanX
+      const dir = hash(i, 2, 402) > .5 ? 1 : -1
+      const x = Math.round(dir > 0 ? view.left - 60 + travel : view.right + 60 - travel)
+      const baseY = view.top + hash(i, 3, 403) * view.height * .7 + view.height * .1
+      const bob = still ? 0 : Math.sin(time / (kind === 'moth' ? 160 : 480) + i * 2) * (kind === 'moth' ? 5 : 2)
+      const y = Math.round(baseY + bob)
+      if (x < view.left - 10 || x > view.right + 10) continue
+      if (kind === 'drone') {
+        g.fillStyle(0x3a4152, 1).fillRect(x - 2, y - 1, 5, 3)
+        g.fillStyle(0x8f9ab5, 1).fillRect(x - 1, y - 2, 3, 1)
+        const blink = Math.sin(time / 300 + i * 5) > .4
+        add.fillStyle(blink ? 0xff5f6d : 0x54181d, blink ? .9 : .5).fillRect(x + (dir > 0 ? 2 : -2), y - 1, 1, 1)
+        g.fillStyle(0x6f7a95, .5).fillRect(x - 3, y - 3, 1, 1).fillRect(x + 3, y - 3, 1, 1)
+      } else if (kind === 'moth') {
+        const flutter = still ? 0 : Math.round(Math.sin(time / 90 + i * 3) * 1)
+        g.fillStyle(0xd9c9a8, .85).fillRect(x - 1, y - flutter, 1, 2).fillRect(x + 1, y + flutter, 1, 2)
+        g.fillStyle(0x8a7a5c, 1).fillRect(x, y, 1, 1)
+      } else if (kind === 'firefly') {
+        const pulse = Math.max(0, Math.sin(time / 800 + i * 2.6))
+        if (dark > .2) {
+          add.fillStyle(0xc8ff9a, pulse * dark).fillRect(x, y, 1, 1)
+          if (pulse > .5) add.fillStyle(0xc8ff9a, .3 * pulse * dark).fillRect(x - 1, y - 1, 3, 3)
+        } else {
+          g.fillStyle(0x5a6e4a, .8).fillRect(x, y, 1, 1)
+        }
+      } else {
+        g.fillStyle(0xbfd9e2, .9).fillRect(x - 2, y, 5, 1)
+        g.fillStyle(0x7fa2b5, .9).fillRect(x - 1, y - 1, 3, 1)
+        if (dark > .3) add.fillStyle(0x9fdcff, .4 * dark).fillRect(x - dir * 3, y, 1, 1)
+      }
+    }
+  }
+
   private cull() {
     const view = this.cameras.main.worldView
     const x0 = Math.floor((view.left - 48) / CULL), x1 = Math.floor((view.right + 48) / CULL)
@@ -449,6 +555,8 @@ export class ColonyScene extends Phaser.Scene {
       if (c.x - 200 > WIDTH * TILE) c.x = -200
       c.setAlpha(.45 * (1 - dark))
     }
+
+    this.weather(time, view, g, add, dark)
 
     const x0 = Math.max(0, Math.floor(view.left / TILE))
     const y0 = Math.max(0, Math.floor(view.top / TILE))
