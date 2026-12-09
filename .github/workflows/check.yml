@@ -7,6 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check generated directories are ignored and untracked
+        run: |
+          tracked=$(git ls-files -- ':(glob)**/node_modules/**' ':(glob)**/dist/**')
+          if [ -n "$tracked" ]; then
+            printf 'Generated files must not be tracked:\n%s\n' "$tracked"
+            exit 1
+          fi
+          git check-ignore -q node_modules/ || { echo 'node_modules/ must be ignored'; exit 1; }
+          git check-ignore -q dist/ || { echo 'dist/ must be ignored'; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
