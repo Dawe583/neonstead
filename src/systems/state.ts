@@ -898,6 +898,23 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
 }
 
+const numberInRange = (value: unknown, min: number, max: number) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+
+function validCoreValues(state: MutableSave) {
+  const inventory = state.inventory as Inventory | undefined
+  const inventoryValid = inventory && typeof inventory === 'object'
+    && (Object.keys(newState().inventory) as (keyof Inventory)[]).every(id => Number.isInteger(inventory[id]) && inventory[id] >= 0 && inventory[id] <= 9999)
+  return numberInRange(state.x, -1000, WIDTH * TILE + 1000)
+    && numberInRange(state.y, -1000, HEIGHT * TILE + 1000)
+    && Number.isInteger(state.day) && (state.day as number) >= 1 && (state.day as number) <= 100000
+    && numberInRange(state.time, 0, 24 * 60)
+    && numberInRange(state.energy, 0, 1000)
+    && Number.isInteger(state.xp) && (state.xp as number) >= 0 && (state.xp as number) <= 1000000
+    && Number.isInteger(state.spent) && (state.spent as number) >= 0 && (state.spent as number) <= 1000
+    && inventoryValid
+}
+
 function restore(data: unknown): State | null {
   if (!data || typeof data !== 'object') return null
   const { complete, savedAt, ...state } = data as MutableSave
@@ -917,7 +934,8 @@ function restore(data: unknown): State | null {
   s.sites ??= {}
   s.upgrades ??= {}
   s.crewSkills ??= []
-  if (!Object.keys(newState()).every(key => Object.hasOwn(s, key))) return null
+  if (!validCoreValues(state)) return null
+  if (!Object.keys(newState()).every(key => Object.hasOwn(state, key))) return null
   relocateIfBlocked(s)
   return s
 }

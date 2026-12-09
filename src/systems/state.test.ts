@@ -1523,3 +1523,10 @@ it('rejects oversized portable expedition imports before parsing', () => {
   const oversized = JSON.stringify({ format: 'neonstead-save', exportVersion: 1, state: newState(), padding: 'x'.repeat(300000) })
   expect(importPortableState(oversized)).toBeNull()
 })
+
+it('rejects portable saves with invalid core numeric or inventory values', () => {
+  const invalidDay = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), day: Number.NaN } }
+  const invalidInventory = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), inventory: { ...newState().inventory, alloy: -1 } } }
+  expect(importPortableState(JSON.stringify(invalidDay))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidInventory))).toBeNull()
+})
