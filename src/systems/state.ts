@@ -928,6 +928,26 @@ function validCollections(state: MutableSave) {
     && uniqueKeysIn(state.arkProjects, ARK_PROJECTS)
 }
 
+function validProgressionRecords(state: MutableSave) {
+  const crew = state.crew as Record<string, unknown> | undefined
+  const upgrades = state.upgrades as Record<string, unknown> | undefined
+  const construction = state.construction as Record<string, unknown> | undefined
+  const caravan = state.caravan as Partial<CaravanState> | undefined
+  const requests = caravan?.requests as Record<string, unknown> | undefined
+  const crewValid = crew && typeof crew === 'object'
+    && Object.entries(crew).every(([id, xp]) => Object.hasOwn(CREW, id) && Number.isInteger(xp) && (xp as number) >= 0 && (xp as number) <= 1000000)
+  const upgradesValid = upgrades && typeof upgrades === 'object'
+    && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
+  const constructionValid = construction && typeof construction === 'object'
+    && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay']
+    .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
+  const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
+    && requests && typeof requests === 'object'
+    && Object.entries(requests).every(([id, status]) => caravanOrder.includes(id as SettlerId) && (status === 'accepted' || status === 'done'))
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid
+}
+
 function validCoreValues(state: MutableSave) {
   const inventory = state.inventory as Inventory | undefined
   const inventoryValid = inventory && typeof inventory === 'object'
@@ -941,6 +961,7 @@ function validCoreValues(state: MutableSave) {
     && Number.isInteger(state.spent) && (state.spent as number) >= 0 && (state.spent as number) <= 1000
     && inventoryValid
     && validCollections(state)
+    && validProgressionRecords(state)
 }
 
 function restore(data: unknown): State | null {

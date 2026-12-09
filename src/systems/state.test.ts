@@ -1539,3 +1539,12 @@ it('rejects portable saves with invalid enum collections', () => {
   expect(importPortableState(JSON.stringify(invalidPlot))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidSite))).toBeNull()
 })
+
+it('rejects portable saves with malformed nested progression records', () => {
+  const invalidCrew = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), crew: { nova: -5 } } }
+  const invalidUpgrade = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), upgrades: { habitat: 9 } } }
+  const invalidCaravan = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), caravan: { arrived: 'yes', requests: { mira: 'done' } } } }
+  expect(importPortableState(JSON.stringify(invalidCrew))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidUpgrade))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidCaravan))).toBeNull()
+})
