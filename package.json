@@ -23,6 +23,7 @@
     "tools:skills": "bash tools/install-agent-skills.sh"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "5.3.1",
     "easystarjs": "^0.4.4",
     "phaser": "^3.90.0"
   },

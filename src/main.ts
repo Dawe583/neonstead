@@ -4,6 +4,8 @@ import { GameAudio } from './systems/audio'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import { APP_VERSION } from './version'
+import '@fontsource/press-start-2p/latin-400.css'
+import '@fontsource/press-start-2p/latin-ext-400.css'
 import './canvas.css'
 
 if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
