@@ -18,8 +18,9 @@ import { drawGround, isWaterPixel, shoreline } from './ground'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
 
-export const VIEW = { width: 480, height: 288 }
+export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
+const CULL = 128
 const CODES = Phaser.Input.Keyboard.KeyCodes
 const gameKeys = {
   up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
@@ -29,7 +30,7 @@ const gameKeys = {
 const ORIGIN_Y = FRAME.footY / FRAME.height
 
 export interface ColonyUI {
-  update(s: State): void
+  updateHud(s: State): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -46,6 +47,10 @@ export class ColonyScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
   private lighting!: Lighting
+  private vignette!: Phaser.GameObjects.Image
+  private cells = new Map<number, Phaser.GameObjects.Image[]>()
+  private shown: Phaser.GameObjects.Image[][] = []
+  private cullView = ''
   private sceneLights: Light[] = []
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
   private direction: Direction = 'down'
@@ -63,7 +68,13 @@ export class ColonyScene extends Phaser.Scene {
 
   create() {
     this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
-    drawScenery(this, this.sceneLights)
+    for (const image of drawScenery(this, this.sceneLights)) {
+      const key = Math.floor(image.x / CULL) + Math.floor(image.y / CULL) * 64
+      const cell = this.cells.get(key)
+      if (cell) cell.push(image)
+      else this.cells.set(key, [image])
+      image.setVisible(false)
+    }
     drawExpedition(this.add.graphics().setDepth(-5))
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
@@ -88,25 +99,37 @@ export class ColonyScene extends Phaser.Scene {
       this.clouds.push(this.add.image(hash(i, 0, 11) * WIDTH * TILE, hash(i, 1, 11) * HEIGHT * TILE, cloud)
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
-    this.lighting = new Lighting(this, VIEW.width, VIEW.height)
+    this.lighting = new Lighting(this)
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
     this.marker = this.add.graphics().setDepth(9300)
-    const vignette = this.textures.createCanvas('vignette', VIEW.width, VIEW.height)!
+    const vignette = this.textures.createCanvas('vignette', 256, 160)!
     const ctx = vignette.getContext()
-    const gradient = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, VIEW.height * .45, VIEW.width / 2, VIEW.height / 2, VIEW.width * .62)
+    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
     gradient.addColorStop(0, 'rgba(20,12,32,0)')
     gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
     ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, VIEW.width, VIEW.height)
+    ctx.fillRect(0, 0, 256, 160)
     vignette.refresh()
-    this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(9400)
+    this.vignette = this.add.image(0, 0, 'vignette').setScrollFactor(0).setDepth(9400)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
-    this.cameras.main.centerOn(this.s.x, this.s.y)
-    this.keys = this.input.keyboard!.addKeys(gameKeys, false) as typeof this.keys
+    this.resizeCamera()
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
+    this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
     this.refresh()
+  }
+
+  private resizeCamera() {
+    const { width, height } = this.scale.gameSize
+    const camera = this.cameras.main
+    camera.setSize(width, height)
+    camera.setZoom(Math.max(height / 320, width / 680))
+    camera.centerOn(this.s.x, this.s.y)
+    this.vignette.setPosition(width / 2, height / 2).setDisplaySize(camera.displayWidth + 2, camera.displayHeight + 2)
+    this.lighting.resize(camera)
   }
 
   startPlay(s: State) {
@@ -143,7 +166,11 @@ export class ColonyScene extends Phaser.Scene {
 
   resume() {
     this.activePlay = true
-    this.ui.update(this.s)
+    this.ui.updateHud(this.s)
+  }
+
+  saveProgress() {
+    if (this.activePlay) save(this.s)
   }
 
   eat() {
@@ -176,7 +203,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPlayerPosition()
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
-    this.ui.update(this.s)
+    this.ui.updateHud(this.s)
   }
 
   private syncPlayerPosition() {
@@ -210,8 +237,9 @@ export class ColonyScene extends Phaser.Scene {
       }
       const camera = this.cameras.main
       const ease = Math.min(1, dt * 10)
-      camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
-        camera.scrollY + VIEW.height / 2 + (this.s.y - camera.scrollY - VIEW.height / 2) * ease)
+      const centerX = camera.scrollX + camera.width / 2
+      const centerY = camera.scrollY + camera.height / 2
+      camera.centerOn(centerX + (this.s.x - centerX) * ease, centerY + (this.s.y - centerY) * ease)
       const plot = this.s.plot
       tick(this.s, dt)
       if (this.s.plot !== plot) this.refresh()
@@ -223,12 +251,13 @@ export class ColonyScene extends Phaser.Scene {
       this.uiTimer += dt
       if (this.uiTimer > .12) {
         this.uiTimer = 0
-        this.ui.update(this.s)
+        this.ui.updateHud(this.s)
       }
     }
 
     if (!this.activePlay || this.panelOpen) this.moving = false
     this.animateActors(time)
+    this.cull()
     this.effects(time)
   }
 
@@ -267,6 +296,23 @@ export class ColonyScene extends Phaser.Scene {
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
     return lights
+  }
+
+  private cull() {
+    const view = this.cameras.main.worldView
+    const x0 = Math.floor((view.left - 48) / CULL), x1 = Math.floor((view.right + 48) / CULL)
+    const y0 = Math.floor((view.top - 32) / CULL), y1 = Math.floor((view.bottom + 112) / CULL)
+    const id = `${x0},${x1},${y0},${y1}`
+    if (id === this.cullView) return
+    this.cullView = id
+    for (const cell of this.shown) for (const image of cell) image.setVisible(false)
+    this.shown = []
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const cell = this.cells.get(x + y * 64)
+      if (!cell) continue
+      for (const image of cell) image.setVisible(true)
+      this.shown.push(cell)
+    }
   }
 
   private effects(time: number) {

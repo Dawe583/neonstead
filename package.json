@@ -2,17 +2,34 @@
   "name": "neonstead",
   "private": true,
   "version": "0.1.0",
+  "description": "A pixel-art frontier colony RPG",
+  "desktopName": "Neonstead.desktop",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "desktop:dev": "npm run build && electron .",
+    "desktop:package": "npm run build && electron-builder"
   },
-  "dependencies": { "phaser": "^3.90.0" },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
   "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"
+  },
+  "build": {
+    "appId": "com.neonstead.game",
+    "productName": "Neonstead",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "desktop/*.cjs", "!node_modules/**/*"],
+    "linux": { "target": "AppImage", "category": "Game", "syncDesktopName": true },
+    "win": { "target": "nsis" }
   }
 }

@@ -36,24 +36,29 @@ export class Lighting {
   private bloom: Phaser.GameObjects.RenderTexture
   darkness = 0
 
-  constructor(scene: Phaser.Scene, width: number, height: number) {
+  constructor(scene: Phaser.Scene) {
     lightTexture(scene)
-    this.shade = scene.add.renderTexture(0, 0, width, height).setOrigin(0).setScrollFactor(0)
-      .setDepth(9000)
-    this.bloom = scene.add.renderTexture(0, 0, width, height).setOrigin(0).setScrollFactor(0)
-      .setDepth(9100).setBlendMode(Phaser.BlendModes.ADD)
+    this.shade = scene.add.renderTexture(0, 0, 4, 4).setScrollFactor(0).setDepth(9000)
+    this.bloom = scene.add.renderTexture(0, 0, 4, 4).setScrollFactor(0).setDepth(9100).setBlendMode(Phaser.BlendModes.ADD)
+  }
+
+  resize(camera: Phaser.Cameras.Scene2D.Camera) {
+    const w = Math.ceil(camera.displayWidth) + 2
+    const h = Math.ceil(camera.displayHeight) + 2
+    for (const rt of [this.shade, this.bloom]) rt.resize(w, h).setPosition(camera.width / 2, camera.height / 2)
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
     const { darkness, warmth } = ambient(hours)
     this.darkness = darkness
-    const ox = Math.round(camera.scrollX)
-    const oy = Math.round(camera.scrollY)
     const view = camera.worldView
+    const ox = Math.round(view.left) - 1
+    const oy = Math.round(view.top) - 1
     this.shade.clear()
     this.bloom.clear()
     if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
     if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
+    this.bloom.setVisible(darkness > .01)
     if (darkness < .03 && warmth < .02) return
     for (const light of lights) {
       if (light.x + light.radius < view.left || light.x - light.radius > view.right
