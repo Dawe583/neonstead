@@ -543,3 +543,45 @@
 **Dependencies:** Task 21
 
 **Estimated scope:** Medium: 3–5 files
+
+
+---
+
+## Task 23: Add epilogue Ark restoration projects
+
+**Description:** Add optional post-story restoration stations aboard the Ark that use late-game resources, persist completion and provide useful continuing effects.
+
+**Acceptance criteria:**
+- [ ] At least two distinct restoration projects are available only in the epilogue.
+- [ ] Costs, one-time completion, rewards and persistence are covered by tests.
+- [ ] Medbay restoration uses Emberroot in a way distinct from shared meals.
+- [ ] Hydroponics restoration creates a bounded renewable benefit.
+- [ ] Completed projects are visible on or around the Ark.
+- [ ] Existing story station behavior remains unchanged before the epilogue.
+
+**Verification:** state/story tests pass, migration tests pass, `npm run ci` passes, manual epilogue gameplay check.
+
+**Dependencies:** Task 22
+
+**Files likely touched:** `src/data/story.ts`, `src/systems/state.ts`, `src/scenes/expeditionArt.ts`, tests
+
+**Estimated scope:** Large: 5–7 files
+
+---
+
+## Task 24: Add remappable core input bindings
+
+**Description:** Persist player-configurable bindings for movement, interaction, menu and quick-use actions while preserving current defaults.
+
+**Acceptance criteria:**
+- [ ] Defaults match the current controls exactly.
+- [ ] Bindings persist and invalid saved values fall back safely.
+- [ ] Core gameplay actions use configurable bindings.
+- [ ] Settings UI explains or supports changing bindings without blocking keyboard input.
+- [ ] Tests cover parsing and collision behavior.
+
+**Verification:** input/settings tests pass, `npm run ci` passes, manual gameplay check.
+
+**Dependencies:** Task 23
+
+**Estimated scope:** Large: 6–9 files

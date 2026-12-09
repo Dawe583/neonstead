@@ -76,6 +76,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 21: Complete all caravan settler request chains
 - [x] Task 22: Add settler job and comfort renewable bonuses
 
+### Phase 9: Epilogue restoration and access
+
+- [ ] Task 23: Add epilogue Ark restoration projects
+- [ ] Task 24: Add remappable core input bindings
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony
