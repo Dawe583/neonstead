@@ -435,10 +435,10 @@
 **Description:** Use existing weather and camp systems to create a small preparation decision before severe weather, such as securing shelters for comfort or exposing collectors for extra resources.
 
 **Acceptance criteria:**
-- [ ] At least one preparation choice persists per day and is covered by tests.
-- [ ] Weather state affects the result in a predictable deterministic way.
-- [ ] The choice has a tradeoff rather than a strictly dominant outcome.
-- [ ] Existing weather schedules and migration behavior remain safe.
+- [x] At least one preparation choice persists per day and is covered by tests.
+- [x] Weather state affects the result in a predictable deterministic way.
+- [x] The choice has a tradeoff rather than a strictly dominant outcome.
+- [x] Existing weather schedules and migration behavior remain safe.
 
 **Verification:** weather/economy tests, migration tests, `npm run ci`, manual gameplay check.
 
