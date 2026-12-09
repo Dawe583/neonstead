@@ -25,10 +25,11 @@ const plugins = import.meta.env.DEV
   ? (await import('phaser-plugin-inspector')).DefaultPluginsConfig
   : undefined
 
-// Render in true device pixels so FullHD/QHD/4K and HiDPI/Retina screens get a
-// crisp, unsampled image: the canvas backing store matches physical pixels 1:1
-// instead of being upscaled from CSS pixels.
-const pixelRatio = () => Math.max(1, window.devicePixelRatio || 1)
+// Render crisply without letting Retina backing stores multiply the GPU fill cost.
+// Above 1.5 device pixels the marginal sharpness is small compared with the large
+// framebuffer cost of a full-screen WebGL game.
+const MAX_RENDER_PIXEL_RATIO = 1.5
+const pixelRatio = () => Math.min(MAX_RENDER_PIXEL_RATIO, Math.max(1, window.devicePixelRatio || 1))
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
