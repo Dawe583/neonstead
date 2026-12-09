@@ -51,7 +51,7 @@ function compact<T>(items: T[], keep: (item: T) => boolean) {
 
 const gameKeys = {
   up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
-  action: CODES.E, food: CODES.FOUR,
+  action: CODES.E, food: CODES.FOUR, meal: CODES.FIVE,
   arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
 }
 
@@ -217,6 +217,7 @@ export class ColonyScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
+    this.keys.meal.on('down', () => this.shareMeal())
     this.refresh()
   }
 
@@ -377,6 +378,15 @@ export class ColonyScene extends Phaser.Scene {
     this.saveProgress()
   }
 
+  shareMeal() {
+    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    const roots = this.s.inventory.emberRoot
+    this.ui.message(interact(this.s, { type: 'meal' }))
+    this.feedback(this.s.inventory.emberRoot < roots ? 'rest' : 'denied')
+    this.refresh()
+    this.saveProgress()
+  }
+
   train() {
     if (!this.activePlay || !spendSkill(this.s)) return
     this.ui.message('Endurance trained. +2 maximum energy.')
@@ -408,7 +418,7 @@ export class ColonyScene extends Phaser.Scene {
     drawArk(this.ark, this.s)
     this.bakeArk()
     this.drawDoors()
-    this.room?.art.sync(this.s.plot)
+    this.room?.art.sync(this.s.nursery)
     this.syncTarget()
     this.updateHud()
   }

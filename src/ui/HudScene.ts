@@ -30,7 +30,7 @@ const muted = '#c5bac9'
 const mint = '#aeeed4'
 const gold = '#ffc890'
 const line = '#67566b'
-const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop']
+const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberRoot']
 const pad = (value: number) => String(value).padStart(2, '0')
 
 type Control = { box: Bounds; run(): void }
@@ -446,17 +446,21 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
 
     if (!this.collapse('pack', pack, 'Field pack', 'INVENTORY', gold)) {
+    const gap = 6
+    const slotWidth = (pack.w - 24 - gap * (hotbar.length - 1)) / hotbar.length
     hotbar.forEach((id, i) => {
       const item = ITEMS[id]
-      const x = pack.x + 12 + i * 118
+      const x = pack.x + 12 + i * (slotWidth + gap)
       const y = pack.y + 43
-      const slot = { x, y, w: 112, h: 36 }
+      const slot = { x, y, w: slotWidth, h: 36 }
       if (id === 'crop') {
         this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1)
+      } else if (id === 'emberRoot') {
+        this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
       } else this.rect(slot, '#383042')
-      this.text(pad(i + 1), x + 8, y + 4, 9, muted)
-      this.text(item.name, x + 8, y + 17, 11, item.color, 650)
-      this.text(String(s.inventory[id]), x + 104, y + 9, 14, ink, 750, 'right')
+      this.text(pad(i + 1), x + 7, y + 4, 9, muted)
+      this.text(item.name, x + 7, y + 17, 10, item.color, 650)
+      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 9, 14, ink, 750, 'right')
     })
     }
     }
