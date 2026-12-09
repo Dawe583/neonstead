@@ -15,7 +15,7 @@ import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
-import { contains, escapeAction, hudLayout } from './hudLayout'
+import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
 
@@ -50,7 +50,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private fieldMessage?: FieldMessage
   private revealStart = 0
   private revealCount = 0
-  private interactionLabel?: string
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
@@ -69,8 +68,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   bind(colony: ColonyScene) {
     this.colony = colony
     try {
-      const stored = JSON.parse(localStorage.getItem('neonstead-hud') ?? '{}')
-      if (Array.isArray(stored.collapsed)) this.collapsedPanels = new Set(stored.collapsed)
+      const serialized = localStorage.getItem('neonstead-hud')
+      this.collapsedPanels = initialCollapsedPanels(serialized)
+      const stored = JSON.parse(serialized ?? '{}')
       this.hudHidden = Boolean(stored.hidden)
     } catch { /* fresh or unreadable preferences */ }
   }
@@ -133,9 +133,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
-  prompt(label?: string) {
-    this.interactionLabel = label
-    this.paint()
+  prompt() {
+    // Interaction prompts were removed with the bottom control strip.
   }
 
   message(text: string, name = 'Field log', portrait?: CrewId) {
@@ -458,13 +457,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
-    const label = this.interactionLabel
-    const x = w / 2 - 190, y = h - 167
-    this.panel({ x, y, w: 380, h: 43 })
-    this.button({ x: x + 9, y: y + 7, w: 361, h: 28 },
-      label ? 'E  ·  ' + label : 'WASD / ↑ ↓ ← → Move · Explore to interact',
-      () => this.colony.perform(), !label, Boolean(label))
-    if (this.fieldMessage) this.drawMessage(w / 2 - 216, y - 14, this.fieldMessage)
+    if (this.fieldMessage) this.drawMessage(w / 2 - 216, h - 124, this.fieldMessage)
   }
 
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {

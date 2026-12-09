@@ -1,11 +1,23 @@
 export type Bounds = { x: number; y: number; w: number; h: number }
 
-// HUD panels target a constant physical size (like a native PC game's UI) instead of
-// a constant fraction of the screen: at FullHD/QHD/4K the floating cards stay compact
-// and leave the world visible. `dpr` converts game units (device pixels) to CSS size.
+// HUD panels target a compact physical size (like a native PC game's UI) instead of
+// a constant fraction of the screen, leaving most of the world visible. `dpr` converts
+// game units (device pixels) to CSS size.
+export const collapsiblePanelIds = ['mission', 'vitals', 'crew', 'map', 'pack'] as const
+
+export function initialCollapsedPanels(serialized: string | null) {
+  if (serialized === null) return new Set<string>(collapsiblePanelIds)
+  try {
+    const stored = JSON.parse(serialized)
+    return new Set<string>(Array.isArray(stored.collapsed) ? stored.collapsed : collapsiblePanelIds)
+  } catch {
+    return new Set<string>()
+  }
+}
+
 export function hudLayout(width: number, height: number, dpr = 1) {
   const fit = Math.min(width / 1024, height / 648)
-  const target = Math.min(1.6, Math.max(1.05, height / dpr / 900)) * dpr
+  const target = Math.min(1, Math.max(.6, height / dpr / 1250)) * dpr
   const scale = Math.min(fit, target)
   const w = Math.ceil(width / scale)
   const h = Math.ceil(height / scale)
