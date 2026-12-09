@@ -63,7 +63,7 @@ export const INTERIORS = {
       { kind: 'anvil', x: 176, y: 112, w: 29, h: 22 },
       { kind: 'barrel', x: 214, y: 125, w: 17, h: 21 },
     ],
-    stations: [{ x: 198, y: 85, action: { type: 'build', id: 'refinery' } }],
+    stations: [{ x: 198, y: 85, action: { type: 'smelt' }, label: 'Smelt spare alloy' }],
   },
   greenhouse: {
     name: STRUCTURES.greenhouse.name, exterior: STRUCTURES.greenhouse, doorX: 0,

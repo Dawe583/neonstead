@@ -62,6 +62,13 @@ describe('building interiors', () => {
 
 
 
+
+  it('places the active conversion station inside the Scrap Foundry', () => {
+    expect(INTERIORS.refinery.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'smelt' },
+    }))
+  })
+
   it('uses the Glowhouse nursery station for Emberroot', () => {
     expect(INTERIORS.greenhouse.stations).toContainEqual(expect.objectContaining({
       action: { type: 'nursery' },
@@ -85,8 +92,11 @@ describe('building interiors', () => {
     expect(s.energy).toBeGreaterThan(0)
     expect(s.day).toBe(2)
     s.inventory.alloy = s.inventory.circuit = 10
+    s.inventory.alloy = 2
+    s.inventory.circuit = 0
     interact(s, INTERIORS.refinery.stations[0].action)
-    expect(s.upgrades.refinery).toBe(2)
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 1 })
+    expect(s.smeltedDay).toBe(s.day)
     interact(s, INTERIORS.greenhouse.stations[0].action)
     expect(s.nursery).toBe('tilled')
     expect(s.plot).toBe('bare')
