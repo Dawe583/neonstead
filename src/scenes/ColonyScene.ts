@@ -341,8 +341,12 @@ export class ColonyScene extends Phaser.Scene {
     if (this.activePlay && !this.transitioning) {
       if (this.room) {
         const station = interiorTarget(this.room.id, this.room.point)
-        label = this.nearRoomExit() ? 'Exit ' + INTERIORS[this.room.id].name
-          : station && (station.label ?? actionLabel(this.s, station.action))
+        const name = INTERIORS[this.room.id].name
+        if (this.nearRoomExit()) label = 'Exit ' + name
+        else if (station) {
+          label = station.label ?? actionLabel(this.s, station.action)
+          if (station.action.type === 'build') label = label.replace(name, 'facility')
+        }
       } else {
         const entrance = nearbyInterior(this.s)
         if (entrance) label = 'Enter ' + INTERIORS[entrance].name
