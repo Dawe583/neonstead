@@ -18,7 +18,21 @@ export const CHAPTERS = {
     name: 'The Vault That Grew Back',
     title: 'One light for every name.',
     ending: 'Your roll call goes out one name at a time. The Ark’s main channel stays silent, but forty-seven cabin lights answer over the ridge. Then an unfamiliar beacon at Ion Coast flashes back: WE COUNTED THEM TOO.',
-    next: 'Return to freeroam',
+    next: 'Continue to Chapter 04',
+  },
+  4: {
+    number: '04',
+    name: 'The Second Signal',
+    title: 'Silence was a shield.',
+    ending: 'Kael fits the regulator to the shore link. “She didn’t leave the ship to die. She left us a way in.” Behind the last rank of beacons, a seam of emergency lights traces the Ark’s hull.',
+    next: 'Continue to Chapter 05',
+  },
+  5: {
+    number: '05',
+    name: 'The Ark Wakes',
+    title: 'You are cleared to come home.',
+    ending: 'The Ark answers in forty-seven voices, played back from the roll call you sent. Then its doors open. People on the beach hold up lanterns, and for the first time since landing, the ship’s lights are the ones guiding them home.',
+    next: 'Keep playing',
   },
 } as const
 
@@ -26,13 +40,35 @@ export const INTRO = 'The Ark went dark at dawn. You wake at Ember Flats with a 
 
 export const STORY_CHAPTER = {
   landing: 1, triangulate: 2, glassline: 2, shelter: 2,
-  sample: 3, vault: 3, heartbeat: 3, freeroam: 3,
+  sample: 3, vault: 3, heartbeat: 3,
+  secondSignal: 4, shoreLog: 4, rig: 4, sunspoke: 4, shoreLink: 4,
+  briefing: 5, arkPower: 5, arkManifest: 5, arkOpen: 5, epilogue: 5,
 } as const
 
 export type StoryStep = keyof typeof STORY_CHAPTER
 export type Chapter = keyof typeof CHAPTERS
 
 export const ARCHIVES = {
-  glassline: { x: 23, y: 15, label: 'Read the Glassline dispatch', height: 56 },
-  vault: { x: 20, y: 40, label: 'Read the Vault recorder', height: 35 },
+  glassline: { x: 23, y: 15, label: 'Read the Glassline dispatch', name: 'Glassline dispatch', height: 56 },
+  vault: { x: 20, y: 40, label: 'Read the Vault recorder', name: 'Vault recorder', height: 35 },
+  shoreLog: { x: 76, y: 37, label: 'Decode the shore beacon', name: 'Ion Coast beacon', height: 47 },
+  sunspoke: { x: 84, y: 20, label: 'Recover the Sunspoke regulator', name: 'Sunspoke solar field', height: 36 },
 } as const
+
+export const ARK = { x: 73, y: 52 } as const
+
+export const ARK_STATIONS = {
+  arkPower: {
+    x: 71, y: 53, label: 'Route shore power',
+    response: 'The pumps shudder awake. RECOVERY MODE: 47 PASSENGERS MARKED ABSENT. The old system will seal the gangway unless you correct the manifest.',
+  },
+  arkManifest: {
+    x: 73, y: 53, label: 'Upload the roll call',
+    response: 'One by one, forty-seven amber entries turn green. ALL PASSENGERS ACCOUNTED FOR. The last lock is yours to release.',
+  },
+  arkOpen: {
+    x: 75, y: 53, label: 'Release the gangway',
+  },
+} as const
+
+export type ArkStation = keyof typeof ARK_STATIONS

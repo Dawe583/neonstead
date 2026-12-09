@@ -227,9 +227,9 @@ export class ColonyScene extends Phaser.Scene {
     const target = this.target
     if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
-    const wasFreeroam = this.s.story === 'freeroam'
+    const wasEpilogue = this.s.story === 'epilogue'
     const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
-    if (chapter(this.s) !== before || (!wasFreeroam && this.s.story === 'freeroam')) {
+    if (chapter(this.s) !== before || (!wasEpilogue && this.s.story === 'epilogue')) {
       this.activePlay = false
       this.audio.maskMusic('finale', true)
       this.ui.ending(before)
@@ -238,7 +238,7 @@ export class ColonyScene extends Phaser.Scene {
     } else if (target.type === 'site-log' || target.type === 'site-cache') {
       this.ui.message(text, SITES[target.id].name)
     } else {
-      const source = target.type === 'archive' ? (target.id === 'glassline' ? 'Glassline dispatch' : 'Vault recorder') : undefined
+      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : undefined
       this.ui.message(text, source)
     }
     this.refresh()
@@ -249,7 +249,7 @@ export class ColonyScene extends Phaser.Scene {
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.audio.maskMusic('finale', false)
-    if (this.s.story === 'freeroam') this.ui.message('The relay is listening. Keep exploring the sector.')
+    if (this.s.story === 'epilogue') this.ui.message('The Ark’s lights stay on. Neonstead is yours to grow.', 'Epilogue')
     this.refresh()
   }
 

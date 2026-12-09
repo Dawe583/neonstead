@@ -8,6 +8,8 @@ export const CREW = {
       'A straight weld is a promise. The frontier remembers the ones you break.',
       'The caravan asked what we wanted for the beds. I said help with the roof when it rains. Fair trade.',
       'I ran a thumb over every name on that blanket. My hands remember things my head won’t.',
+      'The captain put a hand crank on every hatch. People used to laugh at her for that.',
+      'The first job aboard is to take the locks off the mess hall. After that, I’m putting the kettle on.',
     ],
   },
   nova: {
@@ -19,6 +21,8 @@ export const CREW = {
       'Your pulse is elevated. That is not a criticism. Probably.',
       'The caravan asked for a doctor. I prepared a list of my certifications. They asked for my name instead.',
       'I have made forty-seven patient files. The prognosis field is blank. That is deliberate.',
+      'The roll call told us who lived. I would like the Ark to learn why that matters.',
+      'The Ark finally amended those forty-seven files. It asked me how to spell everyone’s names.',
     ],
   },
   lyra: {
@@ -30,6 +34,8 @@ export const CREW = {
       'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
       'I used to draw maps for ships that never stopped. It’s strange drawing one for people who want to stay.',
       'Everyone remembers the day the Ark went quiet. I want them to remember how it sounded when we called back.',
+      'I marked the coast in pencil. The signal moves every time the tide comes in.',
+      'I’ve retired the map that called this coast empty. The new one starts with the gangway.',
     ],
   },
   jax: {
@@ -41,6 +47,8 @@ export const CREW = {
       'Rule one of frontier flying: if it rattles, it’s still attached.',
       'I used to race the maglev. Lost every time. Pretty sure that’s why I smiled when I saw it rolling again.',
       'I painted a light on the landing pad. The brush slipped. Now it’s a crooked arrow pointing home.',
+      'We used to call the solar crews sunspokes. Nobody could keep a charge through a dust storm like they could.',
+      'First ship I’ve ever brought in without touching the controls. I could get used to that.',
     ],
   },
 } as const

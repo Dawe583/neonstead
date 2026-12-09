@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES } from './expedition'
-import { ARCHIVES } from './story'
+import { ARCHIVES, ARK_STATIONS } from './story'
 import { HEIGHT, WIDTH, blockAt, blocks, walkable } from './world'
 
 function reachable() {
@@ -47,6 +47,7 @@ describe('building blocks', () => {
       ...Object.values(STRUCTURES),
       ...Object.values(CREW),
       ...Object.values(ARCHIVES),
+      ...Object.values(ARK_STATIONS),
       ...Object.values(SITES).flatMap(s => [s.log, s.cache]),
     ]
     for (const p of points) {
