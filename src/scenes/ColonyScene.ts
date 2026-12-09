@@ -20,6 +20,7 @@ import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
+import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { drawGround, isWaterPixel, shoreline } from './ground'
 import { InteriorArt } from './interiorArt'
@@ -117,7 +118,9 @@ export class ColonyScene extends Phaser.Scene {
 
   create() {
     this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
-    for (const image of drawScenery(this, this.sceneLights)) {
+    const scenery = drawScenery(this, this.sceneLights)
+    atlasScenery(this, scenery)
+    for (const image of scenery) {
       const key = Math.floor(image.x / CULL) + Math.floor(image.y / CULL) * 64
       const cell = this.cells.get(key)
       if (cell) cell.push(image)
