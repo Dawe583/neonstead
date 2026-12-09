@@ -458,13 +458,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private accentDiamond(x: number, y: number, color = gold) {
-    const ctx = this.ctx
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(Math.PI / 4)
-    ctx.fillStyle = color
-    ctx.fillRect(-2.5, -2.5, 5, 5)
-    ctx.restore()
+    this.ctx.fillStyle = color
+    const widths = [2, 6, 10, 6, 2]
+    widths.forEach((width, row) => this.ctx.fillRect(x - width / 2, y - 4 + row * 2, width, 2))
+  }
+
+  private pixelChevron(x: number, y: number, down: boolean, color = muted) {
+    this.ctx.fillStyle = color
+    if (down) for (const [width, row] of [[10, 0], [6, 1], [2, 2]] as const) {
+      this.ctx.fillRect(x + (10 - width) / 2, y + row * 3, width, 2)
+    } else for (const [width, row] of [[2, 0], [4, 1], [6, 2], [4, 3], [2, 4]] as const) {
+      this.ctx.fillRect(x, y + row * 2, width, 2)
+    }
   }
 
   private heading(box: Bounds, title: string, meta: string) {
@@ -484,7 +489,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.panel({ x: box.x, y: box.y, w: box.w, h: 34 }, accent)
       this.accentDiamond(box.x + 15, box.y + 17, accent)
       this.fitText(title.toUpperCase(), box.x + 26, box.y + 11, box.w - 58, 8, ink, 400, 'left', pixelFont)
-      this.text('▸', box.x + box.w - 22, box.y + 9, 12, muted, 700)
+      this.pixelChevron(box.x + box.w - 23, box.y + 11, false)
       this.controls.push({
         box: { x: box.x, y: box.y, w: box.w, h: 34 },
         run: () => { this.collapsedPanels.delete(id); this.storePanels(); this.paint() },
@@ -493,7 +498,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     this.panel(box, accent)
     this.heading(box, title, meta)
-    this.text('▾', box.x + box.w - 22, box.y + 13, 12, muted, 700)
+    this.pixelChevron(box.x + box.w - 24, box.y + 13, true)
     this.controls.push({
       box: { x: box.x, y: box.y, w: box.w, h: 30 },
       run: () => { this.collapsedPanels.add(id); this.storePanels(); this.paint() },
@@ -546,7 +551,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const activeChapter = CHAPTERS[activeChapterId]
     const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
-    this.text('NEONSTEAD', 33, 29, 19, gold, 850)
+    this.fitText('NEONSTEAD', 33, 30, 112, 11, gold, 400, 'left', pixelFont)
     const showWeather = !this.location && weather.kind !== 'clear'
     this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
     if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
