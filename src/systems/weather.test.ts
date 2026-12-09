@@ -31,6 +31,14 @@ it('is deterministic for the same day, zone and time', () => {
   expect(weatherAt('dunes', 4, 15 * 60)).toEqual(weatherAt('dunes', 4, 15 * 60))
 })
 
+it('keeps each zone’s day-to-day weather independent when cached', () => {
+  for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+    const kinds = new Set<string>()
+    for (let day = 1; day <= 14; day++) kinds.add(weatherAt(zone, day, 12 * 60).kind)
+    expect(kinds.size).toBeGreaterThan(1)
+  }
+})
+
 it('suppresses critters during neon rain except coast skimmers', () => {
   expect(crittersFor('flats', 'neon-rain')).toEqual([])
   expect(crittersFor('coast', 'neon-rain')).toEqual(['skimmer'])

@@ -40,10 +40,12 @@ function zoneWeight(zone: Zone, kind: Weather) {
   return kind === 'clear' ? 3 : weights[zone][kind]
 }
 
-export function weatherAt(zone: Zone, day: number, time: number): WeatherReport {
-  const night = isNight(time)
-  const ids: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
-  const roll = hash01(day, ids.indexOf(zone) + 1, night ? 7 : 3)
+const zoneIndexes: Record<Zone, number> = { flats: 0, ruins: 1, dunes: 2, canopy: 3, coast: 4 }
+const weatherCache = new Map<number, WeatherReport>()
+
+function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
+  const zoneIndex = zoneIndexes[zone]
+  const roll = hash01(day, zoneIndex + 1, night ? 7 : 3)
   const choices: Weather[] = night
     ? ['aurora', 'neon-rain', 'ember-dust', 'clear']
     : ['neon-rain', 'ember-dust', 'clear']
@@ -58,11 +60,21 @@ export function weatherAt(zone: Zone, day: number, time: number): WeatherReport 
     pick -= weight
     if (pick <= 0) {
       if (kind === 'aurora' && !night) break
-      const intensity = .45 + .55 * hash01(day, (ids.indexOf(zone) + 1) * 31, kind.length)
+      const intensity = .45 + .55 * hash01(day, (zoneIndex + 1) * 31, kind.length)
       return { kind, intensity, label: labels[kind] }
     }
   }
   return { kind: 'clear', intensity: 0, label: labels.clear }
+}
+
+export function weatherAt(zone: Zone, day: number, time: number): WeatherReport {
+  const night = isNight(time)
+  const key = (day * 5 + zoneIndexes[zone]) * 2 + Number(night)
+  const cached = weatherCache.get(key)
+  if (cached) return cached
+  const report = computeWeatherAt(zone, day, night)
+  weatherCache.set(key, report)
+  return report
 }
 
 export type CritterKind = 'moth' | 'drone' | 'firefly' | 'skimmer'
