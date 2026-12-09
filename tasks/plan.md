@@ -19,7 +19,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 1: Foundation and truthful baseline
 
 - [x] Task 1: Align design/tooling documentation with the implemented game
-- [ ] Task 2: Add versioned save migrations with regression coverage
+- [x] Task 2: Add versioned save migrations with regression coverage
 - [ ] Task 3: Add caravan state, data model and persistence foundation
 
 ### Checkpoint: Foundation

@@ -24,10 +24,12 @@ export type State = {
   plot: Plot; supply: boolean; story: StoryStep; discovered: Zone[]
   sites: Partial<Record<SiteId, 'charted' | 'recovered'>>
   upgrades: Partial<Record<Structure, 2 | 3>>; crewSkills: SkillId[]
+  saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
+export const SAVE_VERSION = 1
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -37,7 +39,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, crewSkills: [],
+    upgrades: {}, crewSkills: [], saveVersion: SAVE_VERSION,
   }
 }
 
@@ -599,13 +601,31 @@ export function save(s: State) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
 }
 
+type MutableSave = Record<string, unknown> & { complete?: boolean }
+
+const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) => void> = {
+  0: (state, complete) => {
+    if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
+      state.story = complete ? 'triangulate' : 'landing'
+    }
+    if (state.story === 'freeroam') state.story = 'secondSignal'
+  },
+}
+
 function restore(data: unknown): State | null {
   if (!data || typeof data !== 'object') return null
-  const { complete, savedAt, ...state } = data as Record<string, unknown> & { complete?: boolean }
-  if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
-    state.story = complete ? 'triangulate' : 'landing'
+  const { complete, savedAt, ...state } = data as MutableSave
+  const rawVersion = state.saveVersion
+  if (rawVersion !== undefined && (typeof rawVersion !== 'number' || !Number.isInteger(rawVersion) || rawVersion < 0)) return null
+  let version = rawVersion ?? 0
+  if (version > SAVE_VERSION) return null
+  while (version < SAVE_VERSION) {
+    const migrate = saveMigrations[version]
+    if (!migrate) return null
+    migrate(state, complete)
+    version++
+    state.saveVersion = version
   }
-  if (state.story === 'freeroam') state.story = 'secondSignal'
   if (!Object.hasOwn(STORY_CHAPTER, state.story as string)) return null
   const s = state as State
   s.sites ??= {}

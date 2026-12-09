@@ -4,7 +4,7 @@ import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -278,7 +278,8 @@ describe('The Ark story', () => {
   it.each(['freeroam', 'arkManifest', 'epilogue'] as const)('restores %s with the right finale objective', story => {
     const s = newState()
     buildThroughRelay(s)
-    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...s, story })]])
+    const { saveVersion: _saveVersion, ...unversioned } = s
+    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...unversioned, story })]])
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key),
       setItem: (key: string, value: string) => storage.set(key, value),
@@ -300,7 +301,7 @@ describe('The Ark story', () => {
     const legacy = newState()
     buildThroughRelay(legacy)
     if (complete) interact(legacy, { type: 'activate' })
-    const { story, sites, upgrades, crewSkills, ...progress } = legacy
+    const { story, sites, upgrades, crewSkills, saveVersion: _saveVersion, ...progress } = legacy
     if (complete) sites.station = 'recovered'
     const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete, ...(complete ? { sites } : {}) })]])
     vi.stubGlobal('localStorage', {
@@ -309,12 +310,55 @@ describe('The Ark story', () => {
     })
     try {
       const restored = load()!
-      expect(restored).toEqual({ ...progress, story, sites, upgrades, crewSkills })
+      expect(restored).toEqual({ ...progress, saveVersion: SAVE_VERSION, story, sites, upgrades, crewSkills })
       if (!complete) interact(restored, { type: 'activate' })
       interact(restored, { type: 'crew', id: 'lyra' })
       expect(restored.story).toBe('glassline')
       save(restored)
       expect(load()).toEqual(restored)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Save versioning', () => {
+  function storage(initial?: string) {
+    const map = new Map<string, string>(initial ? [[SAVE_KEY, initial]] : [])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('writes the current save version into autosaves', () => {
+    const map = storage()
+    try {
+      const s = newState()
+      expect(s.saveVersion).toBe(SAVE_VERSION)
+      save(s)
+      expect(JSON.parse(map.get(SAVE_KEY)!)).toMatchObject({ saveVersion: SAVE_VERSION })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates an unversioned save to the current version', () => {
+    const legacy = newState() as Partial<State>
+    delete legacy.saveVersion
+    storage(JSON.stringify(legacy))
+    try {
+      expect(load()).toMatchObject({ saveVersion: SAVE_VERSION, story: 'landing' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects saves from a newer version instead of corrupting them', () => {
+    storage(JSON.stringify({ ...newState(), saveVersion: SAVE_VERSION + 1 }))
+    try {
+      expect(load()).toBeNull()
     } finally {
       vi.unstubAllGlobals()
     }
@@ -637,10 +681,10 @@ describe('Colony projects', () => {
     finishFirstContact(s)
     expect(trainCrew(s, 'kael', 'metalwork')).toBe(true)
     s.upgrades.habitat = 2
-    const { story, sites, ...progress } = s
+    const { story, sites, saveVersion: _saveVersion, ...progress } = s
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ ...progress, complete: true }) })
     try {
-      expect(load()).toEqual({ ...progress, story, sites })
+      expect(load()).toEqual({ ...progress, saveVersion: SAVE_VERSION, story, sites })
     } finally {
       vi.unstubAllGlobals()
     }

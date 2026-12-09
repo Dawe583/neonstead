@@ -29,15 +29,15 @@
 **Description:** Introduce an explicit `saveVersion` field and migration pipeline so future persistent systems can evolve without breaking existing expeditions.
 
 **Acceptance criteria:**
-- [ ] New saves include a numeric save version.
-- [ ] Existing unversioned saves load through a migration path.
-- [ ] Unknown future versions fail safely rather than corrupting runtime state.
-- [ ] Migration preserves story, crew, structures, caches, upgrades and crew skills.
+- [x] New saves include a numeric save version.
+- [x] Existing unversioned saves load through a migration path.
+- [x] Unknown future versions fail safely rather than corrupting runtime state.
+- [x] Migration preserves story, crew, structures, caches, upgrades and crew skills.
 
 **Verification:**
-- [ ] Focused tests pass: `npm test -- src/systems/state.test.ts`
-- [ ] Full tests pass: `npm test`
-- [ ] Build succeeds: `npm run build`
+- [x] Focused tests pass: `npm test -- src/systems/state.test.ts`
+- [x] Full tests pass: `npm test`
+- [x] Build succeeds: `npm run build`
 
 **Dependencies:** None
 
