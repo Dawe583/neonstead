@@ -1,9 +1,9 @@
 import type Phaser from 'phaser'
-import { CAMP, PLOT, STRUCTURES, SUPPLY, WRECKS, structureOrder } from '../data/colony'
-import type { Structure } from '../data/colony'
+import { CAMP, PLOT, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
+import type { Structure, Tier } from '../data/colony'
 import { decoration, landmarks, noise, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
-import { TILE, world } from '../systems/state'
+import { TILE, structureTier, world } from '../systems/state'
 import type { State } from '../systems/state'
 
 type Ink = (color: number, x: number, y: number, w: number, h: number, alpha?: number) => void
@@ -217,7 +217,7 @@ function pad(r: Ink, live: boolean) {
   r(live ? 0x86dac0 : 0xe6b67f, 13, 1, 2, 2)
 }
 
-function building(r: Ink, id: Structure) {
+function building(r: Ink, id: Structure, tier: Tier) {
   if (id === 'habitat') {
     r(0x3f3441, -14, -22, 28, 24)
     r(0x6d5960, -13, -21, 26, 10)
@@ -239,7 +239,7 @@ function building(r: Ink, id: Structure) {
     r(0xccf3cf, -5, -20, 2, 7)
     r(0x524b55, -10, -11, 20, 2)
     r(0x7fc7bc, 4, -5, 5, 2)
-  } else {
+  } else if (id === 'relay') {
     r(0x4d4354, -13, -10, 26, 12)
     r(0x77667b, -11, -12, 22, 5)
     r(0x475367, -2, -33, 4, 25)
@@ -250,6 +250,112 @@ function building(r: Ink, id: Structure) {
     r(0xeec8e7, -2, -42, 4, 4)
     r(0xa6e4cd, -8, -6, 4, 2)
     r(0xe3a0c3, 4, -6, 4, 2)
+  } else if (id === 'refinery') {
+    r(0x443548, -15, -14, 30, 16)
+    r(0x9d6f65, -15, -16, 30, 5)
+    r(0xe8ae7e, -13, -16, 26, 1)
+    r(0x65536b, -13, -29, 7, 15)
+    r(0xb18482, -14, -30, 9, 4)
+    r(0x7c5863, -13, -10, 8, 10)
+    r(0x35293b, -3, -11, 15, 10)
+    r(0xdb825f, -1, -9, 11, 6)
+    r(0xffce86, 0, -8, 8, 3)
+    r(0x614254, 3, -11, 2, 10)
+  } else if (id === 'observatory') {
+    r(0x504358, -13, -9, 26, 11)
+    r(0x887887, -12, -11, 24, 4)
+    r(0x637d91, -4, -22, 8, 14)
+    r(0x55708b, -15, -30, 26, 7)
+    r(0x8da9ba, -14, -28, 22, 7)
+    r(0x6587a2, -10, -22, 13, 4)
+    r(0xd0e7db, -13, -29, 22, 2)
+    r(0xe5bdab, -3, -5, 6, 2)
+  } else {
+    r(0x4d4053, -16, -12, 32, 15)
+    r(0x546d67, -15, -18, 30, 16)
+    r(0x75a48a, -12, -22, 24, 10)
+    r(0xbccdb0, -10, -23, 20, 2)
+    r(0x8fbaa0, -14, -16, 28, 10)
+    for (const x of [-10, -3, 4]) {
+      r(0x4c7861, x, -10, 5, 5)
+      r(0xb2d789, x + 1, -13, 3, 4)
+    }
+    r(0x4c716d, -13, -16, 26, 2)
+    r(0xb4c6a1, -1, -21, 2, 20)
+  }
+  if (tier === 1) return
+  if (id === 'habitat') {
+    r(0x503a46, -23, -15, 12, 17)
+    r(0xb38a71, -24, -18, 14, 5)
+    r(0xf1ba85, -20, -11, 5, 5)
+    r(0x5d4d5f, 11, -21, 10, 22)
+    r(0xb48976, 11, -22, 11, 5)
+    r(0xf1ba85, 14, -15, 5, 5)
+    if (tier === 3) {
+      r(0x534455, -14, -36, 28, 15)
+      r(0xbd856f, -15, -38, 30, 5)
+      r(0xe1ad86, -12, -39, 24, 2)
+      r(0xf3bb7f, -10, -31, 20, 5)
+      r(0x826966, -1, -33, 2, 10)
+    }
+  } else if (id === 'condenser') {
+    const tank = (x: number, y: number, w: number, h: number) => {
+      r(0x455968, x, y, w, h)
+      r(0x70a7a7, x + 1, y + 2, w - 2, h - 5)
+      r(0xb8dfc1, x + 2, y + 3, 2, h - 8)
+      r(0xaaa8a1, x - 1, y, w + 2, 2)
+    }
+    tank(10, -21, 11, 22)
+    if (tier === 3) {
+      tank(-21, -21, 11, 22)
+      tank(-7, -37, 14, 23)
+      r(0xb2a5a2, -20, -5, 40, 2)
+      r(0x94d8ca, -4, -31, 8, 8)
+    }
+  } else if (id === 'relay') {
+    for (const x of [-17, 13]) {
+      r(0x605772, x, -21, 4, 21)
+      r(0xc5a2ce, x - 2, -24, 8, 4)
+      r(0xf1c7de, x, -26, 4, 2)
+    }
+    if (tier === 3) {
+      r(0x817389, -16, -40, 32, 3)
+      r(0xc8accc, -13, -43, 26, 4)
+      r(0xead8ec, -10, -45, 20, 2)
+      r(0xa7aec4, -2, -51, 4, 10)
+    }
+  } else if (id === 'refinery') {
+    r(0x664f5e, 12, -35, 7, 34)
+    r(0xa97977, 11, -37, 9, 4)
+    r(0xea986d, 13, -21, 5, 5)
+    r(0xb07c6c, -17, -6, 11, 3)
+    if (tier === 3) {
+      r(0x6f565c, -21, -24, 11, 23)
+      r(0xcf8d69, -22, -25, 13, 4)
+      r(0xe6a66e, -19, -19, 7, 5)
+      r(0xa47e7a, -18, -11, 36, 2)
+    }
+  } else if (id === 'observatory') {
+    r(0x655b76, 11, -26, 5, 27)
+    r(0x839ab7, 8, -32, 14, 7)
+    r(0xb6d3dd, 9, -33, 12, 2)
+    if (tier === 3) {
+      r(0x7b8499, -18, -37, 4, 34)
+      r(0xa8b6cf, -20, -38, 39, 3)
+      r(0x746e8c, -6, -44, 12, 10)
+      r(0xc6daf0, -4, -45, 8, 4)
+    }
+  } else {
+    r(0x55766e, 13, -16, 9, 16)
+    r(0x87ac8e, 12, -18, 11, 5)
+    r(0xb9d58a, 15, -11, 5, 5)
+    if (tier === 3) {
+      r(0x587e76, -10, -32, 20, 15)
+      r(0x92b49a, -8, -35, 16, 14)
+      r(0xccd6ad, -7, -36, 14, 2)
+      r(0xb7de8b, -6, -31, 12, 5)
+      r(0x658f79, -1, -34, 2, 14)
+    }
   }
 }
 
@@ -278,12 +384,15 @@ export function drawObjects(g: Phaser.GameObjects.Graphics, s: State) {
       r(0xf2c6a0, 8, 2, 2, 1)
     }
   }
-  for (const id of structureOrder) {
+  for (const id of s.complete ? facilityOrder : structureOrder) {
     const p = world(STRUCTURES[id])
     const r = ink(g, p.x, p.y)
-    const live = s.structures.includes(id)
-    pad(r, live)
-    if (live) building(r, id)
+    const tier = structureTier(s, id)
+    pad(r, tier > 0)
+    if (tier) {
+      building(r, id, tier)
+      for (let i = 0; i < tier; i++) r(0xf8d296, i * 4 - tier * 2 + 1, 4, 2, 2)
+    }
     else {
       r(0x574c58, -8, -5, 16, 6)
       r(0xbc9c82, -5, -3, 10, 1)

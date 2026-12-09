@@ -141,8 +141,32 @@
   .crew-row.away i { background: none; border: 1px solid var(--crew); }
   .crew-row strong { display: block; color: #e4d6d6; font-size: 11px; }
   .crew-row small { display: block; color: #b1a3b0; font-size: 9px; }
-  .crew-row .perk { margin-top: 2px; color: var(--crew); }
   .crew-row > span { color: var(--crew); font: 700 9px var(--mono); padding-top: 2px; white-space: nowrap; }
+  .panel-button { width: 100%; display: flex; justify-content: space-between; margin-top: 8px; padding: 6px 8px; color: var(--amber); border: 1px solid #5e4951; background: #2c2530; font: 700 10px var(--mono); }
+  .panel-button:disabled { opacity: .5; }
+  #dossier { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px; border: 1px solid #84645f; color: inherit; background: #24212d; box-shadow: 0 20px 80px #14121ae0; }
+  #dossier::backdrop { background: #171620bc; }
+  #dossier h2 { margin-top: 4px; font-size: 28px; }
+  #dossier h3 { margin: 0; color: var(--amber); font-size: 13px; }
+  .crew-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+  .crew-tabs button, .skill-node button { padding: 6px 9px; border: 1px solid #514453; background: #302a38; color: #e7dad7; font: 700 11px var(--mono); }
+  .crew-tabs button[aria-pressed="true"] { border-color: var(--crew); color: var(--crew); }
+  .skill-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: var(--crew); font: 700 11px var(--mono); }
+  .dossier-note { margin: 8px 0 13px; color: #c8b9c2; font-size: 12px; line-height: 1.5; }
+  .plan-grid, .skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr)); gap: 10px; }
+  .skill-branch, .plan { min-width: 0; padding: 10px; border: 1px solid #514550; background: #2b2633; }
+  .skill-node { display: grid; justify-items: start; gap: 5px; border-left: 2px solid #6a5568; padding: 8px 10px; margin-top: 8px; background: #34303d; }
+  .skill-node strong { font-size: 14px; }
+  .skill-node small, .plan small, .plan h3 span { color: #c6b1bc; font: 10px var(--mono); }
+  .skill-node p, .plan p { color: #e2d2d5; font-size: 12px; line-height: 1.4; }
+  .skill-node.available { border-color: var(--amber); }
+  .skill-node.available button { color: #2b2127; border-color: var(--amber); background: var(--amber); }
+  .skill-node button:disabled { color: #b8a6b4; }
+  .skill-node.learned { border-color: var(--teal); }
+  .skill-node.learned button, .plan .affordable { color: var(--teal); }
+  .plan h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  .plan p { margin: 7px 0 3px; }
+  .plan .next-tier { color: var(--amber); }
   .minimap { display: block; width: 100%; height: auto; max-height: 132px; background: #302935; shape-rendering: crispEdges; border: 1px solid #60515d; }
   .legend { display: flex; justify-content: space-between; margin-top: 6px; font-size: 9px; }
   .legend span:first-child { color: var(--teal); }
@@ -159,7 +183,6 @@
     .crew-row > div { display: contents; }
     .crew-row strong { grid-column: 2; grid-row: 1; }
     .crew-row small { grid-column: 2 / -1; }
-    .crew-row .perk { margin-top: 0; }
     .crew-row > span { grid-column: 3; grid-row: 1; }
     .minimap { max-height: 102px; }
     footer { padding-block: 11px 14px; }

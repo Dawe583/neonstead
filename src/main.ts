@@ -29,6 +29,8 @@ new Phaser.Game({
           perform: () => scene.perform(),
           eat: () => scene.eat(),
           train: () => scene.train(),
+          trainCompanion: (crew, skill) => scene.trainCompanion(crew, skill),
+          panel: open => scene.panel(open),
           resume: () => scene.resume(),
         })
       })

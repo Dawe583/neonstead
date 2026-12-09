@@ -13,13 +13,25 @@ A crippled ark leaves the Warden and four survivors on Ember Flats. Find Kael, s
 | Lyra Voss | Quiet, curious signal cartographer who hears patterns in the storm. | Tuner: the Signal Relay needs one fewer circuit. |
 | Jax Calder | Irreverent rigger and pilot who takes the jobs no one else will. | Efficient rig: answering the relay costs no energy. |
 
-Recruits gain XP alongside the Warden from story milestones, salvage, harvest, and discovery. The Warden spends skill points on endurance. Each building consumes finite salvage at a marked pad and unlocks the next stage; surplus wrecks give route flexibility. Hydroponics is a small optional food and XP loop, not the colony’s main occupation.
+Recruits gain XP alongside the Warden from story milestones, salvage, harvest, and discovery. Each gets bonus XP in their specialty: Kael for salvage, Nova for harvests, Lyra for new regions, and Jax for building. Level 2 perks remain automatic; levels 3, 5, 7 and 9 award individual points to spend in the crew manifest. Each crew member has two branches, with a level 3 skill and a level 5 follow-up that requires learning the first. The Warden still spends separate points on endurance.
 
-| Structure | Effect |
-| --- | --- |
-| Field Habitat | Establishes shelter and brings Nova on board. |
-| Water Condenser | Makes hydroponic watering possible and opens recruitment for Lyra and Jax. |
-| Signal Relay | Opens the first transmission and concludes the chapter. |
+| Crew | First branch | Second branch |
+| --- | --- | --- |
+| Kael | Wreck recovery: bonus circuits and free salvage. | Colony engineering: more foundry alloy and cheaper upgrades. |
+| Nova | Field medicine: stronger food recovery and extra energy. | Crop science: better harvests and more seeds. |
+| Lyra | Cartography: bonus discovery XP and circuits. | Signal analysis: better scanner returns and relay training. |
+| Jax | Heavy rigging: cheaper, then free, construction energy. | Field support: free tilling and harvesting. |
+
+Answering the first transmission unlocks three additional build pads and upgrades for all six buildings. Construction and upgrades consume alloy, circuits, and energy; the new materials facilities replenish the finite salvage supply every dawn (including after a camp rest). Each tier adds visible parts to the building.
+
+| Structure | Tier I | Tier II | Tier III |
+| --- | --- | --- | --- |
+| Field Habitat | Opens recruitment for Nova. | +2 maximum energy. | +4 maximum energy total. |
+| Water Condenser | Allows watering; opens recruitment for Lyra and Jax. | Free watering. | Immediate ripening after watering. |
+| Signal Relay | Receives the first transmission. | +10 crew XP at dawn. | +20 crew XP at dawn. |
+| Scrap Foundry | 1 alloy at dawn. | 2 alloy at dawn. | 3 alloy at dawn. |
+| Sky Scanner | 1 circuit at dawn. | 2 circuits at dawn. | 3 circuits at dawn. |
+| Glowhouse | +1 crop per harvest. | +2 crops per harvest. | +3 crops per harvest. |
 
 ### Sector NS–01
 
