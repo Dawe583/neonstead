@@ -1014,3 +1014,15 @@ export function importPortableState(serialized: string): State | null {
     return null
   }
 }
+
+export function exportSlot(slot: number) {
+  const s = loadSlot(slot)
+  return s ? exportPortableState(s) : null
+}
+
+export function importSlot(serialized: string, slot: number) {
+  const s = importPortableState(serialized)
+  if (!s) return false
+  saveSlot(s, slot)
+  return true
+}

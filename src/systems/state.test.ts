@@ -6,7 +6,7 @@ import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
-import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, exportPortableState, importPortableState, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1495,4 +1495,26 @@ it('rejects malformed or foreign portable expedition exports', () => {
   expect(importPortableState('not json')).toBeNull()
   expect(importPortableState(JSON.stringify({ format: 'other', state: newState() }))).toBeNull()
   expect(importPortableState(JSON.stringify({ format: 'neonstead-save', exportVersion: 999, state: newState() }))).toBeNull()
+})
+
+it('exports and imports portable save slots without touching autosave', () => {
+  const map = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => map.get(key),
+    setItem: (key: string, value: string) => map.set(key, value),
+  })
+  try {
+    const s = newState()
+    s.day = 11
+    saveSlot(s, 1)
+    const exported = exportSlot(1)
+    expect(exported).toBeTruthy()
+    expect(importSlot(exported!, 3)).toBe(true)
+    expect(loadSlot(3)?.day).toBe(11)
+    expect(load()).toBeNull()
+    expect(importSlot('{bad', 2)).toBe(false)
+    expect(loadSlot(2)).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
