@@ -4,8 +4,11 @@ function assetName(raw) {
   const url = new URL(raw)
   if (url.protocol !== 'neonstead:' || url.host !== 'game' || url.username || url.password) return undefined
   if (url.pathname === '/index.html') return 'index.html'
-  if (/^\/assets\/[\w.-]+\.(?:js|css)$/.test(url.pathname)) return url.pathname.slice(1)
-  return undefined
+  if (url.pathname === '/manifest.webmanifest' || url.pathname === '/sw.js') return url.pathname.slice(1)
+  if (!/^\/(?:assets|icons)\/[\w./-]+$/.test(url.pathname)) return undefined
+  const asset = url.pathname.slice(1)
+  if (asset.includes('%') || asset.includes('\\') || asset.split('/').some(part => !part || part === '..')) return undefined
+  return asset
 }
 
 function fullscreenShortcut({ type, key, alt, control, meta, shift }) {
