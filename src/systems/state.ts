@@ -1,6 +1,7 @@
 import { CAMP, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { Cost, CrewId, Inventory, Structure, Tier } from '../data/colony'
-import { type CaravanState } from '../data/caravan'
+import { CARAVAN_SETTLERS, caravanOrder, type CaravanState } from '../data/caravan'
+import type { SettlerId } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { skillBranches } from '../data/skills'
@@ -10,7 +11,7 @@ import type { ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 
-export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
+export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'crop' | 'camp' | 'supply' | 'activate' }
   | { type: 'ark'; id: ArkStation }
@@ -318,6 +319,7 @@ function chapterTarget(s: State): (Action & Point) | undefined {
 
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return (crewReady(s, a.id) && !hasCrew(s, a.id) ? 'Recruit ' : 'Talk to ') + CREW[a.id].name
+  if (a.type === 'settler') return 'Talk to ' + CARAVAN_SETTLERS[a.id].name
   if (a.type === 'build') {
     const tier = nextTier(s, a.id)
     const name = STRUCTURES[a.id].name
@@ -353,6 +355,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     transfer(s.inventory, loot, 1)
     reward(s, 30)
     return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.', 'salvage')
+  }
+  if (a.type === 'settler') {
+    if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
+    return report(CARAVAN_SETTLERS[a.id].dialogue[chapter(s) - 1], 'talk')
   }
   if (a.type === 'crew') {
     const c = CREW[a.id]
@@ -547,6 +553,7 @@ export function targets(s: State): Array<Action & Point> {
   const fieldTarget = activeFieldTarget(s.story)
   return [
     ...crewOrder.map(crewTarget),
+    ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, x: CARAVAN_SETTLERS[id].x, y: CARAVAN_SETTLERS[id].y })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),

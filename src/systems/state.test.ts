@@ -4,7 +4,7 @@ import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, SAVE_VERSION, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -402,6 +402,31 @@ describe('Caravan persistence', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('Caravan interaction', () => {
+  it('omits settler targets before arrival and adds all three after arrival', () => {
+    const s = newState()
+    expect(targets(s).filter(a => a.type === 'settler')).toHaveLength(0)
+    s.caravan.arrived = true
+    const settlerTargets = targets(s).filter(a => a.type === 'settler')
+    expect(settlerTargets).toHaveLength(3)
+    for (const target of settlerTargets) expect(actionLabel(s, target)).toMatch(/^Talk to /)
+  })
+
+  it('uses chapter-aware settler dialogue through the normal interaction pipeline', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.story = 'sample'
+    let effect = ''
+    const chapter3 = interact(s, { type: 'settler', id: 'mira' }, cue => { effect = cue })
+    expect(effect).toBe('talk')
+    expect(chapter3).toContain('maglev')
+    s.story = 'epilogue'
+    const epilogue = interact(s, { type: 'settler', id: 'mira' })
+    expect(epilogue).toContain('respectfully declined')
+    expect(epilogue).not.toBe(chapter3)
   })
 })
 

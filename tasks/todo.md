@@ -105,15 +105,15 @@
 **Description:** Make settlers interactable through the existing target/interact pipeline, with dialogue reflecting the current chapter and epilogue state.
 
 **Acceptance criteria:**
-- [ ] Each settler can be targeted and interacted with using the normal interaction system.
-- [ ] Dialogue varies by story chapter or major progression state.
-- [ ] Settlers do not block main story targets or pathfinding.
-- [ ] Interaction effects use existing feedback/audio conventions.
+- [x] Each settler can be targeted and interacted with using the normal interaction system.
+- [x] Dialogue varies by story chapter or major progression state.
+- [x] Settlers do not block main story targets or pathfinding.
+- [x] Interaction effects use existing feedback/audio conventions.
 
 **Verification:**
-- [ ] Focused tests pass: `npm test -- src/systems/state.test.ts`
-- [ ] Full tests pass: `npm test`
-- [ ] Manual gameplay check confirms prompt and message card.
+- [x] Focused tests pass: `npm test -- src/systems/state.test.ts`
+- [x] Full tests pass: `npm test`
+- [x] Manual gameplay check confirms prompt and message card.
 
 **Dependencies:** Task 4
 

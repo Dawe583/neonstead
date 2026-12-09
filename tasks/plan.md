@@ -32,7 +32,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 2: Visible caravan slice
 
 - [x] Task 4: Render the caravan camp and settler NPCs after Chapter 2
-- [ ] Task 5: Add settler dialogue, interaction targeting and chapter-aware presence
+- [x] Task 5: Add settler dialogue, interaction targeting and chapter-aware presence
 - [ ] Task 6: Add a small settler request or colony-comfort interaction
 
 ### Checkpoint: Living colony slice
