@@ -328,6 +328,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillText(value, x, y)
   }
 
+  private fitText(value: string, x: number, y: number, maxWidth: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left') {
+    let fitted = size
+    this.ctx.font = `${weight} ${fitted}px system-ui, sans-serif`
+    while (fitted > 8 && this.ctx.measureText(value).width > maxWidth) {
+      fitted--
+      this.ctx.font = `${weight} ${fitted}px system-ui, sans-serif`
+    }
+    this.text(value, x, y, fitted, color, weight, align)
+  }
+
   private lines(value: string, width: number, size: number) {
     const words = value.split(/\s+/)
     const rows: string[] = []
@@ -350,19 +360,70 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return y + rows.length * leading
   }
 
+  private chamferPath({ x, y, w, h }: Bounds, cut: number) {
+    const c = Math.max(0, Math.min(cut, w / 2, h / 2))
+    const ctx = this.ctx
+    ctx.beginPath()
+    ctx.moveTo(x + c, y)
+    ctx.lineTo(x + w - c, y)
+    ctx.lineTo(x + w, y + c)
+    ctx.lineTo(x + w, y + h - c)
+    ctx.lineTo(x + w - c, y + h)
+    ctx.lineTo(x + c, y + h)
+    ctx.lineTo(x, y + h - c)
+    ctx.lineTo(x, y + c)
+    ctx.closePath()
+  }
+
+  private fillChamfer(box: Bounds, cut: number, color: string | CanvasGradient) {
+    this.chamferPath(box, cut)
+    this.ctx.fillStyle = color
+    this.ctx.fill()
+  }
+
+  private strokeChamfer(box: Bounds, cut: number, color: string, width = 1) {
+    this.chamferPath(box, cut)
+    this.ctx.strokeStyle = color
+    this.ctx.lineWidth = width
+    this.ctx.stroke()
+    this.ctx.lineWidth = 1
+  }
+
   private panel(box: Bounds, accent = mint) {
     const { x, y, w, h } = box
-    this.rect({ x: x + 4, y: y + 5, w, h }, 'rgba(18, 14, 23, .32)')
-    this.rect(box, 'rgba(25, 23, 36, .92)')
-    this.ctx.strokeStyle = line
-    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
-    this.rect({ x, y, w: 41, h: 2 }, accent)
+    const cut = Math.min(8, w / 5, h / 3)
+    this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(4, 3, 8, .42)')
+    this.fillChamfer(box, cut, 'rgba(8, 7, 14, .96)')
+    const surface = this.ctx.createLinearGradient(0, y, 0, y + h)
+    surface.addColorStop(0, 'rgba(42, 37, 55, .94)')
+    surface.addColorStop(.42, 'rgba(28, 25, 39, .93)')
+    surface.addColorStop(1, 'rgba(18, 16, 27, .95)')
+    this.fillChamfer({ x: x + 1, y: y + 1, w: w - 2, h: h - 2 }, Math.max(1, cut - 1), surface)
+    this.fillChamfer({ x: x + 4, y: y + 3, w: w - 8, h: Math.min(11, h / 3) }, Math.max(1, cut - 3), 'rgba(255, 240, 218, .035)')
+    this.strokeChamfer(box, cut, 'rgba(8, 7, 13, .95)', 2)
+    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), 'rgba(197, 186, 201, .15)')
+    this.rect({ x: x + cut + 3, y: y + 1, w: Math.min(48, w / 3), h: 2 }, accent)
+    this.rect({ x: x + w - cut - 18, y: y + h - 3, w: 12, h: 1 }, 'rgba(255, 200, 144, .28)')
+  }
+
+  private accentDiamond(x: number, y: number, color = gold) {
+    const ctx = this.ctx
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(Math.PI / 4)
+    ctx.fillStyle = color
+    ctx.fillRect(-2.5, -2.5, 5, 5)
+    ctx.restore()
   }
 
   private heading(box: Bounds, title: string, meta: string) {
     const { x, y, w } = box
-    this.text(title, x + 14, y + 12, 17, ink, 700)
-    this.text(meta, x + w - 34, y + 16, 11, mint, 700, 'right')
+    this.accentDiamond(x + 16, y + 20)
+    this.ctx.font = '700 10px system-ui, sans-serif'
+    const metaWidth = this.ctx.measureText(meta).width
+    this.fitText(title.toUpperCase(), x + 27, y + 12, w - 27 - 42 - metaWidth, 15, ink, 750)
+    this.text(meta, x + w - 34, y + 16, 10, mint, 700, 'right')
+    this.rect({ x: x + 14, y: y + 33, w: w - 28, h: 1 }, 'rgba(197, 186, 201, .16)')
   }
 
   // Draws a floating card's panel and heading. When the card is collapsed only a slim
@@ -370,7 +431,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private collapse(id: string, box: Bounds, title: string, meta: string, accent = mint): boolean {
     if (this.collapsedPanels.has(id)) {
       this.panel({ x: box.x, y: box.y, w: box.w, h: 34 }, accent)
-      this.text(title, box.x + 14, box.y + 9, 13, ink, 700)
+      this.accentDiamond(box.x + 15, box.y + 17, accent)
+      this.fitText(title.toUpperCase(), box.x + 26, box.y + 10, box.w - 58, 11, ink, 750)
       this.text('▸', box.x + box.w - 22, box.y + 9, 12, muted, 700)
       this.controls.push({
         box: { x: box.x, y: box.y, w: box.w, h: 34 },
@@ -391,12 +453,23 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
     const { x, y, w, h } = box
     const focused = !disabled && this.focus === this.controls.length
-    this.rect(box, primary ? '#31504e' : disabled ? '#282533' : '#383042')
-    this.ctx.strokeStyle = focused ? gold : primary ? '#8cd3b7' : line
-    this.ctx.lineWidth = focused ? 2 : 1
-    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
-    this.ctx.lineWidth = 1
-    this.text(label, x + w / 2, y + (h - 13) / 2, 13, disabled ? '#a59aac' : ink, 650, 'center')
+    const cut = Math.min(6, h / 3, w / 5)
+    const fill = this.ctx.createLinearGradient(0, y, 0, y + h)
+    if (primary) {
+      fill.addColorStop(0, '#3d625c')
+      fill.addColorStop(1, '#263f3d')
+    } else if (disabled) {
+      fill.addColorStop(0, '#292632')
+      fill.addColorStop(1, '#222029')
+    } else {
+      fill.addColorStop(0, '#453d50')
+      fill.addColorStop(1, '#302a39')
+    }
+    this.fillChamfer(box, cut, fill)
+    this.fillChamfer({ x: x + 2, y: y + 2, w: w - 4, h: Math.max(2, h / 3) }, Math.max(1, cut - 2), disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.045)')
+    this.strokeChamfer(box, cut, focused ? gold : primary ? '#8cd3b7' : 'rgba(103, 86, 107, .9)', focused ? 2 : 1)
+    if (primary) this.rect({ x: x + 5, y: y + 5, w: 2, h: h - 10 }, mint)
+    this.fitText(label, x + w / 2, y + (h - 13) / 2, w - 18, 13, disabled ? '#a59aac' : ink, 650, 'center')
     if (!disabled) this.controls.push({
       box,
       run: () => {
@@ -434,7 +507,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const facilities = expanded ? facilityOrder : structureOrder
     facilities.forEach((id, i) => {
       const tier = structureTier(s, id)
-      this.text((tier ? '◆  ' : '◇  ') + structureDisplayName(id), mission.x + 14, row + i * 19, 13, tier ? mint : muted)
+      this.fitText((tier ? '◆  ' : '◇  ') + structureDisplayName(id), mission.x + 14, row + i * 19, mission.w - 58, 13, tier ? mint : muted)
       this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
     })
     if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, this.t('hud.colonyPlans'), () => this.show('plans'))
@@ -456,8 +529,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const y = crew.y + 42 + i * 32
       this.ctx.imageSmoothingEnabled = false
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
-      this.text(member.name, crew.x + 47, y, 12, member.color, 700)
-      this.text(member.role, crew.x + 47, y + 13, 11, muted)
+      this.fitText(member.name, crew.x + 47, y, crew.w - 106, 12, member.color, 700)
+      this.fitText(member.role, crew.x + 47, y + 13, crew.w - 106, 11, muted)
       this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
@@ -482,9 +555,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       } else if (id === 'emberRoot') {
         this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
       } else this.rect(slot, '#383042')
-      this.text(pad(i + 1), x + 7, y + 4, 9, muted)
-      this.text(itemDisplayName(id), x + 7, y + 17, 10, item.color, 650)
-      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 9, 14, ink, 750, 'right')
+      this.text(pad(i + 1), x + 7, y + 4, 8, muted, 700)
+      this.fitText(itemDisplayName(id).split(' ')[0].toUpperCase(), x + 7, y + 21, slotWidth - 14, 9, item.color, 750)
+      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 3, 14, ink, 750, 'right')
     })
     }
     }
@@ -518,8 +591,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
     this.text(label, x, y, 10, muted, 650)
     this.text(amount + ' / ' + total, x + 204, y, 11, fill, 650, 'right')
-    this.rect({ x, y: y + 16, w: 204, h: 6 }, '#443649')
-    this.rect({ x, y: y + 16, w: 204 * amount / total, h: 6 }, fill)
+    this.fillChamfer({ x, y: y + 16, w: 204, h: 6 }, 3, '#443649')
+    if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
   }
 
   private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
@@ -594,11 +667,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     ctx.strokeStyle = '#354249'
     ctx.fill()
     ctx.stroke()
-    this.text('● Warden', x - 7, y + 138, 10, ink, 600)
-    this.text('□ Landmark', x + 61, y + 138, 10, ink, 600)
-    this.text('◆ Objective', x + 131, y + 138, 10, ink, 600)
+    this.fitText('● Warden   □ Landmark   ◆ Objective', x - 7, y + 138, 196, 10, ink, 600)
     const count = siteIds.filter(id => s.sites[id] === 'recovered').length
-    this.text(`Caches ${count}/${siteIds.length}` + (colonyUnlocked(s) ? '       ▪ Colony pad' : ''), x - 7, y + 154, 11, muted)
+    this.fitText(`Caches ${count}/${siteIds.length}` + (colonyUnlocked(s) ? '   ▪ Colony pad' : ''), x - 7, y + 154, 196, 11, muted)
   }
 
   private modal(s: State, overlay: Overlay) {
@@ -767,8 +838,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {
     this.text(label, x, y, 12, muted, 700)
     this.button({ x, y: y + 18, w: 44, h: 28 }, '−', () => set(value - 10))
-    this.rect({ x: x + 56, y: y + 28, w: w - 158, h: 8 }, '#443649')
-    this.rect({ x: x + 56, y: y + 28, w: (w - 158) * value / 100, h: 8 }, mint)
+    this.fillChamfer({ x: x + 56, y: y + 28, w: w - 158, h: 8 }, 4, '#443649')
+    if (value > 0) this.fillChamfer({ x: x + 56, y: y + 28, w: Math.max(8, (w - 158) * value / 100), h: 8 }, 4, mint)
     this.button({ x: x + w - 102, y: y + 18, w: 44, h: 28 }, '+', () => set(value + 10))
     this.text(value + '%', x + w - 44, y + 25, 14, ink, 700)
   }
@@ -800,9 +871,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const slots = listSlots()
     slots.forEach((info, i) => {
       const row = y + 104 + i * 58
-      this.rect({ x: rowX, y: row, w: rowW, h: 48 }, '#282533')
-      this.ctx.strokeStyle = line
-      this.ctx.strokeRect(rowX + .5, row + .5, rowW - 1, 47)
+      this.fillChamfer({ x: rowX, y: row, w: rowW, h: 48 }, 6, '#282533')
+      this.strokeChamfer({ x: rowX, y: row, w: rowW, h: 48 }, 6, 'rgba(103, 86, 107, .9)')
       if (info) {
         const when = new Date(info.savedAt)
         const stamp = `${pad(when.getHours())}:${pad(when.getMinutes())}`
