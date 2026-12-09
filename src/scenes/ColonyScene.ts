@@ -89,6 +89,7 @@ export class ColonyScene extends Phaser.Scene {
   private auroras: Phaser.GameObjects.TileSprite[] = []
   private lighting!: Lighting
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
+  private cullBounds = new WeakMap<Phaser.GameObjects.Image, { left: number; right: number; top: number; bottom: number }>()
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
   private lastEffectsTime = 0
@@ -142,6 +143,14 @@ export class ColonyScene extends Phaser.Scene {
       const cell = this.cells.get(key)
       if (cell) cell.push(image)
       else this.cells.set(key, [image])
+      const width = image.width * image.scaleX
+      const height = image.height * image.scaleY
+      this.cullBounds.set(image, {
+        left: image.x - width * image.originX,
+        right: image.x + width * (1 - image.originX),
+        top: image.y - height * image.originY,
+        bottom: image.y + height * (1 - image.originY),
+      })
       image.setVisible(false)
     }
     this.expedition = this.add.graphics().setDepth(-5)
@@ -843,7 +852,10 @@ export class ColonyScene extends Phaser.Scene {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cell = this.cells.get(x + y * 64)
       if (!cell) continue
-      for (const image of cell) image.setVisible(true)
+      for (const image of cell) {
+        const bounds = this.cullBounds.get(image)!
+        image.setVisible(bounds.right >= view.left && bounds.left <= view.right && bounds.bottom >= view.top && bounds.top <= view.bottom)
+      }
       this.shown.push(cell)
     }
   }
