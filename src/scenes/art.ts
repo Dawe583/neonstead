@@ -4,7 +4,7 @@ import type { Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
-import { TILE, colonyUnlocked, structureTier, world } from '../systems/state'
+import { TILE, caravanArrived, colonyUnlocked, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
 import { blockLights, blockSprite } from './buildings'
 import { disk, hash, paint, shade } from './pixels'
@@ -927,8 +927,43 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
   return placed
 }
 
+function caravanCampArt(r: Ink) {
+  // Covered wagon, its cold-box and a low campfire triangulated around two small tents.
+  disk(r, 0x2a1c24, -22, -5, 5, 5)
+  disk(r, 0x2a1c24, -7, -5, 5, 5)
+  disk(r, 0x6e4939, -22, -5, 3, 3)
+  disk(r, 0x6e4939, -7, -5, 3, 3)
+  r(0x4b3030, -29, -20, 29, 13)
+  r(0x805544, -27, -18, 25, 8)
+  r(0x2a1c24, -29, -9, 29, 2)
+  for (let i = 0; i < 9; i++) {
+    const width = 25 - Math.abs(i - 4) * 3
+    r(i < 4 ? 0xd8b786 : 0xb99069, -14 - width / 2, -31 + i, width, 1)
+  }
+  r(0x4b3030, -16, -22, 2, 4)
+  r(0x4b3030, -2, -22, 2, 4)
+  r(0x3a2830, 7, -16, 12, 9)
+  r(0x6c4a3d, 8, -15, 10, 6)
+  r(0x95e8df, 10, -14, 3, 2)
+  r(0x35232b, 13, -12, 5, 2)
+  for (const [tx, tone] of [[19, 0x8d6851], [30, 0x6f5148]] as const) {
+    for (let row = 0; row < 12; row++) {
+      const width = 4 + row
+      r(row < 5 ? tone : 0x503a3a, tx - width / 2, -18 + row, width, 1)
+    }
+    r(0x2a1c24, tx - 8, -7, 16, 2)
+  }
+  disk(r, 0xff9f6d, 2, -3, 3, 2)
+  disk(r, 0xffdf9a, 2, -4, 1, 1)
+  r(0x3b2a2c, -1, -1, 7, 1)
+  r(0x3b2a2c, 0, -2, 5, 1)
+  r(0x59413d, 24, -5, 8, 5)
+  r(0x7d5a47, 25, -6, 6, 2)
+}
+
 export class ObjectLayer {
   private supply: Phaser.GameObjects.Image
+  private caravanCamp: Phaser.GameObjects.Image
   private wrecks: Phaser.GameObjects.Image[]
   private pads: Record<Structure, Phaser.GameObjects.Image>
   private buildings: Record<Structure, Phaser.GameObjects.Image>
@@ -959,6 +994,8 @@ export class ObjectLayer {
     this.buildings = buildings
     const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
     this.image(...at(CAMP), campKey, 22 / 28)
+    const caravanKey = paint(scene, 'caravan-camp', 78, 42, 39, 36, caravanCampArt, { shadow: [0, 0, 31, 4] })
+    this.caravanCamp = this.image(...at({ x: 37, y: 33 }), caravanKey, 36 / 42).setVisible(false)
     for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
       paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
     }
@@ -980,5 +1017,6 @@ export class ObjectLayer {
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
+    this.caravanCamp.setVisible(caravanArrived(s))
   }
 }

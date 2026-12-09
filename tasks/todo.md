@@ -79,15 +79,15 @@
 **Description:** Add a compact visible caravan camp near the Field Habitat/road and render settler sprites only after the caravan arrives.
 
 **Acceptance criteria:**
-- [ ] Caravan camp is visible in the world after Chapter 2 completion.
-- [ ] At least three settler sprites appear at deterministic positions.
-- [ ] No caravan objects appear before arrival.
-- [ ] New static art uses the atlas/caching/performance conventions.
+- [x] Caravan camp is visible in the world after Chapter 2 completion.
+- [x] At least three settler sprites appear at deterministic positions.
+- [x] No caravan objects appear before arrival.
+- [x] New static art uses the atlas/caching/performance conventions.
 
 **Verification:**
-- [ ] Tests pass: `npm test`
-- [ ] Build succeeds: `npm run build`
-- [ ] Manual check: Chapter 2-completed save shows the camp; a new game does not.
+- [x] Tests pass: `npm test`
+- [x] Build succeeds: `npm run build`
+- [x] Manual check: Chapter 2-completed save shows the camp; a new game does not.
 
 **Dependencies:** Task 3
 
@@ -112,7 +112,7 @@
 
 **Verification:**
 - [ ] Focused tests pass: `npm test -- src/systems/state.test.ts`
-- [x] Full tests pass: `npm test`
+- [ ] Full tests pass: `npm test`
 - [ ] Manual gameplay check confirms prompt and message card.
 
 **Dependencies:** Task 4

@@ -1,4 +1,6 @@
 import Phaser from 'phaser'
+import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
+import type { SettlerId } from '../data/caravan'
 import { CAMP, CREW, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
@@ -14,7 +16,7 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
-import { TILE, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
+import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -76,6 +78,7 @@ export class ColonyScene extends Phaser.Scene {
   private transitioning = false
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
+  private settlers = {} as Record<SettlerId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
   private expedition!: Phaser.GameObjects.Graphics
   private expeditionBaked?: Phaser.GameObjects.RenderTexture
@@ -162,6 +165,10 @@ export class ColonyScene extends Phaser.Scene {
     for (const id of crewOrder) {
       const point = world(CREW[id])
       this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4)
+    }
+    for (const id of caravanOrder) {
+      const point = world(CARAVAN_SETTLERS[id])
+      this.settlers[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4).setVisible(false)
     }
     this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
     this.fx = this.add.graphics().setDepth(8500)
@@ -392,6 +399,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPlayerPosition()
     this.syncPixelEffects()
     this.objects.sync(this.s)
+    this.syncCaravan()
     drawFieldRecords(this.records, this.s)
     this.bakeExpeditionArt()
     drawArk(this.ark, this.s)
@@ -400,6 +408,11 @@ export class ColonyScene extends Phaser.Scene {
     this.room?.art.sync(this.s.plot)
     this.syncTarget()
     this.updateHud()
+  }
+
+  private syncCaravan() {
+    const visible = caravanArrived(this.s)
+    for (const id of caravanOrder) this.settlers[id].setVisible(visible)
   }
 
   private trackProgress() {
