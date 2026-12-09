@@ -54,6 +54,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 11: Make habitat capacity and colony comfort visible
 - [x] Task 12: Add the Signal Relay interior
 
+### Phase 5: Weather, resilience and economy depth
+
+- [ ] Task 13: Add the Sky Scanner interior and weather-charged scanning
+- [ ] Task 14: Harden saves against interrupted writes
+- [ ] Task 15: Add a second crop with a distinct colony use
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony

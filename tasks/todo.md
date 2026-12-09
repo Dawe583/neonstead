@@ -311,3 +311,88 @@
 
 **Estimated scope:** Medium: 3–5 files
 
+
+---
+
+## Task 13: Add the Sky Scanner interior and weather-charged scanning
+
+**Description:** Make the Sky Scanner enterable and give it a scanning station whose reward reacts to sky/weather conditions, reinforcing weather preparation rather than duplicating the relay exactly.
+
+**Acceptance criteria:**
+- [ ] Sky Scanner interior is enterable and exitable when built.
+- [ ] A scan station performs a real game action with a bounded once-per-day cooldown.
+- [ ] Aurora or another readable sky condition can improve the scan reward.
+- [ ] Cooldown state migrates and survives save/load.
+- [ ] Collision prevents trapping or unreachable stations.
+
+**Verification:**
+- [ ] Scan state tests pass.
+- [ ] Interior tests pass.
+- [ ] `npm run ci` passes.
+- [ ] Manual gameplay check of entry, station and exit.
+
+**Dependencies:** Task 12
+
+**Files likely touched:**
+- `src/data/interiors.ts`
+- `src/scenes/interiorArt.ts`
+- `src/systems/state.ts`
+- `src/systems/interiors.test.ts`
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 14: Harden saves against interrupted writes
+
+**Description:** Add backup/ recovery behavior around localStorage saves so a crashed or partial write does not destroy the player's expedition.
+
+**Acceptance criteria:**
+- [ ] Save writes retain a valid previous backup before replacing the primary save.
+- [ ] Loading falls back to the backup when the primary save is missing or corrupt.
+- [ ] Save slots receive the same protection as the autosave.
+- [ ] Backup data still passes versioned migrations.
+- [ ] Corrupt primary and corrupt backup both fail safely without crashing.
+
+**Verification:**
+- [ ] Save corruption/fallback regression tests pass.
+- [ ] Existing migration tests pass.
+- [ ] `npm run ci` passes.
+- [ ] Manual browser save/continue check.
+
+**Dependencies:** Task 2
+
+**Files likely touched:**
+- `src/systems/state.ts`
+- `src/systems/state.test.ts`
+
+**Estimated scope:** Small/Medium: 2 files
+
+---
+
+## Task 15: Add a second crop with a distinct colony use
+
+**Description:** Expand farming beyond Lumenleaf with one additional crop that has a clear non-duplicate use in colony preparation, settler requests or restoration.
+
+**Acceptance criteria:**
+- [ ] The new crop has seed, growth, harvest and inventory behavior covered by tests.
+- [ ] Its use is distinct from Lumenleaf energy restoration.
+- [ ] Existing Lumenleaf behavior and saves migrate safely.
+- [ ] HUD inventory remains compact and readable.
+- [ ] Farming does not become required grinding for main-story completion.
+
+**Verification:**
+- [ ] Farming/economy unit tests pass.
+- [ ] Migration tests pass.
+- [ ] `npm run ci` passes.
+- [ ] Manual gameplay check of plant, water, harvest and use.
+
+**Dependencies:** Task 11
+
+**Files likely touched:**
+- `src/data/colony.ts`
+- `src/systems/state.ts`
+- `src/ui/HudScene.ts`
+- `src/scenes/ColonyScene.ts`
+
+**Estimated scope:** Large: 5–8 files
