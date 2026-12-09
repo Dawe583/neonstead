@@ -1,5 +1,7 @@
-export const WIDTH = 96
-export const HEIGHT = 64
+import { siteBlocked, siteGround } from './expedition'
+
+export const WIDTH = 112
+export const HEIGHT = 80
 
 export const ZONES = {
   flats: { name: 'Ember Flats', color: '#e4a27e', text: 'The warmth of the last campfire. Home starts here.' },
@@ -27,6 +29,9 @@ const roads = [
   [18, 29, 18, 53], [18, 48, 73, 48],
   [73, 29, 73, 53],
   [33, 35, 59, 35], [35, 24, 60, 24], [36, 24, 36, 35], [59, 24, 59, 35],
+  [9, 10, 14, 10], [78, 16, 107, 16],
+  [18, 53, 18, 69], [18, 69, 73, 69], [73, 53, 73, 69],
+  [59, 40, 63, 40], [59, 35, 59, 40],
 ]
 
 export function isRoad(x: number, y: number) {
@@ -57,7 +62,7 @@ export const landmarks = [
 export function terrain(x: number, y: number) {
   if (isRoad(x, y)) return 'road'
   const z = zoneAt(x, y)
-  if (z === 'coast' && x > 81 + Math.sin(y * 0.24) * 5) return 'water'
+  if (z === 'coast' && x > 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55) return 'water'
   return 'ground'
 }
 
@@ -65,6 +70,7 @@ export function decoration(x: number, y: number) {
   const z = zoneAt(x, y)
   const n = noise(x, y, 9)
   if (terrain(x, y) !== 'ground') return null
+  if (siteGround(x, y)) return null
   if (landmarks.some(p => Math.abs(p.x - x) <= 2 && Math.abs(p.y - y) <= 2)) return null
   if (z === 'flats') {
     if (x > 34 && x < 61 && y > 22 && y < 38) return null
@@ -79,6 +85,7 @@ export function decoration(x: number, y: number) {
 export function walkable(x: number, y: number) {
   if (x < 1 || y < 1 || x >= WIDTH - 1 || y >= HEIGHT - 1 || terrain(x, y) === 'water') return false
   if (landmarks.some(p => p.x === x && p.y === y && p.type !== 'gate')) return false
+  if (siteBlocked(x, y)) return false
   const prop = decoration(x, y)
   return prop !== 'tree' && prop !== 'console' && prop !== 'solar'
 }

@@ -102,14 +102,16 @@
   .secondary { color: var(--amber); background: transparent; }
   .secondary:not(:disabled):hover { background: #fac29122; }
   button:disabled { opacity: .63; }
-  #freeroam { margin-top: 12px; }
+  #resume-story { margin-top: 12px; }
   .dialogue {
-    display: flex; justify-content: space-between; align-items: start; gap: 12px;
+    display: flex; align-items: center; gap: 12px;
     min-height: 59px; padding: 9px 13px;
     background: #211e2a; border-top: 1px solid #55404d;
   }
+  .dialogue-copy { flex: 1; min-width: 0; }
+  #portrait { width: 48px; height: 48px; flex: 0 0 48px; image-rendering: pixelated; }
   .dialogue p:nth-child(2) { color: #ede0dc; margin-top: 4px; font-size: 13px; }
-  .icon-button { background: transparent; border: 0; color: var(--amber); font-size: 17px; line-height: 1; white-space: nowrap; }
+  .icon-button { align-self: start; background: transparent; border: 0; color: var(--amber); font-size: 17px; line-height: 1; white-space: nowrap; }
   .controls { background: #26232c; border-top: 1px solid #463a46; color: #c2b4bf; font-size: 11px; }
   .controls button { display: flex; align-items: center; gap: 5px; padding: 3px; background: transparent; border: 1px solid transparent; color: #e4d1c3; font-size: inherit; }
   .controls button:not(:disabled):hover { border-color: #8a7878; background: #fac29112; }

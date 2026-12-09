@@ -1,12 +1,17 @@
 import Phaser from 'phaser'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
+import type { CrewId } from '../data/colony'
+import { SITES } from '../data/expedition'
+import { ARCHIVES } from '../data/story'
+import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
-import { TILE, actionLabel, canOccupy, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
+import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
+import { drawExpedition, drawFieldRecords } from './expeditionArt'
 
 export const VIEW = { width: 480, height: 288 }
 const SPEED = 100
@@ -26,13 +31,14 @@ const gameKeys = {
 export interface ColonyUI {
   update(s: State): void
   prompt(label?: string): void
-  message(text: string, name?: string): void
-  ending(): void
+  message(text: string, name?: string, portrait?: CrewId): void
+  ending(chapter: Chapter): void
 }
 
 export class ColonyScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image
   private objects!: Phaser.GameObjects.Graphics
+  private records!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private tint!: Phaser.GameObjects.Rectangle
   private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
@@ -64,7 +70,9 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     drawLandmarks(this.add.graphics().setDepth(2))
+    drawExpedition(this.add.graphics().setDepth(2))
     this.objects = this.add.graphics().setDepth(3)
+    this.records = this.add.graphics().setDepth(3)
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
@@ -78,6 +86,8 @@ export class ColonyScene extends Phaser.Scene {
     this.cameras.main.setRoundPixels(true)
     this.cameras.main.centerOn(this.s.x, this.s.y)
     this.keys = this.input.keyboard!.addKeys(gameKeys, false) as typeof this.keys
+    this.keys.action.on('down', () => this.perform())
+    this.keys.food.on('down', () => this.eat())
     this.refresh()
   }
 
@@ -101,13 +111,20 @@ export class ColonyScene extends Phaser.Scene {
     if (!this.activePlay) return
     const target = this.target
     if (!target) return this.audio.play('denied')
-    const wasComplete = this.s.complete
+    const before = chapter(this.s)
+    const wasFreeroam = this.s.story === 'freeroam'
     const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
-    this.ui.message(text, target.type === 'crew' ? CREW[target.id].name : undefined)
-    if (!wasComplete && this.s.complete) {
+    if (chapter(this.s) !== before || (!wasFreeroam && this.s.story === 'freeroam')) {
       this.activePlay = false
       this.audio.maskMusic('finale', true)
-      this.ui.ending()
+      this.ui.ending(before)
+    } else if (target.type === 'crew') {
+      this.ui.message(text, CREW[target.id].name, target.id)
+    } else if (target.type === 'site-log' || target.type === 'site-cache') {
+      this.ui.message(text, SITES[target.id].name)
+    } else {
+      const source = target.type === 'archive' ? (target.id === 'glassline' ? 'Glassline dispatch' : 'Vault recorder') : undefined
+      this.ui.message(text, source)
     }
     this.refresh()
     this.saveProgress()
@@ -117,7 +134,7 @@ export class ColonyScene extends Phaser.Scene {
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.audio.maskMusic('finale', false)
-    this.ui.message('The relay is listening. Keep exploring the sector.')
+    if (this.s.story === 'freeroam') this.ui.message('The relay is listening. Keep exploring the sector.')
     this.refresh()
   }
 
@@ -141,6 +158,7 @@ export class ColonyScene extends Phaser.Scene {
   private refresh() {
     this.syncPlayerPosition()
     drawObjects(this.objects, this.s)
+    drawFieldRecords(this.records, this.s)
     this.syncTarget()
     this.ui.update(this.s)
   }
@@ -205,8 +223,6 @@ export class ColonyScene extends Phaser.Scene {
       const ease = Math.min(1, dt * 10)
       camera.centerOn(camera.scrollX + VIEW.width / 2 + (this.s.x - camera.scrollX - VIEW.width / 2) * ease,
         camera.scrollY + VIEW.height / 2 + (this.s.y - camera.scrollY - VIEW.height / 2) * ease)
-      if (Phaser.Input.Keyboard.JustDown(this.keys.action)) this.perform()
-      if (Phaser.Input.Keyboard.JustDown(this.keys.food)) this.eat()
       const plot = this.s.plot
       tick(this.s, dt)
       if (this.s.plot !== plot) this.refresh()
@@ -270,7 +286,7 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : 13
+      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
       const view = camera.worldView
       const dx = x - view.centerX

@@ -1,8 +1,12 @@
-import { CHAPTER, CREW, ITEMS, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
-import type { Item } from '../data/colony'
+import { CREW, ITEMS, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
+import type { CrewId, Item } from '../data/colony'
+import { SITES, siteIds } from '../data/expedition'
+import { CHAPTERS, INTRO } from '../data/story'
+import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
-import { TILE, crewLevel, maxEnergy, objective, playerLevel, skillPoints, storyTarget } from '../systems/state'
+import { TILE, chapter, crewLevel, maxEnergy, objective, playerLevel, skillPoints, storyTarget } from '../systems/state'
 import type { State } from '../systems/state'
+import { drawPortrait } from '../entities/portraits'
 import type { ColonyUI } from '../scenes/ColonyScene'
 
 const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop']
@@ -14,12 +18,18 @@ function minimap() {
     const fill = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
     cells += `<path fill="${fill}" d="M${x} ${y}h2v2h-2z"/>`
   }
-  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player and objective markers">${cells}
+  const sites = siteIds.map(id => {
+    const { x, y, name } = SITES[id]
+    return `<rect id="map-site-${id}" x="${x - 1.5}" y="${y - 1.5}" width="3" height="3" fill="#302935" stroke="#f2bde7" stroke-width=".8"><title>${name}</title></rect>`
+  }).join('')
+  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player, objective, and landmark markers">${cells}${sites}
     <rect id="map-goal" width="3" height="3" fill="#ffd396" stroke="#503e56" stroke-width=".7"/>
     <circle id="map-player" r="2.1" fill="#dffef3" stroke="#354249" stroke-width=".8"/></svg>`
 }
 
 export class Shell implements ColonyUI {
+  private endingChapter?: Chapter
+
   private get<T extends HTMLElement = HTMLElement>(id: string) {
     return this.root.querySelector<T>('#' + id)!
   }
@@ -32,7 +42,7 @@ export class Shell implements ColonyUI {
         <span class="mast-status"><i></i> LOCAL SAVE ENABLED</span>
       </header>
       <div class="titleline">
-        <div><p class="eyebrow">CHAPTER ${CHAPTER.number} <span> / </span> THE FRONTIER ARCHIVE</p><h1>${CHAPTER.name}</h1></div>
+        <div><p class="eyebrow">CHAPTER <b id="chapter-number">01</b> <span> / </span> THE FRONTIER ARCHIVE</p><h1 id="chapter-name">${CHAPTERS[1].name}</h1></div>
         <span class="tag">SECTOR NS–01 <b>˙</b> PLAYABLE DEMO</span>
       </div>
       <div class="layout">
@@ -50,7 +60,7 @@ export class Shell implements ColonyUI {
               <div class="card intro">
                 <p class="eyebrow">✦ &nbsp; A NEONSTEAD STORY</p>
                 <h2>Build a home.<br>Hear the <em>signal.</em></h2>
-                <p>${CHAPTER.intro}</p>
+                <p>${INTRO}</p>
                 <div class="intro-actions">
                   ${resumable ? '<button id="continue" class="primary" disabled>Continue expedition <span>→</span></button>' : ''}
                   <button id="new" class="${resumable ? 'secondary' : 'primary'}" disabled>${resumable ? 'New expedition' : 'Start expedition <span>→</span>'}</button>
@@ -59,16 +69,17 @@ export class Shell implements ColonyUI {
             </div>
             <div id="finale" class="overlay" hidden>
               <div class="card intro">
-                <p class="eyebrow">✦ &nbsp; CHAPTER ${CHAPTER.number} COMPLETE</p>
-                <h2>Somebody<br><em>heard us.</em></h2>
-                <p>${CHAPTER.ending}</p>
-                <button id="freeroam" class="primary">Return to Ember Flats <span>→</span></button>
+                <p id="ending-number" class="eyebrow"></p>
+                <h2><em id="ending-title"></em></h2>
+                <p id="ending-text"></p>
+                <button id="resume-story" class="primary"><span id="ending-next"></span><span aria-hidden="true">→</span></button>
               </div>
             </div>
           </div>
           <div class="controls"><span><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> Move</span><button id="interact" disabled><kbd>E</kbd><span id="prompt">Approach a point of interest</span></button><button id="food" disabled><kbd>4</kbd> Eat Lumenleaf</button></div>
           <div class="dialogue">
-            <div role="status"><p id="speaker" class="eyebrow">Field log</p><p id="line">Follow the gold marker to your next objective.</p></div>
+            <canvas id="portrait" width="24" height="24" aria-hidden="true" hidden></canvas>
+            <div class="dialogue-copy" role="status"><p id="speaker" class="eyebrow">Field log</p><p id="line">Follow the gold marker to your next objective.</p></div>
             <button id="dismiss" class="icon-button" aria-label="Dismiss message (Esc)" disabled><kbd>Esc</kbd> ×</button>
           </div>
           <div class="pack">
@@ -77,7 +88,7 @@ export class Shell implements ColonyUI {
           </div>
         </section>
         <aside class="sidebar" aria-label="Colony status">
-          <section class="panel mission"><div class="section-head"><h2>Mission log</h2><span>CH. ${CHAPTER.number} / 05</span></div><p id="objective"></p><div id="buildings" class="buildings"></div></section>
+          <section class="panel mission"><div class="section-head"><h2>Mission log</h2><span id="mission-chapter">CH. 01 / 05</span></div><p id="objective"></p><div id="buildings" class="buildings"></div></section>
           <section class="panel"><div class="section-head"><h2>Expedition</h2><span id="rank">WARDEN · LV 1</span></div>
             <div class="meter-label"><span>ENERGY</span><span id="energy-value"></span></div><div class="meter"><div id="energy"></div></div>
             <div class="meter-label"><span>EXPERIENCE</span><span id="xp-value"></span></div><div class="meter xp"><div id="xp"></div></div>
@@ -85,7 +96,8 @@ export class Shell implements ColonyUI {
           </section>
           <section class="panel"><div class="section-head"><h2>Crew manifest</h2><span id="crew-count">0 / 4</span></div><div id="crew"></div></section>
           <section class="panel navigation"><div class="section-head"><h2>Sector map</h2><span id="charted">01 / 05</span></div>
-            ${minimap()}<div class="legend"><span>● Warden</span><span>◆ Objective</span></div>
+            ${minimap()}<div class="legend"><span>● Warden</span><span>□ Landmark</span><span>◆ Objective</span></div>
+            <div class="legend"><span id="site-count"></span></div>
           </section>
         </aside>
       </div>
@@ -108,7 +120,8 @@ export class Shell implements ColonyUI {
       resume.onclick = () => begin(true)
     }
     this.get('dismiss').onclick = () => this.dismiss()
-    this.get('freeroam').onclick = () => {
+    this.get('resume-story').onclick = () => {
+      this.endingChapter = undefined
       this.get('finale').hidden = true
       callbacks.resume()
     }
@@ -144,13 +157,18 @@ export class Shell implements ColonyUI {
     }
     const pad = (n: number) => String(n).padStart(2, '0')
     const zone = ZONES[zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))]
+    const activeChapter = CHAPTERS[this.endingChapter ?? chapter(s)]
+    set('chapter-number', activeChapter.number)
+    set('chapter-name', activeChapter.name)
+    set('mission-chapter', 'CH. ' + activeChapter.number + ' / 05')
     set('zone', '◆  ' + zone.name)
     this.get('zone').style.color = zone.color
     set('clock', 'DAY ' + pad(s.day) + ' / ' + pad(Math.floor(s.time / 60)) + ':' + pad(Math.floor(s.time % 60)))
-    set('objective', objective(s))
+    set('objective', this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s))
     set('rank', 'WARDEN · LV ' + playerLevel(s))
     set('crew-count', Object.keys(s.crew).length + ' / 4')
     set('charted', pad(s.discovered.length) + ' / 05')
+    set('site-count', 'Caches recovered ' + siteIds.filter(id => s.sites[id] === 'recovered').length + ' / ' + siteIds.length)
     set('energy-value', s.energy + ' / ' + maxEnergy(s))
     set('xp-value', (s.xp % 100) + ' / 100 XP')
     set('points', skillPoints(s) + ' SP')
@@ -180,10 +198,18 @@ export class Shell implements ColonyUI {
       marker.setAttribute('x', String(goal.x - 1))
       marker.setAttribute('y', String(goal.y - 1))
     }
+    for (const id of siteIds) {
+      const site = this.root.querySelector('#map-site-' + id)!
+      site.setAttribute('fill', s.sites[id] === 'recovered' ? '#9de4c3' : s.sites[id] === 'charted' ? '#f2bde7' : '#302935')
+    }
   }
 
-  message(text: string, name = 'Field log') {
+  message(text: string, name = 'Field log', portrait?: CrewId) {
+    const avatar = this.get<HTMLCanvasElement>('portrait')
+    avatar.hidden = !portrait
+    if (portrait) drawPortrait(avatar, portrait)
     this.get('speaker').textContent = name
+    this.get('speaker').style.color = portrait ? CREW[portrait].color : ''
     this.get('line').textContent = text
     this.get<HTMLButtonElement>('dismiss').disabled = false
   }
@@ -191,14 +217,19 @@ export class Shell implements ColonyUI {
   private dismiss() {
     const button = this.get<HTMLButtonElement>('dismiss')
     if (button.disabled) return
-    this.get('speaker').textContent = 'Field log'
-    this.get('line').textContent = 'No recent field message.'
+    this.message('No recent field message.')
     button.disabled = true
   }
 
-  ending() {
+  ending(id: Chapter) {
+    const milestone = CHAPTERS[id]
+    this.endingChapter = id
+    this.get('ending-number').textContent = '✦  CHAPTER ' + milestone.number + ' COMPLETE'
+    this.get('ending-title').textContent = milestone.title
+    this.get('ending-text').textContent = milestone.ending
+    this.get('ending-next').textContent = milestone.next
     this.dismiss()
     this.get('finale').hidden = false
-    this.get('freeroam').focus()
+    this.get('resume-story').focus({ preventScroll: true })
   }
 }
