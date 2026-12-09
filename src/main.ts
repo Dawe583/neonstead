@@ -25,7 +25,7 @@ const plugins = import.meta.env.DEV
   ? (await import('phaser-plugin-inspector')).DefaultPluginsConfig
   : undefined
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'app',
   ...VIEW,
@@ -40,3 +40,5 @@ new Phaser.Game({
     postBoot: game => game.canvas.setAttribute('aria-label', 'Neonstead game'),
   },
 })
+
+if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui }
