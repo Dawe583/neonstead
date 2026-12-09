@@ -22,8 +22,7 @@
   },
   "dependencies": {
     "easystarjs": "^0.4.4",
-    "phaser": "^3.90.0",
-    "rot-js": "^2.2.1"
+    "phaser": "^3.90.0"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
