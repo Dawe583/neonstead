@@ -262,17 +262,17 @@
 **Description:** Represent shelter capacity and colony comfort as readable derived colony state, with one small meaningful effect and no micromanagement.
 
 **Acceptance criteria:**
-- [ ] Habitat tier and occupied crew/settler count produce a clear capacity value.
-- [ ] Colony comfort is derived transparently from existing structures/people rather than manually managed.
-- [ ] Comfort affects at least one small renewable bonus or request outcome.
-- [ ] HUD exposes the values compactly without blocking gameplay.
-- [ ] Derived state does not require new save fields unless necessary.
+- [x] Habitat tier and occupied crew/settler count produce a clear capacity value.
+- [x] Colony comfort is derived transparently from existing structures/people rather than manually managed.
+- [x] Comfort affects at least one small renewable bonus or request outcome.
+- [x] HUD exposes the values compactly without blocking gameplay.
+- [x] Derived state does not require new save fields unless necessary.
 
 **Verification:**
-- [ ] Colony state unit tests pass.
-- [ ] HUD/unit tests cover compact display logic where practical.
-- [ ] `npm run ci` passes.
-- [ ] Manual check with sparse and developed colonies.
+- [x] Colony state unit tests pass.
+- [x] HUD/unit tests cover compact display logic where practical.
+- [x] `npm run ci` passes.
+- [x] Manual check with sparse and developed colonies.
 
 **Dependencies:** Task 10
 
