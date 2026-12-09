@@ -51,10 +51,19 @@ describe('building interiors', () => {
     }))
   })
 
+
+  it('places a real tuning station inside the Signal Relay', () => {
+    expect(INTERIORS.relay).toBeDefined()
+    expect(INTERIORS.relay.name).toBe('Signal Relay')
+    expect(INTERIORS.relay.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'tune' },
+    }))
+  })
+
   it('uses the existing rest, upgrade, hydroponics and depot discovery state', () => {
     const s = newState()
     s.story = 'triangulate'
-    s.structures.push('habitat', 'condenser', 'refinery', 'greenhouse')
+    s.structures.push('habitat', 'condenser', 'relay', 'refinery', 'greenhouse')
     s.energy = 0
     interact(s, INTERIORS.habitat.stations[0].action)
     expect(s.energy).toBeGreaterThan(0)
@@ -67,6 +76,9 @@ describe('building interiors', () => {
     s.energy = 4
     interact(s, INTERIORS.condenser.stations[0].action)
     expect(s.energy).toBe(6)
+    s.inventory.circuit = 0
+    interact(s, INTERIORS.relay.stations[0].action)
+    expect(s.inventory.circuit).toBe(1)
     interact(s, INTERIORS.lantern.stations[0].action)
     expect(s.sites.lantern).toBe('charted')
     interact(s, { type: 'site-cache', id: 'lantern' })
