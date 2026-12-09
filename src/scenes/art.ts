@@ -894,6 +894,7 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     lights.push(...blockLights(b, px, py, sprite.height))
   }
   for (const [i, point] of landmarks.entries()) {
+    if (point.type === 'ark') continue
     const p = world(point)
     const py = p.y + 6
     if (point.type === 'solar') {

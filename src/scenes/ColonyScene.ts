@@ -4,7 +4,7 @@ import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES } from '../data/story'
+import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
@@ -15,7 +15,7 @@ import type { Action, Point, State } from '../systems/state'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
-import { drawExpedition, drawFieldRecords } from './expeditionArt'
+import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { drawGround, isWaterPixel, shoreline } from './ground'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
@@ -58,6 +58,7 @@ export class ColonyScene extends Phaser.Scene {
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
   private records!: Phaser.GameObjects.Graphics
+  private ark!: Phaser.GameObjects.Graphics
   private fx!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private marker!: Phaser.GameObjects.Graphics
@@ -107,6 +108,7 @@ export class ColonyScene extends Phaser.Scene {
     drawExpedition(this.add.graphics().setDepth(-5))
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
+    this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
@@ -229,7 +231,9 @@ export class ColonyScene extends Phaser.Scene {
     const before = chapter(this.s)
     const wasEpilogue = this.s.story === 'epilogue'
     const text = interact(this.s, target, cue => this.feedback(cue, world(target)))
-    if (chapter(this.s) !== before || (!wasEpilogue && this.s.story === 'epilogue')) {
+    const awakened = !wasEpilogue && this.s.story === 'epilogue'
+    if (chapter(this.s) !== before || awakened) {
+      if (awakened && !this.motion.matches) this.cameras.main.flash(380, 255, 222, 164)
       this.activePlay = false
       this.audio.maskMusic('finale', true)
       this.ui.ending(before)
@@ -288,6 +292,7 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPixelEffects()
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
+    drawArk(this.ark, this.s)
     this.syncTarget()
     this.ui.updateHud(this.s)
   }
@@ -410,6 +415,12 @@ export class ColonyScene extends Phaser.Scene {
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
       at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
+    }
+    if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
+    if (this.s.story === 'epilogue') {
+      at(ARK, 0, -15, 76, 0xffd18e, 1.2)
+      at(ARK, -43, -42, 41, 0xffd18e, .8)
+      at(ARK, 43, -42, 41, 0xffd18e, .8)
     }
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
@@ -559,7 +570,8 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66) : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : 18
+      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66)
+        : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : mark.type === 'ark' ? (mark.id === 'arkManifest' ? 34 : 21) : 18
       const bounce = Math.round(Math.abs(Math.sin(time / 260)) * 3)
       const top = y - height - bounce
       const ratio = camera.zoom / this.layout.scale
