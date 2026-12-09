@@ -40,6 +40,8 @@ function readMusic() {
 export class GameAudio {
   musicEnabled = readMusic()
   volume = loadSettings().volume
+  musicVolume = loadSettings().musicVolume
+  effectsVolume = loadSettings().effectsVolume
   private context?: AudioContext
   private music?: GainNode
   private effects?: GainNode
@@ -57,9 +59,10 @@ export class GameAudio {
         master.connect(context.destination)
         this.master = master
         this.effects = context.createGain()
+        this.effects.gain.value = this.effectsVolume / 100
         this.effects.connect(master)
         this.music = context.createGain()
-        this.music.gain.value = this.musicEnabled ? .5 : 0
+        this.music.gain.value = this.musicEnabled ? .5 * this.musicVolume / 100 : 0
         this.music.connect(master)
         this.context = context
         this.applyMusicGain()
@@ -70,9 +73,32 @@ export class GameAudio {
 
   setVolume(volume: number) {
     this.volume = Math.max(0, Math.min(100, Math.round(volume)))
-    storeSettings({ volume: this.volume, motion: loadSettings().motion })
+    this.storeAudioSettings()
     if (this.master && this.context) this.master.gain.setTargetAtTime(.52 * this.volume / 100, this.context.currentTime, .05)
     return this.volume
+  }
+
+  setMusicVolume(volume: number) {
+    this.musicVolume = Math.max(0, Math.min(100, Math.round(volume)))
+    this.storeAudioSettings()
+    this.applyMusicGain()
+    return this.musicVolume
+  }
+
+  setEffectsVolume(volume: number) {
+    this.effectsVolume = Math.max(0, Math.min(100, Math.round(volume)))
+    this.storeAudioSettings()
+    if (this.effects && this.context) this.effects.gain.setTargetAtTime(this.effectsVolume / 100, this.context.currentTime, .05)
+    return this.effectsVolume
+  }
+
+  private storeAudioSettings() {
+    storeSettings({
+      ...loadSettings(),
+      volume: this.volume,
+      musicVolume: this.musicVolume,
+      effectsVolume: this.effectsVolume,
+    })
   }
 
   toggleMusic() {
@@ -90,7 +116,7 @@ export class GameAudio {
 
   private applyMusicGain() {
     if (!this.context || !this.music) return
-    this.music.gain.setTargetAtTime(this.musicEnabled && !this.masks.size ? .5 : 0, this.context.currentTime, .09)
+    this.music.gain.setTargetAtTime(this.musicEnabled && !this.masks.size ? .5 * this.musicVolume / 100 : 0, this.context.currentTime, .09)
   }
 
   private note(out: GainNode, start: number, n: Note, attack = .015) {

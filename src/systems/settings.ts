@@ -3,10 +3,12 @@ const SETTINGS_KEY = 'neonstead.settings.v1'
 export type MotionSetting = 'auto' | 'on' | 'off'
 export type Settings = {
   volume: number
+  musicVolume: number
+  effectsVolume: number
   motion: MotionSetting
 }
 
-const defaults: Settings = { volume: 80, motion: 'auto' }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, motion: 'auto' }
 
 let cachedStorage: unknown
 let cachedSettings: Settings | undefined
@@ -21,8 +23,11 @@ function parseSettings(raw: string | null | undefined): Settings {
   try {
     const data = JSON.parse(raw ?? 'null')
     if (!data || typeof data !== 'object') return { ...defaults }
+    const volume = (value: unknown, fallback: number) => typeof value === 'number' ? Math.max(0, Math.min(100, Math.round(value))) : fallback
     return {
-      volume: typeof data.volume === 'number' ? Math.max(0, Math.min(100, Math.round(data.volume))) : defaults.volume,
+      volume: volume(data.volume, defaults.volume),
+      musicVolume: volume(data.musicVolume, defaults.musicVolume),
+      effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
     }
   } catch {
