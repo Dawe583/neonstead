@@ -79,14 +79,17 @@ export function weatherAt(zone: Zone, day: number, time: number): WeatherReport 
 
 export type CritterKind = 'moth' | 'drone' | 'firefly' | 'skimmer'
 
+const noCritters: CritterKind[] = []
+const coastRainCritters: CritterKind[] = ['skimmer']
+const ambientCritters: Record<Zone, CritterKind[]> = {
+  flats: ['drone', 'firefly'],
+  ruins: ['drone', 'moth'],
+  dunes: ['drone', 'skimmer'],
+  canopy: ['moth', 'firefly'],
+  coast: ['skimmer', 'firefly'],
+}
+
 export function crittersFor(zone: Zone, weather: Weather): CritterKind[] {
-  if (weather === 'neon-rain') return zone === 'coast' ? ['skimmer'] : []
-  const ambient: Record<Zone, CritterKind[]> = {
-    flats: ['drone', 'firefly'],
-    ruins: ['drone', 'moth'],
-    dunes: ['drone', 'skimmer'],
-    canopy: ['moth', 'firefly'],
-    coast: ['skimmer', 'firefly'],
-  }
-  return ambient[zone]
+  if (weather === 'neon-rain') return zone === 'coast' ? coastRainCritters : noCritters
+  return ambientCritters[zone]
 }
