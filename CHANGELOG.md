@@ -1,0 +1,37 @@
+# Changelog
+
+All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
+
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Visible caravan camp with persistent settlers, schedules, chapter-aware dialogue and three completable settler requests.
+- Crew routines, colony capacity/comfort, settler dawn jobs and high-comfort bonuses.
+- Enterable Water Condenser, Signal Relay, Sky Scanner, Glowhouse, Scrap Foundry and Field Habitat utility stations.
+- Emberroot farming, shared meals, foundry alloy conversion, shelter weather preparation and visible construction staging.
+- Epilogue Ark restoration projects: the medbay permanently raises maximum energy and hydroponics adds bounded morning crop production.
+- Remappable movement, interaction, quick-use and menu bindings with collision-safe defaults.
+- Czech/English UI-shell localization with a persistent language setting.
+- Adjustable HUD scale, independent music/effects mixing, reduced-motion controls and stronger objective-marker contrast.
+- Save versioning, migrations and backup recovery for interrupted writes.
+- Visible release version metadata in the pause menu and development runtime.
+
+### Performance
+
+- Rebuilt rendering around texture atlases, baked static vector art, batched lighting, exact sprite culling and a 60 FPS frame cap.
+- Reduced representative WebGL flush pressure from hundreds of flushes per frame to single digits in local profiling.
+- Compressed generated effect sheets as lossless WebP and split Phaser into a cacheable bundle chunk.
+
+### Fixed
+
+- Packaged desktop builds now serve generated effect assets instead of failing during startup.
+- HUD panels are compact, collapsible and scaled to keep the whole game visible.
+- Saves inside solid structures are relocated safely when restored.
+
+## [0.1.0] - 2026-12-08
+
+### Added
+
+- Initial playable five-chapter Neonstead prototype with the Ark story, recruitable crew, farming, construction, expeditions, caches and epilogue freeroam.
+- Web build, Electron desktop shell, local save slots and compact canvas HUD.
