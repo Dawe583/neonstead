@@ -1,0 +1,68 @@
+export const CREW = {
+  kael: {
+    name: 'Kael Vance', role: 'Field engineer', color: '#ed996e', x: 39, y: 30,
+    perk: 'Salvager · +1 alloy from wrecks at Lv. 2',
+    intro: 'A home that survives the night. That’s my kind of miracle. Put me to work, Warden.',
+    idle: 'A straight weld is a promise. The frontier remembers the ones you break.',
+  },
+  nova: {
+    name: 'Nova 7', role: 'Systems medic', color: '#69dbc4', x: 46, y: 25,
+    perk: 'Recovery · +2 max energy at Lv. 2',
+    intro: 'I was built to keep people alive. Nobody specified they had to be the people who built me.',
+    idle: 'Your pulse is elevated. That is not a criticism. Probably.',
+  },
+  lyra: {
+    name: 'Lyra Voss', role: 'Signal cartographer', color: '#d091dc', x: 56, y: 26,
+    perk: 'Tuner · 1 fewer circuit for the relay at Lv. 2',
+    intro: 'There’s a voice under the static. I can map it, but I’ll need a relay that can hear past the ridge.',
+    idle: 'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
+  },
+  jax: {
+    name: 'Jax Calder', role: 'Rigger and pilot', color: '#f0c571', x: 57, y: 35,
+    perk: 'Efficient rig · activation costs no energy at Lv. 2',
+    intro: 'Nobody wanted to fly into that storm. I’m Nobody. Give me a lift crew and I’ll raise your antenna.',
+    idle: 'Rule one of frontier flying: if it rattles, it’s still attached.',
+  },
+} as const
+export type CrewId = keyof typeof CREW
+export const crewOrder: CrewId[] = ['kael', 'nova', 'lyra', 'jax']
+
+export const ITEMS = {
+  alloy: { name: 'Alloy', color: '#f5aa77' },
+  circuit: { name: 'Circuits', color: '#75ddcc' },
+  seed: { name: 'Glowseed', color: '#d69ee7' },
+  crop: { name: 'Lumenleaf', color: '#b8df8f' },
+} as const
+export type Item = keyof typeof ITEMS
+export type Inventory = Record<Item, number>
+export type Cost = Partial<Inventory>
+
+export const STRUCTURES = {
+  habitat: { name: 'Field Habitat', x: 42, y: 25, cost: { alloy: 3, circuit: 1 } },
+  condenser: { name: 'Water Condenser', x: 51, y: 25, cost: { alloy: 3, circuit: 2 } },
+  relay: { name: 'Signal Relay', x: 55, y: 30, cost: { alloy: 4, circuit: 3 } },
+} as const
+export type Structure = keyof typeof STRUCTURES
+export const structureOrder: Structure[] = ['habitat', 'condenser', 'relay']
+
+export const WRECKS = [
+  { x: 37, y: 26, alloy: 3, circuit: 1 },
+  { x: 42, y: 34, alloy: 3, circuit: 2 },
+  { x: 58, y: 30, alloy: 4, circuit: 3 },
+  { x: 37, y: 35, alloy: 2, circuit: 1 },
+  { x: 17, y: 12, alloy: 3, circuit: 3 },
+  { x: 79, y: 13, alloy: 3, circuit: 1 },
+  { x: 16, y: 44, alloy: 1, circuit: 2 },
+  { x: 75, y: 47, alloy: 2, circuit: 3 },
+] as const
+export const PLOT = { x: 49, y: 33 }
+export const CAMP = { x: 45, y: 31 }
+export const SUPPLY = { x: 52, y: 35 }
+export const START = { x: 47, y: 31 }
+
+export const CHAPTER = {
+  number: '01',
+  name: 'A Light in the Dust',
+  intro: 'The ark went dark at dawn. You wake at Ember Flats with a cracked beacon and a four-person landing manifest. Find Kael Vance and give the survivors a reason to stay.',
+  ending: 'The relay catches a voice beneath the storms: “Neonstead, we saw your light. Don’t let them put it out.” Then the ridge answers in lights of its own.',
+}
