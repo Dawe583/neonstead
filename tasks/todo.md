@@ -226,3 +226,88 @@
 - `src/scenes/ColonyScene.ts`
 
 **Estimated scope:** Medium: 3–5 files
+---
+
+## Task 10: Give recruited crew lightweight daily routines
+
+**Description:** Move recruited crew between role-relevant work anchors and shelter/rest anchors using deterministic schedules, while unrecruited crew remain at their rescue positions.
+
+**Acceptance criteria:**
+- [ ] Each recruited crew member has at least one work anchor and one rest anchor.
+- [ ] Unrecruited crew remain stationary at their existing rescue positions.
+- [ ] Crew movement is deterministic, weather-aware, bounded and not persisted as hidden simulation state.
+- [ ] Crew interaction targets follow the visible crew position without breaking recruitment or dialogue.
+- [ ] Movement preserves the bounded NPC/rendering budget.
+
+**Verification:**
+- [ ] Crew schedule unit tests pass.
+- [ ] Target synchronization regression tests pass.
+- [ ] `npm run ci` passes.
+- [ ] Manual gameplay check at work and rest times.
+
+**Dependencies:** Task 8
+
+**Files likely touched:**
+- `src/data/colony.ts`
+- `src/systems/schedules.ts`
+- `src/systems/state.ts`
+- `src/scenes/ColonyScene.ts`
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 11: Make habitat capacity and colony comfort visible
+
+**Description:** Represent shelter capacity and colony comfort as readable derived colony state, with one small meaningful effect and no micromanagement.
+
+**Acceptance criteria:**
+- [ ] Habitat tier and occupied crew/settler count produce a clear capacity value.
+- [ ] Colony comfort is derived transparently from existing structures/people rather than manually managed.
+- [ ] Comfort affects at least one small renewable bonus or request outcome.
+- [ ] HUD exposes the values compactly without blocking gameplay.
+- [ ] Derived state does not require new save fields unless necessary.
+
+**Verification:**
+- [ ] Colony state unit tests pass.
+- [ ] HUD/unit tests cover compact display logic where practical.
+- [ ] `npm run ci` passes.
+- [ ] Manual check with sparse and developed colonies.
+
+**Dependencies:** Task 10
+
+**Files likely touched:**
+- `src/systems/state.ts`
+- `src/ui/HudScene.ts`
+- `src/ui/hudLayout.ts`
+- possibly `src/data/colony.ts`
+
+**Estimated scope:** Medium: 3–5 files
+
+---
+
+## Task 12: Add the Signal Relay interior
+
+**Description:** Make the Signal Relay enterable with a readable control room and one useful real game action, following the Water Condenser interior pattern.
+
+**Acceptance criteria:**
+- [ ] Signal Relay interior is enterable and exitable when built.
+- [ ] At least one relay station performs a real game action without duplicating the main-story activation incorrectly.
+- [ ] Collision prevents trapping or unreachable stations.
+- [ ] Existing interiors continue to pass layout tests.
+
+**Verification:**
+- [ ] Interior tests pass.
+- [ ] Full tests pass.
+- [ ] Manual gameplay check of entry, station and exit.
+
+**Dependencies:** Task 9
+
+**Files likely touched:**
+- `src/data/interiors.ts`
+- `src/scenes/interiorArt.ts`
+- `src/systems/state.ts`
+- `src/systems/interiors.test.ts`
+
+**Estimated scope:** Medium: 3–5 files
+

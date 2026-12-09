@@ -48,6 +48,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 8: Add lightweight crew/settler schedule movement
 - [x] Task 9: Expand interiors where they reinforce the living-colony loop
 
+### Phase 4: Living colony depth
+
+- [ ] Task 10: Give recruited crew lightweight daily routines
+- [ ] Task 11: Make habitat capacity and colony comfort visible
+- [ ] Task 12: Add the Signal Relay interior
+
 ### Checkpoint: Story-complete polish
 
 - [x] Ending a chapter clearly states what changed in the colony
