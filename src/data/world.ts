@@ -1,6 +1,6 @@
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES, siteBlocked, siteGround } from './expedition'
-import { ARCHIVES } from './story'
+import { ARCHIVES, ARK } from './story'
 
 export const WIDTH = 112
 export const HEIGHT = 80
@@ -59,6 +59,7 @@ export const landmarks = [
   { x: 53, y: 33, type: 'rig' },
   { x: 39, y: 33, type: 'tent' },
   { x: 49, y: 24, type: 'tent' },
+  { ...ARK, type: 'ark' },
 ] as const
 
 export function terrain(x: number, y: number) {

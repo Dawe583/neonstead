@@ -1,6 +1,7 @@
 import type Phaser from 'phaser'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
+import { ARK, ARK_STATIONS } from '../data/story'
 import { world } from '../systems/state'
 import type { State } from '../systems/state'
 
@@ -255,5 +256,77 @@ export function drawFieldRecords(g: Phaser.GameObjects.Graphics, s: State) {
     if (s.sites[id]) cache(0x957e7a, -4, -4, 8, 1)
     if (s.sites[id] === 'charted') cache(accents[id], -1, -1, 3, 2)
     if (s.sites[id] === 'recovered') cache(dark, -5, -3, 11, 4)
+  }
+}
+
+export function drawArk(g: Phaser.GameObjects.Graphics, { story }: State) {
+  g.clear()
+  const linked = story === 'briefing' || story === 'arkPower'
+  const powered = story === 'arkManifest' || story === 'arkOpen'
+  const awake = story === 'epilogue'
+  const windowColor = awake ? ivory : powered ? 0x70cbd1 : linked ? 0x86737d : 0x4b5267
+  const r = ink(g, world(ARK))
+
+  r(dark, -74, -11, 148, 24, .52)
+  r(0x343745, -69, -8, 138, 15)
+  r(0x615868, -67, -9, 134, 7)
+  for (let x = -64; x < 67; x += 8) r(0x454654, x, -4, 4, 9)
+  for (const x of [-47, 47]) {
+    r(dark, x - 15, -73, 30, 63)
+    r(0x4b566c, x - 13, -68, 26, 44)
+    r(0x789396, x - 11, -66, 3, 33)
+    r(0x333747, x - 11, -20, 22, 18)
+    r(0x827d87, x - 8, -18, 16, 3)
+    for (let y = -12; y <= -5; y += 3) r(0x5e5d70, x - 8, y, 16, 1)
+    r(windowColor, x - 7, -23, 14, 2)
+  }
+  for (let y = -85; y < -12; y++) {
+    const half = Math.min(67, 15 + Math.floor((y + 85) * 1.6), 34 + (-13 - y) * 2)
+    const metal = y < -69 ? 0x8caca9 : y < -44 ? 0x697d8c : y < -25 ? 0x545c72 : 0x3f475d
+    r(dark, -half, y, half * 2, 1)
+    r(metal, -half + 2, y, half * 2 - 4, 1)
+    r(0xb7c8bd, -half + 3, y, 2, 1, .6)
+    r(0x363b50, half - 6, y, 3, 1)
+  }
+  r(0x303e50, -24, -75, 48, 12)
+  r(0x739a9f, -20, -76, 40, 3)
+  r(windowColor, -17, -70, 34, 4)
+  for (let x = -12; x <= 12; x += 8) r(0x303e50, x, -70, 2, 4)
+  r(0x414858, -35, -56, 70, 4)
+  r(0x99aca7, -32, -56, 64, 1)
+  for (let x = -56; x <= 54; x += 10) {
+    r(dark, x, -45, 8, 7)
+    r(windowColor, x + 1, -44, 6, 4)
+    if (awake) r(0xfff7dc, x + 1, -44, 3, 1)
+  }
+  for (let x = -53; x <= 53; x += 6) r(0x9a9ca2, x, -30, 2, 1)
+  r(0x27303f, -18, -30, 36, 29)
+  r(0x91a3a3, -16, -29, 32, 4)
+  r(0x666d7b, -14, -24, 28, 22)
+  if (awake) {
+    r(ivory, -10, -23, 20, 22)
+    r(0xfff5d7, -6, -22, 12, 13)
+    for (let i = 0; i < 7; i++) {
+      r(0x414653, -11 - i, i * 3 - 3, 22 + i * 2, 3)
+      r(0xbea88c, -10 - i, i * 3 - 3, 20 + i * 2, 1)
+    }
+  } else {
+    r(dark, -1, -24, 2, 22)
+    r(powered ? teal : 0xbf836c, -4, -14, 8, 3)
+    r(0x454c60, -12, -5, 24, 3)
+  }
+  r(0x879ca2, -1, -97, 2, 13)
+  r(windowColor, -3, -98, 6, 3)
+
+  const ready = { arkPower: linked || powered || awake, arkManifest: powered || awake, arkOpen: story === 'arkOpen' || awake }
+  for (const id of ['arkPower', 'arkManifest', 'arkOpen'] as const) {
+    if (awake && id === 'arkManifest') continue
+    const panel = ink(g, world(ARK_STATIONS[id]))
+    const top = id === 'arkManifest' ? -27 : -14
+    panel(dark, -9, top, 18, 13)
+    panel(0x737a87, -8, top, 16, 2)
+    panel(0x465668, -7, top + 3, 14, 6)
+    panel(ready[id] ? teal : 0x916d77, -5, top + 4, 10, 3)
+    panel(0xaeb5ad, -6, top + 10, 4, 1)
   }
 }
