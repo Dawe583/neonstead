@@ -291,15 +291,15 @@
 **Description:** Make the Signal Relay enterable with a readable control room and one useful real game action, following the Water Condenser interior pattern.
 
 **Acceptance criteria:**
-- [ ] Signal Relay interior is enterable and exitable when built.
-- [ ] At least one relay station performs a real game action without duplicating the main-story activation incorrectly.
-- [ ] Collision prevents trapping or unreachable stations.
-- [ ] Existing interiors continue to pass layout tests.
+- [x] Signal Relay interior is enterable and exitable when built.
+- [x] At least one relay station performs a real game action without duplicating the main-story activation incorrectly.
+- [x] Collision prevents trapping or unreachable stations.
+- [x] Existing interiors continue to pass layout tests.
 
 **Verification:**
-- [ ] Interior tests pass.
-- [ ] Full tests pass.
-- [ ] Manual gameplay check of entry, station and exit.
+- [x] Interior tests pass.
+- [x] Full tests pass.
+- [x] Manual gameplay check of entry, station and exit.
 
 **Dependencies:** Task 9
 
