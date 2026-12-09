@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, structureOrder } from '../data/colony'
+import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, save, skillPoints, spendSkill, storyTarget, world } from './state'
+import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -124,6 +124,7 @@ describe('Chapter 01', () => {
 
   it('guides an exhausted Warden to the camp and restores the chapter target after rest', () => {
     const s = newState()
+    Object.assign(s, world(WRECKS[0]))
     s.energy = 0
     expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'kael' })
     interact(s, { type: 'crew', id: 'kael' })
@@ -194,7 +195,7 @@ describe('The Ark story', () => {
     expect(s.xp).toBe(xp)
 
     s.inventory.alloy = 0
-    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 3 })
+    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 4 })
     interact(s, kael)
     expect(chapter(s)).toBe(2)
     interact(s, { type: 'salvage', id: 3 })
@@ -234,7 +235,7 @@ describe('The Ark story', () => {
     const legacy = newState()
     buildThroughRelay(legacy)
     if (complete) interact(legacy, { type: 'activate' })
-    const { story, sites, ...progress } = legacy
+    const { story, sites, upgrades, crewSkills, ...progress } = legacy
     if (complete) sites.station = 'recovered'
     const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete, ...(complete ? { sites } : {}) })]])
     vi.stubGlobal('localStorage', {
@@ -243,7 +244,7 @@ describe('The Ark story', () => {
     })
     try {
       const restored = load()!
-      expect(restored).toEqual({ ...progress, story, sites })
+      expect(restored).toEqual({ ...progress, story, sites, upgrades, crewSkills })
       if (!complete) interact(restored, { type: 'activate' })
       interact(restored, { type: 'crew', id: 'lyra' })
       expect(restored.story).toBe('glassline')
@@ -425,5 +426,217 @@ describe('Landmark expeditions', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+function finishFirstContact(s: State) {
+  buildThroughRelay(s)
+  interact(s, { type: 'activate' })
+}
+
+describe('Colony projects', () => {
+  it('emits construction and rest cues for facility upgrades and dawn production', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
+    const feedback = vi.fn()
+    interact(s, { type: 'build', id: 'refinery' }, feedback)
+    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 alloy')
+    interact(s, { type: 'build', id: 'refinery' }, feedback)
+    expect(structureTier(s, 'refinery')).toBe(2)
+    expect(feedback.mock.calls.flat()).toEqual(['build', 'rest', 'build'])
+  })
+
+  it('can bootstrap renewable building materials from the main story route', () => {
+    const s = newState()
+    const build = (id: Structure) => interact(s, { type: 'build', id })
+    expect(build('refinery')).toMatch(/answer the signal relay/i)
+    finishFirstContact(s)
+    build('refinery')
+    expect(s.inventory).toMatchObject({ alloy: 1, circuit: 0 })
+    expect(interact(s, { type: 'camp' })).toContain('+1 alloy')
+    build('observatory')
+    expect(s.inventory.alloy).toBe(0)
+    tick(s, 160)
+    expect(s.inventory).toMatchObject({ alloy: 1, circuit: 1 })
+    expect(s.day).toBe(3)
+    interact(s, { type: 'camp' })
+    build('greenhouse')
+    s.plot = 'ripe'
+    interact(s, { type: 'crop' })
+    expect(s.inventory.crop).toBe(2)
+  })
+
+  it.each(facilityOrder)('advances %s from Tier I to III and checks resources and energy', id => {
+    const s = newState()
+    finishFirstContact(s)
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'archive', id: 'glassline' })
+    interact(s, { type: 'crew', id: 'kael' })
+    const action = { type: 'build' as const, id }
+    if (structureTier(s, id) === 0) {
+      s.inventory = { ...s.inventory, alloy: 10, circuit: 10 }
+      interact(s, action)
+    }
+    expect(structureTier(s, id)).toBe(1)
+    s.inventory = { ...s.inventory, alloy: 0, circuit: 0 }
+    expect(interact(s, action)).toContain('Required')
+    s.inventory = { ...s.inventory, alloy: 7, circuit: 3 }
+    s.energy = 0
+    expect(interact(s, action)).toContain('energy')
+    expect(structureTier(s, id)).toBe(1)
+    s.energy = 4
+    expect(interact(s, action)).toContain(' II online')
+    expect(interact(s, action)).toContain(' III online')
+    expect(interact(s, action)).toContain('highest tier')
+    expect(structureTier(s, id)).toBe(3)
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
+    expect(s.energy).toBe(0)
+    expect(s.structures.filter(value => id === value)).toHaveLength(1)
+  })
+
+  it('applies the upgraded Habitat, Condenser and Relay effects', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.upgrades = { habitat: 3, condenser: 2, relay: 2 }
+    expect(maxEnergy(s)).toBe(18)
+    s.energy = 0
+    s.plot = 'planted'
+    interact(s, { type: 'crop' })
+    expect(s.plot).toBe('watered')
+    s.upgrades.condenser = 3
+    s.plot = 'planted'
+    interact(s, { type: 'crop' })
+    expect(s.plot).toBe('ripe')
+    const previous = s.crew.jax!
+    interact(s, { type: 'camp' })
+    expect(s.crew.jax).toBe(previous + 10)
+    s.upgrades.relay = 3
+    interact(s, { type: 'camp' })
+    expect(s.crew.jax).toBe(previous + 30)
+  })
+
+  it('migrates an existing save and persists new tiers and purchased skills', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.story = 'heartbeat'
+    s.sites.station = 'recovered'
+    const { upgrades: _upgrades, crewSkills: _skills, ...legacy } = s
+    let raw = JSON.stringify(legacy)
+    vi.stubGlobal('localStorage', {
+      getItem: () => raw,
+      setItem: (_key: string, value: string) => { raw = value },
+    })
+    try {
+      const restored = load()!
+      expect(restored).toEqual(s)
+      expect(structureTier(restored, 'relay')).toBe(1)
+      restored.upgrades.relay = 2
+      expect(trainCrew(restored, 'kael', 'metalwork')).toBe(true)
+      save(restored)
+      expect(load()).toEqual(restored)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps the caravan’s last alloy available during Chapter 2 and prioritizes the final signal on the upgraded relay', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.inventory = { ...s.inventory, alloy: 3, circuit: 2 }
+    const relay = { type: 'build', id: 'relay' } as const
+    expect(interact(s, relay)).toContain('Keep 1 Alloy for the caravan')
+    expect(structureTier(s, 'relay')).toBe(1)
+    interact(s, { type: 'build', id: 'refinery' })
+    s.inventory.alloy = 0
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'archive', id: 'glassline' })
+    expect(storyTarget(s)).toMatchObject({ type: 'camp', ...CAMP })
+    interact(s, { type: 'camp' })
+    interact(s, { type: 'crew', id: 'kael' })
+    s.inventory.alloy = 3
+    expect(interact(s, relay)).toContain(' II online')
+    Object.assign(s, world({ x: STRUCTURES.relay.x, y: STRUCTURES.relay.y + 1 }))
+    expect(currentTarget(s)).toMatchObject(relay)
+    s.inventory.crop = 1
+    interact(s, { type: 'crew', id: 'nova' })
+    interact(s, { type: 'archive', id: 'vault' })
+    expect(currentTarget(s)).toMatchObject({ type: 'activate' })
+    expect(interact(s, currentTarget(s)!)).toContain('forty-seven cabin lights')
+    expect(currentTarget(s)).toMatchObject(relay)
+    expect(structureTier(s, 'relay')).toBe(2)
+  })
+
+  it('preserves colony tiers and training when migrating a completed Chapter 1 save from PR #4', () => {
+    const s = newState()
+    finishFirstContact(s)
+    expect(trainCrew(s, 'kael', 'metalwork')).toBe(true)
+    s.upgrades.habitat = 2
+    const { story, sites, ...progress } = s
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ ...progress, complete: true }) })
+    try {
+      expect(load()).toEqual({ ...progress, story, sites })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Crew branches', () => {
+  it('offers a meaningful branch choice with individual points and level and prerequisite gates', () => {
+    const s = newState()
+    expect(trainCrew(s, 'kael', 'reclamation')).toBe(false)
+    s.crew = { kael: 120, nova: 120 }
+    expect(trainCrew(s, 'nova', 'reclamation')).toBe(false)
+    expect(trainCrew(s, 'kael', 'fieldKit')).toBe(false)
+    expect(trainCrew(s, 'kael', 'reclamation')).toBe(true)
+    expect(trainCrew(s, 'kael', 'reclamation')).toBe(false)
+    expect(trainCrew(s, 'kael', 'metalwork')).toBe(false)
+    expect(crewSkillPoints(s, 'nova')).toBe(1)
+    s.crew.kael = 240
+    expect(trainCrew(s, 'kael', 'masterBuilder')).toBe(false)
+    expect(trainCrew(s, 'kael', 'fieldKit')).toBe(true)
+    s.energy = 0
+    interact(s, { type: 'salvage', id: 0 })
+    expect(s.inventory.circuit).toBe(WRECKS[0].circuit + 1)
+    expect(s.crew.kael).toBe(275)
+  })
+
+  it('uses learned perks in construction, dawn production, exploration and farming', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.crew = { kael: 480, nova: 480, lyra: 480, jax: 480 }
+    expect(trainCrew(s, 'kael', 'metalwork')).toBe(true)
+    expect(trainCrew(s, 'kael', 'masterBuilder')).toBe(true)
+    expect(projectCost(s, 'habitat', 2).alloy).toBe(2)
+    expect(trainCrew(s, 'jax', 'rigging')).toBe(true)
+    expect(trainCrew(s, 'jax', 'mobileForge')).toBe(true)
+    s.energy = 0
+    interact(s, { type: 'build', id: 'refinery' })
+    expect(structureTier(s, 'refinery')).toBe(1)
+    const alloy = s.inventory.alloy
+    interact(s, { type: 'camp' })
+    expect(s.inventory.alloy).toBe(alloy + 2)
+    expect(trainCrew(s, 'lyra', 'pathfinder')).toBe(true)
+    expect(trainCrew(s, 'lyra', 'fieldArchive')).toBe(true)
+    Object.assign(s, world({ x: 21, y: 16 }))
+    const previousXp = s.crew.lyra!
+    expect(discover(s)).toContain('+35 XP')
+    expect(s.crew.lyra).toBe(previousXp + 50)
+    expect(s.inventory.circuit).toBe(1)
+    expect(trainCrew(s, 'nova', 'botany')).toBe(true)
+    expect(trainCrew(s, 'nova', 'seedBank')).toBe(true)
+    s.plot = 'ripe'
+    interact(s, { type: 'crop' })
+    expect(s.inventory).toMatchObject({ crop: 2, seed: 3 })
+  })
+
+  it('points resource-short Wardens toward the closest useful wreck', () => {
+    const s = newState()
+    interact(s, { type: 'crew', id: 'kael' })
+    Object.assign(s, world(WRECKS[2]))
+    expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 2 })
+    interact(s, { type: 'salvage', id: 2 })
+    expect(storyTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
   })
 })

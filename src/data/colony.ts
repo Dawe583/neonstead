@@ -61,9 +61,36 @@ export const STRUCTURES = {
   habitat: { name: 'Field Habitat', x: 42, y: 25, cost: { alloy: 3, circuit: 1 } },
   condenser: { name: 'Water Condenser', x: 51, y: 25, cost: { alloy: 3, circuit: 2 } },
   relay: { name: 'Signal Relay', x: 55, y: 30, cost: { alloy: 4, circuit: 3 } },
+  refinery: { name: 'Scrap Foundry', x: 40, y: 28, cost: { alloy: 1, circuit: 1 } },
+  observatory: { name: 'Sky Scanner', x: 50, y: 31, cost: { alloy: 2 } },
+  greenhouse: { name: 'Glowhouse', x: 46, y: 36, cost: { alloy: 2, circuit: 1 } },
 } as const
 export type Structure = keyof typeof STRUCTURES
 export const structureOrder: Structure[] = ['habitat', 'condenser', 'relay']
+export const facilityOrder: Structure[] = [...structureOrder, 'refinery', 'observatory', 'greenhouse']
+
+export type Tier = 1 | 2 | 3
+export const tierLabel = { 1: 'I', 2: 'II', 3: 'III' } as const
+export const FACILITIES = {
+  habitat: [
+    'Shelters the crew and opens recruitment for Nova 7.',
+    '+2 maximum energy.',
+    '+4 maximum energy total.',
+  ],
+  condenser: [
+    'Supplies clean water to the hydroponic bed.',
+    'Watering costs no energy.',
+    'Crops ripen immediately after watering.',
+  ],
+  relay: [
+    'Receives the first transmission.',
+    '+10 XP for each recruit at dawn.',
+    '+20 XP for each recruit at dawn.',
+  ],
+  refinery: ['Produces 1 alloy at dawn.', 'Produces 2 alloy at dawn.', 'Produces 3 alloy at dawn.'],
+  observatory: ['Recovers 1 circuit at dawn.', 'Recovers 2 circuits at dawn.', 'Recovers 3 circuits at dawn.'],
+  greenhouse: ['+1 Lumenleaf per harvest.', '+2 Lumenleaf per harvest.', '+3 Lumenleaf per harvest.'],
+} satisfies Record<Structure, [string, string, string]>
 
 export const WRECKS = [
   { x: 37, y: 26, alloy: 3, circuit: 1 },

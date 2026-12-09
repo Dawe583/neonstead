@@ -2,13 +2,15 @@ import Phaser from 'phaser'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
+import { SKILLS } from '../data/skills'
+import type { SkillId } from '../data/skills'
 import { ARCHIVES } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
-import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
+import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
@@ -45,6 +47,7 @@ export class ColonyScene extends Phaser.Scene {
   private direction: Direction = 'down'
   private activePlay = false
   private started = false
+  private panelOpen = false
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
@@ -108,7 +111,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   perform() {
-    if (!this.activePlay) return
+    if (!this.activePlay || this.panelOpen) return
     const target = this.target
     if (!target) return this.audio.play('denied')
     const before = chapter(this.s)
@@ -139,7 +142,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   eat() {
-    if (!this.activePlay) return
+    if (!this.activePlay || this.panelOpen) return
     const energy = this.s.energy
     this.ui.message(eatCrop(this.s))
     this.feedback(this.s.energy > energy ? 'eat' : 'denied')
@@ -153,6 +156,19 @@ export class ColonyScene extends Phaser.Scene {
     this.feedback('train')
     this.refresh()
     this.saveProgress()
+  }
+
+  trainCompanion(crew: CrewId, skill: SkillId) {
+    if (!this.activePlay || !trainCrew(this.s, crew, skill)) return
+    this.ui.message(`${CREW[crew].name} learned ${SKILLS[skill].name}.`, 'Crew training', crew)
+    this.feedback('train')
+    this.refresh()
+    this.saveProgress()
+  }
+
+  panel(open: boolean) {
+    this.panelOpen = open
+    this.input.keyboard!.resetKeys()
   }
 
   private refresh() {
@@ -196,7 +212,7 @@ export class ColonyScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     const dt = Math.min(delta, 50) / 1000
-    if (this.activePlay) {
+    if (this.activePlay && !this.panelOpen) {
       const held = (low: keyof typeof gameKeys, high: keyof typeof gameKeys) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
@@ -263,7 +279,11 @@ export class ColonyScene extends Phaser.Scene {
     for (const p of landmarks) if (p.type === 'gate' || p.type === 'beacon') lamp(p, 0, -14, 0x9bf6d8)
     if (this.s.structures.includes('habitat')) lamp(STRUCTURES.habitat, -6, -7, 0xf3c097)
     if (this.s.structures.includes('condenser')) lamp(STRUCTURES.condenser, -4, -17, 0xb1f5d4)
-    if (this.s.structures.includes('relay')) lamp(STRUCTURES.relay, 0, -40, 0xf6bce1)
+    const relay = structureTier(this.s, 'relay')
+    if (relay) lamp(STRUCTURES.relay, 0, relay === 3 ? -50 : -40, 0xf6bce1)
+    if (this.s.structures.includes('refinery')) lamp(STRUCTURES.refinery, 3, -8, 0xffac70)
+    if (this.s.structures.includes('observatory')) lamp(STRUCTURES.observatory, -2, -27, 0xa9dcff)
+    if (this.s.structures.includes('greenhouse')) lamp(STRUCTURES.greenhouse, 1, -10, 0xc5f6a8)
     for (let i = 0; i < 34; i++) {
       const x = Math.floor(camera.scrollX / 64) * 64 + ((i * 79 + Math.floor(time / (60 + i % 7))) % (VIEW.width + 64))
       const y = Math.floor(camera.scrollY / 64) * 64 + (i * 59 + Math.floor(time / (95 + i % 5))) % (VIEW.height + 64)
@@ -286,7 +306,8 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
+      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? (relay === 3 ? 57 : 47)
+        : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
       const view = camera.worldView
       const dx = x - view.centerX

@@ -1,10 +1,12 @@
-import { CREW, ITEMS, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
+import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { CrewId, Item } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
+import { SKILLS, skillBranches } from '../data/skills'
+import type { SkillId } from '../data/skills'
 import { CHAPTERS, INTRO } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
-import { TILE, chapter, crewLevel, maxEnergy, objective, playerLevel, skillPoints, storyTarget } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import type { State } from '../systems/state'
 import { drawPortrait } from '../entities/portraits'
 import type { ColonyUI } from '../scenes/ColonyScene'
@@ -22,12 +24,19 @@ function minimap() {
     const { x, y, name } = SITES[id]
     return `<rect id="map-site-${id}" x="${x - 1.5}" y="${y - 1.5}" width="3" height="3" fill="#302935" stroke="#f2bde7" stroke-width=".8"><title>${name}</title></rect>`
   }).join('')
-  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player, objective, and landmark markers">${cells}${sites}
+  return `<svg class="minimap" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="Regional map with player, objective, landmark and colony markers">${cells}${sites}
+    <g id="map-facilities" visibility="hidden">${facilityOrder.map(id => {
+      const { x, y, name } = STRUCTURES[id]
+      return `<rect x="${x - .8}" y="${y - .8}" width="1.6" height="1.6" fill="#b5e8d3"><title>${name}</title></rect>`
+    }).join('')}</g>
     <rect id="map-goal" width="3" height="3" fill="#ffd396" stroke="#503e56" stroke-width=".7"/>
     <circle id="map-player" r="2.1" fill="#dffef3" stroke="#354249" stroke-width=".8"/></svg>`
 }
 
 export class Shell implements ColonyUI {
+  private state?: State
+  private selectedCrew: CrewId = 'kael'
+  private dossierMarkup = ''
   private endingChapter?: Chapter
 
   private get<T extends HTMLElement = HTMLElement>(id: string) {
@@ -88,24 +97,33 @@ export class Shell implements ColonyUI {
           </div>
         </section>
         <aside class="sidebar" aria-label="Colony status">
-          <section class="panel mission"><div class="section-head"><h2>Mission log</h2><span id="mission-chapter">CH. 01 / 05</span></div><p id="objective"></p><div id="buildings" class="buildings"></div></section>
+          <section class="panel mission"><div class="section-head"><h2>Mission log</h2><span id="mission-chapter">CH. 01 / 05</span></div><p id="objective"></p><div id="buildings" class="buildings"></div><button id="plans" class="panel-button" hidden>Colony plans <span>↗</span></button></section>
           <section class="panel"><div class="section-head"><h2>Expedition</h2><span id="rank">WARDEN · LV 1</span></div>
             <div class="meter-label"><span>ENERGY</span><span id="energy-value"></span></div><div class="meter"><div id="energy"></div></div>
             <div class="meter-label"><span>EXPERIENCE</span><span id="xp-value"></span></div><div class="meter xp"><div id="xp"></div></div>
             <button id="train" class="train" disabled>Train Endurance <span id="points"></span></button>
           </section>
-          <section class="panel"><div class="section-head"><h2>Crew manifest</h2><span id="crew-count">0 / 4</span></div><div id="crew"></div></section>
+          <section class="panel"><div class="section-head"><h2>Crew manifest</h2><span id="crew-count">0 / 4</span></div><div id="crew"></div><button id="skills" class="panel-button" disabled>Crew skills <span id="crew-points"></span></button></section>
           <section class="panel navigation"><div class="section-head"><h2>Sector map</h2><span id="charted">01 / 05</span></div>
             ${minimap()}<div class="legend"><span>● Warden</span><span>□ Landmark</span><span>◆ Objective</span></div>
-            <div class="legend"><span id="site-count"></span></div>
+            <div class="legend"><span id="site-count"></span><span id="map-legend" hidden>▪ Colony pad</span></div>
           </section>
         </aside>
       </div>
+      <dialog id="dossier" aria-labelledby="dossier-title">
+        <header class="section-head"><div><p id="dossier-kicker" class="eyebrow"></p><h2 id="dossier-title"></h2></div>
+          <form method="dialog"><button class="icon-button" aria-label="Close panel" autofocus>×</button></form></header>
+        <div id="crew-tabs" class="crew-tabs" aria-label="Choose a crew member">
+          ${crewOrder.map(id => `<button type="button" data-crew="${id}" style="--crew:${CREW[id].color}">${CREW[id].name}</button>`).join('')}
+        </div>
+        <div id="dossier-content"></div>
+      </dialog>
       <footer><span>NEONSTEAD <b> / </b> EMBER FLATS SIGNAL STATION</span><span>BUILT FOR THE FRONTIER <b>✦</b></span></footer>
     `
   }
 
-  bind(callbacks: { start(saved: boolean): void; perform(): void; eat(): void; train(): void; resume(): void; music(): boolean }) {
+  bind(callbacks: { start(saved: boolean): void; perform(): void; eat(): void; train(): void; resume(): void
+    trainCompanion(crew: CrewId, skill: SkillId): void; panel(open: boolean): void; music(): boolean }) {
     const begin = (resume: boolean) => {
       this.get('title').hidden = true
       callbacks.start(resume)
@@ -134,9 +152,34 @@ export class Shell implements ColonyUI {
       this.get('music-state').textContent = enabled ? 'On' : 'Off'
     }
     this.get('music').onclick = toggleMusic
+    const dossier = this.get<HTMLDialogElement>('dossier')
+    const open = (skills: boolean) => {
+      this.get('crew-tabs').hidden = !skills
+      this.get('dossier-title').textContent = skills ? 'Crew skills' : 'Colony plans'
+      this.get('dossier-kicker').textContent = skills ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE'
+      dossier.showModal()
+      callbacks.panel(true)
+      if (this.state) this.updateDossier(this.state)
+    }
+    this.get('skills').onclick = () => open(true)
+    this.get('plans').onclick = () => open(false)
+    dossier.onclose = () => callbacks.panel(dossier.open)
+    this.get('crew-tabs').onclick = event => {
+      const id = (event.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.crew as CrewId | undefined
+      if (!id || !this.state) return
+      this.selectedCrew = id
+      this.updateDossier(this.state)
+    }
+    this.get('dossier-content').onclick = event => {
+      const id = (event.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.skill as SkillId | undefined
+      if (!id) return
+      callbacks.trainCompanion(this.selectedCrew, id)
+      this.get('crew-tabs').querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+    }
     window.addEventListener('keydown', event => {
-      if (event.key === 'Escape') this.dismiss()
       if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyM') toggleMusic()
+      if (dossier.open) return
+      if (event.key === 'Escape') this.dismiss()
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)
         && this.get('title').hidden && this.get('finale').hidden) event.preventDefault()
     })
@@ -150,6 +193,7 @@ export class Shell implements ColonyUI {
   }
 
   update(s: State) {
+    this.state = s
     const playing = this.get('title').hidden && this.get('finale').hidden
     const set = (id: string, content: string) => {
       const el = this.get(id)
@@ -177,21 +221,31 @@ export class Shell implements ColonyUI {
     this.get<HTMLButtonElement>('train').disabled = !playing || skillPoints(s) < 1
     const food = this.get<HTMLButtonElement>('food')
     food.disabled = !playing || s.inventory.crop < 1 || s.energy >= maxEnergy(s)
-    food.title = s.inventory.crop < 1 ? 'No Lumenleaf in your pack' : s.energy >= maxEnergy(s) ? 'Energy is already full' : 'Restore up to 4 energy'
+    food.title = s.inventory.crop < 1 ? 'No Lumenleaf in your pack' : s.energy >= maxEnergy(s) ? 'Energy is already full' : 'Restore energy'
     for (const id of hotbar) set('inv-' + id, String(s.inventory[id]))
-    const buildings = structureOrder.map(id => `<div class="${s.structures.includes(id) ? 'online' : ''}"><i></i>${STRUCTURES[id].name}</div>`).join('')
+    const expanded = colonyUnlocked(s)
+    const buildings = (expanded ? facilityOrder : structureOrder).map(id => {
+      const tier = structureTier(s, id)
+      return `<div class="${tier ? 'online' : ''}"><i></i>${STRUCTURES[id].name}${tier ? ' ' + tierLabel[tier] : ''}</div>`
+    }).join('')
     if (this.get('buildings').innerHTML !== buildings) this.get('buildings').innerHTML = buildings
+    this.get('plans').hidden = !expanded || !playing
+    this.get<HTMLButtonElement>('skills').disabled = !playing || !Object.keys(s.crew).length
+    const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
+    set('crew-points', points ? points + ' SP' : '↗')
     const manifest = crewOrder.map(id => {
       const member = CREW[id]
       const xp = s.crew[id]
       const stamp = xp === undefined ? 'AWAY' : `LV ${crewLevel(xp)} · ${xp} XP`
-      return `<div class="crew-row ${xp === undefined ? 'away' : ''}" style="--crew:${member.color}"><i></i><div><strong>${member.name}</strong><small>${member.role}</small>${xp === undefined ? '' : `<small class="perk">${member.perk}</small>`}</div><span>${stamp}</span></div>`
+      return `<div class="crew-row ${xp === undefined ? 'away' : ''}" style="--crew:${member.color}"><i></i><div><strong>${member.name}</strong><small>${member.role}</small></div><span>${stamp}</span></div>`
     }).join('')
     if (this.get('crew').innerHTML !== manifest) this.get('crew').innerHTML = manifest
     const player = this.root.querySelector('#map-player')!
     player.setAttribute('cx', String(s.x / TILE))
     player.setAttribute('cy', String(s.y / TILE))
     const goal = storyTarget(s)
+    this.root.querySelector('#map-facilities')!.setAttribute('visibility', expanded ? 'visible' : 'hidden')
+    this.get('map-legend').hidden = !expanded
     const marker = this.root.querySelector('#map-goal')!
     marker.setAttribute('visibility', goal ? 'visible' : 'hidden')
     if (goal) {
@@ -201,6 +255,57 @@ export class Shell implements ColonyUI {
     for (const id of siteIds) {
       const site = this.root.querySelector('#map-site-' + id)!
       site.setAttribute('fill', s.sites[id] === 'recovered' ? '#9de4c3' : s.sites[id] === 'charted' ? '#f2bde7' : '#302935')
+    }
+    if (this.get<HTMLDialogElement>('dossier').open) this.updateDossier(s)
+  }
+
+  private updateDossier(s: State) {
+    const tabs = this.get('crew-tabs')
+    let markup: string
+    if (tabs.hidden) {
+      markup = `<p class="dossier-note">Build at the marked pads. Start with the Scrap Foundry and Sky Scanner for renewable building materials.</p>
+        <div class="plan-grid">${facilityOrder.map(id => {
+          const tier = structureTier(s, id)
+          const next = nextTier(s, id)
+          const cost = next && projectCost(s, id, next)
+          const energy = constructionEnergy(s)
+          const reserved = cost && canAfford(s.inventory, cost) && reservesShelterAlloy(s, id, cost)
+          return `<section class="plan">
+            <h3>${STRUCTURES[id].name} <span>${tier ? 'TIER ' + tierLabel[tier] : 'UNBUILT'}</span></h3>
+            ${tier ? `<p>${FACILITIES[id][tier - 1]}</p>` : ''}
+            ${next && cost ? `<p class="next-tier">TIER ${tierLabel[next]} · ${FACILITIES[id][next - 1]}</p>
+              <small class="${canAfford(s.inventory, cost) && !reserved && s.energy >= energy ? 'affordable' : ''}">${formatCost(cost)} · ${energy} energy${reserved ? ' · Reserve 1 Alloy for the caravan' : ''}</small>`
+              : '<small class="affordable">Fully upgraded</small>'}
+          </section>`
+        }).join('')}</div>`
+    } else {
+      const crew = this.selectedCrew
+      const xp = s.crew[crew]
+      const level = crewLevel(xp ?? 0)
+      const points = crewSkillPoints(s, crew)
+      tabs.querySelectorAll<HTMLButtonElement>('button').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.crew === crew))
+      })
+      markup = `<div class="skill-summary" style="--crew:${CREW[crew].color}">
+          <p>${xp === undefined ? CREW[crew].role + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`}</p>
+          <strong>${points} SP AVAILABLE</strong>
+        </div>
+        <p class="dossier-note">${CREW[crew].perk}${level >= 2 ? ' · Active' : ''}. Earn 1 SP at levels 3, 5, 7 and 9.</p>
+        <div class="skill-grid">${skillBranches[crew].map(branch => `<section class="skill-branch">
+          <h3>${branch.name}</h3>${branch.skills.map((id, rank) => {
+            const { name, effect } = SKILLS[id]
+            const status = crewSkillStatus(s, crew, id)
+            const hint = status === 'locked' && rank > 0 ? `LV ${skillLevel(rank)} · Requires ${SKILLS[branch.skills[0]].name}` : `LV ${skillLevel(rank)}`
+            const label = { available: 'Learn · 1 SP', 'no-points': 'Needs 1 SP', locked: 'Locked', learned: 'Learned' }[status]
+            return `<div class="skill-node ${status}">
+              <small>${hint}</small><strong>${name}</strong><p>${effect}</p>
+              <button type="button" data-skill="${id}" ${status === 'available' ? '' : 'disabled'} aria-label="${name}: ${label}">${label}</button>
+            </div>`
+          }).join('')}</section>`).join('')}</div>`
+    }
+    if (markup !== this.dossierMarkup) {
+      this.get('dossier-content').innerHTML = markup
+      this.dossierMarkup = markup
     }
   }
 
