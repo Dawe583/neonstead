@@ -79,6 +79,7 @@ export class ColonyScene extends Phaser.Scene {
   private objects!: ObjectLayer
   private records!: Phaser.GameObjects.Graphics
   private ark!: Phaser.GameObjects.Graphics
+  private arkBaked?: Phaser.GameObjects.RenderTexture
   private fx!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private marker!: Phaser.GameObjects.Graphics
@@ -366,6 +367,7 @@ export class ColonyScene extends Phaser.Scene {
     this.objects.sync(this.s)
     drawFieldRecords(this.records, this.s)
     drawArk(this.ark, this.s)
+    this.bakeArk()
     this.drawDoors()
     this.room?.art.sync(this.s.plot)
     this.syncTarget()
@@ -476,6 +478,22 @@ export class ColonyScene extends Phaser.Scene {
       Object.assign(this.s, before)
       this.changeRoom(entrance)
     }
+  }
+
+  private bakeArk() {
+    const center = world(ARK)
+    const bounds = { x: center.x - 112, y: center.y - 104, w: 224, h: 150 }
+    let baked = this.arkBaked
+    if (!baked) {
+      baked = this.add.renderTexture(bounds.x, bounds.y, bounds.w, bounds.h)
+        .setOrigin(0)
+        .setDepth(center.y + 6)
+      this.exterior.add(baked)
+      this.arkBaked = baked
+      this.ark.setVisible(false)
+    }
+    baked.clear()
+    baked.draw(this.ark, -bounds.x, -bounds.y)
   }
 
   private drawDoors() {
