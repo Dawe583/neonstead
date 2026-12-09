@@ -23,7 +23,6 @@
   "dependencies": {
     "easystarjs": "^0.4.4",
     "phaser": "^3.90.0",
-    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
     "rot-js": "^2.2.1"
   },
   "devDependencies": {
@@ -34,6 +33,7 @@
     "free-tex-packer-core": "^0.5.0",
     "jsfxr": "^1.4.1",
     "phaser-plugin-inspector": "^2.6.0",
+    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
     "tweakpane": "^3.1.10",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
