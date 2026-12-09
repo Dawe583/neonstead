@@ -50,7 +50,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 4: Living colony depth
 
-- [ ] Task 10: Give recruited crew lightweight daily routines
+- [x] Task 10: Give recruited crew lightweight daily routines
 - [ ] Task 11: Make habitat capacity and colony comfort visible
 - [ ] Task 12: Add the Signal Relay interior
 

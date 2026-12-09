@@ -233,17 +233,17 @@
 **Description:** Move recruited crew between role-relevant work anchors and shelter/rest anchors using deterministic schedules, while unrecruited crew remain at their rescue positions.
 
 **Acceptance criteria:**
-- [ ] Each recruited crew member has at least one work anchor and one rest anchor.
-- [ ] Unrecruited crew remain stationary at their existing rescue positions.
-- [ ] Crew movement is deterministic, weather-aware, bounded and not persisted as hidden simulation state.
-- [ ] Crew interaction targets follow the visible crew position without breaking recruitment or dialogue.
-- [ ] Movement preserves the bounded NPC/rendering budget.
+- [x] Each recruited crew member has at least one work anchor and one rest anchor.
+- [x] Unrecruited crew remain stationary at their existing rescue positions.
+- [x] Crew movement is deterministic, weather-aware, bounded and not persisted as hidden simulation state.
+- [x] Crew interaction targets follow the visible crew position without breaking recruitment or dialogue.
+- [x] Movement preserves the bounded NPC/rendering budget.
 
 **Verification:**
-- [ ] Crew schedule unit tests pass.
-- [ ] Target synchronization regression tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual gameplay check at work and rest times.
+- [x] Crew schedule unit tests pass.
+- [x] Target synchronization regression tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual gameplay check at work and rest times.
 
 **Dependencies:** Task 8
 
