@@ -1,0 +1,218 @@
+# Neonstead production roadmap
+
+This roadmap turns the current playable prototype into a polished, complete colony RPG. It is organized around player-visible releases, while the immediate implementation queue lives in [`../tasks/plan.md`](../tasks/plan.md) and [`../tasks/todo.md`](../tasks/todo.md).
+
+## North star
+
+Neonstead should feel like a warm, inhabited frontier settlement rather than a sequence of resource gates. The player rebuilds a home piece by piece, recognizes the people in it, understands why every system matters, and can keep playing meaningfully after the Ark wakes.
+
+## Product pillars
+
+1. **A place that remembers** — buildings, crew, visitors, caches, upgrades and promises visibly persist.
+2. **People before resources** — materials matter because they help crew, caravan families and Ark survivors.
+3. **Readable pixel-art drama** — important action must remain visible despite weather, lighting, HUD and small sprites.
+4. **Cozy colony pressure** — scarcity creates choices, not punishment; rest and preparation are valid play.
+5. **Fast and dependable** — stable 60 FPS, quick startup, reliable saves, accessible controls and repeatable packaging.
+
+## Current baseline
+
+Already playable in the repository:
+
+- Five-chapter main arc through `epilogue`, including the Ark boarding sequence.
+- Four recruitable crew members with chapter-indexed dialogue, XP, perks and trainable branches.
+- Six upgradeable colony structures, finite salvage plus renewable foundry/scanner income.
+- Farming loop, energy loop, camp rest, autosaves and three save slots in the UI shell.
+- Five sector regions, weather variants, landmark field records and hidden caches.
+- Interior support with several enterable interiors.
+- Compact collapsible canvas HUD, objective marker, minimap, pause/settings/save menus.
+- Web build, Electron desktop shell and local reproducible CI checks.
+- Major renderer optimization: texture atlases, baked static vector art, batched lighting, exact culling and a 60 FPS frame cap.
+
+The largest gap is no longer the main quest spine. The gap is **life around that spine**: the caravan is referenced but not embodied, most buildings remain exterior interaction points, colonists do not have routines, the epilogue has little systemic reward, and production hardening is incomplete.
+
+## Release roadmap
+
+### R0 · Merge-ready stabilization — immediate
+
+**Goal:** make the current story-complete prototype safe to merge and easy to continue.
+
+**Scope**
+
+- Keep [PR #19](https://github.com/Dawe583/neonstead/pull/19) focused on performance/HUD stabilization.
+- Keep [PR #20](https://github.com/Dawe583/neonstead/pull/20) focused on packaged desktop asset serving.
+- Align documentation with the actual five playable chapters and current dependency/tooling reality.
+- Write the implementation roadmap and task breakdown that future sessions follow.
+- Establish save-schema evolution as an explicit engineering rule before adding more persistent state.
+
+**Exit criteria**
+
+- Docs describe the game as implemented, not as an older three-chapter build.
+- `npm run ci` passes locally.
+- Open PRs are mergeable with no unresolved code conflicts.
+- Future tasks are written with acceptance criteria and verification steps.
+
+### R1 · Story-complete polish — next playable milestone
+
+**Goal:** make the existing five chapters feel intentional, continuous and emotionally complete.
+
+**Player-facing features**
+
+- The Chapter 2 caravan becomes visible in the world after it arrives: a small camp, a few named settlers, ambient dialogue and a clear connection to the Field Habitat.
+- Crew placement and dialogue react to chapter progress instead of feeling like static quest terminals.
+- Chapter completion cards explain what changed in the colony and what system was unlocked.
+- The epilogue has a short “what remains open” summary rather than a hard stop.
+- Objective text distinguishes main quest, optional colony work and epilogue freeroam.
+
+**Technical work**
+
+- Add a versioned save migration layer (`saveVersion` plus migrations) before caravan/colonist state is persisted.
+- Add regression coverage for chapter transitions, epilogue saves and migration from current saves.
+- Add visual/state tests where practical for new interaction targets.
+
+**Exit criteria**
+
+- A player can finish Chapter 5, continue the same save, see the consequences of earlier chapters, and still understand what to do next.
+- Existing saves load forward without losing story, crew, structures, caches or skill state.
+
+### R2 · Living colony — first systemic expansion
+
+**Goal:** transform the settlement from static objects into a place with visible daily life.
+
+**Player-facing features**
+
+- Named caravan settlers with lightweight needs, ambient dialogue and simple schedules.
+- Crew routines: work near relevant structures by day, return toward shelter at night, react to rain/ember dust/aurora.
+- Habitat capacity and colony comfort become visible systems rather than hidden assumptions.
+- Colony jobs provide small renewable bonuses without becoming micromanagement.
+- Optional settler requests create short side goals using existing resources.
+
+**Technical work**
+
+- Introduce a lightweight NPC entity model independent of the four hero crew objects.
+- Add deterministic schedule evaluation from day/time/weather/story state.
+- Keep NPC count bounded and pooled for performance.
+- Add tests for schedules, capacity, settler persistence and interaction targeting.
+
+**Exit criteria**
+
+- At least three non-crew settlers persist, move or change station by schedule, and can be interacted with.
+- Colony comfort/capacity is readable in the HUD and affects at least one meaningful bonus or request.
+
+### R3 · Interiors and places — world-depth milestone
+
+**Goal:** make important places enterable, useful and visually distinct.
+
+**Player-facing features**
+
+- Interiors for Water Condenser, Signal Relay, Sky Scanner and at least one additional landmark.
+- Interior utility stations: repair, research, signal tuning, crop storage or lore records.
+- Better transitions, door prompts and interior objective guidance.
+- Small interior decoration progression as structures upgrade.
+
+**Technical work**
+
+- Generalize interior definitions rather than hand-copying room logic.
+- Add collision/layout tests for every room station and exit.
+- Keep interior art procedural but cached/baked where static.
+
+**Exit criteria**
+
+- Every Tier I colony structure has either an interior or a clear exterior interactive workspace.
+- No interior can trap the player or hide an interaction target.
+
+### R4 · Colony economy and preparation — systems-depth milestone
+
+**Goal:** deepen long-term play without breaking the cozy tone.
+
+**Player-facing features**
+
+- Additional crop types with distinct uses: food, medicine, signal dye, trade or Ark restoration.
+- Crafting/repair conversions that turn surplus salvage into useful colony upgrades.
+- Weather preparation: certain weather creates opportunities or temporary constraints.
+- Colony projects with visible construction stages instead of instant final art only.
+- Optional epilogue restoration projects aboard the Ark.
+
+**Technical work**
+
+- Extend `Inventory` and migration support carefully.
+- Keep costs data-driven in `src/data`.
+- Preserve deterministic simulation and test all economy transformations.
+
+**Exit criteria**
+
+- The player has meaningful choices after the main story, but the main story remains completable without grinding.
+
+### R5 · Presentation, audio and accessibility — polish milestone
+
+**Goal:** raise the game from technically impressive prototype to a complete-feeling pixel-art RPG.
+
+**Player-facing features**
+
+- More expressive portraits, idle poses and small contextual animations.
+- Stronger chapter-transition presentation while respecting reduced motion.
+- Audio mixing controls for music, ambience and interaction cues.
+- Accessibility pass: remappable keys, scalable text, colorblind-safe objective markers, reduced flashing.
+- Localization-ready text extraction, with Czech and English as the first target pair.
+
+**Technical work**
+
+- Consolidate text outside logic where practical.
+- Add settings persistence tests and input-binding tests.
+- Profile every visual addition against the 60 FPS budget.
+
+**Exit criteria**
+
+- The game remains readable at small windows and high resolutions.
+- A player can complete the main loop with reduced motion and without audio.
+
+### R6 · Production hardening and launch — release milestone
+
+**Goal:** make Neonstead reliably installable, testable and releasable.
+
+**Scope**
+
+- Cross-platform desktop packaging verification for Windows, macOS and Linux.
+- CI diagnosis/fixes for the current GitHub `check` and Windows packaging failures.
+- Versioned release flow, changelog and artifact naming.
+- Crash-safe save write strategy (atomic writes plus backup recovery).
+- Final security/dependency audit posture.
+- Manual playtest matrix: new game, continue, migration, epilogue, window resize, fullscreen, desktop package.
+
+**Exit criteria**
+
+- A clean machine can install dependencies, run tests, build the web bundle and package the desktop app using documented commands.
+- Release artifacts open to the title screen and preserve saves correctly.
+
+### Post-launch expansion candidates
+
+These are deliberately outside the first complete-release commitment:
+
+- New sector maps connected by the maglev.
+- Vehicles or fast travel with meaningful repair cost.
+- Larger Ark interior restoration campaign.
+- Seasonal events and rare weather combinations.
+- Photo/pause mode and colony decoration placement.
+- Steam/cloud-save integration.
+
+## Feature priority matrix
+
+| Priority | Feature | Why first |
+| --- | --- | --- |
+| P0 | Documentation/roadmap alignment | Prevents future sessions from building against stale design assumptions. |
+| P0 | Save migrations | Required before adding persistent settlers, interiors, economy or epilogue state. |
+| P1 | Visible caravan settlers | Biggest narrative payoff gap: the game already promises them. |
+| P1 | Chapter completion clarity | Makes the existing five-chapter content feel finished. |
+| P1 | Crew/NPC routines | Largest “living colony” improvement for relatively contained scope. |
+| P2 | Additional interiors | High visual value, but should reuse the NPC/interior foundation. |
+| P2 | Expanded farming/crafting | Good longevity, but risky if added before save/economy foundations. |
+| P3 | Localization/accessibility expansion | Important for launch, easier after text and UI stabilize. |
+| P3 | Cross-platform release automation | Essential before launch, not blocking immediate gameplay development. |
+
+## Engineering rules
+
+- Every new persistent field must have a migration path and a regression test.
+- Prefer small vertical slices: one visible behavior plus tests plus documentation.
+- Do not regress the 60 FPS renderer budget; profile before and after render-heavy features.
+- Keep deterministic world generation and seeded effects reproducible.
+- Avoid importing large plugin collections when a small custom implementation already exists.
+- Keep PRs focused: performance, gameplay systems, packaging and documentation should land separately when possible.

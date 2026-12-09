@@ -1,0 +1,72 @@
+# Implementation Plan: Neonstead complete-game roadmap
+
+Source spec: [`docs/ROADMAP.md`](../docs/ROADMAP.md)
+
+## Overview
+
+The main five-chapter quest spine is already playable. The immediate plan is to stabilize the current build, make persistent state safe to evolve, and then close the largest narrative/systemic gap: the promised caravan and the living colony around the finished story.
+
+## Architecture Decisions
+
+- Keep gameplay state serializable in `src/systems/state.ts`; all new persistent fields must pass through explicit migration/restore logic.
+- Keep world and NPC data declarative in `src/data`; scene code should render and synchronize state rather than own game rules.
+- Implement the caravan as a small bounded NPC layer, not a general-purpose simulation framework.
+- Preserve the performance budget: pooled sprites/graphics, exact culling, no unbounded per-frame allocations.
+- Use vertical slices. Each task must leave the game playable and testable.
+
+## Task List
+
+### Phase 1: Foundation and truthful baseline
+
+- [ ] Task 1: Align design/tooling documentation with the implemented game
+- [ ] Task 2: Add versioned save migrations with regression coverage
+- [ ] Task 3: Add caravan state, data model and persistence foundation
+
+### Checkpoint: Foundation
+
+- [ ] `npm test` passes
+- [ ] `npm run build` passes
+- [ ] Existing saves still load
+- [ ] New save fields survive save/load round-trips
+
+### Phase 2: Visible caravan slice
+
+- [ ] Task 4: Render the caravan camp and settler NPCs after Chapter 2
+- [ ] Task 5: Add settler dialogue, interaction targeting and chapter-aware presence
+- [ ] Task 6: Add a small settler request or colony-comfort interaction
+
+### Checkpoint: Living colony slice
+
+- [ ] Caravan appears only when story state says it arrived
+- [ ] At least three settlers persist and have distinct dialogue/interactions
+- [ ] Settler interactions do not break existing story objectives
+- [ ] `npm run ci` passes locally
+
+### Phase 3: Story-complete polish
+
+- [ ] Task 7: Improve chapter completion messaging and epilogue guidance
+- [ ] Task 8: Add lightweight crew/settler schedule movement
+- [ ] Task 9: Expand interiors where they reinforce the living-colony loop
+
+### Checkpoint: Story-complete polish
+
+- [ ] Ending a chapter clearly states what changed in the colony
+- [ ] The epilogue suggests meaningful continuing activities
+- [ ] NPC movement is bounded and preserves 60 FPS
+- [ ] Full local CI and a manual gameplay pass complete
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Save format grows before migration discipline exists | High | Implement Task 2 before persisting settler state. |
+| NPC routines hurt performance | Medium | Bounded NPC count, pooled sprites, schedule updates at low frequency. |
+| Caravan scope expands into a full colony sim too early | Medium | First slice is visual presence plus dialogue plus one request only. |
+| GitHub CI logs remain unavailable | Medium | Continue exact local reproduction; separate packaging diagnosis from gameplay PRs. |
+| Roadmap docs drift again | Low | Update `docs/ROADMAP.md` whenever a milestone scope changes. |
+
+## Open Questions
+
+- Should the caravan settlers remain permanent colonists, or should some later join the Ark restoration crew?
+- Should Czech localization be player-facing before launch, or post-launch after text stabilizes?
+- Should colony comfort affect bonuses only, or also unlock cosmetic decoration choices?
