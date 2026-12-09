@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { CREW, START, STRUCTURES, WRECKS } from '../data/colony'
+import { describe, expect, it, vi } from 'vitest'
+import { CREW, START, STRUCTURES, WRECKS, structureOrder } from '../data/colony'
+import type { Structure } from '../data/colony'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { buildCost, canAfford, crewLevel, discover, eatCrop, interact, maxEnergy, newState, objective, playerLevel, skillPoints, spendSkill, storyTarget, world } from './state'
+import { TILE, buildCost, canAfford, canOccupy, crewLevel, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, save, skillPoints, spendSkill, storyTarget, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -54,6 +55,38 @@ describe('Chapter 01', () => {
     expect(maxEnergy(s)).toBe(16)
   })
 
+  it('moves the Warden off each footprint when building and advances the objective', () => {
+    const s = newState()
+    const buildFromPad = (id: Structure) => {
+      const pad = world(STRUCTURES[id])
+      Object.assign(s, pad)
+      const target = currentTarget(s)!
+      expect(target).toMatchObject({ type: 'build', id })
+      interact(s, target)
+      expect(s.structures).toContain(id)
+      expect(canOccupy(s, pad.x, pad.y)).toBe(false)
+      expect(canOccupy(s, s.x, s.y)).toBe(true)
+      expect(Math.hypot(s.x - pad.x, s.y - pad.y)).toBe(TILE)
+    }
+
+    interact(s, { type: 'crew', id: 'kael' })
+    interact(s, { type: 'salvage', id: 0 })
+    buildFromPad('habitat')
+    expect(currentTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
+    expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'nova' })
+
+    interact(s, { type: 'crew', id: 'nova' })
+    interact(s, { type: 'salvage', id: 1 })
+    buildFromPad('condenser')
+    expect(storyTarget(s)).toMatchObject({ type: 'crew', id: 'lyra' })
+
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'crew', id: 'jax' })
+    interact(s, { type: 'salvage', id: 2 })
+    buildFromPad('relay')
+    expect(storyTarget(s)).toMatchObject({ type: 'activate' })
+  })
+
   it('consumes resources once and never pays an unaffordable cost', () => {
     const s = newState()
     interact(s, { type: 'crew', id: 'kael' })
@@ -67,6 +100,39 @@ describe('Chapter 01', () => {
     interact(s, { type: 'build', id: 'habitat' })
     expect(s.inventory.circuit).toBe(0)
     expect(s.structures).toEqual(['habitat'])
+    expect(s).toMatchObject(world(START))
+  })
+})
+
+describe('Saved positions', () => {
+  it.each([
+    ...structureOrder.map(id => ({ kind: STRUCTURES[id].name, tile: STRUCTURES[id] })),
+    { kind: 'a solid landmark', tile: { x: 23, y: 15 } },
+  ])('relocates a saved Warden inside $kind without losing progress', ({ tile }) => {
+    const s = newState()
+    buildThroughCondenser(s)
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'crew', id: 'jax' })
+    interact(s, { type: 'salvage', id: 2 })
+    interact(s, { type: 'build', id: 'relay' })
+    const blocked = world(tile)
+    Object.assign(s, blocked)
+    const storage = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      const restored = load()!
+      expect(restored).not.toBeNull()
+      expect(restored.structures).toEqual(s.structures)
+      expect(restored.xp).toBe(s.xp)
+      expect(canOccupy(restored, restored.x, restored.y)).toBe(true)
+      expect(Math.hypot(restored.x - blocked.x, restored.y - blocked.y)).toBe(TILE)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

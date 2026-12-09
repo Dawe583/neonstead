@@ -1,9 +1,9 @@
 import Phaser from 'phaser'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
-import { HEIGHT, WIDTH, landmarks, noise, walkable } from '../data/world'
+import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
-import { TILE, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
+import { TILE, canOccupy, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 
@@ -72,7 +72,7 @@ export class ColonyScene extends Phaser.Scene {
     this.s = s
     this.activePlay = true
     this.direction = 'down'
-    this.player.setPosition(s.x, s.y + 4).setTexture('warden-down-0')
+    this.player.setTexture('warden-down-0')
     this.cameras.main.centerOn(s.x, s.y)
     this.refresh()
     save(this.s)
@@ -113,18 +113,18 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private refresh() {
+    this.syncPlayerPosition()
     drawObjects(this.objects, this.s)
     this.ui.update(this.s)
   }
 
+  private syncPlayerPosition() {
+    this.player.setPosition(Math.round(this.s.x), Math.round(this.s.y) + 4)
+  }
+
   private walk(dx: number, dy: number) {
-    const valid = (px: number, py: number) => {
-      const x = Math.floor(px / TILE)
-      const y = Math.floor(py / TILE)
-      return walkable(x, y) && !this.s.structures.some(id => STRUCTURES[id].x === x && STRUCTURES[id].y === y)
-    }
-    if (valid(this.s.x + dx, this.s.y)) this.s.x += dx
-    if (valid(this.s.x, this.s.y + dy)) this.s.y += dy
+    if (canOccupy(this.s, this.s.x + dx, this.s.y)) this.s.x += dx
+    if (canOccupy(this.s, this.s.x, this.s.y + dy)) this.s.y += dy
   }
 
   update(time: number, delta: number) {
@@ -138,7 +138,7 @@ export class ColonyScene extends Phaser.Scene {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
         const speed = dt * SPEED / Math.hypot(x, y)
         this.walk(x * speed, y * speed)
-        this.player.setPosition(Math.round(this.s.x), Math.round(this.s.y) + 4)
+        this.syncPlayerPosition()
         const text = discover(this.s)
         if (text) this.ui.message(text, 'New region')
       }
@@ -196,7 +196,7 @@ export class ColonyScene extends Phaser.Scene {
       g.fillStyle(color, .12 + .2 * pulse).fillRect(x, y, i % 7 === 0 ? 2 : 1, 1)
     }
     if (!this.activePlay) return
-    const mark = currentTarget(this.s) ?? storyTarget(this.s)
+    const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
       const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : 13

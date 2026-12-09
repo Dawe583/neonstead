@@ -1,6 +1,6 @@
 import { CAMP, CHAPTER, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, structureOrder } from '../data/colony'
 import type { Cost, CrewId, Inventory, Structure } from '../data/colony'
-import { ZONES, zoneAt } from '../data/world'
+import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'build'; id: Structure }
@@ -23,6 +23,28 @@ export function newState(): State {
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, complete: false, discovered: ['flats'],
   }
+}
+
+export function canOccupy(s: State, px: number, py: number) {
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return false
+  const x = Math.floor(px / TILE)
+  const y = Math.floor(py / TILE)
+  return walkable(x, y) && !s.structures.some(id => STRUCTURES[id].x === x && STRUCTURES[id].y === y)
+}
+
+function relocateIfBlocked(s: State) {
+  if (canOccupy(s, s.x, s.y)) return
+  let nearest = world(START)
+  let bestDistance = Infinity
+  for (let y = 1; y < HEIGHT - 1; y++) for (let x = 1; x < WIDTH - 1; x++) {
+    const position = world({ x, y })
+    const distance = (s.x - position.x) ** 2 + (s.y - position.y) ** 2
+    if (distance < bestDistance && canOccupy(s, position.x, position.y)) {
+      nearest = position
+      bestDistance = distance
+    }
+  }
+  Object.assign(s, nearest)
 }
 
 export const playerLevel = (s: State) => 1 + Math.floor(s.xp / 100)
@@ -165,6 +187,7 @@ export function interact(s: State, a: Action): string {
     transfer(s.inventory, cost, -1)
     s.energy -= 2
     s.structures.push(id)
+    relocateIfBlocked(s)
     reward(s, 60)
     return STRUCTURES[id].name + ' online. Colony upgraded. +60 XP.'
   }
@@ -252,6 +275,7 @@ export function load(): State | null {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
     if (!data || !Object.keys(newState()).every(key => Object.hasOwn(data, key))) return null
+    relocateIfBlocked(data)
     return data
   } catch {
     return null
