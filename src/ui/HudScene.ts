@@ -617,10 +617,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1)
       } else if (id === 'emberRoot') {
         this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
-      } else this.rect(slot, '#383042')
+      } else this.button(slot, '', () => undefined, true)
       this.text(pad(i + 1), x + 7, y + 4, 7, muted, 400, 'left', pixelFont)
       this.fitText(itemDisplayName(id).split(' ')[0].toUpperCase(), x + 7, y + 21, slotWidth - 14, 9, item.color, 750)
       this.text(String(s.inventory[id]), x + slotWidth - 7, y + 4, 9, ink, 400, 'right', pixelFont)
+      this.rect({ x: x + 6, y: y + 32, w: slotWidth - 12, h: 2 }, item.color)
+      this.rect({ x: x + 6, y: y + 32, w: 5, h: 2 }, 'rgba(255,255,255,.34)')
     })
     }
     }
