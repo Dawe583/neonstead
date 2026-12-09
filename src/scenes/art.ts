@@ -961,12 +961,41 @@ function caravanCampArt(r: Ink) {
   r(0x7d5a47, 25, -6, 6, 2)
 }
 
+function constructionFrame(r: Ink) {
+  const wood = 0x8f6847
+  const light = 0xc69462
+  const dark = 0x4c372f
+  for (const x of [-27, 25]) {
+    r(dark, x - 1, -61, 5, 65)
+    r(wood, x, -62, 3, 65)
+    r(light, x, -62, 1, 65)
+  }
+  for (const y of [-54, -34, -14]) {
+    r(dark, -29, y + 1, 58, 4)
+    r(wood, -28, y, 56, 2)
+    r(light, -28, y, 56, 1)
+  }
+  for (let i = 0; i < 30; i++) {
+    r(wood, -25 + i, -50 + i, 2, 2)
+    r(wood, 25 - i, -50 + i, 2, 2)
+  }
+  r(0xc7a15f, -22, -67, 44, 10)
+  r(0xe0bd76, -20, -66, 40, 2)
+  for (let x = -20; x < 22; x += 7) r(0x947049, x, -62, 2, 5)
+  for (const x of [-27, 25]) {
+    r(0x2a1c24, x - 1, -66, 5, 4)
+    r(0xffc074, x, -65, 3, 2)
+  }
+}
+
 export class ObjectLayer {
+
   private supply: Phaser.GameObjects.Image
   private caravanCamp: Phaser.GameObjects.Image
   private wrecks: Phaser.GameObjects.Image[]
   private pads: Record<Structure, Phaser.GameObjects.Image>
   private buildings: Record<Structure, Phaser.GameObjects.Image>
+  private scaffolding: Record<Structure, Phaser.GameObjects.Image>
   private plot: Phaser.GameObjects.Image
 
   constructor(private scene: Phaser.Scene) {
@@ -983,15 +1012,19 @@ export class ObjectLayer {
     })
     const pads = {} as Record<Structure, Phaser.GameObjects.Image>
     const buildings = {} as Record<Structure, Phaser.GameObjects.Image>
+    const scaffolding = {} as Record<Structure, Phaser.GameObjects.Image>
+    const scaffoldKey = paint(scene, 'construction-frame', 64, 84, 32, 74, constructionFrame, { outline: false })
     for (const id of facilityOrder) {
       const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
       const [x, y] = at(STRUCTURES[id])
       pads[id] = scene.add.image(x, y, key).setOrigin(.5, 60 / 70).setDepth(y - 12)
       for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
       buildings[id] = scene.add.image(x, y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(y)
+      scaffolding[id] = scene.add.image(x, y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(y + 1).setVisible(false)
     }
     this.pads = pads
     this.buildings = buildings
+    this.scaffolding = scaffolding
     const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
     this.image(...at(CAMP), campKey, 22 / 28)
     const caravanKey = paint(scene, 'caravan-camp', 78, 42, 39, 36, caravanCampArt, { shadow: [0, 0, 31, 4] })
@@ -1014,6 +1047,7 @@ export class ObjectLayer {
       const tier = shown.includes(id) ? structureTier(s, id) : 0
       if (tier) this.buildings[id].setTexture(`building-${id}-${tier}`)
       this.buildings[id].setVisible(tier > 0)
+      this.scaffolding[id].setVisible(tier > 0 && s.construction[id] !== undefined)
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
