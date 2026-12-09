@@ -377,7 +377,7 @@ describe('Caravan persistence', () => {
     interact(s, { type: 'crew', id: 'kael' })
     expect(s.story).toBe('sample')
     expect(caravanArrived(s)).toBe(true)
-    s.caravan.requests.mira = 'offered'
+    s.caravan.requests.mira = 'accepted'
     const storage = new Map<string, string>()
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key),
@@ -412,12 +412,13 @@ describe('Caravan interaction', () => {
     s.caravan.arrived = true
     const settlerTargets = targets(s).filter(a => a.type === 'settler')
     expect(settlerTargets).toHaveLength(3)
-    for (const target of settlerTargets) expect(actionLabel(s, target)).toMatch(/^Talk to /)
+    for (const target of settlerTargets) expect(actionLabel(s, target)).toMatch(/^(Talk to|Accept request)/)
   })
 
   it('uses chapter-aware settler dialogue through the normal interaction pipeline', () => {
     const s = newState()
     s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
     s.story = 'sample'
     let effect = ''
     const chapter3 = interact(s, { type: 'settler', id: 'mira' }, cue => { effect = cue })
@@ -427,6 +428,47 @@ describe('Caravan interaction', () => {
     const epilogue = interact(s, { type: 'settler', id: 'mira' })
     expect(epilogue).toContain('respectfully declined')
     expect(epilogue).not.toBe(chapter3)
+  })
+})
+
+describe('Settler requests', () => {
+  it('accepts, completes and persists Mira’s alloy request for a migrated save', () => {
+    const legacy = { ...newState(), story: 'sample', saveVersion: 1 } as Partial<State>
+    delete legacy.caravan
+    const storage = new Map([[SAVE_KEY, JSON.stringify(legacy)]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      const s = load()!
+      expect(s.caravan.requests.mira).toBeUndefined()
+      const first = interact(s, { type: 'settler', id: 'mira' })
+      expect(first).toContain('wagon brakes')
+      expect(s.caravan.requests.mira).toBe('accepted')
+      expect(actionLabel(s, { type: 'settler', id: 'mira' })).toContain('Alloy')
+
+      expect(interact(s, { type: 'settler', id: 'mira' })).toContain('still need')
+      expect(s.caravan.requests.mira).toBe('accepted')
+      s.inventory.alloy = 1
+      const xp = s.xp
+      const completed = interact(s, { type: 'settler', id: 'mira' })
+      expect(completed).toContain('+40 XP')
+      expect(s.caravan.requests.mira).toBe('done')
+      expect(s.inventory.alloy).toBe(0)
+      expect(s.xp).toBe(xp + 40)
+
+      save(s)
+      const restored = load()!
+      expect(restored.caravan.requests.mira).toBe('done')
+      restored.inventory.alloy = 1
+      const restoredXp = restored.xp
+      interact(restored, { type: 'settler', id: 'mira' })
+      expect(restored.inventory.alloy).toBe(1)
+      expect(restored.xp).toBe(restoredXp)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

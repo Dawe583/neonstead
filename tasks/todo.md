@@ -131,14 +131,14 @@
 **Description:** Add one concrete non-main-story interaction that makes the caravan systemic rather than decorative, such as a blanket repair, food-sharing, or habitat comfort request.
 
 **Acceptance criteria:**
-- [ ] One settler request can be accepted, completed and persisted.
-- [ ] Completion grants a visible reward or small colony bonus.
-- [ ] The request cannot be repeated accidentally.
-- [ ] Completion works for migrated saves.
+- [x] One settler request can be accepted, completed and persisted.
+- [x] Completion grants a visible reward or small colony bonus.
+- [x] The request cannot be repeated accidentally.
+- [x] Completion works for migrated saves.
 
 **Verification:**
-- [ ] New regression tests cover accept/complete/reload behavior.
-- [ ] `npm run ci` passes.
+- [x] New regression tests cover accept/complete/reload behavior.
+- [x] `npm run ci` passes.
 
 **Dependencies:** Task 5
 

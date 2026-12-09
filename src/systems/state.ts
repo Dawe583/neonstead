@@ -319,7 +319,16 @@ function chapterTarget(s: State): (Action & Point) | undefined {
 
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return (crewReady(s, a.id) && !hasCrew(s, a.id) ? 'Recruit ' : 'Talk to ') + CREW[a.id].name
-  if (a.type === 'settler') return 'Talk to ' + CARAVAN_SETTLERS[a.id].name
+  if (a.type === 'settler') {
+    const settler = CARAVAN_SETTLERS[a.id]
+    if (a.id === 'mira') {
+      const status = s.caravan.requests.mira
+      const cost: Cost = { [settler.request.item]: settler.request.amount }
+      if (!status) return `Accept request · ${settler.request.label}`
+      if (status === 'accepted') return `${canAfford(s.inventory, cost) ? 'Complete request' : 'Find'} · ${formatCost(cost)}`
+    }
+    return 'Talk to ' + settler.name
+  }
   if (a.type === 'build') {
     const tier = nextTier(s, a.id)
     const name = STRUCTURES[a.id].name
@@ -358,7 +367,23 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
-    return report(CARAVAN_SETTLERS[a.id].dialogue[chapter(s) - 1], 'talk')
+    const settler = CARAVAN_SETTLERS[a.id]
+    if (a.id === 'mira') {
+      const status = s.caravan.requests.mira
+      const cost: Cost = { [settler.request.item]: settler.request.amount }
+      if (!status) {
+        s.caravan.requests.mira = 'accepted'
+        return report(`Mira taps the wagon brake housing. “If you can spare ${settler.request.label}, we can stop hauling it by hand.” Request accepted.`, 'talk')
+      }
+      if (status === 'accepted') {
+        if (!canAfford(s.inventory, cost)) return report(`Mira’s request is still open. You still need ${formatCost(cost)}.`)
+        transfer(s.inventory, cost, -1)
+        s.caravan.requests.mira = 'done'
+        reward(s, 40)
+        return report(`${settler.request.complete} +40 XP.`, 'build')
+      }
+    }
+    return report(settler.dialogue[chapter(s) - 1], 'talk')
   }
   if (a.type === 'crew') {
     const c = CREW[a.id]
