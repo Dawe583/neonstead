@@ -319,17 +319,17 @@
 **Description:** Make the Sky Scanner enterable and give it a scanning station whose reward reacts to sky/weather conditions, reinforcing weather preparation rather than duplicating the relay exactly.
 
 **Acceptance criteria:**
-- [ ] Sky Scanner interior is enterable and exitable when built.
-- [ ] A scan station performs a real game action with a bounded once-per-day cooldown.
-- [ ] Aurora or another readable sky condition can improve the scan reward.
-- [ ] Cooldown state migrates and survives save/load.
-- [ ] Collision prevents trapping or unreachable stations.
+- [x] Sky Scanner interior is enterable and exitable when built.
+- [x] A scan station performs a real game action with a bounded once-per-day cooldown.
+- [x] Aurora or another readable sky condition can improve the scan reward.
+- [x] Cooldown state migrates and survives save/load.
+- [x] Collision prevents trapping or unreachable stations.
 
 **Verification:**
-- [ ] Scan state tests pass.
-- [ ] Interior tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual gameplay check of entry, station and exit.
+- [x] Scan state tests pass.
+- [x] Interior tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual gameplay check of entry, station and exit.
 
 **Dependencies:** Task 12
 
