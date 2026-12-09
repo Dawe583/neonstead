@@ -14,6 +14,8 @@
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env NEONSTEAD_DEV_URL=http://127.0.0.1:5173/ electron .\"",
     "desktop:package": "npm run build && electron-builder",
     "desktop": "npm run build && electron .",
+    "ci": "bash tools/ci-local.sh",
+    "ci:desktop": "bash tools/ci-local.sh --desktop",
     "assets:fx": "node tools/render-pixel-effects.mjs",
     "assets:atlas": "node tools/pack-atlas.mjs",
     "assets:sfx": "node tools/render-sfx.mjs",
