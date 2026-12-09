@@ -69,13 +69,13 @@ export class Lighting {
     const view = camera.worldView
     const ox = Math.round(view.left) - 1
     const oy = Math.round(view.top) - 1
-    this.shade.clear()
-    if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
-    if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
     this.bloom.setVisible(active && darkness > .01)
     if (!active) return
+    this.shade.clear()
+    if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
+    if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
     // Keep all light cutouts in one render-target batch. Individual stamp() calls
     // flush the WebGL pipeline and rebind the framebuffer once per light.
     this.shade.beginDraw()
