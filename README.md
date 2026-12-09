@@ -26,6 +26,14 @@ Open **Crew skills** after recruiting a survivor to see their two training branc
 
 Look for the outlined squares on the sector map to find five frontier landmarks. Use the field record at each site, then follow its directions to find a one-time supply cache. Opened caches and charted landmarks carry over when you continue your expedition.
 
+## Play as a fullscreen PC app
+
+```sh
+npm run desktop
+```
+
+For development with hot reload inside the native window, use `npm run desktop:dev`. Package a Linux AppImage with `npm run dist:desktop:linux`.
+
 ## Develop
 
 ```sh
@@ -34,6 +42,15 @@ npm run build
 npm run preview
 ```
 
-Vite builds a static site into `dist/`. The Phaser world, sprites and props are drawn in code; no external art or network services are required. Game data is in `src/data`, simulation and saves in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
+Vite builds a static site into `dist/`. The Phaser world, sprites and props are drawn in code; no network services are required. Looping pixel effects are pre-rendered into `public/assets/fx` with pixelfx, and retro sound effects are generated with jsfxr. Game data is in `src/data`, simulation, saves, audio and pathfinding in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
 
-See [the game design](docs/GAME_DESIGN.md) for the crew, world and five-chapter outline.
+Useful asset commands:
+
+```sh
+npm run assets:fx      # regenerate the committed pixelfx sprite sheets
+npm run assets:atlas   # pack hand-drawn sprites when art-src/sprites exists
+npm run tools:desktop  # install Tiled, LDtk and Pixelorama
+npm run tools:skills   # install the pixelfx agent skill
+```
+
+See [the game design](docs/GAME_DESIGN.md) for the crew, world and five-chapter outline, and [the toolbelt](docs/TOOLBELT.md) for the installed game-development tools, plugins and asset pipeline.

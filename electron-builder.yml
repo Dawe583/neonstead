@@ -1,0 +1,25 @@
+appId: games.neonstead
+productName: Neonstead
+copyright: Copyright © 2026 David Sak
+files:
+  - dist/**
+  - electron/**
+  - package.json
+  - '!node_modules/**'
+directories:
+  output: release
+linux:
+  category: Game
+  target:
+    - AppImage
+  artifactName: Neonstead-${version}-linux-x64.${ext}
+win:
+  target:
+    - portable
+  artifactName: Neonstead-${version}-windows-x64.${ext}
+mac:
+  category: public.app-category.games
+  target:
+    - zip
+  artifactName: Neonstead-${version}-mac.${ext}
+npmRebuild: false

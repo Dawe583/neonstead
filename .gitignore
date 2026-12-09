@@ -1,3 +1,5 @@
 node_modules/
 dist/
+release/
+.pixel-effects-tmp/
 *.local
