@@ -75,6 +75,9 @@ export class Lighting {
       for (const sprite of this.bloomSprites) sprite.setVisible(false)
       return
     }
+    // Keep all light cutouts in one render-target batch. Individual stamp() calls
+    // flush the WebGL pipeline and rebind the framebuffer once per light.
+    this.shade.beginDraw()
     for (const light of lights) {
       if (light.x + light.radius < view.left || light.x - light.radius > view.right
         || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
@@ -84,7 +87,7 @@ export class Lighting {
       const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
       const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
       const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-      this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true })
+      this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
       if (darkness > .01) {
         let sprite = this.bloomSprites[this.bloomVisible]
         if (!sprite) {
@@ -96,6 +99,7 @@ export class Lighting {
         this.bloomVisible++
       }
     }
+    this.shade.endDraw(true)
     for (let i = this.bloomVisible; i < this.bloomSprites.length; i++) this.bloomSprites[i].setVisible(false)
     this.bloomVisible = 0
   }
