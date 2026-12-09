@@ -36,8 +36,18 @@ export const roads = [
   [59, 40, 63, 40], [59, 35, 59, 40],
 ]
 
-export function isRoad(x: number, y: number) {
+function roadAt(x: number, y: number) {
   return roads.some(([x1, y1, x2, y2]) => x >= x1 - 1 && x <= x2 + 1 && y >= y1 - 1 && y <= y2 + 1)
+}
+
+const roadCache = new Uint8Array(WIDTH * HEIGHT)
+for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+  roadCache[x + y * WIDTH] = roadAt(x, y) ? 1 : 0
+}
+
+export function isRoad(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return roadAt(x, y)
+  return roadCache[x + y * WIDTH] === 1
 }
 
 export const landmarks = [
