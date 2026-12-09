@@ -60,10 +60,19 @@ describe('building interiors', () => {
     }))
   })
 
+
+  it('places a real scanning station inside the Sky Scanner', () => {
+    expect(INTERIORS.observatory).toBeDefined()
+    expect(INTERIORS.observatory.name).toBe('Sky Scanner')
+    expect(INTERIORS.observatory.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'scan' },
+    }))
+  })
+
   it('uses the existing rest, upgrade, hydroponics and depot discovery state', () => {
     const s = newState()
     s.story = 'triangulate'
-    s.structures.push('habitat', 'condenser', 'relay', 'refinery', 'greenhouse')
+    s.structures.push('habitat', 'condenser', 'relay', 'refinery', 'observatory', 'greenhouse')
     s.energy = 0
     interact(s, INTERIORS.habitat.stations[0].action)
     expect(s.energy).toBeGreaterThan(0)
@@ -79,6 +88,9 @@ describe('building interiors', () => {
     s.inventory.circuit = 0
     interact(s, INTERIORS.relay.stations[0].action)
     expect(s.inventory.circuit).toBe(1)
+    s.day++
+    interact(s, INTERIORS.observatory.stations[0].action)
+    expect(s.inventory.circuit).toBeGreaterThan(1)
     interact(s, INTERIORS.lantern.stations[0].action)
     expect(s.sites.lantern).toBe('charted')
     interact(s, { type: 'site-cache', id: 'lantern' })

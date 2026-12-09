@@ -78,7 +78,7 @@ function room(r: Ink, id: InteriorId) {
   r(dark, 12, 41, w - 24, 4)
   r(shade(trim, -.13), 13, 41, w - 26, 1)
   r(floor, 12, 45, w - 24, h - 53)
-  const tile = id === 'refinery' || id === 'greenhouse' || id === 'condenser' || id === 'relay'
+  const tile = id === 'refinery' || id === 'greenhouse' || id === 'condenser' || id === 'relay' || id === 'observatory'
   const step = tile ? 12 : 8
   for (let y = 45; y < h - 8; y += step) {
     const row = (y - 45) / step
@@ -100,7 +100,7 @@ function room(r: Ink, id: InteriorId) {
     r(shade(trim, .27), x + 1, 13, 1, h - 23)
   }
   for (const x of [20, 103, 187]) {
-    const glass = id === 'greenhouse' ? 0x75ab91 : id === 'condenser' || id === 'relay' ? 0x78aeb6 : id === 'refinery' ? 0x977282 : 0xbd8b81
+    const glass = id === 'greenhouse' ? 0x75ab91 : id === 'condenser' || id === 'relay' || id === 'observatory' ? 0x78aeb6 : id === 'refinery' ? 0x977282 : 0xbd8b81
     windowArt(r, x, 13, 48, glass, id !== 'refinery')
   }
   for (const x of [82, 172]) lamp(r, x, 25, accent)
@@ -245,6 +245,23 @@ function furniture(r: Ink, prop: Furnishing, plot: Plot) {
     r(0x3b3548, 7, h - 13, w - 14, 7)
     for (let x = 10; x < w - 12; x += 8) r(brass, x, h - 11, 4, 1)
     r(cyan, w - 13, h - 12, 5, 2)
+  } else if (kind === 'scope') {
+    face(r, 15, 27, w - 30, h - 27, 0x5d6570, 4)
+    r(dark, 5, 8, w - 10, 13)
+    for (let i = 0; i < 6; i++) {
+      const x = 7 + i * 5
+      const y = 10 - i
+      r(0x2c3544, x - 1, y - 1, 19, 8)
+      r(0x788493, x, y, 17, 6)
+      r(0xa8b6bd, x + 2, y + 1, 12, 1)
+    }
+    r(dark, w - 15, 1, 10, 10)
+    r(cyan, w - 13, 3, 6, 6)
+    r(ivory, w - 11, 4, 2, 2)
+    r(0x3b3548, 10, 24, w - 20, 5)
+    r(brass, 18, 28, 3, h - 30)
+    r(brass, w - 21, 28, 3, h - 30)
+    r(cyan, (w >> 1) - 3, 32, 6, 3)
   } else if (kind === 'chalkboard') {
     face(r, 0, 0, w, h, wood, 2)
     r(0x334746, 4, 4, w - 8, h - 9)

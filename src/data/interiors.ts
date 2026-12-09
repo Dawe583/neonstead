@@ -7,7 +7,7 @@ export const ROOM_SPAWN = { x: 128, y: 146 }
 export const ROOM_EXIT = { x: 128, y: 169 }
 
 export type Furnishing = {
-  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console'
+  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope'
   x: number; y: number; w: number; h: number; color?: number
 }
 export type Station = Point & { action: Action; label?: string }
@@ -91,6 +91,20 @@ export const INTERIORS = {
       { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
     ],
     stations: [{ x: 128, y: 94, action: { type: 'tune' }, label: 'Tune relay' }],
+  },
+  observatory: {
+    name: STRUCTURES.observatory.name, exterior: STRUCTURES.observatory, doorX: 0,
+    palette: { wall: 0x465a61, floor: 0x4d5f66, trim: 0x8ca4a2, accent: 0xb8e9d8 },
+    furnishings: [
+      { kind: 'scope', x: 104, y: 45, w: 48, h: 52 },
+      { kind: 'shelf', x: 24, y: 48, w: 48, h: 21 },
+      { kind: 'chalkboard', x: 178, y: 47, w: 52, h: 25 },
+      { kind: 'crate', x: 25, y: 116, w: 31, h: 22 },
+      { kind: 'barrel', x: 64, y: 125, w: 17, h: 20 },
+      { kind: 'counter', x: 170, y: 108, w: 60, h: 27 },
+      { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
+    ],
+    stations: [{ x: 128, y: 103, action: { type: 'scan' }, label: 'Scan sky currents' }],
   },
   lantern: {
     name: SITES.lantern.name, exterior: SITES.lantern, doorX: 0,
