@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { INTERIORS, ROOM_EXIT, ROOM_SPAWN, interiorIds } from '../data/interiors'
+import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior } from './interiors'
+import { canOccupy, interact, newState } from './state'
+
+describe('building interiors', () => {
+  it.each(interiorIds)('enters %s through a walkable, south-facing doorway', id => {
+    const s = newState()
+    const door = exteriorDoor(id)
+    const before = { x: door.x, y: door.y + 4 }
+    Object.assign(s, door)
+    expect(canOccupy(s, before.x, before.y)).toBe(true)
+    expect(canOccupy(s, door.x, door.y)).toBe(true)
+    if (id !== 'lantern') {
+      expect(enteringInterior(s, before)).toBeUndefined()
+      s.structures.push(id)
+    }
+    expect(canOccupy(s, door.x, door.y)).toBe(true)
+    expect(enteringInterior(s, before)).toBe(id)
+    expect(enteringInterior(s, { ...before, y: door.y - 1 })).toBeUndefined()
+    expect(enteringInterior({ ...s, x: door.x + 7 }, before)).toBeUndefined()
+  })
+
+  it.each(interiorIds)('keeps the %s room navigable between exit and stations', id => {
+    const queue = [ROOM_SPAWN]
+    const seen = new Set<string>()
+    const reached = new Set()
+    let exit = false
+    for (let i = 0; i < queue.length; i++) {
+      const point = queue[i]
+      const key = `${point.x},${point.y}`
+      if (seen.has(key) || !canOccupyInterior(id, point.x, point.y)) continue
+      seen.add(key)
+      exit ||= leavingInterior(point)
+      const station = interiorTarget(id, point)
+      if (station) reached.add(station)
+      for (const [x, y] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) queue.push({ x: point.x + x, y: point.y + y })
+    }
+    expect(exit).toBe(true)
+    expect(leavingInterior(ROOM_SPAWN)).toBe(false)
+    expect(leavingInterior({ x: ROOM_EXIT.x + 12, y: ROOM_EXIT.y })).toBe(false)
+    expect(reached.size).toBe(INTERIORS[id].stations.length)
+  })
+
+  it('uses the existing rest, upgrade, hydroponics and depot discovery state', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    s.structures.push('habitat', 'refinery', 'greenhouse')
+    s.energy = 0
+    interact(s, INTERIORS.habitat.stations[0].action)
+    expect(s.energy).toBeGreaterThan(0)
+    expect(s.day).toBe(2)
+    s.inventory.alloy = s.inventory.circuit = 10
+    interact(s, INTERIORS.refinery.stations[0].action)
+    expect(s.upgrades.refinery).toBe(2)
+    interact(s, INTERIORS.greenhouse.stations[0].action)
+    expect(s.plot).toBe('tilled')
+    interact(s, INTERIORS.lantern.stations[0].action)
+    expect(s.sites.lantern).toBe('charted')
+    interact(s, { type: 'site-cache', id: 'lantern' })
+    expect(s.sites.lantern).toBe('recovered')
+  })
+})
