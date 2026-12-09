@@ -3,25 +3,45 @@ export const CREW = {
     name: 'Kael Vance', role: 'Field engineer', color: '#ed996e', x: 39, y: 30,
     perk: 'Salvager · +1 alloy from wrecks at Lv. 2',
     intro: 'A home that survives the night. That’s my kind of miracle. Put me to work, Warden.',
-    idle: 'A straight weld is a promise. The frontier remembers the ones you break.',
+    waiting: '',
+    dialogue: [
+      'A straight weld is a promise. The frontier remembers the ones you break.',
+      'The caravan asked what we wanted for the beds. I said help with the roof when it rains. Fair trade.',
+      'I ran a thumb over every name on that blanket. My hands remember things my head won’t.',
+    ],
   },
   nova: {
     name: 'Nova 7', role: 'Systems medic', color: '#69dbc4', x: 46, y: 25,
     perk: 'Recovery · +2 max energy at Lv. 2',
     intro: 'I was built to keep people alive. Nobody specified they had to be the people who built me.',
-    idle: 'Your pulse is elevated. That is not a criticism. Probably.',
+    waiting: 'A habitat first. I can treat a dust cough, Warden. I cannot treat an entire atmosphere.',
+    dialogue: [
+      'Your pulse is elevated. That is not a criticism. Probably.',
+      'The caravan asked for a doctor. I prepared a list of my certifications. They asked for my name instead.',
+      'I have made forty-seven patient files. The prognosis field is blank. That is deliberate.',
+    ],
   },
   lyra: {
     name: 'Lyra Voss', role: 'Signal cartographer', color: '#d091dc', x: 56, y: 26,
     perk: 'Tuner · 1 fewer circuit for the relay at Lv. 2',
     intro: 'There’s a voice under the static. I can map it, but I’ll need a relay that can hear past the ridge.',
-    idle: 'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
+    waiting: 'The ridge carries sound beautifully. Unfortunately it doesn’t carry water. Build a condenser; then I can stay and listen.',
+    dialogue: [
+      'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
+      'I used to draw maps for ships that never stopped. It’s strange drawing one for people who want to stay.',
+      'Everyone remembers the day the Ark went quiet. I want them to remember how it sounded when we called back.',
+    ],
   },
   jax: {
     name: 'Jax Calder', role: 'Rigger and pilot', color: '#f0c571', x: 57, y: 35,
     perk: 'Efficient rig · activation costs no energy at Lv. 2',
     intro: 'Nobody wanted to fly into that storm. I’m Nobody. Give me a lift crew and I’ll raise your antenna.',
-    idle: 'Rule one of frontier flying: if it rattles, it’s still attached.',
+    waiting: 'I can land in a sandstorm, but I refuse to drink one. Get a condenser online and you’ve got a pilot.',
+    dialogue: [
+      'Rule one of frontier flying: if it rattles, it’s still attached.',
+      'I used to race the maglev. Lost every time. Pretty sure that’s why I smiled when I saw it rolling again.',
+      'I painted a light on the landing pad. The brush slipped. Now it’s a crooked arrow pointing home.',
+    ],
   },
 } as const
 export type CrewId = keyof typeof CREW
@@ -59,10 +79,3 @@ export const PLOT = { x: 49, y: 33 }
 export const CAMP = { x: 45, y: 31 }
 export const SUPPLY = { x: 52, y: 35 }
 export const START = { x: 47, y: 31 }
-
-export const CHAPTER = {
-  number: '01',
-  name: 'A Light in the Dust',
-  intro: 'The ark went dark at dawn. You wake at Ember Flats with a cracked beacon and a four-person landing manifest. Find Kael Vance and give the survivors a reason to stay.',
-  ending: 'The relay catches a voice beneath the storms: “Neonstead, we saw your light. Don’t let them put it out.” Then the ridge answers in lights of its own.',
-}

@@ -1,10 +1,13 @@
 import Phaser from 'phaser'
 import { CAMP, CREW, STRUCTURES, crewOrder } from '../data/colony'
+import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
+import { ARCHIVES } from '../data/story'
+import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, landmarks, noise } from '../data/world'
 import { makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
-import { TILE, canOccupy, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
+import { TILE, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, tick, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { drawLandmarks, drawObjects, drawProps, tile } from './art'
 import { drawExpedition, drawFieldRecords } from './expeditionArt'
@@ -20,8 +23,8 @@ const gameKeys = {
 
 export interface ColonyUI {
   update(s: State): void
-  message(text: string, name?: string): void
-  ending(): void
+  message(text: string, name?: string, portrait?: CrewId): void
+  ending(chapter: Chapter): void
 }
 
 export class ColonyScene extends Phaser.Scene {
@@ -89,16 +92,22 @@ export class ColonyScene extends Phaser.Scene {
     if (!this.activePlay) return
     const target = action ?? currentTarget(this.s)
     if (!target) return
+    const before = chapter(this.s)
+    const wasFreeroam = this.s.story === 'freeroam'
     const text = interact(this.s, target)
-    this.ui.message(text, target.type === 'crew' ? CREW[target.id].name
-      : target.type === 'site-log' || target.type === 'site-cache' ? SITES[target.id].name : undefined)
+    if (chapter(this.s) !== before || (!wasFreeroam && this.s.story === 'freeroam')) {
+      this.activePlay = false
+      this.ui.ending(before)
+    } else if (target.type === 'crew') {
+      this.ui.message(text, CREW[target.id].name, target.id)
+    } else if (target.type === 'site-log' || target.type === 'site-cache') {
+      this.ui.message(text, SITES[target.id].name)
+    } else {
+      const source = target.type === 'archive' ? (target.id === 'glassline' ? 'Glassline dispatch' : 'Vault recorder') : undefined
+      this.ui.message(text, source)
+    }
     this.refresh()
     save(this.s)
-    if (target.type === 'activate' && this.s.complete) {
-      this.activePlay = false
-      this.ui.ending()
-      this.ui.update(this.s)
-    }
   }
 
   resume() {
@@ -206,7 +215,7 @@ export class ColonyScene extends Phaser.Scene {
     const mark = storyTarget(this.s)
     if (mark) {
       const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : 13
+      const height = mark.type === 'crew' ? 24 : mark.type === 'activate' ? 47 : mark.type === 'archive' ? ARCHIVES[mark.id].height : 13
       const j = Math.round(pulse * 2)
       g.fillStyle(0x34263d, .95).fillRect(x - 4, y - height - 5 - j, 8, 6)
       g.fillStyle(0xf7d29a, 1).fillRect(x - 2, y - height - 4 - j, 4, 3)

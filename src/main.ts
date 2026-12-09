@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { CHAPTER } from './data/colony'
+import { INTRO } from './data/story'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { load, newState } from './systems/state'
 import { Shell } from './ui/shell'
@@ -24,7 +24,7 @@ new Phaser.Game({
         ui.bind({
           start(resume) {
             scene.startPlay(resume && saved ? saved : newState())
-            ui.message(resume ? 'Expedition restored.' : CHAPTER.intro, 'Warden’s journal')
+            ui.message(resume ? 'Expedition restored.' : INTRO, 'Warden’s journal')
           },
           perform: () => scene.perform(),
           eat: () => scene.eat(),
