@@ -15,7 +15,7 @@ import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sp
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
-import { settlerPosition } from '../systems/schedules'
+import { crewPosition, settlerPosition } from '../systems/schedules'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
@@ -708,11 +708,21 @@ export class ColonyScene extends Phaser.Scene {
     if (this.room) return
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
+      const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined))
+      const walkingX = point.x - image.x
+      const walkingY = point.y + 4 - image.y
+      const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
+      if (walking) image.setPosition(point.x, point.y + 4).setDepth(point.y + 4)
       const dx = this.s.x - image.x
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
-      const facing: Direction = !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
-      this.setActorTexture(image, `${id}-${facing}-${!still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0}`)
+      const facing: Direction = walking
+        ? Math.abs(walkingX) > Math.abs(walkingY) ? walkingX > 0 ? 'right' : 'left' : walkingY > 0 ? 'down' : 'up'
+        : !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
+      const frame = walking
+        ? Math.floor(time / 110) % WALK_FRAMES
+        : !still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0
+      this.setActorTexture(image, `${id}-${facing}-${frame}`)
     }
     for (const [i, id] of caravanOrder.entries()) {
       const image = this.settlers[id]
