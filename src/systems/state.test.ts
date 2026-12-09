@@ -4,6 +4,8 @@ import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
+import { CARAVAN_SETTLERS } from '../data/caravan'
+import { weatherAt } from './weather'
 import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
@@ -410,9 +412,13 @@ describe('Caravan interaction', () => {
     const s = newState()
     expect(targets(s).filter(a => a.type === 'settler')).toHaveLength(0)
     s.caravan.arrived = true
+    s.day = Array.from({ length: 20 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
     const settlerTargets = targets(s).filter(a => a.type === 'settler')
     expect(settlerTargets).toHaveLength(3)
-    for (const target of settlerTargets) expect(actionLabel(s, target)).toMatch(/^(Talk to|Accept request)/)
+    for (const target of settlerTargets) {
+      expect(actionLabel(s, target)).toMatch(/^(Talk to|Accept request)/)
+      expect(target).toMatchObject(CARAVAN_SETTLERS[target.id].work)
+    }
   })
 
   it('uses chapter-aware settler dialogue through the normal interaction pipeline', () => {

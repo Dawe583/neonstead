@@ -16,6 +16,7 @@ describe('caravan settlers', () => {
     const positions = caravanOrder.map(id => {
       const settler = CARAVAN_SETTLERS[id]
       expect(walkable(settler.x, settler.y), `${id} at ${settler.x},${settler.y}`).toBe(true)
+      expect(walkable(settler.work.x, settler.work.y), `${id} work at ${settler.work.x},${settler.work.y}`).toBe(true)
       return `${settler.x},${settler.y}`
     })
     expect(new Set(positions).size).toBe(positions.length)

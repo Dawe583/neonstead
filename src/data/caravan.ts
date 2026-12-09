@@ -1,6 +1,6 @@
 export const CARAVAN_SETTLERS = {
   mira: {
-    name: 'Mira Sen', role: 'Caravan quartermaster', color: '#f2a66d', x: 37, y: 32,
+    name: 'Mira Sen', role: 'Caravan quartermaster', color: '#f2a66d', x: 37, y: 32, work: { x: 41, y: 30 },
     request: { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for the wagon brakes', complete: 'The brake shoes bite cleanly for the first time since the cold car. Mira presses a caravan token into your hand and immediately pretends it was nothing.' },
     dialogue: [
       'We saw your beacon before we saw the buildings. That is the correct order on this frontier.',
@@ -11,7 +11,7 @@ export const CARAVAN_SETTLERS = {
     ],
   },
   tobin: {
-    name: 'Tobin Vale', role: 'Wheelwright', color: '#c98768', x: 35, y: 34,
+    name: 'Tobin Vale', role: 'Wheelwright', color: '#c98768', x: 35, y: 34, work: { x: 40, y: 29 },
     request: { item: 'circuit' as const, amount: 1, label: 'one Circuit for the cold-box charger', complete: 'The cold-box hums without its usual cough. Tobin grins like the wagon itself just thanked him.' },
     dialogue: [
       'A wagon wheel is just a circle that agreed to carry everybody.',
@@ -22,7 +22,7 @@ export const CARAVAN_SETTLERS = {
     ],
   },
   ila: {
-    name: 'Ila Ren', role: 'Blanket keeper', color: '#a9d984', x: 39, y: 34,
+    name: 'Ila Ren', role: 'Blanket keeper', color: '#a9d984', x: 39, y: 34, work: { x: 48, y: 33 },
     request: { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for the seed pocket', complete: 'Ila folds the leaf into the blanket pocket. The green threads brighten, then settle like they recognize home.' },
     dialogue: [
       'The blanket is not really mine. I am just the one who remembers where it goes.',

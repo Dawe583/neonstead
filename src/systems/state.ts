@@ -9,6 +9,7 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_STATIONS, CHAPTERS, STORY_CHAPTER } from '../data/story'
 import type { ArkStation, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
+import { settlerPosition } from './schedules'
 import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
@@ -587,7 +588,7 @@ export function targets(s: State): Array<Action & Point> {
   const fieldTarget = activeFieldTarget(s.story)
   return [
     ...crewOrder.map(crewTarget),
-    ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, x: CARAVAN_SETTLERS[id].x, y: CARAVAN_SETTLERS[id].y })) : []),
+    ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day) })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),

@@ -181,15 +181,15 @@
 **Description:** Move a small number of NPCs between deterministic anchors according to day/time/weather without introducing a heavy simulation.
 
 **Acceptance criteria:**
-- [ ] Crew or settlers use at least two schedule anchors, such as work/rest.
-- [ ] Movement is deterministic, bounded and saved/loaded safely.
-- [ ] NPC count and update frequency preserve the 60 FPS budget.
-- [ ] NPCs do not collide incorrectly with the player or interaction targeting.
+- [x] Crew or settlers use at least two schedule anchors, such as work/rest.
+- [x] Movement is deterministic, bounded and saved/loaded safely.
+- [x] NPC count and update frequency preserve the 60 FPS budget.
+- [x] NPCs do not collide incorrectly with the player or interaction targeting.
 
 **Verification:**
-- [ ] Schedule unit tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual gameplay check at day and night.
+- [x] Schedule unit tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual gameplay check at day and night.
 
 **Dependencies:** Task 6
 

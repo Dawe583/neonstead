@@ -47,7 +47,7 @@ describe('building blocks', () => {
       ...WRECKS,
       ...Object.values(STRUCTURES),
       ...Object.values(CREW),
-      ...Object.values(CARAVAN_SETTLERS),
+      ...Object.values(CARAVAN_SETTLERS).flatMap(s => [s, s.work]),
       ...Object.values(ARCHIVES),
       ...Object.values(ARK_STATIONS),
       ...Object.values(SITES).flatMap(s => [s.log, s.cache]),
