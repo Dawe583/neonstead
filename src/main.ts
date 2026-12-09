@@ -25,11 +25,16 @@ const plugins = import.meta.env.DEV
   ? (await import('phaser-plugin-inspector')).DefaultPluginsConfig
   : undefined
 
+// Render in true device pixels so FullHD/QHD/4K and HiDPI/Retina screens get a
+// crisp, unsampled image: the canvas backing store matches physical pixels 1:1
+// instead of being upscaled from CSS pixels.
+const pixelRatio = () => Math.max(1, window.devicePixelRatio || 1)
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'app',
   ...VIEW,
-  scale: { mode: Phaser.Scale.RESIZE },
+  scale: { mode: Phaser.Scale.NONE },
   backgroundColor: '#483c4b',
   pixelArt: true,
   roundPixels: true,
@@ -40,5 +45,26 @@ const game = new Phaser.Game({
     postBoot: game => game.canvas.setAttribute('aria-label', 'Neonstead game'),
   },
 })
+
+const fitToWindow = () => {
+  const ratio = pixelRatio()
+  const width = window.innerWidth
+  const height = window.innerHeight
+  if (!width || !height) return
+  game.scale.resize(Math.round(width * ratio), Math.round(height * ratio))
+  game.canvas.style.width = `${width}px`
+  game.canvas.style.height = `${height}px`
+}
+window.addEventListener('resize', fitToWindow)
+// Track displays with a different pixel ratio (moving the window across monitors).
+const watchPixelRatio = () => {
+  const query = window.matchMedia(`(resolution: ${pixelRatio()}dppx)`)
+  query.addEventListener('change', () => {
+    fitToWindow()
+    watchPixelRatio()
+  }, { once: true })
+}
+watchPixelRatio()
+fitToWindow()
 
 if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui }

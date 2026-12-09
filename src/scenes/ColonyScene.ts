@@ -228,13 +228,19 @@ export class ColonyScene extends Phaser.Scene {
     if (this.room) {
       const { scale } = this.layout
       const availableHeight = height - 246 * scale
-      const zoom = Math.min((width - 544 * scale) / ROOM_SIZE.width, availableHeight / ROOM_SIZE.height)
+      const fit = Math.min((width - 544 * scale) / ROOM_SIZE.width, availableHeight / ROOM_SIZE.height)
+      // Snap to integer device-pixel zoom when the room still fits, so nearest-neighbour
+      // texels land on whole pixels instead of shimmering at fractional scales.
+      const snapped = Math.floor(fit)
+      const zoom = snapped >= 1 ? snapped : fit
       camera.removeBounds().setZoom(zoom).setBackgroundColor(0x211a29)
       camera.centerOn(ROOM_SIZE.width / 2, ROOM_SIZE.height / 2 + (height / 2 - 72 * scale - availableHeight / 2) / zoom)
       return
     }
     camera.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE).setBackgroundColor(0x483c4b)
-    camera.setZoom(Math.max(height / 320, width / 680))
+    // Game units are device pixels: an integer zoom maps every art texel to a whole
+    // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
+    camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
     camera.centerOn(this.s.x, this.s.y)
     this.vignette.setPosition(width / 2, height / 2).setDisplaySize(camera.displayWidth + 2, camera.displayHeight + 2)
     this.lighting.resize(camera)

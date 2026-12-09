@@ -6,7 +6,7 @@ const overlap = (a: Bounds, b: Bounds) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
 describe('canvas HUD', () => {
-  it.each([[2560, 1440], [1280, 800], [800, 600], [360, 720], [3440, 1440]])(
+  it.each([[3840, 2160], [2560, 1440], [1920, 1080], [1280, 800], [800, 600], [360, 720], [3440, 1440]])(
     'keeps its cards inside a %i×%i canvas and away from the player', (width, height) => {
       const { w, h, scale, mission, vitals, crew, map, pack } = hudLayout(width, height)
       const cards = [mission, vitals, crew, map, pack]

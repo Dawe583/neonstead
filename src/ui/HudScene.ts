@@ -56,6 +56,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private controls: Control[] = []
   private focus = -1
   private pressed = -1
+  private renderScale = 1
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
@@ -158,7 +159,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
     this.layout = hudLayout(width, height)
-    this.texture!.setSize(this.layout.w, this.layout.h)
+    // Supersample the HUD canvas so text and panels stay crisp at FullHD/QHD/4K
+    // and on HiDPI/Retina displays instead of being linearly upscaled. Game
+    // units are device pixels, so layout.scale is the exact upscale the bitmap
+    // would undergo; match it, but cap the backing store around 4K to bound memory.
+    let renderScale = Math.max(1, this.layout.scale)
+    const maxPixels = 4096 * 2304
+    const pixels = this.layout.w * renderScale * this.layout.h * renderScale
+    if (pixels > maxPixels) renderScale = Math.max(1, Math.sqrt(maxPixels / (this.layout.w * this.layout.h)))
+    this.renderScale = renderScale
+    this.texture!.setSize(Math.round(this.layout.w * this.renderScale), Math.round(this.layout.h * this.renderScale))
     this.image.setDisplaySize(this.layout.w * this.layout.scale, this.layout.h * this.layout.scale)
     this.pressed = -1
     this.paint()
@@ -218,6 +228,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private paint() {
     if (!this.texture || !this.layout || !this.state) return
     const { w, h } = this.layout
+    this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
     this.controls = []
     if (this.overlay !== 'title' && this.overlay !== 'confirm') {
