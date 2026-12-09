@@ -78,6 +78,7 @@ export class ColonyScene extends Phaser.Scene {
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
+  private lastEffectsTime = 0
   private sceneLights: Light[] = []
   private lightBuffer: Light[] = []
   private dynamicLightCache: Light[] = []
@@ -786,6 +787,8 @@ export class ColonyScene extends Phaser.Scene {
   private effects(time: number) {
     const camera = this.cameras.main
     const view = camera.worldView
+    const dt = this.lastEffectsTime ? Math.min(50, time - this.lastEffectsTime) / 1000 : 0
+    this.lastEffectsTime = time
     const hours = this.s.time / 60
     const lights = this.lightBuffer
     lights.length = 0
@@ -798,7 +801,7 @@ export class ColonyScene extends Phaser.Scene {
     const visible = (x: number, y: number, m = 20) => x > view.left - m && x < view.right + m && y > view.top - m && y < view.bottom + m
 
     for (const c of this.clouds) {
-      c.x += .08
+      c.x += 4.8 * dt
       if (c.x - 200 > WIDTH * TILE) c.x = -200
       c.setAlpha(.45 * (1 - dark))
     }
