@@ -12,7 +12,7 @@ import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
 import { listSlots, loadSlot, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -419,6 +419,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!this.collapse('vitals', vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))) {
     this.meter(vitals.x + 14, vitals.y + 44, 'ENERGY', s.energy, maxEnergy(s), mint)
     this.meter(vitals.x + 14, vitals.y + 77, 'EXPERIENCE', s.xp % 100, 100, '#d7b3eb')
+    const colony = colonyVitals(s)
+    this.text(`COLONY ${colony.residents}/${colony.capacity || '–'} · ${colony.label.toUpperCase()}`, vitals.x + 14, vitals.y + 100, 10, colony.comfort >= 4 ? mint : colony.comfort ? gold : muted, 650)
     this.button({ x: vitals.x + 12, y: vitals.y + 113, w: vitals.w - 24, h: 29 },
       `Train Endurance · ${skillPoints(s)} SP`, () => this.colony.train(), skillPoints(s) < 1)
     }
