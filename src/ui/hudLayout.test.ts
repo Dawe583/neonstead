@@ -29,6 +29,8 @@ describe('canvas HUD', () => {
     expect(escapeOverlay('plans')).toBeUndefined()
     expect(escapeOverlay('skills')).toBeUndefined()
     expect(escapeOverlay('confirm')).toBe('title')
+    expect(escapeOverlay('settings')).toBe('pause')
+    expect(escapeOverlay('saves')).toBe('pause')
     expect(escapeOverlay('title')).toBe('title')
     expect(escapeOverlay('ending')).toBe('ending')
   })

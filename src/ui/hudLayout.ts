@@ -19,10 +19,11 @@ export function contains(box: Bounds, x: number, y: number) {
   return x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h
 }
 
-export type Overlay = 'title' | 'confirm' | 'pause' | 'skills' | 'plans' | 'ending'
+export type Overlay = 'title' | 'confirm' | 'pause' | 'skills' | 'plans' | 'ending' | 'settings' | 'saves'
 
 export function escapeOverlay(overlay?: Overlay): Overlay | undefined {
   if (overlay === 'confirm') return 'title'
+  if (overlay === 'settings' || overlay === 'saves') return 'pause'
   if (overlay === 'title' || overlay === 'ending') return overlay
   return overlay ? undefined : 'pause'
 }

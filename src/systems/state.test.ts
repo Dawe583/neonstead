@@ -4,7 +4,7 @@ import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { SAVE_KEY, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -703,5 +703,52 @@ describe('Crew branches', () => {
     expect(storyTarget(s)).toMatchObject({ type: 'salvage', id: 2 })
     interact(s, { type: 'salvage', id: 2 })
     expect(storyTarget(s)).toMatchObject({ type: 'build', id: 'habitat' })
+  })
+})
+
+describe('Save slots', () => {
+  function storage() {
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('stores and restores independent slots with metadata', () => {
+    storage()
+    try {
+      expect(listSlots()).toEqual([null, null, null])
+      const a = newState()
+      a.day = 3
+      a.xp = 140
+      const b = newState()
+      b.day = 9
+      saveSlot(a, 1)
+      saveSlot(b, 3)
+      expect(loadSlot(1)).toEqual(a)
+      expect(loadSlot(2)).toBeNull()
+      expect(loadSlot(3)).toEqual(b)
+      const slots = listSlots()
+      expect(slots[0]).toMatchObject({ slot: 1, day: 3 })
+      expect(slots[1]).toBeNull()
+      expect(slots[2]).toMatchObject({ slot: 3, day: 9 })
+      expect(slots[0]!.savedAt).toBeGreaterThan(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps slots separate from the autosave key', () => {
+    const map = storage()
+    try {
+      const s = newState()
+      saveSlot(s, 2)
+      expect(map.has(SAVE_KEY)).toBe(false)
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

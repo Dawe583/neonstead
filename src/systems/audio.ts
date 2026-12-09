@@ -1,3 +1,4 @@
+import { loadSettings, storeSettings } from './settings'
 const MUSIC_KEY = 'neonstead.music.v1'
 type Note = [pitch: number, offset: number, duration: number, volume: number, wave?: OscillatorType]
 
@@ -32,9 +33,11 @@ function readMusic() {
 
 export class GameAudio {
   musicEnabled = readMusic()
+  volume = loadSettings().volume
   private context?: AudioContext
   private music?: GainNode
   private effects?: GainNode
+  private master?: GainNode
   private nextPhrase = 0
   private chord = 0
   private masks = new Set<string>()
@@ -44,8 +47,9 @@ export class GameAudio {
       if (!this.context) {
         const context = new AudioContext()
         const master = context.createGain()
-        master.gain.value = .52
+        master.gain.value = .52 * this.volume / 100
         master.connect(context.destination)
+        this.master = master
         this.effects = context.createGain()
         this.effects.connect(master)
         this.music = context.createGain()
@@ -56,6 +60,13 @@ export class GameAudio {
       }
       if (this.context.state !== 'running') await this.context.resume()
     } catch { /* audio is optional when Web Audio is unavailable */ }
+  }
+
+  setVolume(volume: number) {
+    this.volume = Math.max(0, Math.min(100, Math.round(volume)))
+    storeSettings({ volume: this.volume, motion: loadSettings().motion })
+    if (this.master && this.context) this.master.gain.setTargetAtTime(.52 * this.volume / 100, this.context.currentTime, .05)
+    return this.volume
   }
 
   toggleMusic() {

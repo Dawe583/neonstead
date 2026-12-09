@@ -28,6 +28,8 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
+export const SLOT_COUNT = 3
+export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
 
 export function newState(): State {
@@ -597,23 +599,67 @@ export function save(s: State) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
 }
 
+function restore(data: unknown): State | null {
+  if (!data || typeof data !== 'object') return null
+  const { complete, savedAt, ...state } = data as Record<string, unknown> & { complete?: boolean }
+  if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
+    state.story = complete ? 'triangulate' : 'landing'
+  }
+  if (state.story === 'freeroam') state.story = 'secondSignal'
+  if (!Object.hasOwn(STORY_CHAPTER, state.story as string)) return null
+  const s = state as State
+  s.sites ??= {}
+  s.upgrades ??= {}
+  s.crewSkills ??= []
+  if (!Object.keys(newState()).every(key => Object.hasOwn(s, key))) return null
+  relocateIfBlocked(s)
+  return s
+}
+
 export function load(): State | null {
   try {
-    const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
-    if (!data || typeof data !== 'object') return null
-    const { complete, ...state } = data
-    if (!Object.hasOwn(state, 'story') && typeof complete === 'boolean') {
-      state.story = complete ? 'triangulate' : 'landing'
-    }
-    if (state.story === 'freeroam') state.story = 'secondSignal'
-    if (!Object.hasOwn(STORY_CHAPTER, state.story)) return null
-    state.sites ??= {}
-    state.upgrades ??= {}
-    state.crewSkills ??= []
-    if (!Object.keys(newState()).every(key => Object.hasOwn(state, key))) return null
-    relocateIfBlocked(state)
-    return state
+return restore(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null'))
   } catch {
     return null
   }
+}
+
+export type SlotInfo = {
+  slot: number
+  day: number
+  time: number
+  chapter: number
+  savedAt: number
+}
+
+export function saveSlot(s: State, slot: number) {
+  try {
+    localStorage.setItem(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }))
+  } catch { /* storage unavailable */ }
+}
+
+export function loadSlot(slot: number): State | null {
+  try {
+    return restore(JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null'))
+  } catch {
+    return null
+  }
+}
+
+export function slotSavedAt(slot: number): number {
+  try {
+    const data = JSON.parse(localStorage.getItem(slotKey(slot)) ?? 'null')
+    return typeof data?.savedAt === 'number' ? data.savedAt : 0
+  } catch {
+    return 0
+  }
+}
+
+export function listSlots(): Array<SlotInfo | null> {
+  return Array.from({ length: SLOT_COUNT }, (_, i) => {
+    const slot = i + 1
+    const s = loadSlot(slot)
+    if (!s) return null
+    return { slot, day: s.day, time: s.time, chapter: chapter(s), savedAt: slotSavedAt(slot) }
+  })
 }

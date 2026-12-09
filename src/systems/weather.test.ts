@@ -1,0 +1,39 @@
+import { expect, it } from 'vitest'
+import { crittersFor, weatherAt } from './weather'
+
+it('cycles biome weather across days with labels and intensity', () => {
+  const seen = new Set<string>()
+  for (let day = 1; day <= 14; day++) {
+    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+      const report = weatherAt(zone, day, 12 * 60)
+      seen.add(report.kind)
+      expect(report.label.length).toBeGreaterThan(3)
+      expect(report.intensity).toBeGreaterThanOrEqual(0)
+      expect(report.intensity).toBeLessThanOrEqual(1)
+    }
+  }
+  expect(seen.has('neon-rain')).toBe(true)
+  expect(seen.has('ember-dust')).toBe(true)
+})
+
+it('aurora only appears at night', () => {
+  for (let day = 1; day <= 30; day++) {
+    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+      expect(weatherAt(zone, day, 12 * 60).kind).not.toBe('aurora')
+    }
+  }
+  const nights = new Set<string>()
+  for (let day = 1; day <= 30; day++) nights.add(weatherAt('coast', day, 22 * 60).kind)
+  expect(nights.has('aurora')).toBe(true)
+})
+
+it('is deterministic for the same day, zone and time', () => {
+  expect(weatherAt('dunes', 4, 15 * 60)).toEqual(weatherAt('dunes', 4, 15 * 60))
+})
+
+it('suppresses critters during neon rain except coast skimmers', () => {
+  expect(crittersFor('flats', 'neon-rain')).toEqual([])
+  expect(crittersFor('coast', 'neon-rain')).toEqual(['skimmer'])
+  expect(crittersFor('canopy', 'clear')).toContain('firefly')
+  expect(crittersFor('ruins', 'clear')).toContain('drone')
+})
