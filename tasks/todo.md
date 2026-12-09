@@ -375,17 +375,17 @@
 **Description:** Expand farming beyond Lumenleaf with one additional crop that has a clear non-duplicate use in colony preparation, settler requests or restoration.
 
 **Acceptance criteria:**
-- [ ] The new crop has seed, growth, harvest and inventory behavior covered by tests.
-- [ ] Its use is distinct from Lumenleaf energy restoration.
-- [ ] Existing Lumenleaf behavior and saves migrate safely.
-- [ ] HUD inventory remains compact and readable.
-- [ ] Farming does not become required grinding for main-story completion.
+- [x] The new crop has seed, growth, harvest and inventory behavior covered by tests.
+- [x] Its use is distinct from Lumenleaf energy restoration.
+- [x] Existing Lumenleaf behavior and saves migrate safely.
+- [x] HUD inventory remains compact and readable.
+- [x] Farming does not become required grinding for main-story completion.
 
 **Verification:**
-- [ ] Farming/economy unit tests pass.
-- [ ] Migration tests pass.
-- [ ] `npm run ci` passes.
-- [ ] Manual gameplay check of plant, water, harvest and use.
+- [x] Farming/economy unit tests pass.
+- [x] Migration tests pass.
+- [x] `npm run ci` passes.
+- [x] Manual gameplay check of plant, water, harvest and use.
 
 **Dependencies:** Task 11
 
