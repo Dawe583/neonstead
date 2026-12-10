@@ -2,7 +2,7 @@ import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUC
 import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, CAMPFIRE_STORIES, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
-import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
+import { CACHE_LOCKS, FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
@@ -525,6 +525,14 @@ export function correctCalibrationPhase(s: State): CalibrationPhase {
   return 'violet'
 }
 
+export function cacheLockOpen(s: State, id: SiteId) {
+  const hours = s.time / 60
+  if (id === 'solarspur') return hours >= 5.5 && hours < 12
+  if (id === 'rootvault') return Boolean(s.frontierCare.rootvault)
+  if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
+  return true
+}
+
 export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   const last = s.frontierCare[id]
   if (!last) return 0
@@ -628,6 +636,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
     if (s.sites[a.id] === 'recovered') return report('The cache is empty.')
+    if (!cacheLockOpen(s, a.id)) return report(CACHE_LOCKS[a.id]?.closed ?? 'The cache lock does not answer yet.')
     s.sites[a.id] = 'recovered'
     const { loot, text } = SITES[a.id].cache
     transfer(s.inventory, loot, 1)

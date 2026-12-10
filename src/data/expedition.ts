@@ -55,6 +55,18 @@ export const SITES = {
 
 export type SiteId = keyof typeof SITES
 
+export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string }>> = {
+  solarspur: {
+    closed: 'The service pallet stays magnetically shut. Its latch angles toward the eastern panels; the maintenance plate says they wake with first light.',
+  },
+  rootvault: {
+    closed: 'The buried cache will not lift while the irrigation arch is dry. The rootvault ledger points back to the old arch before it mentions the cache.',
+  },
+  reefpost: {
+    closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',
+  },
+}
+
 export const FRONTIER_CARE = {
   solarspur: {
     label: 'Reset array panels', cooldown: 3, reward: { circuit: 1 }, rewardText: '+1 circuit',

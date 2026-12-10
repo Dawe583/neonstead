@@ -1661,6 +1661,8 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('charted')
     expect(s.inventory).toEqual(before)
 
+    if (id === 'rootvault') s.frontierCare.rootvault = s.day
+    if (id === 'reefpost') s.time = 21 * 60
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
     expect(hatch).toMatchObject({ type: 'site-cache', id })
@@ -1677,6 +1679,34 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(30)
+  })
+
+  it('keeps outer caches clue-locked until their inferred opening condition is met', () => {
+    const s = newState()
+    s.sites.solarspur = 'charted'
+    s.time = 15 * 60
+    const xp = s.xp
+    const inventory = { ...s.inventory }
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain('eastern panels')
+    expect(s.inventory).toEqual(inventory)
+    expect(s.xp).toBe(xp)
+    expect(s.sites.solarspur).toBe('charted')
+    s.time = 8 * 60
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain(SITES.solarspur.cache.text)
+
+    const vault = newState()
+    vault.sites.rootvault = 'charted'
+    expect(interact(vault, { type: 'site-cache', id: 'rootvault' })).toContain('irrigation arch')
+    expect(vault.sites.rootvault).toBe('charted')
+    vault.frontierCare.rootvault = vault.day
+    expect(interact(vault, { type: 'site-cache', id: 'rootvault' })).toContain(SITES.rootvault.cache.text)
+
+    const reef = newState()
+    reef.sites.reefpost = 'charted'
+    reef.time = 12 * 60
+    expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain('green flashes')
+    reef.time = 21 * 60
+    expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain(SITES.reefpost.cache.text)
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {
