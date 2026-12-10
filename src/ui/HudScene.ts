@@ -14,7 +14,7 @@ import { activeHint, hintMessage } from '../systems/hints'
 import type { HintId } from '../systems/hints'
 import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
-import { filterJournalEntries, journalEntries, journalFilters } from '../systems/journal'
+import { filterJournalEntries, journalEntries, journalFilterCounts, journalFilters } from '../systems/journal'
 import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
@@ -875,18 +875,20 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(this.t('journal.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
 
-    const entries = filterJournalEntries(journalEntries(s), this.journalFilter)
+    const archiveEntries = journalEntries(s)
+    const filterCounts = journalFilterCounts(archiveEntries)
+    const entries = filterJournalEntries(archiveEntries, this.journalFilter)
     const perPage = 2
     const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1)
     this.journalPage = Math.max(0, Math.min(this.journalPage, lastPage))
     const start = this.journalPage * perPage
     const visible = entries.slice(start, start + perPage)
 
-    const filterWidths = [70, 98, 104, 90, 70, 98]
+    const filterWidths = [76, 105, 112, 96, 76, 105]
     let filterX = x + 26
     journalFilters.forEach((filter, index) => {
       const width = filterWidths[index]
-      this.button({ x: filterX, y: y + 86, w: width, h: 23 }, this.t(('journal.filter.' + filter) as TranslationKey), () => {
+      this.button({ x: filterX, y: y + 86, w: width, h: 23 }, `${this.t(('journal.filter.' + filter) as TranslationKey)} ${filterCounts[filter]}`, () => {
         this.journalFilter = filter
         this.journalPage = 0
         this.paint()

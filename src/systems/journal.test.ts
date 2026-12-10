@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterJournalEntries, journalEntries } from './journal'
+import { filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
 import { newState } from './state'
 
 describe('expedition journal', () => {
@@ -116,5 +116,16 @@ describe('journal filters', () => {
     expect(entries.length).toBeGreaterThan(0)
   })
 })
+
+
+  it('counts every journal filter live from the archive', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    s.caravan.arrived = true
+    s.sites.lantern = 'charted'
+    const entries = journalEntries(s)
+    expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1 })
+    expect(journalFilterCounts(journalEntries(newState()))).toMatchObject({ chapter: 0, site: 0, colony: 0 })
+  })
 
 })

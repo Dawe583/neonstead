@@ -115,3 +115,9 @@ ${project.effect}.`,
 export function filterJournalEntries(entries: readonly JournalEntry[], filter: JournalFilter) {
   return filter === 'all' ? [...entries] : entries.filter(entry => entry.kind === filter)
 }
+
+export function journalFilterCounts(entries: readonly JournalEntry[]) {
+  const counts = { all: entries.length, journal: 0, chapter: 0, sector: 0, site: 0, colony: 0 } as Record<JournalFilter, number>
+  for (const entry of entries) counts[entry.kind]++
+  return counts
+}
