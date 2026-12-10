@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -2343,6 +2343,56 @@ it('lets recruited crew react to ember dust', () => {
   s.day = Array.from({ length: 40 }, (_, i) => i + 1)
     .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
   expect(interact(s, { type: 'crew', id: 'jax' })).toMatch(/dust/i)
+})
+
+describe('Relay phase calibration', () => {
+  const dayForWeather = (kind: ReturnType<typeof weatherAt>['kind']) => Array.from({ length: 120 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === kind)!
+
+  it('maps deterministic coming-night weather to the inferable relay phase', () => {
+    const s = newState()
+    s.day = dayForWeather('neon-rain')
+    expect(correctCalibrationPhase(s)).toBe('cyan')
+    s.day = dayForWeather('ember-dust')
+    expect(correctCalibrationPhase(s)).toBe('amber')
+    s.day = dayForWeather('clear')
+    expect(correctCalibrationPhase(s)).toBe('violet')
+  })
+
+  it('explains wrong calibration without cost and rewards correct calibration once per day', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.day = dayForWeather('neon-rain')
+    const xp = s.xp
+    const wrong = interact(s, { type: 'calibrate', id: 'amber' })
+    expect(wrong).toContain('drifts')
+    expect(wrong).toContain('rain')
+    expect(s.xp).toBe(xp)
+    expect(s.calibratedDay).toBe(0)
+
+    const right = interact(s, { type: 'calibrate', id: 'cyan' })
+    expect(right).toContain('cyan phase locks')
+    expect(s.xp).toBe(xp + 5)
+    expect(s.calibratedDay).toBe(s.day)
+    expect(interact(s, { type: 'calibrate', id: 'cyan' })).toContain('already calibrated')
+    expect(s.xp).toBe(xp + 5)
+  })
+
+  it('requires the relay and migrates version 17 saves', () => {
+    const s = newState()
+    expect(interact(s, { type: 'calibrate', id: 'cyan' })).toContain('Signal Relay')
+
+    const legacy = { ...newState(), saveVersion: 17 } as Partial<State>
+    delete legacy.calibratedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.calibratedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('Relay road fast travel', () => {
