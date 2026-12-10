@@ -1734,6 +1734,6 @@ When frontier or outer resonance is active, modulate the three relevant expediti
 
 Focused tests should compare inactive, partial, frontier-resonant and outer-resonant states; production browser screenshots should confirm readability; renderer smoke must remain at the existing flush budget without extra light objects.
 
-### Task 186: Complete resonance glow docs and CI
+### Task 186: Complete resonance glow docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main`.

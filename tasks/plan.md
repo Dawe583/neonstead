@@ -342,7 +342,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 184: Add synchronized resonance light modulation
 - [x] Task 185: Verify resonance glow states and renderer budget
-- [ ] Task 186: Complete resonance glow docs and CI
+- [x] Task 186: Complete resonance glow docs and CI
 
 ### Checkpoint: Launch confidence
 
