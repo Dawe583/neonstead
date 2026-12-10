@@ -453,8 +453,8 @@ export class ColonyScene extends Phaser.Scene {
       this.photoZoom = 1
       this.photoCamera = {
         zoom: camera.zoom,
-        centerX: camera.scrollX + camera.width / (2 * camera.zoom),
-        centerY: camera.scrollY + camera.height / (2 * camera.zoom),
+        centerX: camera.midPoint.x,
+        centerY: camera.midPoint.y,
       }
     } else if (this.photoCamera) {
       camera.setZoom(this.photoCamera.zoom)
