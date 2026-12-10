@@ -599,7 +599,9 @@ describe('Sky scanner station', () => {
     const s = newState()
     s.structures.push('observatory')
     s.inventory.circuit = 0
-    interact(s, { type: 'scan' })
+    const result = interact(s, { type: 'scan' })
+    const tomorrow = weatherAt('flats', s.day + 1, 8 * 60).label
+    expect(result).toContain(`Scanner forecast: ${tomorrow} tomorrow.`)
     expect(s.inventory.circuit).toBe(1)
     expect(s.scannedDay).toBe(s.day)
     expect(interact(s, { type: 'scan' })).toContain('already mapped')

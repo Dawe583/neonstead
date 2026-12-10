@@ -681,9 +681,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     s.inventory.circuit += circuits
     reward(s, 10)
     practice(s, 'lyra', 5)
-    return report(aurora
+    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label
+    const scanReport = aurora
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
-      : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.', 'signal')
+      : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
+    return report(`${scanReport} Scanner forecast: ${forecast} tomorrow.`, 'signal')
   }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
