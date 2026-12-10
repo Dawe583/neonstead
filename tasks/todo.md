@@ -792,3 +792,23 @@
 
 **Estimated scope:** Medium: 3–5 files
 
+
+---
+
+## Task 35: Surface Sky Scanner weather forecasts
+
+**Description:** Make the Sky Scanner useful for planning by exposing deterministic next-day weather through scan feedback, repeat cooldown interactions and compact action labels.
+
+**Acceptance criteria:**
+- [x] A successful scan reports tomorrow morning's Flat weather.
+- [x] Reusing a completed scan still recalls the forecast without granting resources again.
+- [x] The scan action label shows the forecast after the daily scan is complete.
+- [x] Forecast text is deterministic and covered by regression tests.
+
+**Verification:** focused state tests pass, `npm test` passes, production build passes.
+
+**Dependencies:** Task 13
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small: 2–3 files

@@ -191,6 +191,7 @@ These are deliberately outside the first complete-release commitment:
 - Vehicles or fast travel with meaningful repair cost.
 - Larger Ark interior restoration campaign.
 - Seasonal events and rare weather combinations.
+- Deeper multi-zone weather forecasting and preparation planning.
 - Photo/pause mode and colony decoration placement.
 - Steam/cloud-save integration.
 

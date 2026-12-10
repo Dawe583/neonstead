@@ -105,6 +105,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 33: Add portable save export and import recovery
 - [ ] Task 34: Complete launch dependency and release automation hardening
 
+### Phase 12: Weather readability and post-launch foundation
+
+- [x] Task 35: Surface Sky Scanner weather forecasts
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
