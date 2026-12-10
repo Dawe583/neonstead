@@ -1272,24 +1272,9 @@ Repeated care at each outer expedition site now increments migration-safe site-s
 
 Mira, Tobin and Ila now rotate through deterministic walkable night-watch positions around the caravan tents during evening and deep-night hours. Daytime work/commute behavior is unchanged, neon-rain sheltering still takes precedence, no persistent state was added and settler interaction targets derive from the same `settlerPosition` positions as the rendered sprites.
 
-### Task 81: Make decoration lighting weather-reactive
+### Task 81: Make decoration lighting weather-reactive — completed
 
-Let placed decoration glows subtly intensify during aurora/stormglass nights and soften during ember dust while preserving palette identity and performance. Changes should be visual only and deterministic.
-
-**Acceptance criteria:**
-- [ ] Decoration light radius/alpha responds to current deterministic weather.
-- [ ] Effects remain subtle and readable in the pixel-art style.
-- [ ] No additional per-frame allocations or full-screen redraws are introduced.
-- [ ] Reduced-motion mode does not create distracting flicker.
-- [ ] Renderer smoke remains within existing budgets.
-
-**Verification:** focused rendering/state tests, renderer smoke, production browser screenshot.
-
-**Dependencies:** Tasks 53, 66, 70, 72
-
-**Files likely touched:** `src/scenes/art.ts`, `src/scenes/ColonyScene.ts`, tests
-
-**Estimated scope:** Small–medium: 2–3 files
+Decoration lights now use deterministic `decorationLightScale` multipliers: aurora and especially stormglass nights subtly enlarge and brighten decoration glows, neon rain slightly softens them and ember dust visibly dims/tightens them. The light cache keys the current flats weather kind, so changes are deterministic without extra allocations or persistent state; all other colony lighting and renderer behavior remain unchanged.
 
 ### Task 82: Add bounded photo-mode framing pan controls
 
