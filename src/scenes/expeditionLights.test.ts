@@ -36,6 +36,39 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
   })
 
+  it('lights Sunspire strongly only during first light', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeLessThan(.35)
+
+    s.time = 8 * 60
+    const active = expeditionSignalLights(s).solarspur
+    expect(active.intensity).toBeGreaterThan(.78)
+    expect(active.radius).toBeGreaterThan(44)
+    expect(active.color).toBe(0xf2cf7a)
+  })
+
+  it('uses a medium Sunspire glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    s.outerTriadDay = 8
+    s.frontierSynergy.solarspur = 10
+    const maintained = expeditionSignalLights(s).solarspur
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.44)
+    expect(maintained.intensity).toBeLessThan(.78)
+    expect(maintained.radius).toBeGreaterThan(30)
+    expect(maintained.radius).toBeLessThan(44)
+
+    s.time = 8 * 60
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeGreaterThan(.78)
+
+    s.time = 15 * 60
+    s.frontierSynergy.solarspur = 7
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeLessThan(.35)
+  })
+
   it('keeps Sporeloom dim except during local neon rain', () => {
     const dry = newState()
     dry.day = 5

@@ -10,24 +10,31 @@ function siteLight(id: keyof typeof SITES, dx: number, dy: number, radius: numbe
 }
 
 export function expeditionSignalKey(s: State) {
+  const hours = s.time / 60
   return [
+    Number(hours >= 5.5 && hours < 12),
     Number(s.calibratedDay === s.day),
     weatherAt('canopy', s.day, s.time).kind,
     weatherAt('coast', s.day, s.time).kind,
     Number(frontierNetworkActive(s, 'signalhive')),
     Number(frontierNetworkActive(s, 'sporeloom')),
     Number(frontierNetworkActive(s, 'tidewell')),
+    Number(frontierNetworkActive(s, 'solarspur')),
   ].join('|')
 }
 
 export function expeditionSignalLights(s: State) {
+  const hours = s.time / 60
+  const sunActive = hours >= 5.5 && hours < 12
   const signalActive = s.calibratedDay === s.day
   const sporeActive = weatherAt('canopy', s.day, s.time).kind === 'neon-rain'
   const tideActive = ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)
   const signalNetwork = !signalActive && frontierNetworkActive(s, 'signalhive')
   const sporeNetwork = !sporeActive && frontierNetworkActive(s, 'sporeloom')
   const tideNetwork = !tideActive && frontierNetworkActive(s, 'tidewell')
+  const sunNetwork = !sunActive && frontierNetworkActive(s, 'solarspur')
   return {
+    solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
     signalhive: siteLight('signalhive', 0, -42, signalActive ? 54 : signalNetwork ? 38 : 30, 0xa9a8ef, signalActive ? .92 : signalNetwork ? .52 : .24, signalActive ? 1 : undefined),
     sporeloom: siteLight('sporeloom', 0, -28, sporeActive ? 56 : sporeNetwork ? 40 : 32, 0xa9dfa5, sporeActive ? .9 : sporeNetwork ? .5 : .22, sporeActive ? 2 : undefined),
     tidewell: siteLight('tidewell', 0, -35, tideActive ? 58 : tideNetwork ? 41 : 32, 0x91c8ef, tideActive ? .94 : tideNetwork ? .52 : .22, tideActive ? 3 : undefined),
