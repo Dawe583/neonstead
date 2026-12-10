@@ -134,7 +134,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 53: Archive a completed decoration square
 - [x] Task 54: Let settlers react to meaningful decorations
 - [x] Task 55: Make placed decorations inspectable memory objects
-- [ ] Task 56: Move crew work into restored Ark spaces
+- [x] Task 56: Move crew work into restored Ark spaces
 
 ### Checkpoint: Launch confidence
 
