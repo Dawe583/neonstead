@@ -107,6 +107,39 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).sporeloom.intensity).toBeLessThan(.35)
   })
 
+  it('lights Rootvault strongly after the irrigation sequence is mastered', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.rootvault = 'charted'
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeLessThan(.35)
+
+    s.sites.rootvault = 'recovered'
+    const active = expeditionSignalLights(s).rootvault
+    expect(active.intensity).toBeGreaterThan(.76)
+    expect(active.radius).toBeGreaterThan(43)
+    expect(active.color).toBe(0x8ed0a2)
+  })
+
+  it('uses a medium Rootvault glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.rootvault = 'charted'
+    s.outerTriadDay = 8
+    s.frontierSynergy.rootvault = 10
+    const maintained = expeditionSignalLights(s).rootvault
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.43)
+    expect(maintained.intensity).toBeLessThan(.76)
+    expect(maintained.radius).toBeGreaterThan(31)
+    expect(maintained.radius).toBeLessThan(43)
+
+    s.sites.rootvault = 'recovered'
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeGreaterThan(.76)
+
+    s.sites.rootvault = 'charted'
+    s.frontierSynergy.rootvault = 7
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeLessThan(.35)
+  })
+
   it('keeps Tidewell dim except beneath charged coastal skies', () => {
     const clear = newState()
     clear.day = 13

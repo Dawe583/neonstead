@@ -20,6 +20,8 @@ export function expeditionSignalKey(s: State) {
     Number(frontierNetworkActive(s, 'sporeloom')),
     Number(frontierNetworkActive(s, 'tidewell')),
     Number(frontierNetworkActive(s, 'solarspur')),
+    Number(s.sites.rootvault === 'recovered'),
+    Number(frontierNetworkActive(s, 'rootvault')),
   ].join('|')
 }
 
@@ -33,8 +35,11 @@ export function expeditionSignalLights(s: State) {
   const sporeNetwork = !sporeActive && frontierNetworkActive(s, 'sporeloom')
   const tideNetwork = !tideActive && frontierNetworkActive(s, 'tidewell')
   const sunNetwork = !sunActive && frontierNetworkActive(s, 'solarspur')
+  const rootActive = s.sites.rootvault === 'recovered'
+  const rootNetwork = !rootActive && frontierNetworkActive(s, 'rootvault')
   return {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
+    rootvault: siteLight('rootvault', 0, -30, rootActive ? 51 : rootNetwork ? 38 : 30, 0x8ed0a2, rootActive ? .86 : rootNetwork ? .49 : .22, rootActive ? 5 : undefined),
     signalhive: siteLight('signalhive', 0, -42, signalActive ? 54 : signalNetwork ? 38 : 30, 0xa9a8ef, signalActive ? .92 : signalNetwork ? .52 : .24, signalActive ? 1 : undefined),
     sporeloom: siteLight('sporeloom', 0, -28, sporeActive ? 56 : sporeNetwork ? 40 : 32, 0xa9dfa5, sporeActive ? .9 : sporeNetwork ? .5 : .22, sporeActive ? 2 : undefined),
     tidewell: siteLight('tidewell', 0, -35, tideActive ? 58 : tideNetwork ? 41 : 32, 0x91c8ef, tideActive ? .94 : tideNetwork ? .52 : .22, tideActive ? 3 : undefined),
