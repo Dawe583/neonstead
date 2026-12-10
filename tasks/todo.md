@@ -807,6 +807,33 @@ Steps:
 
 ---
 
+
+## Task 48: Add expedition journal entry filters
+
+Goal: make the growing journal archive navigable once colony, chapter and site entries accumulate.
+
+Behavior:
+
+- The journal offers compact filter controls for all entries and each journal kind: journal, chapter, sector, site and colony.
+- Filters affect pagination counts and visible cards without changing save data.
+- Opening the journal starts at the complete archive; changing a filter returns to that filter’s first page.
+- Empty categories show a compact English empty-state instead of blank space.
+- Filter controls use the same pixel-art button system and do not overlap existing cards or pagination.
+
+Verification:
+
+- Unit tests cover filtering, ordering preservation, empty filters and the all-entry passthrough.
+- Production browser verification confirms filter layout, active state and pagination counts.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add pure journal filtering helpers and translations.
+- Integrate pixel-art filter controls into the journal modal.
+- Verify production layout and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
