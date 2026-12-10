@@ -705,6 +705,7 @@ export class ColonyScene extends Phaser.Scene {
       this.trackProgress()
       const plot = this.s.plot
       tick(this.s, dt)
+      this.objects.syncCampAmbience(this.s)
       this.syncTarget()
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt

@@ -1022,6 +1022,7 @@ export class ObjectLayer {
 
   private supply: Phaser.GameObjects.Image
   private caravanCamp: Phaser.GameObjects.Image
+  private campVariant?: ReturnType<typeof caravanCampVariant>
   private wrecks: Phaser.GameObjects.Image[]
   private pads: Record<Structure, Phaser.GameObjects.Image>
   private buildings: Record<Structure, Phaser.GameObjects.Image>
@@ -1071,6 +1072,13 @@ export class ObjectLayer {
     return this.scene.add.image(x, y, key).setOrigin(.5, originY).setDepth(y)
   }
 
+  syncCampAmbience(s: State) {
+    const variant = caravanCampVariant(s)
+    if (variant === this.campVariant) return
+    this.campVariant = variant
+    this.caravanCamp.setTexture(`caravan-camp-${variant}`)
+  }
+
   sync(s: State) {
     this.supply.setTexture(s.supply ? 'supply-empty' : 'supply-full')
     this.wrecks.forEach((image, i) => image.setTexture(`wreck-${i % 2}-${s.wrecks.includes(i)}`))
@@ -1083,7 +1091,7 @@ export class ObjectLayer {
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
-    this.caravanCamp.setTexture(`caravan-camp-${caravanCampVariant(s)}`)
+    this.syncCampAmbience(s)
     this.caravanCamp.setVisible(caravanArrived(s))
   }
 }
