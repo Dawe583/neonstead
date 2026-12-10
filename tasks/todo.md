@@ -647,6 +647,34 @@
 
 ---
 
+
+## Task 42: Add placeable colony decorations
+
+Goal: let players personalize the settled colony with small, visible decorations without adding a full freeform placement system.
+
+Behavior:
+
+- Add three fixed decoration plots around the colony once the caravan arrives: Waylight string, Memorial planter, and Signal banner.
+- Each plot shows a ghost marker before placement, charges a small thematic material cost once, then remains permanently placed and visible.
+- Decorations are cosmetic and do not block movement or alter collision.
+- Decoration state persists through versioned saves, portable saves, and migrations.
+- Interaction prompts and feedback are English-only and fit the compact interaction label.
+
+Verification:
+
+- Unit tests cover eligibility, cost charging, permanent placement, duplicate-placement rejection, target positions, nonblocking movement, migration, and validation.
+- Production browser verification confirms ghost and placed variants render in the pixel-art style.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend colony data/state and save validation.
+- Add interaction targets and cost/feedback handling.
+- Render cached decoration art variants in the world object layer.
+- Verify production behavior and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.

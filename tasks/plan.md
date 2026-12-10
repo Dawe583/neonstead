@@ -118,6 +118,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 40: Add direct fast-travel destination selection
 - [x] Task 41: Add ambient settler camp activity details
 
+### Phase 14: Post-launch customization and replayability
+
+- [ ] Task 42: Add placeable colony decorations
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
