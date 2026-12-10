@@ -834,6 +834,32 @@ Steps:
 
 ---
 
+
+## Task 49: Archive completed Ark restoration projects
+
+Goal: make the expedition journal remember permanent epilogue restoration milestones alongside settler and decoration history.
+
+Behavior:
+
+- Each restored Ark project appears as a colony journal entry in `arkProjectOrder`, regardless of restoration order.
+- Entries use the project label as the title, identify the restoration as complete and combine the project response with its mechanical effect.
+- Unrestored projects do not appear.
+- No additional save fields are introduced.
+
+Verification:
+
+- Unit tests cover deterministic ordering, omission before restoration and response/effect copy.
+- Production journal verification confirms the entries render in the colony filter.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Derive entries from the existing `arkProjects` save collection.
+- Verify colony-filter presentation.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
