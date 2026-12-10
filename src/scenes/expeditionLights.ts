@@ -1,0 +1,25 @@
+import { SITES } from '../data/expedition'
+import { world } from '../systems/state'
+import type { State } from '../systems/state'
+import { weatherAt } from '../systems/weather'
+import type { Light } from './art'
+
+function siteLight(id: keyof typeof SITES, dx: number, dy: number, radius: number, color: number, intensity: number, pulse?: number): Light {
+  const point = world(SITES[id])
+  return { x: point.x + dx, y: point.y + dy, radius, color, intensity, pulse }
+}
+
+export function expeditionSignalKey(s: State) {
+  return [
+    Number(s.calibratedDay === s.day),
+    weatherAt('canopy', s.day, s.time).kind,
+    weatherAt('coast', s.day, s.time).kind,
+  ].join('|')
+}
+
+export function expeditionSignalLights(s: State) {
+  const signalActive = s.calibratedDay === s.day
+  return {
+    signalhive: siteLight('signalhive', 0, -42, signalActive ? 54 : 30, 0xa9a8ef, signalActive ? .92 : .24, signalActive ? 1 : undefined),
+  }
+}
