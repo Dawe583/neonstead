@@ -322,11 +322,13 @@ describe('expedition journal', () => {
     const body = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')?.body
     expect(body).toContain('Frontier resonance: active')
     expect(body).toContain('Outer resonance: active')
+    expect(body).toContain('Full resonance: active')
 
     s.frontierSynergy.tidewell = 7
     const partial = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')?.body
     expect(partial).toContain('Frontier resonance: dormant')
     expect(partial).toContain('Outer resonance: active')
+    expect(partial).toContain('Full resonance: dormant')
   })
 
   it('adds exactly one stewardship entry for each commended outer site', () => {
