@@ -1008,7 +1008,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.fitText(this.t('saves.savedAt', { time: stamp }), rowX + 12, row + 27, rowW - 344, 11, muted)
       } else {
         this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
-        this.fitText(this.t('saves.emptyCopy'), rowX + 12, row + 27, rowW - 344, 11, muted)
       }
       this.button({ x: rowX + rowW - 318, y: row + 9, w: 58, h: 30 }, this.t('saves.backup'), () => {
         const restored = restoreSlotBackup(i + 1)
