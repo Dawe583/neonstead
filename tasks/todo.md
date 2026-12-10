@@ -1787,3 +1787,21 @@ Focused tests should prove dusty first light glows while clear mornings, afterno
 ### Task 197: Complete heliograph glow docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 44 backlog briefs
+
+### Task 198: Add Bloomvault Seed Cipher expedition content and art
+
+Add the deep-canopy site, field record, cache loot/copy, accent color and distinctive hard-edged pixel-art seed-vault silhouette. Keep it consistent with existing expedition scale and renderer batching.
+
+### Task 199: Implement paired-crop cache logic
+
+The cache lock should open only while `nurseryPaired` and `plotPaired` are both true, representing living unharvested charged crops. It must not consume, harvest or alter either crop; repeated wrong attempts should escalate the existing hint.
+
+### Task 200: Surface the bloomvault clue in the scanner casebook
+
+Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
+
+### Task 201: Verify bloomvault production rendering and complete docs/CI
+
+Cover missing, single-paired, dual-paired and recovery states with tests; inspect the new site in a production browser screenshot; update changelog/roadmap/plans/tasks; run full local cloud CI; push the branch, open a PR and merge it to `main`.
