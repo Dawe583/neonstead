@@ -216,6 +216,10 @@ export function projectCost(s: State, id: Structure, tier: Tier): Cost {
   return { alloy: tier + 1 - Number(trained(s, 'masterBuilder')), circuit: tier - 1 }
 }
 export const constructionEnergy = (s: State) => trained(s, 'mobileForge') ? 0 : trained(s, 'rigging') ? 1 : 2
+
+function condenseEnergy(s: State) {
+  return 1 + structureTier(s, 'condenser') + Number(weatherAt('flats', s.day, s.time).kind === 'neon-rain')
+}
 const crewReady = (s: State, id: CrewId) => id === 'kael'
   || (id === 'nova' && built(s, 'habitat'))
   || ((id === 'lyra' || id === 'jax') && built(s, 'condenser'))
@@ -416,7 +420,7 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'ark') return ARK_STATIONS[a.id].label
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
-  if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: 1 + structureTier(s, 'condenser') })
+  if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
   if (a.type === 'scan') return text(s.scannedDay === s.day ? 'action.scanCooldown' : 'action.scanReady')
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
@@ -600,7 +604,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.condensedDay === s.day) return report('The condenser reservoir is still recharging.')
     if (s.energy === maxEnergy(s)) return report('You are already fully rested.')
     const rain = weatherAt('flats', s.day, s.time).kind === 'neon-rain'
-    const amount = 1 + tier + Number(rain)
+    const amount = condenseEnergy(s)
     s.energy = Math.min(maxEnergy(s), s.energy + amount)
     s.condensedDay = s.day
     reward(s, 10)

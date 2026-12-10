@@ -694,6 +694,7 @@ describe('Water condenser station', () => {
     s.energy = 4
     s.day = Array.from({ length: 20 }, (_, i) => i + 1)
       .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+    expect(actionLabel(s, { type: 'condense' })).toContain('+3 energy')
     const text = interact(s, { type: 'condense' })
     expect(text).toContain('+3 energy')
     expect(s.energy).toBe(7)
