@@ -7,9 +7,13 @@ import type { Zone } from '../data/world'
 import { caravanArrived, chapter as storyChapter } from './state'
 import type { State } from './state'
 
+export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
+export const journalFilters = ['all', 'journal', 'chapter', 'sector', 'site', 'colony'] as const
+export type JournalFilter = typeof journalFilters[number]
+
 export type JournalEntry = {
   id: string
-  kind: 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
+  kind: JournalKind
   title: string
   meta: string
   body: string
@@ -93,4 +97,8 @@ export function journalEntries(s: State): JournalEntry[] {
   }
 
   return entries
+}
+
+export function filterJournalEntries(entries: readonly JournalEntry[], filter: JournalFilter) {
+  return filter === 'all' ? [...entries] : entries.filter(entry => entry.kind === filter)
 }

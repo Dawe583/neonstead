@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { journalEntries } from './journal'
+import { filterJournalEntries, journalEntries } from './journal'
 import { newState } from './state'
 
 describe('expedition journal', () => {
@@ -79,5 +79,29 @@ describe('expedition journal', () => {
     const entries = journalEntries(s)
     expect(entries.map(entry => entry.id).slice(0, 3)).toEqual(['opening', 'chapter-1', 'sector-flats'])
   })
+
+
+
+describe('journal filters', () => {
+  it('passes all entries through and filters kinds while preserving archive order', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    s.caravan.arrived = true
+    s.sites.lantern = 'charted'
+    const entries = journalEntries(s)
+    expect(filterJournalEntries(entries, 'all')).toEqual(entries)
+    expect(filterJournalEntries(entries, 'journal').map(entry => entry.id)).toEqual(['opening'])
+    expect(filterJournalEntries(entries, 'chapter').map(entry => entry.id)).toEqual(['chapter-1'])
+    expect(filterJournalEntries(entries, 'sector').map(entry => entry.id)).toEqual(['sector-flats'])
+    expect(filterJournalEntries(entries, 'site').map(entry => entry.id)).toEqual(['site-lantern'])
+    expect(filterJournalEntries(entries, 'colony').map(entry => entry.id)).toEqual(['colony-caravan'])
+  })
+
+  it('returns an empty filtered result without mutating the source entries', () => {
+    const entries = journalEntries(newState())
+    expect(filterJournalEntries(entries, 'chapter')).toEqual([])
+    expect(entries.length).toBeGreaterThan(0)
+  })
+})
 
 })

@@ -14,7 +14,7 @@ import { activeHint, hintMessage } from '../systems/hints'
 import type { HintId } from '../systems/hints'
 import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
-import { journalEntries } from '../systems/journal'
+import { filterJournalEntries, journalEntries, journalFilters } from '../systems/journal'
 import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
@@ -67,6 +67,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
   private journalPage = 0
+  private journalFilter: (typeof journalFilters)[number] = 'all'
   private controls: Control[] = []
   private focus = -1
   private pressed = -1
@@ -264,7 +265,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private show(overlay?: Overlay) {
     this.overlay = overlay
-    if (overlay === 'journal') this.journalPage = 0
+    if (overlay === 'journal') {
+      this.journalPage = 0
+      this.journalFilter = 'all'
+    }
     this.focus = this.pressed = -1
     this.colony.panel(Boolean(overlay))
     this.paint()
@@ -871,16 +875,34 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(this.t('journal.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
 
-    const entries = journalEntries(s)
+    const entries = filterJournalEntries(journalEntries(s), this.journalFilter)
     const perPage = 2
     const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1)
     this.journalPage = Math.max(0, Math.min(this.journalPage, lastPage))
     const start = this.journalPage * perPage
     const visible = entries.slice(start, start + perPage)
 
+    const filterWidths = [70, 98, 104, 90, 70, 98]
+    let filterX = x + 26
+    journalFilters.forEach((filter, index) => {
+      const width = filterWidths[index]
+      this.button({ x: filterX, y: y + 86, w: width, h: 23 }, this.t(('journal.filter.' + filter) as TranslationKey), () => {
+        this.journalFilter = filter
+        this.journalPage = 0
+        this.paint()
+      }, false, this.journalFilter === filter)
+      filterX += width + 7
+    })
+
+    if (!visible.length) {
+      const empty = { x: x + 26, y: y + 119, w: wide - 52, h: 122 }
+      this.panel(empty, muted)
+      this.fitText(this.t('journal.empty'), empty.x + 18, empty.y + 49, empty.w - 36, 8, muted, 400, 'center', pixelFont)
+    }
+
     visible.forEach((entry, index) => {
-      const card = { x: x + 26, y: y + 101 + index * 134, w: wide - 52, h: 122 }
-      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : gold
+      const card = { x: x + 26, y: y + 119 + index * 130, w: wide - 52, h: 122 }
+      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : entry.kind === 'chapter' ? '#f0b86d' : entry.kind === 'colony' ? '#b8df8f' : gold
       this.panel(card, accent)
       this.accentDiamond(card.x + 16, card.y + 17, accent)
       this.fitText(entry.title.toUpperCase(), card.x + 29, card.y + 12, card.w - 180, 8, ink, 400, 'left', pixelFont)
