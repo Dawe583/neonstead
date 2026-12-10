@@ -48,7 +48,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 11
+export const SAVE_VERSION = 12
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -58,7 +58,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], saveVersion: SAVE_VERSION,
   }
 }
 
@@ -466,6 +466,13 @@ export function actionLabel(s: State, a: Action): string {
     const cost: Cost = { [settler.request.item]: settler.request.amount }
     if (!status) return text('action.acceptRequest', { request: settler.request.label })
     if (status === 'accepted') return `${text(canAfford(s.inventory, cost) ? 'action.completeRequest' : 'action.findRequest')} · ${formatCost(cost)}`
+    const supply = s.caravan.supplies[a.id]
+    if (supply && s.day >= supply.readyDay) {
+      const offer = settler.supply[supply.count % settler.supply.length]
+      const supplyCost: Cost = { [offer.item]: offer.amount }
+      if (!supply.accepted) return text('action.acceptSupply', { request: offer.label })
+      return `${text(canAfford(s.inventory, supplyCost) ? 'action.completeRequest' : 'action.findRequest')} · ${formatCost(supplyCost)}`
+    }
     return text('action.talk', { name: settler.name })
   }
   if (a.type === 'build') {
@@ -553,8 +560,25 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (!canAfford(s.inventory, cost)) return report(`${settler.name}’s request is still open. You still need ${formatCost(cost)}.`)
       transfer(s.inventory, cost, -1)
       s.caravan.requests[a.id] = 'done'
+      s.caravan.supplies[a.id] = { count: 0, readyDay: s.day + 3, accepted: false }
       reward(s, 40)
       return report(`${settler.request.complete} +40 XP.`, 'build')
+    }
+    const supply = s.caravan.supplies[a.id]
+    if (supply && s.day >= supply.readyDay) {
+      const offer = settler.supply[supply.count % settler.supply.length]
+      const supplyCost: Cost = { [offer.item]: offer.amount }
+      if (!supply.accepted) {
+        supply.accepted = true
+        return report(`${settler.name} has a small supply request: “If you can spare ${offer.label}, the camp can keep its rhythm.” There is no deadline.`, 'talk')
+      }
+      if (!canAfford(s.inventory, supplyCost)) return report(`${settler.name}’s supply request is still open. You still need ${formatCost(supplyCost)}.`)
+      transfer(s.inventory, supplyCost, -1)
+      supply.count++
+      supply.readyDay = s.day + 3
+      supply.accepted = false
+      reward(s, 15)
+      return report(`${offer.complete} +15 XP.`, 'build')
     }
     const weather = weatherAt('flats', s.day, s.time).kind
     if (weather === 'neon-rain') return report(settler.rain, 'talk')
@@ -1010,6 +1034,7 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
     state.caravan = {
       arrived: existing?.arrived === true || chapterNumber >= 3,
       requests: existing?.requests && typeof existing.requests === 'object' ? existing.requests : {},
+      supplies: existing?.supplies && typeof existing.supplies === 'object' ? existing.supplies : {},
     }
   },
   2: state => {
@@ -1043,6 +1068,19 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
     state.decorations = Array.isArray(state.decorations)
       ? state.decorations.filter(id => typeof id === 'string' && id in DECORATIONS)
       : []
+  },
+  11: state => {
+    const existing = state.caravan as Partial<CaravanState> | undefined
+    const requests = existing?.requests && typeof existing.requests === 'object' ? existing.requests : {}
+    const supplies = existing?.supplies && typeof existing.supplies === 'object' ? { ...existing.supplies } : {}
+    for (const id of caravanOrder) {
+      if (requests[id] === 'done' && !supplies[id]) supplies[id] = { count: 0, readyDay: 1, accepted: false }
+    }
+    state.caravan = {
+      arrived: existing?.arrived === true,
+      requests,
+      supplies,
+    }
   },
 }
 
@@ -1083,6 +1121,7 @@ function validProgressionRecords(state: MutableSave) {
   const construction = state.construction as Record<string, unknown> | undefined
   const caravan = state.caravan as Partial<CaravanState> | undefined
   const requests = caravan?.requests as Record<string, unknown> | undefined
+  const supplies = caravan?.supplies as Record<string, unknown> | undefined
   const crewValid = crew && typeof crew === 'object'
     && Object.entries(crew).every(([id, xp]) => Object.hasOwn(CREW, id) && Number.isInteger(xp) && (xp as number) >= 0 && (xp as number) <= 1000000)
   const upgradesValid = upgrades && typeof upgrades === 'object'
@@ -1094,6 +1133,14 @@ function validProgressionRecords(state: MutableSave) {
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'
     && Object.entries(requests).every(([id, status]) => caravanOrder.includes(id as SettlerId) && (status === 'accepted' || status === 'done'))
+    && supplies && typeof supplies === 'object'
+    && Object.entries(supplies).every(([id, value]) => {
+      if (!caravanOrder.includes(id as SettlerId) || !value || typeof value !== 'object') return false
+      const supply = value as { count?: unknown; readyDay?: unknown; accepted?: unknown }
+      return Number.isInteger(supply.count) && (supply.count as number) >= 0 && (supply.count as number) <= 100000
+        && Number.isInteger(supply.readyDay) && (supply.readyDay as number) >= 1 && (supply.readyDay as number) <= 100000
+        && typeof supply.accepted === 'boolean'
+    })
   return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid
 }
 

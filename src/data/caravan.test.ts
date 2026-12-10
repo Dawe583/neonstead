@@ -24,6 +24,20 @@ describe('caravan settlers', () => {
     expect(new Set(positions).size).toBe(positions.length)
   })
 
+
+  it('defines small rotating supply requests for every settler', () => {
+    for (const id of caravanOrder) {
+      const supply = CARAVAN_SETTLERS[id].supply
+      expect(supply.length).toBeGreaterThanOrEqual(2)
+      expect(new Set(supply.map(offer => offer.item)).size).toBe(supply.length)
+      for (const offer of supply) {
+        expect(offer.amount).toBe(1)
+        expect(offer.label.length).toBeGreaterThan(20)
+        expect(offer.complete.length).toBeGreaterThan(50)
+      }
+    }
+  })
+
   it('links every settler decoration reaction to a defined decoration', () => {
     for (const id of caravanOrder) {
       const reaction = CARAVAN_SETTLERS[id].decorationReaction

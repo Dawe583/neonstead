@@ -202,6 +202,7 @@ const en = {
   'action.talk': 'Talk to {name}',
   'action.recruit': 'Recruit {name}',
   'action.acceptRequest': 'Accept request · {request}',
+  'action.acceptSupply': 'Accept supply · {request}',
   'action.completeRequest': 'Complete request',
   'action.findRequest': 'Find',
   'action.inspect': 'Inspect {name}',

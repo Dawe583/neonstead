@@ -375,7 +375,7 @@ describe('Caravan persistence', () => {
   it('starts absent, arrives when Chapter 2 is completed and round-trips', () => {
     const s = newState()
     expect(caravanArrived(s)).toBe(false)
-    expect(s.caravan).toEqual({ arrived: false, requests: {} })
+    expect(s.caravan).toEqual({ arrived: false, requests: {}, supplies: {} })
     s.crew.kael = 0
     s.story = 'shelter'
     s.inventory.alloy = 1
@@ -403,7 +403,7 @@ describe('Caravan persistence', () => {
     try {
       const restored = load()!
       expect(restored.saveVersion).toBe(SAVE_VERSION)
-      expect(restored.caravan).toEqual({ arrived: true, requests: {} })
+      expect(restored.caravan).toEqual({ arrived: true, requests: {}, supplies: {} })
     } finally {
       vi.unstubAllGlobals()
     }
@@ -894,6 +894,64 @@ describe('Settler requests', () => {
     expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
     expect(s.xp).toBe(repeatXp)
   })
+  it('offers Mira recurring low-pressure supply requests on a three-day cadence', () => {
+    const s = newState()
+    s.story = 'sample'
+    s.caravan.arrived = true
+    interact(s, { type: 'settler', id: 'mira' })
+    s.inventory.alloy = 1
+    interact(s, { type: 'settler', id: 'mira' })
+    expect(s.caravan.requests.mira).toBe('done')
+    expect(s.caravan.supplies.mira).toEqual({ count: 0, readyDay: s.day + 3, accepted: false })
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Talk to Mira Sen')
+
+    s.day += 3
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Accept supply · one Lumenleaf for caravan stew')
+    const offered = interact(s, { type: 'settler', id: 'mira' })
+    expect(offered).toContain('supply request')
+    expect(s.caravan.supplies.mira?.accepted).toBe(true)
+    s.day += 10
+    expect(s.caravan.supplies.mira?.accepted).toBe(true)
+    expect(interact(s, { type: 'settler', id: 'mira' })).toContain('still open')
+
+    s.inventory.crop = 1
+    const xp = s.xp
+    const completed = interact(s, { type: 'settler', id: 'mira' })
+    expect(completed).toContain('+15 XP')
+    expect(s.inventory.crop).toBe(0)
+    expect(s.xp).toBe(xp + 15)
+    expect(s.caravan.supplies.mira).toEqual({ count: 1, readyDay: s.day + 3, accepted: false })
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Talk to Mira Sen')
+
+    const storage = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()?.caravan.supplies.mira).toEqual({ count: 1, readyDay: s.day + 3, accepted: false })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    s.day += 3
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Accept supply · one Circuit for the ledger lamps')
+  })
+
+  it('migrates version 11 saves with recurring settler supply state', () => {
+    const legacy = { ...newState(), saveVersion: 11 } as Partial<State>
+    legacy.caravan = { arrived: true, requests: { mira: 'done' } } as unknown as State['caravan']
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.caravan.supplies.mira).toEqual({ count: 0, readyDay: 1, accepted: false })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
 })
 
 describe('Ark restoration projects', () => {
