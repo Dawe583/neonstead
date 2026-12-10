@@ -38,7 +38,7 @@ function parseSettings(raw: string | null | undefined): Settings {
       effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
       hudScale: [80, 100, 120].includes(data.hudScale) ? data.hudScale : defaults.hudScale,
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
-      language: ['en', 'cs'].includes(data.language) ? data.language : defaults.language,
+      language: defaults.language,
       bindings: parseBindings(data.bindings),
       dismissedHints: Array.isArray(data.dismissedHints) ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && ['move', 'interact', 'quickUse', 'menu'].includes(id)) : [],
     }

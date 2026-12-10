@@ -870,12 +870,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
     row += 50
 
-    this.fitText(this.t('settings.language'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
-    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, settings.language === 'cs' ? 'Čeština · click for English' : 'English · klikni pro češtinu', () => {
-      storeSettings({ ...loadSettings(), language: loadSettings().language === 'cs' ? 'en' : 'cs' })
-      this.paint()
-    })
-
     let inputRow = y + 102
     this.fitText(this.t('settings.inputBindings'), inputX, inputRow + 2, inputW, 7, gold, 400, 'left', pixelFont)
     inputRow += 22

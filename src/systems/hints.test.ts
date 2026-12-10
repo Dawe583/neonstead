@@ -32,11 +32,11 @@ describe('contextual onboarding hints', () => {
     expect(activeHint(s, ['quickUse'])).toBe('menu')
   })
 
-  it('formats hints with remapped bindings and Czech translations', () => {
+  it('formats hints with remapped bindings', () => {
     const bindings = { ...defaultBindings, up: 'I', left: 'J', down: 'K', right: 'L', action: 'Q', food: '6', meal: '7', menu: 'TAB' }
-    expect(hintMessage('move', 'cs', bindings)).toBe('Pohybuj se pomocí I/J/K/L nebo šipek.')
-    expect(hintMessage('interact', 'cs', bindings)).toBe('Stiskni Q pro interakci.')
-    expect(hintMessage('quickUse', 'cs', bindings)).toBe('Stiskni 6 pro jídlo nebo 7 pro sdílené jídlo.')
-    expect(hintMessage('menu', 'cs', bindings)).toBe('Stiskni Tab pro menu a nastavení.')
+    expect(hintMessage('move', 'en', bindings)).toBe('Move with I/J/K/L or the arrow keys.')
+    expect(hintMessage('interact', 'en', bindings)).toBe('Press Q to interact.')
+    expect(hintMessage('quickUse', 'en', bindings)).toBe('Press 6 to eat or 7 to share a meal.')
+    expect(hintMessage('menu', 'en', bindings)).toBe('Press Tab for the menu and settings.')
   })
 })

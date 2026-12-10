@@ -53,9 +53,9 @@ it('reduced motion follows the override before the media query', () => {
 })
 
 
-it('accepts only supported languages', () => {
+it('forces the English-only UI even for stored Czech settings', () => {
   storage(new Map([['neonstead.settings.v1', JSON.stringify({ language: 'cs' })]]))
-  expect(loadSettings().language).toBe('cs')
+  expect(loadSettings().language).toBe('en')
   storage(new Map([['neonstead.settings.v1', JSON.stringify({ language: 'xx' })]]))
   expect(loadSettings().language).toBe('en')
 })

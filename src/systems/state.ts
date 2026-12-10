@@ -198,8 +198,7 @@ export function crewRole(id: CrewId) {
 }
 
 export function formatCost(cost: Cost) {
-  const czech = loadSettings().language === 'cs'
-  return (Object.keys(cost) as (keyof Inventory)[]).map(id => czech ? `${cost[id]}× ${itemDisplayName(id)}` : cost[id] + ' ' + itemDisplayName(id)).join(' + ')
+  return (Object.keys(cost) as (keyof Inventory)[]).map(id => cost[id] + ' ' + itemDisplayName(id)).join(' + ')
 }
 
 const built = (s: State, id: Structure) => s.structures.includes(id)
