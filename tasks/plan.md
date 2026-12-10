@@ -288,11 +288,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 33: Outer network lighting
 
-- [ ] Task 153: Light first-light Sunspire conditions
-- [ ] Task 154: Light mastered Rootvault conditions
-- [ ] Task 155: Light night Reeflight conditions
-- [ ] Task 156: Verify outer lighting states and renderer budget
-- [ ] Task 157: Complete outer-lighting docs and CI verification
+- [x] Task 153: Light first-light Sunspire conditions
+- [x] Task 154: Light mastered Rootvault conditions
+- [x] Task 155: Light night Reeflight conditions
+- [x] Task 156: Verify outer lighting states and renderer budget
+- [x] Task 157: Complete outer-lighting docs and CI verification
 
 ### Checkpoint: Launch confidence
 
