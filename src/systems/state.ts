@@ -235,8 +235,10 @@ const TRAVEL_STOPS: Record<Zone, Point> = {
 }
 const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
 
+export const canFastTravel = (s: State) => built(s, 'relay') && s.discovered.length > 1
+
 function nextTravelZone(s: State) {
-  if (!built(s, 'relay') || s.discovered.length < 2) return undefined
+  if (!canFastTravel(s)) return undefined
   const destinations = travelOrder.filter(zone => s.discovered.includes(zone))
   const current = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
   const index = destinations.indexOf(current)

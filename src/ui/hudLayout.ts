@@ -26,7 +26,7 @@ export function hudLayout(width: number, height: number, dpr = 1, interfaceScale
     mission: { x: 20, y: 78, w: 232, h: 284 },
     vitals: { x: 20, y: h - 174, w: 232, h: 154 },
     crew: { x: w - 252, y: h - 234, w: 232, h: 214 },
-    map: { x: w - 252, y: 78, w: 232, h: 221 },
+    map: { x: w - 252, y: 78, w: 232, h: 252 },
     pack: { x: w / 2 - 246, y: h - 112, w: 492, h: 92 },
     objectiveArea: { x: 270, y: 82, w: w - 540, h: h - 382 },
   }

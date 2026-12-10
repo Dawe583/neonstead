@@ -402,6 +402,18 @@ export class ColonyScene extends Phaser.Scene {
     this.saveProgress()
   }
 
+  travel() {
+    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (this.room) {
+      this.ui.message('Step outside before using the road beacon.', 'Road beacon')
+      this.audio.play('denied')
+      return
+    }
+    this.ui.message(interact(this.s, { type: 'travel' }, cue => this.feedback(cue)), 'Road beacon')
+    this.refresh()
+    this.saveProgress()
+  }
+
   train() {
     if (!this.activePlay || !spendSkill(this.s)) return
     this.ui.message('Endurance trained. +2 maximum energy.')

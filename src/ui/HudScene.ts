@@ -19,7 +19,7 @@ import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
+import { TILE, actionLabel, canAfford, canFastTravel, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -622,6 +622,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
     if (!this.collapse('map', map, this.t('hud.sectorMap'), pad(s.discovered.length) + ' / 05')) {
     this.drawMap(s, map.x + 25, map.y + 40)
+    if (structureTier(s, 'relay') && !this.location) {
+      this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 28 },
+        actionLabel(s, { type: 'travel' }), () => this.colony.travel(), !canFastTravel(s))
+    }
     }
 
     if (!this.collapse('pack', pack, this.t('hud.fieldPack'), this.t('hud.inventory'), gold)) {
