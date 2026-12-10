@@ -336,7 +336,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 180: Derive frontier and outer network resonance
 - [x] Task 181: Add bounded resonance dawn production
 - [x] Task 182: Surface resonance states in the scanner casebook
-- [ ] Task 183: Verify network resonance and complete docs/CI
+- [x] Task 183: Verify network resonance and complete docs/CI
 
 ### Checkpoint: Launch confidence
 

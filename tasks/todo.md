@@ -1720,6 +1720,6 @@ Frontier resonance adds one Circuit at dawn; outer resonance adds one Glowseed a
 
 Stewardship casebook copy should summarize frontier and outer resonance as active or dormant without obscuring per-site sign and cooldown details.
 
-### Task 183: Verify network resonance and complete docs/CI
+### Task 183: Verify network resonance and complete docs/CI — completed
 
 Cover dormant pre-completion networks, partial networks, frontier resonance, outer resonance, simultaneous resonance, production copy and casebook copy. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
