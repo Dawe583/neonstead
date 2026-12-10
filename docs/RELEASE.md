@@ -74,6 +74,7 @@ Verified locally in this repository state:
 - Web build and unit/build checks on the development machine.
 - macOS arm64 Electron DMG/ZIP packaging and startup in a previous packaging pass. Current artifact naming was verified locally as `Neonstead-0.2.0-mac-arm64.dmg` and `Neonstead-0.2.0-mac-arm64.zip`.
 - Windows x64 NSIS installer packaging as `Neonstead-0.2.0-windows-x64-setup.exe` after installing Rosetta 2 on the macOS development machine. Installer startup still requires a native Windows runtime check.
+- Linux arm64 AppImage packaging as `Neonstead-0.2.0-linux-arm64.AppImage` in a Docker Linux container. AppImage startup still requires a real Linux runtime check.
 
 Not yet verified for this release:
 
