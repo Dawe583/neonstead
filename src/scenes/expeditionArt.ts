@@ -207,6 +207,50 @@ function signalHive(r: Ink) {
   lamps(r, -49, 5, 0xa9a8ef)
 }
 
+function sporeloom(r: Ink) {
+  r(dark, -62, 9, 124, 7, .45)
+  for (const [x, y, w] of [[-52, -18, 76], [-34, -4, 88], [-16, 10, 78]] as const) {
+    r(dark, x - 3, y + 5, w + 6, 7)
+    r(0x4f6d5e, x, y, w, 8)
+    r(0x7f9a78, x + 1, y + 1, w - 2, 2)
+    r(0x314b43, x + 2, y + 6, w - 4, 2)
+    for (let px = x + 5; px < x + w - 4; px += 9) {
+      r(0x243d38, px, y + 3, 2, 7)
+      r(0x9ddb91, px - 1, y + 1, 4, 2)
+    }
+  }
+  for (const [x, top, bottom] of [[-43, -48, -17], [-27, -55, -18], [-8, -44, -5], [13, -58, -4], [34, -47, 9], [52, -39, 10]] as const) {
+    r(dark, x - 1, top - 3, 5, 5)
+    r(0x6f8f70, x, top - 2, 3, 3)
+    for (let y = top + 2; y < bottom; y += 3) {
+      r(0x34564d, x, y, 1, 2)
+      if ((y + x) % 2 === 0) r(0xbfe7a4, x - 1, y + 1, 3, 1, .9)
+    }
+    r(0x9ddb91, x - 2, bottom - 1, 5, 3)
+    r(0xe4ffc0, x - 1, bottom, 2, 1)
+  }
+  for (const [x, y] of [[-48, -28], [-35, -34], [-18, -27], [3, -31], [25, -25], [44, -19], [57, -8]] as const) {
+    r(dark, x - 3, y + 2, 9, 4)
+    r(0x5d8064, x - 2, y, 7, 4)
+    r(0xc8f2a3, x, y - 2, 3, 3)
+    r(0xefffc9, x + 1, y - 1, 1, 1)
+  }
+  for (const [x, y] of [[-60, 13], [-37, 16], [49, 16], [63, 12]] as const) {
+    r(dark, x, y, 18, 9)
+    r(0x6c7461, x + 1, y + 1, 16, 6)
+    for (let i = 3; i < 15; i += 4) {
+      r(0x446852, x + i, y - 4 - (i % 3), 2, 7)
+      r(0xa9dfa5, x + i - 1, y - 4 - (i % 3), 4, 2)
+    }
+  }
+  r(dark, -5, -23, 20, 18)
+  r(0x5a7565, -3, -21, 16, 14)
+  r(0x9ddb91, -1, -22, 12, 2)
+  r(0xc8f2a3, 4, -17, 3, 5)
+  lamps(r, -55, 11, 0xa9dfa5)
+  lamps(r, 58, 11, 0xa9dfa5)
+}
+
 function listeningPost(r: Ink) {
   for (let x = -62; x < 89; x += 9) {
     r(dark, x, -8, 4, 18)
@@ -238,7 +282,7 @@ function listeningPost(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: nursery, reefpost: listeningPost, tidewell: listeningPost,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: listeningPost,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
