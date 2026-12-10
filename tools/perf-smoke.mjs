@@ -153,7 +153,7 @@ export async function measureProduction(port = 4273) {
     await waitForExpression(cdp, 'Boolean(window.__neonstead && window.__neonstead.game && window.__neonstead.scene)')
     await evaluate(cdp, `new Promise(resolve => setTimeout(() => {
       window.__neonstead.ui.controls[0]?.run?.()
-      setTimeout(resolve, 300)
+      setTimeout(resolve, 1700)
     }, 100))`)
     const metrics = await evaluate(cdp, `new Promise(resolve => {
       const ns = window.__neonstead
