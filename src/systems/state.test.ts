@@ -732,6 +732,21 @@ describe('Frontier care opportunities', () => {
     expect(s.xp).toBe(65)
   })
 
+  it('rejects malformed frontier triad progress records', () => {
+    for (const invalid of [
+      { ...newState(), frontierSynergy: { signalhive: 'incorrect' } },
+      { ...newState(), frontierSynergy: { solarspur: 2 } },
+      { ...newState(), frontierTriadDay: -1 },
+    ]) {
+      vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
+      try {
+        expect(load()).toBeNull()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
