@@ -18,7 +18,7 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
@@ -280,7 +280,7 @@ function smeltCircuits(s: State) {
 
 
 function scanForecast(s: State) {
-  const zones = structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats' as const]
+  const zones = scanZones(s)
   const describe = (offset: number) => {
     if (zones.length === 1) return weatherAt(zones[0], s.day + offset, 22 * 60).label
     return zones.map(zone => `${ZONES[zone].name}: ${weatherAt(zone, s.day + offset, 22 * 60).label}`).join(' · ')
@@ -288,6 +288,21 @@ function scanForecast(s: State) {
   const nights = [`${describe(1)} tomorrow`]
   if (s.arkProjects.includes('signalArchive')) nights.push(`${describe(2)} the next night`)
   return nights.join('; ')
+}
+
+function scanZones(s: State): Zone[] {
+  return structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats']
+}
+
+function scanAdvice(s: State) {
+  const nights = s.arkProjects.includes('signalArchive') ? [1, 2] : [1]
+  const reports = scanZones(s).flatMap(zone => nights.map(offset => weatherAt(zone, s.day + offset, 22 * 60).kind))
+  const advice: string[] = []
+  if (reports.includes('neon-rain')) advice.push('secure shelters before dark and use the rain to fill canteens')
+  if (reports.includes('ember-dust')) advice.push('expect exposed salvage in the dust and secure shelters before expeditions')
+  if (reports.includes('aurora')) advice.push('reserve energy for aurora scanning and relay work')
+  if (!advice.length) return 'Clear nights favor travel, building and expedition work.'
+  return advice.map((part, index) => `${index ? part : part[0].toUpperCase() + part.slice(1)}`).join('; ') + '.'
 }
 
 function wreckInDust(s: State, id: number) {
@@ -520,6 +535,7 @@ export function actionLabel(s: State, a: Action): string {
     }
     return text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
   }
+  if (a.type === 'forecast') return s.scannedDay === s.day ? 'Read weather planning board' : 'Weather planning board · scan needed'
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -820,6 +836,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     s.inventory.emberRoot--
     reward(s, 20)
     return report('You slice the Emberroot into a shared meal. +20 XP for you and each recruit.', 'rest')
+  }
+  if (a.type === 'forecast') {
+    if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
+    if (s.scannedDay !== s.day) return report('The weather planning board is still blank. Scan today’s sky currents first.')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

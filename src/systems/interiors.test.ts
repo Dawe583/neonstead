@@ -82,11 +82,15 @@ describe('building interiors', () => {
     }))
   })
 
-  it('places a real scanning station inside the Sky Scanner', () => {
+  it('places real scanning and weather planning stations inside the Sky Scanner', () => {
     expect(INTERIORS.observatory).toBeDefined()
     expect(INTERIORS.observatory.name).toBe('Sky Scanner')
     expect(INTERIORS.observatory.stations).toContainEqual(expect.objectContaining({
       action: { type: 'scan' },
+    }))
+    expect(INTERIORS.observatory.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'forecast' },
+      label: 'Read weather planning board',
     }))
   })
 

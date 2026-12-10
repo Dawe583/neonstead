@@ -680,6 +680,39 @@ describe('Sky scanner station', () => {
     expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-zone, 2-night forecast')
   })
 
+  it('turns the weather planning board into deterministic preparation advice after scanning', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    expect(actionLabel(s, { type: 'forecast' })).toBe('Weather planning board · scan needed')
+    const closed = interact(s, { type: 'forecast' })
+    expect(closed).toContain('Scan today’s sky currents first')
+    expect(s.inventory.circuit).toBe(0)
+
+    interact(s, { type: 'scan' })
+    expect(actionLabel(s, { type: 'forecast' })).toBe('Read weather planning board')
+    const board = interact(s, { type: 'forecast' })
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60)
+    expect(board).toContain('Weather planning board:')
+    expect(board).toContain(`${tomorrow.label} tomorrow`)
+    if (tomorrow.kind === 'neon-rain') expect(board).toContain('fill canteens')
+    else if (tomorrow.kind === 'ember-dust') expect(board).toContain('exposed salvage')
+    else if (tomorrow.kind === 'aurora') expect(board).toContain('aurora scanning')
+    else expect(board).toContain('Clear nights favor travel')
+    expect(board).toBe(interact(s, { type: 'forecast' }))
+  })
+
+  it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Ember Flats:')
+    expect(board).toContain('Ion Coast:')
+    expect(board).not.toContain('already mapped')
+  })
+
   it('expands scan feedback to discovered zones at scanner tier II', () => {
     const s = newState()
     s.structures.push('observatory')

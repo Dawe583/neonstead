@@ -107,7 +107,10 @@ export const INTERIORS = {
       { kind: 'counter', x: 170, y: 108, w: 60, h: 27 },
       { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
     ],
-    stations: [{ x: 128, y: 103, action: { type: 'scan' }, label: 'Scan sky currents' }],
+    stations: [
+      { x: 128, y: 103, action: { type: 'scan' }, label: 'Scan sky currents' },
+      { x: 204, y: 78, action: { type: 'forecast' }, label: 'Read weather planning board' },
+    ],
   },
   lantern: {
     name: SITES.lantern.name, exterior: SITES.lantern, doorX: 0,
