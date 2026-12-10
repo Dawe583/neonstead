@@ -148,7 +148,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 64: Restore the Ark shuttle bay for Jax
 - [x] Task 65: Add renewable settler supply requests
 - [x] Task 66: Unlock decoration color variants through colony comfort
-- [ ] Task 67: Add a completion reflection aboard the restored Ark
+- [x] Task 67: Add a completion reflection aboard the restored Ark
 
 
 ### Checkpoint: Launch confidence
@@ -173,7 +173,6 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ## Open Questions
 
 - Should the caravan settlers remain permanent colonists, or should some later join the Ark restoration crew?
-- Should colony comfort affect bonuses only, or also unlock cosmetic decoration choices?
 
 ## Language Decision
 

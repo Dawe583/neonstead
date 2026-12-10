@@ -1209,9 +1209,9 @@ After each settler’s one-time request is complete, small rotating supply reque
 
 Comfortable or Thriving colonies can restyle placed decorations through persistent Ember, Tide and Bloom palettes. Inspection copy explains the unlock, palette previews cycle in place, accent colors pass contrast checks against the dark pixel outline, saves migrate cleanly and the renderer smoke budget still passes.
 
-### Task 67: Add a completion reflection aboard the restored Ark
+### Task 67: Add a completion reflection aboard the restored Ark — completed
 
-After all restoration projects and decorations are complete, offer one non-required reflective scene/journal finale that acknowledges the player’s completed colony without ending post-game play.
+After every Ark restoration project and colony decoration is complete, a golden reflection marker appears beneath the open gangway. The optional scene acknowledges the restored ship, decorated settlement, crew and caravan without ending post-game play or granting progression pressure; witnessing it once persists through migrated saves and adds the “Home large enough” finale to the expedition journal.
 
 ---
 

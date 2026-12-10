@@ -185,7 +185,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - A clean machine can install dependencies, run tests, build the web bundle and package the desktop app using documented commands.
 - Release artifacts open to the title screen and preserve saves correctly.
 
-### R7 · Post-restoration colony evolution — future expansion
+### R7 · Post-restoration colony evolution — completed
 
 **Goal:** keep the epilogue meaningfully alive after the Ark breathes again without turning the cozy colony loop into micromanagement.
 
@@ -194,7 +194,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Ark restoration now covers the crew-themed medbay, hydroponics, fabricator, signal archive and shuttle bay spaces.
 - Renewable low-pressure settler supply requests now rotate on a deterministic three-day cadence.
 - Colony comfort now unlocks persistent cosmetic decoration palette variants.
-- Add a reflective completion moment that acknowledges a fully restored Ark and decorated colony while preserving post-game play.
+- A reflective completion moment now acknowledges a fully restored Ark and decorated colony while preserving post-game play.
 
 **Exit criteria**
 
@@ -207,7 +207,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 These are deliberately outside the first complete-release commitment:
 
 - New sector maps connected by the maglev.
-- Vehicles or fast travel with meaningful repair cost.
+- Vehicles or upgraded fast travel with meaningful repair cost.
 - Larger Ark interior restoration campaign.
 - Seasonal events and rare weather combinations.
 - Deeper multi-zone weather forecasting and preparation planning.
