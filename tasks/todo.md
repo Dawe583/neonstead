@@ -1773,3 +1773,17 @@ Extend cache clues and compact cache labels so charted players can tell the curr
 ### Task 194: Verify heliograph production rendering and complete docs/CI — completed
 
 Cover deterministic lock states and cache recovery with tests, inspect the new site in a production browser screenshot, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 43 backlog briefs
+
+### Task 195: Add conditional heliograph expedition glow
+
+Add a restrained warm/cyan light to the Dustglass Heliograph only while first light crosses local ember dust. Include the relevant dunes weather state in cache invalidation and add no light objects beyond the existing dynamic light list.
+
+### Task 196: Verify heliograph glow states and renderer budget
+
+Focused tests should prove dusty first light glows while clear mornings, afternoons and non-dust weather remain dim. Inspect production rendering and keep renderer smoke inside the existing budget.
+
+### Task 197: Complete heliograph glow docs and CI
+
+Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
