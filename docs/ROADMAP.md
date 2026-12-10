@@ -422,17 +422,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Journal entries remain concise enough for the existing UI.
 - Full local cloud CI passes before merge.
 
-### R19 · Frontier triad mastery — active expansion
+### R19 · Frontier triad mastery — completed
 
 **Goal:** turn the three new stewardship weather synergies into a light long-term logic mystery rather than isolated numerical bonuses.
 
 **Planned scope**
 
-- Record when the player first performs Signal Hive, Sporeloom and Tidewell care under their correct logic conditions.
-- Keep the records migration-safe, bounded and independent of ordinary care cooldowns.
-- Recognize completion of all three signs with a one-time journal entry and modest XP reward.
-- Make sign progress legible in the existing stewardship casebook summary and crew reactions.
-- Documentation and regression coverage should remain aligned with implementation.
+- Records when the player first performs Signal Hive, Sporeloom and Tidewell care under their correct logic conditions.
+- Keeps the records migration-safe, bounded and independent of ordinary care cooldowns.
+- Recognizes completion of all three signs with a one-time journal entry and modest XP reward.
+- Makes sign progress legible in the existing stewardship casebook summary and crew reactions.
+- Documentation and regression coverage are aligned with implementation.
 
 **Exit criteria**
 

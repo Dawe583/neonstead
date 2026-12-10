@@ -240,11 +240,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 27: Frontier triad mastery
 
-- [ ] Task 123: Record correct stewardship signs
-- [ ] Task 124: Recognize completed frontier triad
-- [ ] Task 125: Surface triad progress in casebook and dialogue
-- [ ] Task 126: Verify triad migration and gameplay flow
-- [ ] Task 127: Complete frontier-triad docs and CI verification
+- [x] Task 123: Record correct stewardship signs
+- [x] Task 124: Recognize completed frontier triad
+- [x] Task 125: Surface triad progress in casebook and dialogue
+- [x] Task 126: Verify triad migration and gameplay flow
+- [x] Task 127: Complete frontier-triad docs and CI verification
 
 ### Checkpoint: Launch confidence
 

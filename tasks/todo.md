@@ -1456,97 +1456,22 @@ R18 documentation, changelog and task records now match the implemented live cas
 
 ## Phase 27 backlog briefs
 
-### Task 123: Record correct stewardship signs
+### Task 123: Record correct stewardship signs — completed
 
-Persist the first day each new outer-site care action is performed under its correct synergy condition.
+Signal Hive, Sporeloom and Tidewell now independently record the first day their care action is performed under the correct synergy condition. Ordinary care records nothing, repeated correct care preserves the first day, and save version 22 migrates and validates the new records.
 
-**Acceptance criteria:**
-- [ ] Signal Hive, Sporeloom and Tidewell each get an independent first-success day.
-- [ ] Ordinary care without the synergy records nothing.
-- [ ] Repeated correct care does not overwrite the first recorded day.
-- [ ] Save version, migration and validation cover the new record.
-- [ ] Tests cover success, failure and repeat behavior.
+### Task 124: Recognize completed frontier triad — completed
 
-**Verification:** state tests, migration tests, typecheck.
+Recording all three correct stewardship signs in any order now completes the frontier triad once per save. Completion adds a modest one-time +25 XP reward and a permanent scanner-casebook recognition entry without changing ordinary care loot or cooldowns.
 
-**Dependencies:** Tasks 113–115
+### Task 125: Surface triad progress in casebook and dialogue — completed
 
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+The stewardship casebook now distinguishes recorded and unrecorded signs alongside availability and cooldown state. Kael can also recognize the completed outer pattern in epilogue dialogue rotation without replacing existing logic reactions.
 
-**Estimated scope:** Medium: 2 files plus migration coverage
+### Task 126: Verify triad migration and gameplay flow — completed
 
-### Task 124: Recognize completed frontier triad
+Version 21 saves migrate with empty triad progress, malformed sign records are rejected, cooldowns preserve recorded signs, and a production-browser path verified correct calibrated Signal Hive care recording its sign with the expected feedback. Renderer smoke remained at 4.00 WebGL flushes per frame.
 
-When all three correct stewardship signs are recorded, award a one-time modest XP reward and add a permanent journal recognition entry.
+### Task 127: Complete frontier-triad docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Completion can happen in any order.
-- [ ] The completion reward fires exactly once per save.
-- [ ] The reward is modest and does not alter ordinary care loot.
-- [ ] Journal recognition is permanent and migration-safe.
-- [ ] Tests cover completion and repeat care.
-
-**Verification:** state tests, journal tests, migration tests, typecheck.
-
-**Dependencies:** Task 123
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, `src/systems/journal.ts`, `src/systems/journal.test.ts`
-
-**Estimated scope:** Medium: 4 files
-
-### Task 125: Surface triad progress in casebook and dialogue
-
-Make sign progress legible through the existing stewardship casebook summary and add a light epilogue crew reaction.
-
-**Acceptance criteria:**
-- [ ] Casebook lines distinguish unrecorded signs, recorded signs and current availability.
-- [ ] Copy remains compact enough for the journal UI.
-- [ ] At least one crew member can react after triad completion without replacing existing reactions.
-- [ ] Tests cover journal progress states and dialogue eligibility.
-- [ ] No new UI panel is added.
-
-**Verification:** state/journal tests, typecheck.
-
-**Dependencies:** Tasks 123–124
-
-**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 4 files
-
-### Task 126: Verify triad migration and gameplay flow
-
-Verify migrated saves, cooldown interaction and a production-browser gameplay path for at least one correct sign.
-
-**Acceptance criteria:**
-- [ ] Version 21 saves migrate with empty sign progress and no completion reward.
-- [ ] Corrupt sign records are rejected or normalized consistently with existing save rules.
-- [ ] Cooldowns do not erase sign progress.
-- [ ] Production-browser check verifies correct care feedback and target prompt.
-- [ ] Renderer smoke remains within budget.
-
-**Verification:** migration/state tests, production browser check, renderer smoke.
-
-**Dependencies:** Tasks 123–125
-
-**Files likely touched:** verification evidence only unless defects are found
-
-**Estimated scope:** Medium: verification
-
-### Task 127: Complete frontier-triad docs and CI verification
-
-Update task records, roadmap and changelog for R19 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R19 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 123–126
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R19 documentation, changelog and task records now match the implemented triad pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
