@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newState } from '../systems/state'
+import { weatherAt } from '../systems/weather'
 import { expeditionSignalLights } from './expeditionLights'
 
 describe('expedition signal lights', () => {
@@ -29,6 +30,25 @@ describe('expedition signal lights', () => {
     expect(active.intensity).toBeGreaterThan(.8)
     expect(active.radius).toBeGreaterThan(45)
     expect(active.color).toBe(0xa9dfa5)
+  })
+
+
+  it('keeps Tidewell dim except beneath charged coastal skies', () => {
+    const clear = newState()
+    clear.day = 13
+    clear.time = 22 * 60
+    expect(expeditionSignalLights(clear).tidewell.intensity).toBeLessThan(.35)
+
+    for (const [day, kind] of [[4, 'aurora'], [10, 'stormglass']] as const) {
+      const charged = newState()
+      charged.day = day
+      charged.time = 22 * 60
+      const active = expeditionSignalLights(charged).tidewell
+      expect(weatherAt('coast', charged.day, charged.time).kind).toBe(kind)
+      expect(active.intensity).toBeGreaterThan(.82)
+      expect(active.radius).toBeGreaterThan(46)
+      expect(active.color).toBe(0x91c8ef)
+    }
   })
 
 })
