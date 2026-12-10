@@ -1802,6 +1802,6 @@ The cache lock should open only while `nurseryPaired` and `plotPaired` are both 
 
 Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
 
-### Task 201: Verify bloomvault production rendering and complete docs/CI
+### Task 201: Verify bloomvault production rendering and complete docs/CI — completed
 
 Cover missing, single-paired, dual-paired and recovery states with tests; inspect the new site in a production browser screenshot; update changelog/roadmap/plans/tasks; run full local cloud CI; push the branch, open a PR and merge it to `main`.
