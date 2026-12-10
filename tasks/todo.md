@@ -1070,6 +1070,32 @@ Steps:
 
 ---
 
+
+## Task 58: Archive a completed Ark restoration
+
+Goal: give the expedition journal the same completion memory for the Ark restoration arc that decorations already have.
+
+Behavior:
+
+- When every project in `arkProjectOrder` is restored, the journal derives one colony-kind completion milestone.
+- The entry appears after the individual Ark restoration entries and is omitted for incomplete sets.
+- No additional save fields are introduced; the milestone derives from persistent project state.
+- Entry ordering, filter counts and pagination remain deterministic.
+
+Verification:
+
+- Unit tests cover incomplete/complete state, ordering, kind/count behavior and repeat derivation.
+- Production browser verification confirms the final completion entry renders in the colony filter.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add the completion entry derivation and regression coverage.
+- Verify production journal rendering.
+- Update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
