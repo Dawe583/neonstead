@@ -270,6 +270,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 141: Verify network lighting and renderer budget
 - [x] Task 142: Complete network-lighting docs and CI verification
 
+### Phase 31: Outer triad mastery
+
+- [ ] Task 143: Add first-light Sunspire care synergy
+- [ ] Task 144: Add sequence Rootvault care synergy
+- [ ] Task 145: Add night Reeflight care synergy
+- [ ] Task 146: Record and complete outer triad signs
+- [ ] Task 147: Surface outer triad progress and complete CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

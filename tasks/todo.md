@@ -1541,3 +1541,25 @@ Production-browser verification captured dim, maintained and strong Signal Hive 
 ### Task 142: Complete network-lighting docs and CI verification — completed
 
 R22 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 31 backlog briefs
+
+### Task 143: Add first-light Sunspire care synergy
+
+Sunspire care should grant one bounded bonus Alloy when performed during the existing first-light cache window (05:30–12:00). Ordinary care remains unchanged outside the window, and the ready care label gains the existing compact bonus suffix through shared synergy logic.
+
+### Task 144: Add sequence Rootvault care synergy
+
+Rootvault care should grant one bounded bonus Glowseed after the cache has been recovered, representing mastery of the irrigation-arch sequence. Ordinary care remains unchanged before recovery or when the cache is merely charted.
+
+### Task 145: Add night Reeflight care synergy
+
+Reeflight care should grant one bounded bonus Circuit during the existing nighttime green-flash cache window. Ordinary care remains unchanged in daylight.
+
+### Task 146: Record and complete outer triad signs
+
+Correct care at Sunspire, Rootvault and Reeflight should record migration-safe signs without disturbing the existing frontier triad. Completing all three in any order should set a new one-time outer-triad day, grant a modest XP reward and require save-version migration/validation coverage.
+
+### Task 147: Surface outer triad progress and complete CI verification
+
+The scanner casebook and at least one crew reaction should distinguish outer-triad progress/completion from the existing frontier triad. Verify gameplay and migration paths, update documentation/changelog/tasks, run full local cloud CI including renderer smoke, push, open a PR and merge to `main`.
