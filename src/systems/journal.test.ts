@@ -225,6 +225,28 @@ describe('expedition journal', () => {
     expect(mixed?.body).toContain('Tidewell care: ready, no bonus')
   })
 
+  it('summarizes outer triad signs separately from frontier network links', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 8 * 60
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'recovered'
+    s.sites.reefpost = 'charted'
+    s.frontierSynergy = { solarspur: 10, rootvault: 10, reefpost: 10 }
+    s.outerTriadDay = 10
+
+    const summary = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(summary?.body).toContain('Sunspire care: bonus active; sign recorded')
+    expect(summary?.body).toContain('Rootvault care: bonus active; sign recorded')
+    expect(summary?.body).toContain('Reeflight care: ready, no bonus; sign recorded')
+    expect(summary?.body).not.toContain('network dormant')
+
+    const complete = journalEntries(s).find(entry => entry.id === 'clue-outer-triad')
+    expect(complete?.kind).toBe('clue')
+    expect(complete?.title).toBe('Outer triad complete')
+    expect(complete?.body).toContain('first light')
+  })
+
   it('adds exactly one stewardship entry for each commended outer site', () => {
     const s = newState()
     for (const id of frontierCareSiteIds) s.frontierCareStats[id] = { count: 2, commended: true }

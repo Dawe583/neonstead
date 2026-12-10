@@ -2806,6 +2806,15 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   expect(kaelLine(0)).not.toContain('clue-locked cache')
   expect(kaelLine(0)).not.toContain('outer pattern')
 
+  const outerKael = newState()
+  outerKael.story = 'epilogue'
+  outerKael.crew.kael = 0
+  outerKael.time = 12 * 60
+  outerKael.sites.solarspur = 'recovered'
+  outerKael.outerTriadDay = clearDay
+  outerKael.day = clearDays.find(day => day % 3 === 2)!
+  expect(interact(outerKael, { type: 'crew', id: 'kael' })).toContain('First light')
+
   const rainy = newState()
   rainy.story = 'epilogue'
   rainy.crew.lyra = 0
