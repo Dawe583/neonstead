@@ -182,6 +182,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 86: Add greenhouse seed pairing logic
 - [x] Task 87: Add layered puzzle hint feedback
 
+### Phase 20: Logic legibility and meaningful feedback
+
+- [ ] Task 88: Reward calibrated relay and scanner synergy
+- [ ] Task 89: Visualize dust-paired Emberroot growth
+- [ ] Task 90: Clarify outer cache lock states in labels
+- [ ] Task 91: Add colony reactions to solved logic mechanisms
+- [ ] Task 92: Align logic feedback docs and regression checks
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
