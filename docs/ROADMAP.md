@@ -230,7 +230,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Scanner expedition routing advice now turns deterministic forecasts and remaining frontier knowledge into practical Sunspire/Rootvault/Reeflight recommendations.
 - Visible secured-shelter shutter states now make same-day weather preparation readable directly on built colony structures.
 - Settler campfire story evenings now rotate deterministic Mira/Tobin/Ila road stories with migration-safe once-per-day repetition.
-- Renewable frontier care opportunities at outer expedition sites that remain optional and bounded.
+- Renewable frontier care opportunities now give the three outer expedition sites optional thematic three-day care interactions.
 - Photo-mode composition controls for screenshot framing without persisted UI state.
 
 **Exit criteria**

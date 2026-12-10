@@ -1252,24 +1252,9 @@ Secure shelters now has an immediate readable colony visual: built structures ga
 
 After caravan arrival, evening and night now expose a walkable campfire story target beside the lantern camp. Mira, Tobin and Ila rotate deterministic short road stories by day, with a closing line that acknowledges decorations, Ark restoration or the still-unfolding colony. A migration-safe `campfireStoryDay` bounds repetition to one story per day, grants no resources and never blocks progression.
 
-### Task 76: Add renewable frontier care opportunities
+### Task 76: Add renewable frontier care opportunities — completed
 
-Add small repeatable care actions at the three outer expedition sites after their records are found: clearing dust, resetting panels or checking moorings. Actions should be deterministic, cooldown-bound, inexpensive and grant bounded materials/XP without becoming chores.
-
-**Acceptance criteria:**
-- [ ] Each outer site has one thematic care interaction.
-- [ ] Cooldown state is migration-safe and site-specific.
-- [ ] Rewards are bounded and cannot replace primary exploration.
-- [ ] Journal or field feedback explains the care outcome.
-- [ ] Tests cover unlock, reward, cooldown and migration behavior.
-
-**Verification:** state/journal tests, typecheck, `npm run ci`, production browser screenshot.
-
-**Dependencies:** Tasks 2, 39, 61
-
-**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.ts`, `src/systems/journal.ts`, tests
-
-**Estimated scope:** Medium-large: 4–6 files
+Sunspire Array, Rootvault Greenhouse and Reeflight Mooring now expose small care interactions after their field records are found. Each walkable site target has a thematic action, bounded +1 material and +10 XP reward, concise field feedback and an independent migration-safe three-day cooldown stored in `frontierCare`. Care remains optional and cannot replace primary exploration.
 
 ### Task 77: Add photo-mode composition controls
 
