@@ -32,4 +32,24 @@ describe('expedition journal', () => {
     expect(station.body).toContain('stationmaster’s key')
     expect(entries.some(entry => entry.id === 'site-yard')).toBe(false)
   })
+
+  it('archives caravan arrival, completed settler requests and decorations in deterministic order', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.caravan.requests.tobin = 'done'
+    s.caravan.requests.mira = 'done'
+    s.decorations = ['signalBanner', 'waylights']
+    const entries = journalEntries(s)
+    const colonyIds = entries.filter(entry => entry.kind === 'colony').map(entry => entry.id)
+    expect(colonyIds).toEqual(['colony-caravan', 'settler-mira', 'settler-tobin', 'decoration-waylights', 'decoration-signalBanner'])
+    expect(entries.find(entry => entry.id === 'colony-caravan')?.body).toContain('Forty-seven')
+    expect(entries.find(entry => entry.id === 'settler-mira')?.body).toContain('brake shoes')
+    expect(entries.find(entry => entry.id === 'decoration-waylights')?.meta).toBe('Colony decoration placed')
+  })
+
+  it('omits living-colony milestones before the caravan arrives', () => {
+    const entries = journalEntries(newState())
+    expect(entries.some(entry => entry.kind === 'colony')).toBe(false)
+  })
+
 })

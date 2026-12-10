@@ -1,12 +1,15 @@
+import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
+import { DECORATIONS, decorationOrder } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { FIRST_JOURNAL } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
+import { caravanArrived } from './state'
 import type { State } from './state'
 
 export type JournalEntry = {
   id: string
-  kind: 'journal' | 'sector' | 'site'
+  kind: 'journal' | 'sector' | 'site' | 'colony'
   title: string
   meta: string
   body: string
@@ -43,6 +46,37 @@ export function journalEntries(s: State): JournalEntry[] {
       title: site.name,
       meta: `${ZONES[site.zone].name} · ${status === 'recovered' ? 'cache recovered' : 'field record charted'}`,
       body: status === 'recovered' ? `${site.log.text}\n\n${site.cache.text}` : site.log.text,
+    })
+  }
+
+
+  if (caravanArrived(s)) {
+    entries.push({
+      id: 'colony-caravan',
+      kind: 'colony',
+      title: 'The caravan chooses Neonstead',
+      meta: 'Living colony · caravan arrived',
+      body: 'The caravan that followed the beacon has stopped moving. Forty-seven survivors stepped out of the cold-car era and chose the warm perimeter of Neonstead. The wagons are still wagons, but nobody asks them to be lifeboats anymore.',
+    })
+    for (const id of caravanOrder.filter(id => s.caravan.requests[id] === 'done')) {
+      const settler = CARAVAN_SETTLERS[id]
+      entries.push({
+        id: `settler-${id}`,
+        kind: 'colony',
+        title: `${settler.name}’s request`,
+        meta: 'Caravan request complete',
+        body: settler.request.complete,
+      })
+    }
+  }
+
+  for (const id of decorationOrder.filter(id => s.decorations.includes(id))) {
+    entries.push({
+      id: `decoration-${id}`,
+      kind: 'colony',
+      title: DECORATIONS[id].name,
+      meta: 'Colony decoration placed',
+      body: DECORATIONS[id].detail,
     })
   }
 
