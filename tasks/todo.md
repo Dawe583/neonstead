@@ -820,11 +820,11 @@
 **Description:** Make Sky Scanner tier II meaningfully better by expanding its deterministic next-night forecast from Ember Flats to the zones the player has discovered, without changing resource rewards or requiring new save fields.
 
 **Acceptance criteria:**
-- [ ] Tier I scan feedback keeps the compact Ember Flats forecast.
-- [ ] Tier II scan feedback names each discovered zone and its next-night weather.
-- [ ] Scan cooldown recalls the same zone forecast without granting resources again.
-- [ ] The action label remains compact rather than overflowing the interaction prompt.
-- [ ] Regression tests cover one-zone and multi-zone forecasts.
+- [x] Tier I scan feedback keeps the compact Ember Flats forecast.
+- [x] Tier II scan feedback names each discovered zone and its next-night weather.
+- [x] Scan cooldown recalls the same zone forecast without granting resources again.
+- [x] The action label remains compact rather than overflowing the interaction prompt.
+- [x] Regression tests cover one-zone and multi-zone forecasts.
 
 **Verification:** focused state tests pass, `npm test` passes, production build passes.
 
