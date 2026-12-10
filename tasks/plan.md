@@ -383,6 +383,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 206: Verify bloomvault glow states and renderer budget
 - [x] Task 207: Complete bloomvault glow docs and CI
 
+### Phase 47: Cache-aware patrol routing
+
+- [ ] Task 208: Derive open clue-cache opportunities by zone
+- [ ] Task 209: Project cache opportunities in route previews and travel feedback
+- [ ] Task 210: Add compact cache markers to sector destinations
+- [ ] Task 211: Verify cache-aware routing and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
