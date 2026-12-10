@@ -1752,6 +1752,6 @@ When full network resonance is active, dawn production adds +1 Lumenleaf crop in
 
 Extend stewardship casebook copy with a compact full-resonance active or dormant summary beside the existing frontier and outer resonance summaries without hiding per-site cooldown/sign state.
 
-### Task 190: Verify full resonance and complete docs/CI
+### Task 190: Verify full resonance and complete docs/CI — completed
 
 Cover dormant, one-triad, simultaneous-triad and production-report behavior with focused tests. Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
