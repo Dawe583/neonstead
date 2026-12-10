@@ -108,7 +108,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
-- [ ] New players can learn controls without the removed static instruction panel
+- [x] New players can learn controls without the removed static instruction panel
 - [x] Chapter completions explain unlocks and colony consequences
 - [x] Renderer performance regressions fail locally before reaching GitHub
 - [x] Saves can be moved between web/desktop installs without corrupting existing slots
