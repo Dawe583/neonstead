@@ -310,6 +310,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 166: Verify grand-pattern forecasts in production UI
 - [x] Task 167: Complete grand-pattern forecast docs and CI
 
+### Phase 36: Alignment checklist
+
+- [x] Task 168: Design same-day six-sign checklist states
+- [x] Task 169: Surface the checklist in the scanner casebook
+- [x] Task 170: Verify alignment checklist in production UI
+- [x] Task 171: Complete alignment checklist docs and CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

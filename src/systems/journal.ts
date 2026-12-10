@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierSynergySiteIds, frontierTriadSiteIds } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierSynergySiteIds, frontierTriadSiteIds, grandPatternNight } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -122,6 +122,28 @@ export function journalEntries(s: State): JournalEntry[] {
         const network = triadDay ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
         return `${names[id]}: ${status}; ${progress}${network}.`
       }).join(' '),
+    })
+  }
+
+  if (!s.grandPatternDay && s.frontierTriadDay && s.outerTriadDay && s.scannedDay === s.day && grandPatternNight(s.day)) {
+    const hours = s.time / 60
+    const night = hours < 5.5 || hours >= 19.5
+    const recorded = (id: (typeof frontierSynergySiteIds)[number]) => s.frontierSynergy[id] === s.day
+    const nightState = (id: (typeof frontierSynergySiteIds)[number]) => recorded(id) ? 'recorded' : night ? 'open' : 'pending'
+    const states = [
+      ['First light', recorded('solarspur') ? 'recorded' : hours < 5.5 ? 'pending' : hours < 12 ? 'open' : 'missed'],
+      ['Relay phase', recorded('signalhive') ? 'recorded' : s.calibratedDay === s.day ? 'open' : 'pending'],
+      ['Irrigation memory', recorded('rootvault') ? 'recorded' : s.sites.rootvault === 'recovered' ? 'open' : 'pending'],
+      ['Rain threads', nightState('sporeloom')],
+      ['Charged lens', nightState('tidewell')],
+      ['Green flashes', nightState('reefpost')],
+    ]
+    entries.push({
+      id: 'clue-grand-checklist',
+      kind: 'clue',
+      title: 'Six-sign alignment checklist',
+      meta: 'Scanner casebook',
+      body: states.map(([label, state]) => `${label}: ${state}`).join('; ') + '.',
     })
   }
 

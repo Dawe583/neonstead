@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { frontierCareSiteIds } from '../data/expedition'
 import { filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
-import { newState } from './state'
+import { grandPatternNight, newState } from './state'
 
 describe('expedition journal', () => {
   it('always opens with the Warden’s first entry and the starting sector', () => {
@@ -253,6 +253,39 @@ describe('expedition journal', () => {
     expect(complete?.kind).toBe('clue')
     expect(complete?.title).toBe('Outer triad complete')
     expect(complete?.body).toContain('first light')
+  })
+
+  it('shows a live six-sign checklist only on scanned unlocked alignment days', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1)
+      .find(value => grandPatternNight(value))!
+    const s = newState()
+    s.day = day
+    s.time = 8 * 60
+    s.frontierTriadDay = 1
+    s.outerTriadDay = 1
+    expect(journalEntries(s).some(entry => entry.id === 'clue-grand-checklist')).toBe(false)
+
+    s.scannedDay = day
+    const entries = journalEntries(s)
+    const checklist = entries.find(entry => entry.id === 'clue-grand-checklist')
+    expect(checklist?.title).toBe('Six-sign alignment checklist')
+    expect(checklist?.body).toContain('First light: open')
+    expect(checklist?.body).toContain('Relay phase: pending')
+    expect(checklist?.body).toContain('Rain threads: pending')
+
+    s.frontierSynergy.solarspur = day
+    s.frontierSynergy.signalhive = day
+    s.sites.rootvault = 'recovered'
+    s.time = 22 * 60
+    const nightChecklist = journalEntries(s).find(entry => entry.id === 'clue-grand-checklist')!
+    expect(nightChecklist.body).toContain('First light: recorded')
+    expect(nightChecklist.body).toContain('Relay phase: recorded')
+    expect(nightChecklist.body).toContain('Irrigation memory: open')
+    expect(nightChecklist.body).toContain('Rain threads: open')
+    expect(nightChecklist.body).toContain('Green flashes: open')
+
+    s.grandPatternDay = day
+    expect(journalEntries(s).some(entry => entry.id === 'clue-grand-checklist')).toBe(false)
   })
 
   it('tracks same-day grand-pattern progress and completion in the casebook', () => {
