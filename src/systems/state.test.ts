@@ -173,6 +173,7 @@ describe('The Ark story', () => {
 
   it('opens both archives in sequence and uses shelter, farming, and the relay to reach Chapter 4', () => {
     const s = newState()
+    s.day = 8
     const lyra = { type: 'crew', id: 'lyra' } as const
     const kael = { type: 'crew', id: 'kael' } as const
     const nova = { type: 'crew', id: 'nova' } as const
@@ -272,6 +273,7 @@ describe('The Ark story', () => {
     const xp = s.xp
     expect(interact(s, open)).toContain('isn’t ready')
     expect(s.xp).toBe(xp)
+    s.day = 8
     expect(interact(s, { type: 'crew', id: 'nova' })).toContain('amended those forty-seven files')
     expect(interact(s, { type: 'camp' })).toContain('Energy restored')
     expect(interact(s, { type: 'crop' })).toContain('Bed tilled')
@@ -1592,7 +1594,17 @@ it('lets settled caravan members react to neon rain', () => {
   s.caravan.requests.mira = 'done'
   s.day = Array.from({ length: 20 }, (_, i) => i + 1)
     .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
-  expect(interact(s, { type: 'settler', id: 'mira' })).toContain('rain')
+  expect(interact(s, { type: 'settler', id: 'mira' })).toMatch(/rain/i)
   s.day = 8
   expect(interact(s, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.dialogue[chapter(s) - 1])
+})
+
+it('lets recruited crew react to neon rain shelter routines', () => {
+  const s = newState()
+  s.crew.kael = 0
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  expect(interact(s, { type: 'crew', id: 'kael' })).toMatch(/rain/i)
+  s.day = 8
+  expect(interact(s, { type: 'crew', id: 'kael' })).toBe(CREW.kael.dialogue[chapter(s) - 1])
 })

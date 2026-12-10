@@ -4,6 +4,7 @@ export const CREW = {
     work: { x: 39, y: 30 }, rest: { x: 41, y: 30 },
     perk: 'Salvager · +1 alloy from wrecks at Lv. 2',
     intro: 'A home that survives the night. That’s my kind of miracle. Put me to work, Warden.',
+    rain: 'Rain finds every bad seam eventually. Better it finds them while I still have daylight and dry fingers.',
     waiting: '',
     dialogue: [
       'A straight weld is a promise. The frontier remembers the ones you break.',
@@ -18,6 +19,7 @@ export const CREW = {
     work: { x: 46, y: 25 }, rest: { x: 45, y: 27 },
     perk: 'Recovery · +2 max energy at Lv. 2',
     intro: 'I was built to keep people alive. Nobody specified they had to be the people who built me.',
+    rain: 'Neon rain is chemically dramatic and medically tedious. Stay under cover unless you enjoy glowing coughs.',
     waiting: 'A habitat first. I can treat a dust cough, Warden. I cannot treat an entire atmosphere.',
     dialogue: [
       'Your pulse is elevated. That is not a criticism. Probably.',
@@ -32,6 +34,7 @@ export const CREW = {
     work: { x: 56, y: 26 }, rest: { x: 56, y: 29 },
     perk: 'Tuner · 1 fewer circuit for the relay at Lv. 2',
     intro: 'There’s a voice under the static. I can map it, but I’ll need a relay that can hear past the ridge.',
+    rain: 'The rain bends the static into ribbons. Somewhere under all that color, the real signal keeps its rhythm.',
     waiting: 'The ridge carries sound beautifully. Unfortunately it doesn’t carry water. Build a condenser; then I can stay and listen.',
     dialogue: [
       'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
@@ -46,6 +49,7 @@ export const CREW = {
     work: { x: 57, y: 35 }, rest: { x: 55, y: 34 },
     perk: 'Efficient rig · activation costs no energy at Lv. 2',
     intro: 'Nobody wanted to fly into that storm. I’m Nobody. Give me a lift crew and I’ll raise your antenna.',
+    rain: 'I have flown worse rain, but never prettier rain. Still not taking the rig up in it.',
     waiting: 'I can land in a sandstorm, but I refuse to drink one. Get a condenser online and you’ve got a pilot.',
     dialogue: [
       'Rule one of frontier flying: if it rattles, it’s still attached.',
