@@ -286,6 +286,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 151: Verify outer network utility and renderer budget
 - [x] Task 152: Complete outer-network docs and CI verification
 
+### Phase 33: Outer network lighting
+
+- [x] Task 153: Light first-light Sunspire conditions
+- [x] Task 154: Light mastered Rootvault conditions
+- [x] Task 155: Light night Reeflight conditions
+- [x] Task 156: Verify outer lighting states and renderer budget
+- [x] Task 157: Complete outer-lighting docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

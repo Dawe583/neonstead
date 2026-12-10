@@ -4,6 +4,18 @@ import { weatherAt } from '../systems/weather'
 import { expeditionSignalLights } from './expeditionLights'
 
 describe('expedition signal lights', () => {
+  it('marks only maintained or strong expedition signals as readable daylight glows', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(false)
+    s.outerTriadDay = 8
+    s.frontierSynergy.solarspur = 10
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(true)
+    s.time = 8 * 60
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(true)
+  })
+
   it('keeps Signal Hive dim unless the relay is calibrated for the current day', () => {
     const s = newState()
     s.day = 20
@@ -34,6 +46,39 @@ describe('expedition signal lights', () => {
     s.calibratedDay = 0
     s.frontierSynergy.signalhive = 17
     expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
+  })
+
+  it('lights Sunspire strongly only during first light', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeLessThan(.35)
+
+    s.time = 8 * 60
+    const active = expeditionSignalLights(s).solarspur
+    expect(active.intensity).toBeGreaterThan(.78)
+    expect(active.radius).toBeGreaterThan(44)
+    expect(active.color).toBe(0xf2cf7a)
+  })
+
+  it('uses a medium Sunspire glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    s.outerTriadDay = 8
+    s.frontierSynergy.solarspur = 10
+    const maintained = expeditionSignalLights(s).solarspur
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.44)
+    expect(maintained.intensity).toBeLessThan(.78)
+    expect(maintained.radius).toBeGreaterThan(30)
+    expect(maintained.radius).toBeLessThan(44)
+
+    s.time = 8 * 60
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeGreaterThan(.78)
+
+    s.time = 15 * 60
+    s.frontierSynergy.solarspur = 7
+    expect(expeditionSignalLights(s).solarspur.intensity).toBeLessThan(.35)
   })
 
   it('keeps Sporeloom dim except during local neon rain', () => {
@@ -74,6 +119,39 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).sporeloom.intensity).toBeLessThan(.35)
   })
 
+  it('lights Rootvault strongly after the irrigation sequence is mastered', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.rootvault = 'charted'
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeLessThan(.35)
+
+    s.sites.rootvault = 'recovered'
+    const active = expeditionSignalLights(s).rootvault
+    expect(active.intensity).toBeGreaterThan(.76)
+    expect(active.radius).toBeGreaterThan(43)
+    expect(active.color).toBe(0x8ed0a2)
+  })
+
+  it('uses a medium Rootvault glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.rootvault = 'charted'
+    s.outerTriadDay = 8
+    s.frontierSynergy.rootvault = 10
+    const maintained = expeditionSignalLights(s).rootvault
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.43)
+    expect(maintained.intensity).toBeLessThan(.76)
+    expect(maintained.radius).toBeGreaterThan(31)
+    expect(maintained.radius).toBeLessThan(43)
+
+    s.sites.rootvault = 'recovered'
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeGreaterThan(.76)
+
+    s.sites.rootvault = 'charted'
+    s.frontierSynergy.rootvault = 7
+    expect(expeditionSignalLights(s).rootvault.intensity).toBeLessThan(.35)
+  })
+
   it('keeps Tidewell dim except beneath charged coastal skies', () => {
     const clear = newState()
     clear.day = 13
@@ -90,6 +168,39 @@ describe('expedition signal lights', () => {
       expect(active.radius).toBeGreaterThan(46)
       expect(active.color).toBe(0x91c8ef)
     }
+  })
+
+  it('lights Reeflight strongly only during nighttime green flashes', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 12 * 60
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
+
+    s.time = 21 * 60
+    const active = expeditionSignalLights(s).reefpost
+    expect(active.intensity).toBeGreaterThan(.8)
+    expect(active.radius).toBeGreaterThan(45)
+    expect(active.color).toBe(0x7fd6dc)
+  })
+
+  it('uses a medium Reeflight glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 12 * 60
+    s.outerTriadDay = 8
+    s.frontierSynergy.reefpost = 10
+    const maintained = expeditionSignalLights(s).reefpost
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(32)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.time = 21 * 60
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeGreaterThan(.8)
+
+    s.time = 12 * 60
+    s.frontierSynergy.reefpost = 7
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
   })
 
   it('uses a medium Tidewell glow for maintained network links', () => {

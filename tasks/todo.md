@@ -1585,3 +1585,25 @@ Focused tests covered activation, dawn production, stale links, incomplete triad
 ### Task 152: Complete outer-network docs and CI verification — completed
 
 Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.
+
+## Phase 33 backlog briefs
+
+### Task 153: Light first-light Sunspire conditions — completed
+
+Sunspire now uses a strong amber-white glow during first light, a medium maintained-network glow when its outer sign is fresh outside that window, and a restrained dim state otherwise.
+
+### Task 154: Light mastered Rootvault conditions — completed
+
+Rootvault now uses a strong green glow after the irrigation cache sequence has been mastered through recovery, a medium maintained-network glow for fresh outer signs before recovery, and a restrained dim state otherwise.
+
+### Task 155: Light night Reeflight conditions — completed
+
+Reeflight now uses a strong cyan-green glow during the nighttime green-flash window, a medium maintained-network glow when its outer sign is fresh in daylight, and a restrained dim state otherwise.
+
+### Task 156: Verify outer lighting states and renderer budget — completed
+
+Focused tests distinguished dim, maintained and strong states for all three outer sites. Expedition glows marked as maintained or strong now remain readable in daylight through the existing bloom render target without making dim states cost an extra daytime pass; production-browser verification captured all nine states, and renderer smoke returned to 4.00 WebGL flushes per frame.
+
+### Task 157: Complete outer-lighting docs and CI verification — completed
+
+Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.

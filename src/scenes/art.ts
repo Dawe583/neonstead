@@ -11,7 +11,7 @@ import { blockLights, blockSprite } from './buildings'
 import { disk, hash, paint, shade } from './pixels'
 import type { Ink } from './pixels'
 
-export type Light = { x: number; y: number; radius: number; color: number; intensity: number; flicker?: number; pulse?: number }
+export type Light = { x: number; y: number; radius: number; color: number; intensity: number; flicker?: number; pulse?: number; daytime?: boolean }
 
 function shard(r: Ink, x: number, base: number, h: number, w: number, c: number[]) {
   for (let i = 0; i < h; i++) {
