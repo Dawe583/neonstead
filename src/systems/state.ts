@@ -636,8 +636,11 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'site-cache') {
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
+      if (a.id === 'signalhive') return 'Signal Hive cache · phase handshake'
       if (a.id === 'rootvault') return 'Rootvault cache · arch sign'
+      if (a.id === 'sporeloom') return 'Sporeloom cache · rain valves'
       if (a.id === 'reefpost') return 'Reeflight cache · tide flashes'
+      if (a.id === 'tidewell') return 'Tidewell cache · charged lens'
     }
     return text('action.siteCache')
   }

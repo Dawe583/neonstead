@@ -1809,10 +1809,17 @@ describe('Landmark expeditions', () => {
     s.sites.solarspur = 'charted'
     s.sites.rootvault = 'charted'
     s.sites.reefpost = 'charted'
+    s.day = 5
     s.time = 15 * 60
     expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Sunspire cache · panel sign')
     expect(actionLabel(s, { type: 'site-cache', id: 'rootvault' })).toBe('Rootvault cache · arch sign')
     expect(actionLabel(s, { type: 'site-cache', id: 'reefpost' })).toBe('Reeflight cache · tide flashes')
+    s.sites.signalhive = 'charted'
+    s.sites.sporeloom = 'charted'
+    s.sites.tidewell = 'charted'
+    expect(actionLabel(s, { type: 'site-cache', id: 'signalhive' })).toBe('Signal Hive cache · phase handshake')
+    expect(actionLabel(s, { type: 'site-cache', id: 'sporeloom' })).toBe('Sporeloom cache · rain valves')
+    expect(actionLabel(s, { type: 'site-cache', id: 'tidewell' })).toBe('Tidewell cache · charged lens')
     s.time = 8 * 60
     expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
     s.frontierCare.rootvault = s.day
