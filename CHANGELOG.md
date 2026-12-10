@@ -10,7 +10,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Crew routines, colony capacity/comfort, settler dawn jobs and high-comfort bonuses.
 - Enterable Water Condenser, Signal Relay, Sky Scanner, Glowhouse, Scrap Foundry and Field Habitat utility stations.
 - Emberroot farming, shared meals, foundry alloy conversion, shelter weather preparation and visible construction staging.
-- Weather-dependent station opportunities: neon rain boosts water condensation, aurora nights visibly double sky-scan rewards and ember dust exposes extra salvage. Crew and settlers also react to neon rain and aurora nights, and the Sky Scanner now reports deterministic next-night forecasts after scanning, expanding to discovered zones at tier II.
+- Weather-dependent station opportunities: neon rain boosts water condensation, aurora nights visibly double sky-scan rewards and ember dust exposes extra salvage. Crew and settlers also react to neon rain, ember dust and aurora nights, and the Sky Scanner now reports deterministic next-night forecasts after scanning, expanding to discovered zones at tier II.
 - Epilogue Ark restoration projects: the medbay permanently raises maximum energy and hydroponics adds bounded morning crop production.
 - Remappable movement, interaction, quick-use and menu bindings with collision-safe defaults.
 - English-only launch copy through a shared text pipeline, with recovery for older stored language settings.
