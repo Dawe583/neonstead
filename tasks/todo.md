@@ -1607,3 +1607,25 @@ Focused tests distinguished dim, maintained and strong states for all three oute
 ### Task 157: Complete outer-lighting docs and CI verification — completed
 
 Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.
+
+## Phase 34 backlog briefs
+
+### Task 158: Record grand-pattern completion state
+
+Add a migration-safe one-time day field for Grand Frontier Pattern completion. Save validation should reject malformed values and versioned migration should initialize older saves without disturbing either triad day.
+
+### Task 159: Reward same-day six-sign mastery
+
+When correct care records the sixth distinct sign on the same in-game day, completion should trigger exactly once, grant a bounded +50 XP reward and explain the whole-map pattern in the care feedback. Repeating care on later days must not retrigger the completion.
+
+### Task 160: Surface grand-pattern progress in casebook
+
+The scanner casebook should show how many of the six signs are recorded for the current day before completion and add a permanent completion clue afterward. It should remain distinct from the existing frontier-triad and outer-triad clues.
+
+### Task 161: Add grand-pattern crew reaction
+
+At least one crew member should have an epilogue reaction that specifically recognizes the whole-map six-sign pattern rather than either triad alone.
+
+### Task 162: Complete grand-pattern verification and docs
+
+Verify exact-once completion, migration, validation, casebook progress and dialogue in focused tests plus production-browser or deterministic evaluation. Update changelog/roadmap/plans/tasks, run full local cloud CI including renderer smoke, push, open a PR and merge to `main`.
