@@ -786,14 +786,16 @@ describe('Epilogue guidance', () => {
     s.story = 'epilogue'
     s.caravan.arrived = true
     const text = objective(s)
-    expect(text).toContain('help Mira repair the caravan brakes')
-    expect(text).toContain('recover landmark caches')
+    expect(text).toContain('repair caravan brakes')
+    expect(text).toContain('place decorations (0/3)')
+    expect(text).toContain('restore Ark (0/2)')
+    expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
     s.caravan.requests.mira = 'done'
     expect(objective(s)).not.toContain('caravan brakes')
-    expect(objective(s)).toContain('help the caravan settlers')
+    expect(objective(s)).toContain('help settlers')
     for (const id of ['tobin', 'ila'] as const) s.caravan.requests[id] = 'done'
-    expect(objective(s)).not.toContain('caravan settlers')
+    expect(objective(s)).not.toContain('help settlers')
   })
 })
 
@@ -896,14 +898,24 @@ describe('Ark restoration projects', () => {
     expect(s.inventory.crop).toBe(1)
   })
 
+  it('guides epilogue players toward unplaced colony decorations', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    expect(objective(s)).toContain('place decorations (0/3)')
+    s.decorations.push('waylights')
+    expect(objective(s)).toContain('place decorations (1/3)')
+    s.decorations.push('memorialPlanter', 'signalBanner')
+    expect(objective(s)).not.toContain('place decorations')
+  })
+
   it('guides epilogue players toward unfinished restoration projects', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('restore Ark systems (0/2)')
+    expect(objective(s)).toContain('restore Ark (0/2)')
     s.arkProjects.push('medbay')
-    expect(objective(s)).toContain('restore Ark systems (1/2)')
+    expect(objective(s)).toContain('restore Ark (1/2)')
     s.arkProjects.push('hydroponics')
-    expect(objective(s)).not.toContain('restore Ark systems')
+    expect(objective(s)).not.toContain('restore Ark (')
   })
 
   it('keeps restoration stations unavailable before the epilogue', () => {

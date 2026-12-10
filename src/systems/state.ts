@@ -346,6 +346,8 @@ export function objective(s: State) {
         if (openRequests.includes('mira')) activities.push(text('objective.helpMira'))
         else if (openRequests.length) activities.push(text('objective.helpSettlers', { done: caravanOrder.length - openRequests.length, total: caravanOrder.length }))
       }
+      const decorated = decorationOrder.filter(id => s.decorations.includes(id)).length
+      if (decorated < decorationOrder.length) activities.push(text('objective.placeDecorations', { done: decorated, total: decorationOrder.length }))
       const restored = arkProjectOrder.filter(id => s.arkProjects.includes(id)).length
       if (restored < arkProjectOrder.length) activities.push(text('objective.restoreArk', { done: restored, total: arkProjectOrder.length }))
       const caches = siteIds.filter(id => s.sites[id] === 'recovered').length
@@ -353,7 +355,7 @@ export function objective(s: State) {
       if (facilityOrder.some(id => structureTier(s, id) < 3)) activities.push(text('objective.upgradeStructures'))
       if (skillPoints(s) > 0 || crewOrder.some(id => crewSkillPoints(s, id) > 0)) activities.push(text('objective.trainCrew'))
       if (!activities.length) activities.push(text('objective.explore'))
-      return text('objective.epiloguePrefix') + activities.slice(0, 3).join(' · ') + '.'
+      return text('objective.epiloguePrefix') + activities.slice(0, 4).join(' · ') + '.'
     }
   }
   if (!hasCrew(s, 'kael')) return text('objective.findKael')
