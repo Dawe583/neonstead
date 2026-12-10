@@ -2905,6 +2905,14 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   outerKael.day = clearDays.find(day => day % 3 === 2)!
   expect(interact(outerKael, { type: 'crew', id: 'kael' })).toContain('First light')
 
+  const grandLyra = newState()
+  grandLyra.story = 'epilogue'
+  grandLyra.crew.lyra = 0
+  grandLyra.time = 12 * 60
+  grandLyra.grandPatternDay = clearDay
+  grandLyra.day = clearDays.find(day => day % 2 === 1)!
+  expect(interact(grandLyra, { type: 'crew', id: 'lyra' })).toContain('Six signs')
+
   const rainy = newState()
   rainy.story = 'epilogue'
   rainy.crew.lyra = 0
