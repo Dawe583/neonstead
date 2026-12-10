@@ -578,11 +578,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.energy--
     }
     s.wrecks.push(a.id)
-    const loot = { alloy: wreck.alloy + Number(perk(s, 'kael')), circuit: wreck.circuit + Number(trained(s, 'reclamation')) }
+    const dust = weatherAt('flats', s.day, s.time).kind === 'ember-dust'
+    const loot = { alloy: wreck.alloy + Number(perk(s, 'kael')) + Number(dust), circuit: wreck.circuit + Number(trained(s, 'reclamation')) }
     transfer(s.inventory, loot, 1)
     reward(s, 25)
     practice(s, 'kael', 10)
-    return report(text('feedback.salvageRecovered', { loot: formatCost(loot) }), 'salvage')
+    const recovered = text('feedback.salvageRecovered', { loot: formatCost(loot) })
+    return report(dust ? `Ember dust peels back from the wreckage and exposes bright seams. ${recovered}` : recovered, 'salvage')
   }
   if (a.type === 'build') {
     const { id } = a

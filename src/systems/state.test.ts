@@ -1627,3 +1627,13 @@ it('lets settled caravan members react to aurora nights', () => {
     .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
   expect(interact(s, { type: 'settler', id: 'ila' })).toMatch(/aurora/i)
 })
+
+it('lets ember dust expose extra alloy while salvaging', () => {
+  const s = newState()
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  const text = interact(s, { type: 'salvage', id: 0 })
+  expect(s.inventory.alloy).toBe(WRECKS[0].alloy + 1)
+  expect(text).toMatch(/ember dust/i)
+  expect(text).toContain(`${WRECKS[0].alloy + 1} Alloy`)
+})
