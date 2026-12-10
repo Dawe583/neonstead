@@ -280,9 +280,58 @@ function listeningPost(r: Ink) {
   crates(r, -73, 14, 0x84a0a8)
 }
 
+function tidewell(r: Ink) {
+  r(dark, -58, 10, 116, 7, .45)
+  for (const y of [4, 9, 14]) {
+    for (let x = -64 + (y % 2) * 4; x < 67; x += 12) {
+      r(0x5f98a9, x, y, 7, 1, .75)
+      r(0x9de6e2, x + 2, y - 1, 3, 1, .8)
+    }
+  }
+  r(dark, -22, -21, 44, 31)
+  r(0x526b78, -19, -18, 38, 25)
+  r(0x89a9ad, -18, -17, 36, 3)
+  for (const [x, h] of [[-20, 24], [18, 24], [-11, 31], [9, 31]] as const) {
+    r(dark, x, -15 + (31 - h), 4, h)
+    r(0x7c8f95, x + 1, -14 + (31 - h), 2, h - 2)
+  }
+  const lensRows: Array<[number, number]> = [[-62, 12], [-68, 22], [-72, 30], [-74, 34], [-72, 30], [-68, 22], [-62, 12]]
+  lensRows.forEach(([y, w], i) => {
+    r(dark, -Math.floor(w / 2) - 2, y - 2, w + 4, 4)
+    r(i % 2 ? 0x6d91a6 : 0x7fb5c5, -Math.floor(w / 2), y - 1, w, 2)
+    if (w > 18) {
+      r(0x9de6e2, -Math.floor(w / 3), y - 1, 3, 2)
+      r(0xd4f6ff, 1, y - 1, 2, 2)
+      r(0x91c8ef, Math.floor(w / 4), y - 1, 4, 2)
+    }
+  })
+  r(dark, -5, -78, 10, 18)
+  r(0x7c8f95, -3, -77, 6, 16)
+  r(0x9de6e2, -2, -79, 4, 4)
+  r(ivory, -1, -78, 2, 1)
+  for (let i = 0; i < 7; i++) {
+    r(0x637e89, -27 + i * 4, -55 + i * 5, 2, 2)
+    r(0x637e89, 26 - i * 4, -55 + i * 5, 2, 2)
+  }
+  r(dark, -38, -4, 18, 12)
+  r(0x637986, -36, -6, 14, 11)
+  r(0x91c8ef, -33, -4, 8, 2)
+  r(dark, 24, -4, 21, 13)
+  r(0x637986, 26, -6, 17, 12)
+  r(0xd4f6ff, 30, -3, 8, 2)
+  for (const [x, y] of [[-52, 0], [-44, 6], [50, 1], [59, 8]] as const) {
+    r(dark, x - 1, y - 5, 4, 7)
+    r(0x91c8ef, x, y - 6, 2, 4)
+    r(0xd4f6ff, x, y - 5, 1, 1)
+  }
+  crates(r, -58, 13, 0x6d91a6)
+  lamps(r, 55, 11, 0x91c8ef)
+  lamps(r, -55, 11, 0x91c8ef)
+}
+
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: listeningPost,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
