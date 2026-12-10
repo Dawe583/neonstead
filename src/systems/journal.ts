@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -118,7 +118,8 @@ export function journalEntries(s: State): JournalEntry[] {
         const readyIn = frontierCareReadyIn(s, id)
         const status = readyIn ? `ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : careSynergyKind(s, id) ? 'bonus active' : 'ready, no bonus'
         const progress = s.frontierSynergy[id] ? 'sign recorded' : 'sign unrecorded'
-        return `${names[id]}: ${status}; ${progress}.`
+        const network = s.frontierTriadDay ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
+        return `${names[id]}: ${status}; ${progress}${network}.`
       }).join(' '),
     })
   }
