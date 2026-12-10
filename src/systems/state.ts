@@ -939,6 +939,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       transfer(s.inventory, { alloy: 1 }, 1)
       synergy = ' The calibrated relay sharpens the handshake: +1 bonus alloy.'
     }
+    if (a.id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') {
+      transfer(s.inventory, { crop: 1 }, 1)
+      synergy = ' The neon rain opens extra growth threads: +1 bonus crop.'
+    }
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++

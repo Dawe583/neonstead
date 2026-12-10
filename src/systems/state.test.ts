@@ -608,6 +608,30 @@ describe('Frontier care opportunities', () => {
     expect(s.inventory.alloy).toBe(3)
   })
 
+  it('adds one bounded Sporeloom crop bonus only during local neon rain', () => {
+    const dry = newState()
+    dry.day = 5
+    dry.time = 12 * 60
+    dry.sites.sporeloom = 'charted'
+    dry.inventory.crop = 0
+    const dryText = interact(dry, { type: 'site-care', id: 'sporeloom' })
+    expect(dryText).not.toContain('neon rain')
+    expect(dry.inventory.crop).toBe(1)
+
+    const rain = newState()
+    rain.day = 2
+    rain.time = 12 * 60
+    rain.sites.sporeloom = 'charted'
+    rain.inventory.crop = 0
+    const rainText = interact(rain, { type: 'site-care', id: 'sporeloom' })
+    expect(weatherAt('canopy', rain.day, rain.time).kind).toBe('neon-rain')
+    expect(rainText).toContain('neon rain')
+    expect(rainText).toContain('+1 bonus crop')
+    expect(rain.inventory.crop).toBe(2)
+    expect(cacheLockOpen(rain, 'sporeloom')).toBe(true)
+    expect(rain.plotPaired).toBe(false)
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
