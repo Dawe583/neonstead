@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contains, escapeAction, escapeOverlay, hudLayout, initialCollapsedPanels, objectiveIndicator } from './hudLayout'
+import { contains, escapeAction, escapeOverlay, hudLayout, initialCollapsedPanels, objectiveIndicator, patrolMarker } from './hudLayout'
 import type { Bounds } from './hudLayout'
 
 const overlap = (a: Bounds, b: Bounds) =>
@@ -96,6 +96,12 @@ describe('HUD scaling density', () => {
         expect((card.y + card.h) * layout.scale).toBeLessThanOrEqual(height)
       }
     }
+  })
+
+  it('prioritizes active patrol signs over merely ready care in compact markers', () => {
+    expect(patrolMarker(0, 0)).toBe('')
+    expect(patrolMarker(2, 0)).toBe('+')
+    expect(patrolMarker(2, 1)).toBe('!')
   })
 
   it('still shrinks to fit small windows', () => {

@@ -291,10 +291,24 @@ export function travelTimeMinutes(s: State) {
   return (s.arkProjects.includes('shuttleBay') ? 30 : 45) - Number(s.calibratedDay === s.day) * 5
 }
 
+export function zoneCarePatrol(s: State, zone: Zone) {
+  const charted = frontierCareSiteIds.filter(id => SITES[id].zone === zone && s.sites[id])
+  const ready = charted.filter(id => frontierCareReadyIn(s, id) === 0)
+  const active = ready.filter(id => careSynergyKind(s, id))
+  return { charted, ready, active }
+}
+
 export function travelRoutePreview(s: State, zone: Zone) {
   if (!travelDestinations(s).includes(zone)) return null
+  const minutes = travelTimeMinutes(s)
   const report = weatherAt(zone, s.day + 1, 22 * 60)
-  return { zone, minutes: travelTimeMinutes(s), weather: report.kind, label: report.label }
+  const arrival = { ...s, time: s.time + minutes }
+  while (arrival.time >= 1440) {
+    arrival.time -= 1440
+    arrival.day++
+  }
+  const patrol = zoneCarePatrol(arrival, zone)
+  return { zone, minutes, weather: report.kind, label: report.label, careReady: patrol.ready.length, careActive: patrol.active.length }
 }
 
 function scanCircuits(s: State) {
@@ -949,7 +963,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const minutes = travelTimeMinutes(s)
     advanceMinutes(s, minutes)
     Object.assign(s, world(TRAVEL_STOPS[zone]))
-    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. ${minutes} minutes pass.`, 'signal')
+    const patrol = zoneCarePatrol(s, zone)
+    const names = (ids: FrontierCareSiteId[]) => ids.map(id => SITES[id].name).join(' and ')
+    const patrolReport = patrol.active.length
+      ? ` Active care signs: ${names(patrol.active)}.`
+      : patrol.ready.length
+        ? ` Care ready: ${names(patrol.ready)}.`
+        : ''
+    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. ${minutes} minutes pass.${patrolReport}`, 'signal')
   }
   if (a.type === 'decorate') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')

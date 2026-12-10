@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -3371,6 +3371,69 @@ describe('Relay road fast travel', () => {
     s.arkProjects.push('shuttleBay')
     expect(travelRoutePreview(s, 'coast')!.minutes).toBe(30)
     expect(travelTimeMinutes(s)).toBe(30)
+  })
+
+  it('previews charted patrol care readiness and active signs by destination', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1).find(value => grandPatternNight(value))!
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'canopy', 'coast']
+    s.day = day
+    s.time = 22 * 60
+    s.sites.rootvault = 'recovered'
+    s.sites.sporeloom = 'charted'
+    s.sites.reefpost = 'charted'
+    s.sites.tidewell = 'charted'
+    s.frontierCare.tidewell = day
+
+    const canopy = travelRoutePreview(s, 'canopy')!
+    expect(canopy.careReady).toBe(2)
+    expect(canopy.careActive).toBe(2)
+    const coast = travelRoutePreview(s, 'coast')!
+    expect(coast.careReady).toBe(1)
+    expect(coast.careActive).toBe(1)
+    expect(zoneCarePatrol(s, 'coast').ready).toEqual(['reefpost'])
+  })
+
+  it('projects patrol previews to arrival time rather than departure time', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1).find(value => grandPatternNight(value))!
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'dunes', 'coast']
+    s.day = day
+    s.time = 18.8 * 60
+    s.sites.reefpost = 'charted'
+    const coast = travelRoutePreview(s, 'coast')!
+    expect(coast.careActive).toBe(1)
+
+    s.time = 11.5 * 60
+    s.sites.solarspur = 'charted'
+    expect(careSynergyKind(s, 'solarspur')).toBe('dawn')
+    const dunes = travelRoutePreview(s, 'dunes')!
+    expect(dunes.careReady).toBe(1)
+    expect(dunes.careActive).toBe(0)
+  })
+
+  it('reports active or ready patrol care after travel time advances', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1).find(value => grandPatternNight(value))!
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'canopy']
+    s.day = day
+    s.time = 21.8 * 60
+    s.sites.rootvault = 'recovered'
+    s.sites.sporeloom = 'charted'
+    const message = interact(s, { type: 'travel', zone: 'canopy' })
+    expect(message).toContain('Active care signs: Rootvault Greenhouse and Sporeloom Terraces')
+
+    const quiet = newState()
+    quiet.structures.push('relay')
+    quiet.discovered = ['flats', 'canopy']
+    quiet.day = day
+    quiet.time = 21.8 * 60
+    quiet.sites.rootvault = 'recovered'
+    quiet.frontierCare.rootvault = day
+    expect(interact(quiet, { type: 'travel', zone: 'canopy' })).not.toContain('care')
   })
 
   it('withholds route previews for offline or unavailable destinations', () => {

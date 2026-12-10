@@ -628,6 +628,23 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Renewal requires all six signs to be correct again inside one later day.
 - Full local cloud CI passes before merge.
 
+### R30 · Frontier patrol routing — completed
+
+**Goal:** make fast travel useful for planning stewardship and Grand Pattern renewal routes rather than only moving between sectors.
+
+**Implemented**
+
+- Route previews derive care readiness and active-sign counts for charted stewardship sites in the destination zone at projected arrival time, including day rollover.
+- Sector-map destination buttons show compact `!` active-sign or `+` ready-care markers beside the existing weather preview.
+- Travel feedback names active or ready care opportunities after arrival time advances, with active signs taking priority.
+- No care cooldowns, rewards, network logic or weather behavior changed.
+
+**Exit criteria**
+
+- Markers and feedback use post-travel state and only charted sites.
+- Compact UI remains readable at the current card size.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
