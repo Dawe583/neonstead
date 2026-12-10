@@ -2963,6 +2963,16 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   expect(lyraLines.some(line => line.includes('relay phase'))).toBe(true)
   expect(lyraLines.some(line => !line.includes('relay phase'))).toBe(true)
 
+  const renewalLyra = newState()
+  renewalLyra.story = 'epilogue'
+  renewalLyra.crew.lyra = 0
+  renewalLyra.day = clearDay
+  renewalLyra.time = 12 * 60
+  renewalLyra.grandPatternDay = clearDay - 2
+  renewalLyra.grandPatternRenewals = 2
+  const renewalLines = Array.from({ length: 3 }, (_, day) => interact({ ...renewalLyra, day: clearDay + day }, { type: 'crew', id: 'lyra' }))
+  expect(renewalLines.some(line => line.includes('held again'))).toBe(true)
+
   const nova = newState()
   nova.story = 'epilogue'
   nova.crew.nova = 0

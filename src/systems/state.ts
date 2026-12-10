@@ -825,6 +825,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         const lines: string[] = [c.dialogue[chapter(s) - 1]]
         if (a.id === 'lyra' && s.calibratedDay === s.day) lines.push('The relay phase you calibrated is holding the scan carrier steady. Weather is not noise when you know how to read it.')
         if (a.id === 'lyra' && s.grandPatternDay) lines.push('Six signs in one day is not luck. It means you listened to the whole frontier grammar before touching any single lock.')
+        if (a.id === 'lyra' && s.grandPatternRenewals) lines.push('The grammar held again because you treated the pattern as maintenance, not a monument. That is how a frontier stays readable.')
         if (a.id === 'nova' && s.nurseryPaired) lines.push('That Emberroot pairing is sound practice. Warm dust-static before watering, stronger roots after morning.')
         if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
         if (a.id === 'kael' && s.frontierTriadDay) lines.push('You read the whole outer pattern, not just one cache. Repeater, rain and charged lens—that is frontier logic done properly.')
