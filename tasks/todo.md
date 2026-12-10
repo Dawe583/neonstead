@@ -1248,24 +1248,9 @@ The weather planning board now appends deterministic outer-site routing advice w
 
 Secure shelters now has an immediate readable colony visual: built structures gain braced shutter/tarp overlays for the protected day, derived entirely from the existing `securedDay` state. The overlays clear automatically after the protected night because the state is same-day only, require no migration or extra persistence and remain cached static sprites within the renderer budget.
 
-### Task 75: Add settler campfire story evenings
+### Task 75: Add settler campfire story evenings — completed
 
-Add optional nighttime campfire story interactions with settlers, rotating deterministic short colony/frontier stories. Limit repetition through a migration-safe persistent day marker while keeping the interaction low-pressure and cosmetic.
-
-**Acceptance criteria:**
-- [ ] Campfire stories are available only after caravan arrival and during evening/night hours.
-- [ ] Stories rotate deterministically and acknowledge colony progress.
-- [ ] Repetition is bounded by a persisted day marker with migration/validation coverage.
-- [ ] Stories do not grant required progression or unbounded resources.
-- [ ] English copy is concise and fits the compact message card.
-
-**Verification:** state/save tests, typecheck, `npm run ci`, production browser screenshot.
-
-**Dependencies:** Tasks 2, 7–10
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/data/caravan.ts`, tests
-
-**Estimated scope:** Medium: 3–5 files
+After caravan arrival, evening and night now expose a walkable campfire story target beside the lantern camp. Mira, Tobin and Ila rotate deterministic short road stories by day, with a closing line that acknowledges decorations, Ark restoration or the still-unfolding colony. A migration-safe `campfireStoryDay` bounds repetition to one story per day, grants no resources and never blocks progression.
 
 ### Task 76: Add renewable frontier care opportunities
 
