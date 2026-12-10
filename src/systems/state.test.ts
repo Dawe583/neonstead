@@ -1617,3 +1617,13 @@ it('lets recruited crew react to aurora nights', () => {
     .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
   expect(interact(s, { type: 'crew', id: 'lyra' })).toMatch(/aurora/i)
 })
+
+it('lets settled caravan members react to aurora nights', () => {
+  const s = newState()
+  s.caravan.arrived = true
+  s.caravan.requests.ila = 'done'
+  s.time = 22 * 60
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+  expect(interact(s, { type: 'settler', id: 'ila' })).toMatch(/aurora/i)
+})

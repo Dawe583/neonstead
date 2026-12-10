@@ -479,7 +479,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 40)
       return report(`${settler.request.complete} +40 XP.`, 'build')
     }
-    if (weatherAt('flats', s.day, s.time).kind === 'neon-rain') return report(settler.rain, 'talk')
+    const weather = weatherAt('flats', s.day, s.time).kind
+    if (weather === 'neon-rain') return report(settler.rain, 'talk')
+    if (weather === 'aurora') return report(settler.aurora, 'talk')
     return report(settler.dialogue[chapter(s) - 1], 'talk')
   }
   if (a.type === 'crew') {
