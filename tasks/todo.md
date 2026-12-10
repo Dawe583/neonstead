@@ -1302,97 +1302,22 @@ Wrong relay calibration and outer-cache attempts now use bounded two-step hint e
 
 ## Phase 20 backlog briefs
 
-### Task 88: Reward calibrated relay and scanner synergy
+### Task 88: Reward calibrated relay and scanner synergy — completed
 
-Let a correctly calibrated relay improve same-day sky-scan reception by one bounded extra Circuit. The interaction should be deterministic, explicit in scan feedback and never stack beyond one bonus per day.
+Correct same-day relay phase calibration now steadies Sky Scanner reception for exactly one additional Circuit on that day’s scan. The pre-scan action label includes the bonus, scan feedback explicitly credits the calibrated relay phase, scan cooldowns prevent repetition and existing aurora, stormglass and signal-archive bonuses remain additive but bounded.
 
-**Acceptance criteria:**
-- [ ] Correct same-day relay calibration adds exactly one Circuit to sky scans.
-- [ ] Bonus is reflected before scanning in action labels and after scanning in feedback.
-- [ ] The bonus cannot repeat or stack across multiple scans.
-- [ ] Existing aurora, stormglass and signal-archive bonuses remain unchanged.
-- [ ] Tests cover calibrated/uncalibrated and cooldown behavior.
+### Task 89: Visualize dust-paired Emberroot growth — completed
 
-**Verification:** state tests, typecheck, production browser check.
+Dust-paired Emberroot nursery growth now shows warm amber/ivory dust-static cues around the Glowhouse nursery bed before harvest. Unpaired growth keeps the existing look, reduced-motion mode avoids moving particles and the effect is derived from existing `nurseryPaired` state with no extra persistence or renderer-budget cost.
 
-**Dependencies:** Tasks 83–87
+### Task 90: Clarify outer cache lock states in labels — completed
 
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+Locked outer caches now use concise clue-domain labels—panel sign, arch sign or tide flashes—while openable and legacy caches keep the existing recovery label. Because cache targets only appear after field records are charted, these labels orient the player without replacing the longer clue text or changing recovery behavior.
 
-**Estimated scope:** Small: 2 files
+### Task 91: Add colony reactions to solved logic mechanisms — completed
 
-### Task 89: Visualize dust-paired Emberroot growth
+Lyra, Nova and Kael now rotate concise epilogue reactions to calibrated relay phases, dust-paired Emberroot and carefully recovered clue-locked caches. Reactions are deterministic alternatives to normal epilogue dialogue, remain subordinate to weather reactions, require no persistent state and never block progression.
 
-Add a subtle warm dust-static visual cue inside the greenhouse while `nurseryPaired` growth is active. The cue should be visible before harvest but remain lightweight and optional.
+### Task 92: Align logic feedback docs and regression checks — completed
 
-**Acceptance criteria:**
-- [ ] Paired nursery growth is visibly distinct inside the Glowhouse.
-- [ ] Unpaired growth keeps the existing greenhouse appearance.
-- [ ] Reduced-motion mode avoids additional moving particles.
-- [ ] No persistent state or renderer-budget regression is added.
-- [ ] Production browser screenshot verifies the cue.
-
-**Verification:** focused tests where practical, typecheck, browser screenshot.
-
-**Dependencies:** Task 86
-
-**Files likely touched:** `src/scenes/interiorArt.ts`, `src/scenes/ColonyScene.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 90: Clarify outer cache lock states in labels
-
-Make outer cache action labels concise but state-aware: locked caches identify their clue domain without replacing field records, while unlocked/openable caches use the existing recovery label.
-
-**Acceptance criteria:**
-- [ ] Locked outer caches have distinct concise labels.
-- [ ] Labels never expose the answer before the field record is read.
-- [ ] Openable and recovered cache behavior remains unchanged.
-- [ ] Compact HUD text does not overflow.
-- [ ] Tests cover locked/openable/unread states.
-
-**Verification:** state tests, typecheck.
-
-**Dependencies:** Tasks 84–85
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 91: Add colony reactions to solved logic mechanisms
-
-Add lightweight rotating dialogue or feedback lines so suitable crew/settlers acknowledge calibrated relay phases, dust-paired Emberroot and recovered clue-locked caches. Reactions should support deduction themes without becoming quest requirements.
-
-**Acceptance criteria:**
-- [ ] At least one crew or settler reaction exists for each major logic mechanism.
-- [ ] Reactions are deterministic, concise and non-repetitive.
-- [ ] No new persistent state is required.
-- [ ] Dialogue does not block progression or replace normal behavior.
-- [ ] Tests cover selection logic.
-
-**Verification:** state/dialogue tests, typecheck.
-
-**Dependencies:** Tasks 83–86
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Medium: 2–3 files
-
-### Task 92: Align logic feedback docs and regression checks
-
-Update player-facing docs/changelog/roadmap/task records for R12 and ensure regression checks cover the implemented feedback systems without weakening renderer or save constraints.
-
-**Acceptance criteria:**
-- [ ] R12 tasks are marked complete only after implementation.
-- [ ] Changelog and roadmap accurately describe player-facing changes.
-- [ ] Full local cloud CI passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] No documentation claims unverified behavior.
-
-**Verification:** full `npm run ci`, documentation review.
-
-**Dependencies:** Tasks 88–91
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R12 documentation, changelog and task records now match the implemented logic-feedback systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
