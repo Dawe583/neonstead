@@ -114,8 +114,8 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 13: Expedition knowledge and travel readability
 
-- [ ] Task 39: Add an expedition journal archive
-- [ ] Task 40: Add direct fast-travel destination selection
+- [x] Task 39: Add an expedition journal archive
+- [x] Task 40: Add direct fast-travel destination selection
 - [ ] Task 41: Add ambient settler camp activity details
 
 ### Checkpoint: Launch confidence

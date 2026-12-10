@@ -884,12 +884,12 @@
 **Description:** Turn the Warden's journal into a readable archive that collects the opening entry, discovered sector knowledge, landmark field records and cache recovery state without adding new save fields.
 
 **Acceptance criteria:**
-- [ ] Journal entries are derived deterministically from existing save state.
-- [ ] The opening journal entry is always available.
-- [ ] Each discovered sector contributes its name and field description.
-- [ ] Charted and recovered expedition sites appear with accurate status and lore.
-- [ ] The journal opens from the pause menu and closes through the existing Escape/focus conventions.
-- [ ] All player-facing copy is English.
+- [x] Journal entries are derived deterministically from existing save state.
+- [x] The opening journal entry is always available.
+- [x] Each discovered sector contributes its name and field description.
+- [x] Charted and recovered expedition sites appear with accurate status and lore.
+- [x] The journal opens from the pause menu and closes through the existing Escape/focus conventions.
+- [x] All player-facing copy is English.
 
 **Verification:** journal derivation tests pass, HUD overlay tests pass, `npm run ci` passes, manual gameplay check.
 
@@ -906,10 +906,10 @@
 **Description:** Improve relay travel from a single cycling button into a compact destination chooser that still uses only discovered sectors, safe road stops and the existing 45-minute cost.
 
 **Acceptance criteria:**
-- [ ] The player can choose any discovered destination instead of only cycling to the next zone.
-- [ ] The current zone is excluded or clearly disabled.
-- [ ] Offline states, interiors, time cost and safe occupancy remain unchanged.
-- [ ] The UI remains compact inside the sector-map card.
+- [x] The player can choose any discovered destination instead of only cycling to the next zone.
+- [x] The current zone is excluded or clearly disabled.
+- [x] Offline states, interiors, time cost and safe occupancy remain unchanged.
+- [x] The UI remains compact inside the sector-map card.
 
 **Verification:** state tests pass, HUD tests pass where practical, `npm run ci` passes, production browser smoke check.
 
