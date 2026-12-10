@@ -200,6 +200,7 @@ const en = {
   'action.tuneCooldown': 'Relay already tuned today',
   'action.scanReady': 'Scan sky currents · +{reward}',
   'action.scanCooldown': 'Sky scan mapped · {forecast} tomorrow',
+    'action.scanZones': 'Sky scan mapped · {count}-zone forecast',
   'action.mealReady': 'Share Emberroot meal',
   'action.mealMissing': 'No Emberroot meal',
   'action.secureReady': 'Secure shelters · -1 Alloy · {forecast} tomorrow',

@@ -638,7 +638,7 @@ describe('Sky scanner station', () => {
     expect(result).toContain(`Ember Flats: ${flats}`)
     expect(result).toContain(`Ion Coast: ${coast}`)
     expect(interact(s, { type: 'scan' })).toContain(`Ion Coast: ${coast}`)
-    expect(actionLabel(s, { type: 'scan' })).toBe(`Sky scan mapped · ${flats} tomorrow`)
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-zone forecast')
   })
 
   it('migrates version 4 saves with the scanner cooldown available', () => {
