@@ -302,6 +302,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 161: Add grand-pattern crew reaction
 - [x] Task 162: Complete grand-pattern verification and docs
 
+### Phase 35: Grand-pattern forecasting
+
+- [ ] Task 163: Add deterministic six-sign alignment helper
+- [ ] Task 164: Surface alignment forecasts on the planning board
+- [ ] Task 165: Distinguish locked, complete and no-alignment states
+- [ ] Task 166: Verify grand-pattern forecasts in production UI
+- [ ] Task 167: Complete grand-pattern forecast docs and CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

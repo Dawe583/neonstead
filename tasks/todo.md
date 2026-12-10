@@ -1629,3 +1629,25 @@ Lyra can now recognize the whole-map six-sign pattern in epilogue dialogue witho
 ### Task 162: Complete grand-pattern verification and docs — completed
 
 Exact-once completion, migration, validation, casebook progress and dialogue were covered by focused tests. Production-browser verification showed the `3/6 signs recorded today` casebook card without overflow, renderer smoke stayed within budget, and documentation/changelog/tasks were aligned before full local cloud CI.
+
+## Phase 35 backlog briefs
+
+### Task 163: Add deterministic six-sign alignment helper
+
+Add a pure helper that determines whether a given night has both canopy neon rain and charged coastal skies, plus a bounded next-alignment search that respects whether tonight is still available.
+
+### Task 164: Surface alignment forecasts on the planning board
+
+After scanning, a player with both triads complete should see the next six-sign alignment within 14 nights and concise route guidance: Sunspire first light, relay calibration, then the night signs after dark.
+
+### Task 165: Distinguish locked, complete and no-alignment states
+
+The planning board should hide grand-pattern forecasting before both triads are complete, acknowledge completion afterward and clearly state when no alignment appears inside the forecast horizon.
+
+### Task 166: Verify grand-pattern forecasts in production UI
+
+Focused tests should cover tonight, tomorrow, later, none, locked and complete states. Production-browser or deterministic evaluation should verify the board copy without overflow, and renderer smoke must remain within budget.
+
+### Task 167: Complete grand-pattern forecast docs and CI
+
+Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main`.

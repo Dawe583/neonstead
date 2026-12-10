@@ -575,6 +575,24 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Ordinary care, sign bonuses, network production and lighting remain unchanged.
 - Full local cloud CI passes before merge.
 
+### R27 · Grand-pattern forecasting — active expansion
+
+**Goal:** make the optional six-sign mastery puzzle plannable rather than dependent on lucky weather knowledge.
+
+**Planned scope**
+
+- Add deterministic helpers that identify nights when canopy neon rain and charged coastal skies coincide.
+- After both triads are complete, the Sky Scanner weather planning board should forecast the next six-sign alignment within a bounded 14-night horizon.
+- Forecast copy should explain the logical route at a high level without replacing scanner zone forecasts or preparation advice.
+- Completion and incomplete-triad states should be distinguished so the board neither spoils the puzzle early nor nags after completion.
+- Documentation and regression coverage are aligned with implementation.
+
+**Exit criteria**
+
+- Forecasts are deterministic, bounded and derived from existing weather rules rather than new randomness.
+- No cooldown, care, network or grand-pattern completion behavior changes.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
