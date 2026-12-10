@@ -152,7 +152,7 @@ The largest gap is no longer the main quest spine. The gap is **life around that
 - Stronger chapter-transition presentation while respecting reduced motion.
 - Audio mixing controls for music, ambience and interaction cues.
 - Accessibility pass: remappable keys, scalable text, colorblind-safe objective markers, reduced flashing.
-- Localization-ready text extraction, with Czech and English as the first target pair.
+- English-only launch text extraction and dialogue consistency, keeping the copy pipeline ready for possible post-launch localization.
 
 **Technical work**
 
@@ -205,7 +205,7 @@ These are deliberately outside the first complete-release commitment:
 | P1 | Crew/NPC routines | Largest “living colony” improvement for relatively contained scope. |
 | P2 | Additional interiors | High visual value, but should reuse the NPC/interior foundation. |
 | P2 | Expanded farming/crafting | Good longevity, but risky if added before save/economy foundations. |
-| P3 | Localization/accessibility expansion | Important for launch, easier after text and UI stabilize. |
+| P3 | English copy/accessibility expansion | Important for launch, easier after text and UI stabilize; localization is post-launch. |
 | P3 | Cross-platform release automation | Essential before launch, not blocking immediate gameplay development. |
 
 ## Engineering rules

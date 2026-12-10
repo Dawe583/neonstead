@@ -589,18 +589,18 @@
 
 ---
 
-## Task 25: Add Czech/English localization foundation for the UI shell
+## Task 25: Add an English-ready text pipeline for the UI shell
 
-**Description:** Add a persistent language setting and translation lookup with Czech and English resources, then localize the title, pause, settings and core shell controls as the first vertical slice.
+**Description:** Add a translation lookup and move the title, pause, settings and core shell controls out of hardcoded rendering as the first vertical slice. The launch UI is English-only; the pipeline only keeps future localization possible.
 
 **Acceptance criteria:**
 - [x] English remains the default and exact fallback for missing translations.
-- [x] Czech can be selected in settings and persists.
-- [x] Title, pause and settings shell labels visibly switch language.
-- [x] Invalid stored language values fall back safely.
+- [x] English is enforced for the launch UI, including older stored settings.
+- [x] Title, pause and settings shell labels render through the shared text pipeline.
+- [x] Invalid stored language values fall back safely to English.
 - [x] Tests cover translation fallback, interpolation where present and settings parsing.
 
-**Verification:** i18n/settings tests pass, `npm run ci` passes, manual Czech/English UI check.
+**Verification:** i18n/settings tests pass, `npm run ci` passes, manual English UI check.
 
 **Dependencies:** Task 24
 
@@ -610,15 +610,15 @@
 
 ---
 
-## Task 26: Localize core gameplay guidance and interaction feedback
+## Task 26: Move core gameplay guidance and feedback into the text pipeline
 
-**Description:** Extract and translate the highest-frequency gameplay feedback, objectives, item/structure names and interaction prompts without changing game behavior.
+**Description:** Extract the highest-frequency gameplay feedback, objectives, item/structure names and interaction prompts without changing game behavior, with consistent English launch copy.
 
 **Acceptance criteria:**
-- [x] Objectives, common feedback and action labels respect the selected language.
+- [x] Objectives, common feedback and action labels render in consistent English.
 - [x] Dynamic numbers/resources interpolate correctly.
 - [x] Missing strings visibly fall back to English rather than crashing.
-- [x] Tests cover representative English/Czech interactions.
+- [x] Tests cover representative English interactions and old stored-language recovery.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
 
@@ -674,7 +674,7 @@
 
 **Acceptance criteria:**
 - [x] Movement/interaction hints appear only when relevant during the first minutes or first new contexts.
-- [x] Hints respect remapped bindings and selected language.
+- [x] Hints respect remapped bindings and the English-only launch UI.
 - [x] Hints are compact and do not cover the player or objective.
 - [x] Hint completion/dismissal persists without adding unstable save fields.
 - [x] Reduced-motion mode avoids animated distraction.
@@ -697,7 +697,7 @@
 - [ ] Every chapter transition has accurate unlock/consequence text.
 - [ ] Cards are dismissible, keyboard accessible and respect reduced motion.
 - [ ] Epilogue guidance remains available after dismissal.
-- [ ] Czech and English text are localized.
+- [ ] English launch text is accurate and consistent.
 - [ ] Existing chapter progression tests still pass.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual chapter-transition check.
@@ -710,16 +710,16 @@
 
 ---
 
-## Task 31: Localize settler and crew dialogue for the main loop
+## Task 31: Polish settler and crew English dialogue for the main loop
 
-**Description:** Extend localization beyond shell/objectives into high-frequency settler requests, crew branch prompts and common dialogue feedback while preserving exact English behavior.
+**Description:** Polish high-frequency settler requests, crew branch prompts and common dialogue feedback in consistent launch English while preserving exact behavior.
 
 **Acceptance criteria:**
-- [ ] Settler request acceptance/completion feedback is localized.
-- [ ] Crew recruitment/training prompts are localized.
+- [ ] Settler request acceptance/completion feedback uses consistent English.
+- [ ] Crew recruitment/training prompts use consistent English.
 - [ ] Dynamic names, resources and quantities interpolate correctly.
-- [ ] Long prose dialogue falls back safely where not yet translated.
-- [ ] Tests cover representative Czech and English flows.
+- [ ] Long prose dialogue stays readable in the compact message cards.
+- [ ] Tests cover representative English flows.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
 
@@ -761,7 +761,7 @@
 - [ ] Import validates shape/version before touching existing saves.
 - [ ] Imported saves pass through the normal migration path.
 - [ ] Existing slot backups are not overwritten before successful validation.
-- [ ] Errors are understandable in English and Czech.
+- [ ] Errors are understandable in English.
 
 **Verification:** save migration/import tests pass, `npm run ci` passes, manual export/import check.
 

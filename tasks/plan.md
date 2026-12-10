@@ -81,10 +81,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 23: Add epilogue Ark restoration projects
 - [x] Task 24: Add remappable core input bindings
 
-### Phase 10: Localization and release readiness
+### Phase 10: English copy and release readiness
 
-- [x] Task 25: Add Czech/English localization foundation for the UI shell
-- [x] Task 26: Localize core gameplay guidance and interaction feedback
+- [x] Task 25: Add an English-ready text pipeline for the UI shell
+- [x] Task 26: Move core gameplay guidance and feedback into the text pipeline
 - [x] Task 27: Add release versioning, changelog and launch verification docs
 
 
@@ -100,7 +100,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [ ] Task 28: Reproduce and fix the desktop packaging matrix
 - [x] Task 29: Replace static controls documentation with contextual onboarding hints
 - [ ] Task 30: Add chapter completion cards with colony unlock summaries
-- [ ] Task 31: Localize settler and crew dialogue for the main loop
+- [ ] Task 31: Polish settler and crew English dialogue for the main loop
 - [ ] Task 32: Add an automated renderer performance smoke budget
 - [ ] Task 33: Add portable save export and import recovery
 - [ ] Task 34: Complete launch dependency and release automation hardening
@@ -127,5 +127,8 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ## Open Questions
 
 - Should the caravan settlers remain permanent colonists, or should some later join the Ark restoration crew?
-- Should Czech localization be player-facing before launch, or post-launch after text stabilizes?
 - Should colony comfort affect bonuses only, or also unlock cosmetic decoration choices?
+
+## Language Decision
+
+The first complete release is English-only. The runtime enforces English UI text and the settings no longer expose a language switch. Localization can return post-launch after the English copy stabilizes, but it is not a launch blocker.
