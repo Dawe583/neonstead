@@ -123,6 +123,11 @@ export const FRONTIER_CARE = {
     text: 'You tighten the beacon chain and recover a waxed seed packet tucked above the tide line.',
     commendation: 'The mooring lights hold steady through another tide because somebody keeps checking them. The journal marks the Warden as a Reeflight steward of the coast road.',
   },
+  tidewell: {
+    label: 'Clean receiver lens', cooldown: 3, reward: { circuit: 1 }, rewardText: '+1 circuit',
+    text: 'You clean salt from the prismatic receiver lens and recover one dry coil from the maintenance cradle.',
+    commendation: 'The receiver lens stays clear enough for charged skies to write their patterns. The journal marks the Warden as a Tidewell steward of the outer coast.',
+  },
 } satisfies Record<string, { label: string; cooldown: number; reward: Cost; rewardText: string; text: string; commendation: string }>
 export type FrontierCareSiteId = keyof typeof FRONTIER_CARE
 export const frontierCareSiteIds = Object.keys(FRONTIER_CARE) as FrontierCareSiteId[]

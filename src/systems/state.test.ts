@@ -568,6 +568,30 @@ describe('Frontier care opportunities', () => {
     expect(journalEntries(s).filter(entry => entry.id === 'care-sporeloom')).toHaveLength(1)
   })
 
+  it('adds renewable Tidewell lens care without changing charged-sky logic', () => {
+    const s = newState()
+    s.day = 13
+    s.time = 22 * 60
+    s.sites.tidewell = 'charted'
+    s.inventory.circuit = 0
+    expect(cacheLockOpen(s, 'tidewell')).toBe(false)
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'tidewell')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(first).toContain('Tidewell Receiver')
+    expect(first).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.frontierCare.tidewell).toBe(13)
+    expect(cacheLockOpen(s, 'tidewell')).toBe(false)
+    expect(interact(s, { type: 'site-care', id: 'tidewell' })).toContain('ready in 3 days')
+    s.day = 16
+    interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(s.frontierCareStats.tidewell).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
