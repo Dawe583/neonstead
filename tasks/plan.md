@@ -190,6 +190,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 91: Add colony reactions to solved logic mechanisms
 - [x] Task 92: Align logic feedback docs and regression checks
 
+### Phase 21: Weather-logic depth
+
+- [ ] Task 93: Add neon-rain Lumenleaf watering logic
+- [ ] Task 94: Reward calibrated relay route guidance
+- [ ] Task 95: Visualize cache lock readiness in target rings
+- [ ] Task 96: Add scanner casebook coverage milestone
+- [ ] Task 97: Complete weather-logic docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
