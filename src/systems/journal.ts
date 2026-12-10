@@ -1,6 +1,6 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { DECORATIONS, decorationOrder } from '../data/colony'
-import { SITES, siteIds } from '../data/expedition'
+import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
@@ -65,6 +65,16 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+
+  for (const id of frontierCareSiteIds.filter(id => s.frontierCareStats[id]?.commended)) {
+    entries.push({
+      id: `care-${id}`,
+      kind: 'site',
+      title: `${SITES[id].name} stewardship`,
+      meta: 'Frontier care commendation',
+      body: FRONTIER_CARE[id].commendation,
+    })
+  }
 
   if (caravanArrived(s)) {
     entries.push({

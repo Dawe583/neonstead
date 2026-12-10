@@ -44,6 +44,7 @@ export type State = {
   securedDay: number
   campfireStoryDay: number
   frontierCare: Partial<Record<FrontierCareSiteId, number>>
+  frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
   nursery: Plot
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
@@ -53,7 +54,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 16
+export const SAVE_VERSION = 17
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -63,7 +64,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, frontierCare: {}, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -858,8 +859,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (readyIn) return report(`${care.label} is already done. The site is ready in ${readyIn} day${readyIn === 1 ? '' : 's'}.`, 'talk')
     transfer(s.inventory, care.reward, 1)
     s.frontierCare[a.id] = s.day
+    const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
+    stats.count++
+    let commendation = ''
+    if (stats.count >= 2 && !stats.commended) {
+      stats.commended = true
+      commendation = ' Stewardship commendation recorded in the expedition journal.'
+    }
+    s.frontierCareStats[a.id] = stats
     reward(s, 10)
-    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}. +10 XP.`, 'tend')
+    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}. +10 XP.${commendation}`, 'tend')
   }
   if (a.type === 'campfire') {
     if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')
@@ -1222,6 +1231,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   15: state => {
     state.frontierCare = typeof state.frontierCare === 'object' && state.frontierCare ? state.frontierCare : {}
   },
+  16: state => {
+    state.frontierCareStats = typeof state.frontierCareStats === 'object' && state.frontierCareStats ? state.frontierCareStats : {}
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1286,10 +1298,18 @@ function validProgressionRecords(state: MutableSave) {
   const frontierCareValid = frontierCare && typeof frontierCare === 'object'
     && Object.entries(frontierCare).every(([id, day]) => frontierCareSiteIds.includes(id as FrontierCareSiteId)
       && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
+  const frontierCareStats = state.frontierCareStats as Record<string, unknown> | undefined
+  const frontierCareStatsValid = frontierCareStats && typeof frontierCareStats === 'object'
+    && Object.entries(frontierCareStats).every(([id, value]) => {
+      if (!frontierCareSiteIds.includes(id as FrontierCareSiteId) || !value || typeof value !== 'object') return false
+      const stats = value as { count?: unknown; commended?: unknown }
+      return Number.isInteger(stats.count) && (stats.count as number) >= 1 && (stats.count as number) <= 100000
+        && typeof stats.commended === 'boolean'
+    })
   const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
     && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
       && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid
 }
 
 function validCoreValues(state: MutableSave) {

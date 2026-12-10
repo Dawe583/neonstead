@@ -6,6 +6,7 @@ import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
+import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
 import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, world } from './state'
 import type { State } from './state'
@@ -531,6 +532,60 @@ describe('Frontier care opportunities', () => {
       const restored = load()!
       expect(restored.saveVersion).toBe(SAVE_VERSION)
       expect(restored.frontierCare).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Frontier care commendations', () => {
+  it('counts site care and adds a journal commendation after repeated stewardship', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.solarspur = 'charted'
+    const first = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(first).not.toContain('commendation')
+    expect(s.frontierCareStats.solarspur).toMatchObject({ count: 1, commended: false })
+    expect(journalEntries(s).some(entry => entry.id === 'care-solarspur')).toBe(false)
+
+    s.day = 13
+    const second = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(second).toContain('commendation')
+    expect(s.frontierCareStats.solarspur).toMatchObject({ count: 2, commended: true })
+    const entries = journalEntries(s).filter(entry => entry.id === 'care-solarspur')
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ kind: 'site', title: 'Sunspire Array stewardship' })
+
+    s.day = 16
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.frontierCareStats.solarspur!.count).toBe(3)
+    expect(journalEntries(s).filter(entry => entry.id === 'care-solarspur')).toHaveLength(1)
+  })
+
+  it('keeps commendations independent by site and migrates version 16 saves', () => {
+    const s = newState()
+    s.sites.rootvault = 'charted'
+    s.sites.reefpost = 'charted'
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.frontierCareStats.reefpost).toBeUndefined()
+
+    const legacy = { ...newState(), saveVersion: 16 } as Partial<State>
+    delete legacy.frontierCareStats
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierCareStats).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects malformed frontier care statistics', () => {
+    const invalid = { ...newState(), frontierCareStats: { solarspur: { count: 'many', commended: true } } }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
+    try {
+      expect(load()).toBeNull()
     } finally {
       vi.unstubAllGlobals()
     }
