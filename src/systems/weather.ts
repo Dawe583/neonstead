@@ -110,3 +110,11 @@ export function crittersFor(zone: Zone, weather: Weather): CritterKind[] {
   if (weather === 'neon-rain') return zone === 'coast' ? coastRainCritters : noCritters
   return ambientCritters[zone]
 }
+
+export function decorationLightScale(kind: Weather) {
+  if (kind === 'stormglass') return { radius: 1.22, intensity: 1.25 }
+  if (kind === 'aurora') return { radius: 1.12, intensity: 1.16 }
+  if (kind === 'ember-dust') return { radius: .86, intensity: .74 }
+  if (kind === 'neon-rain') return { radius: .94, intensity: .9 }
+  return { radius: 1, intensity: 1 }
+}

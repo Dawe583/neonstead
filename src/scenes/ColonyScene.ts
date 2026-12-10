@@ -23,7 +23,7 @@ import type { PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
-import { crittersFor, weatherAt } from '../systems/weather'
+import { crittersFor, decorationLightScale, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
@@ -823,7 +823,8 @@ export class ColonyScene extends Phaser.Scene {
 
   private dynamicLights(time: number) {
     const variantKey = decorationOrderKey(this.s)
-    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey].join('|')
+    const decorationWeather = weatherAt('flats', this.s.day, this.s.time).kind
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather].join('|')
     if (key !== this.dynamicLightKey) {
       this.dynamicLightKey = key
       this.dynamicLightCache = []
@@ -861,20 +862,23 @@ export class ColonyScene extends Phaser.Scene {
       at(ARK, -43, -42, 41, 0xffd18e, .8)
       at(ARK, 43, -42, 41, 0xffd18e, .8)
     }
+    const glowScale = decorationLightScale(decorationWeather)
+    const decorationAt = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1) =>
+      at(p, dx, dy, Math.round(radius * glowScale.radius), color, intensity * glowScale.intensity)
     if (this.s.decorations.includes('waylights')) {
-      at(DECORATIONS.waylights, -8, -15, 20, palette('waylights').glow, .75)
-      at(DECORATIONS.waylights, 0, -14, 22, palette('waylights').glow, .8)
-      at(DECORATIONS.waylights, 8, -15, 20, palette('waylights').glow, .75)
+      decorationAt(DECORATIONS.waylights, -8, -15, 20, palette('waylights').glow, .75)
+      decorationAt(DECORATIONS.waylights, 0, -14, 22, palette('waylights').glow, .8)
+      decorationAt(DECORATIONS.waylights, 8, -15, 20, palette('waylights').glow, .75)
     }
-    if (this.s.decorations.includes('memorialPlanter')) at(DECORATIONS.memorialPlanter, 0, -12, 22, palette('memorialPlanter').accent, .45)
-    if (this.s.decorations.includes('signalBanner')) at(DECORATIONS.signalBanner, 5, -20, 24, palette('signalBanner').signal, .65)
+    if (this.s.decorations.includes('memorialPlanter')) decorationAt(DECORATIONS.memorialPlanter, 0, -12, 22, palette('memorialPlanter').accent, .45)
+    if (this.s.decorations.includes('signalBanner')) decorationAt(DECORATIONS.signalBanner, 5, -20, 24, palette('signalBanner').signal, .65)
     if (this.s.decorations.includes('beaconWindchime')) {
-      at(DECORATIONS.beaconWindchime, -6, -18, 18, palette('beaconWindchime').signal, .5)
-      at(DECORATIONS.beaconWindchime, 7, -17, 18, palette('beaconWindchime').violet, .45)
+      decorationAt(DECORATIONS.beaconWindchime, -6, -18, 18, palette('beaconWindchime').signal, .5)
+      decorationAt(DECORATIONS.beaconWindchime, 7, -17, 18, palette('beaconWindchime').violet, .45)
     }
-    if (this.s.decorations.includes('arkMemoryArch')) at(DECORATIONS.arkMemoryArch, 0, -18, 24, palette('arkMemoryArch').signal, .55)
-    if (this.s.decorations.includes('seedTapestry')) at(DECORATIONS.seedTapestry, 0, -13, 18, palette('seedTapestry').accent, .35)
-    if (this.s.decorations.includes('tideGlassLantern')) at(DECORATIONS.tideGlassLantern, 0, -17, 25, palette('tideGlassLantern').glow, .8)
+    if (this.s.decorations.includes('arkMemoryArch')) decorationAt(DECORATIONS.arkMemoryArch, 0, -18, 24, palette('arkMemoryArch').signal, .55)
+    if (this.s.decorations.includes('seedTapestry')) decorationAt(DECORATIONS.seedTapestry, 0, -13, 18, palette('seedTapestry').accent, .35)
+    if (this.s.decorations.includes('tideGlassLantern')) decorationAt(DECORATIONS.tideGlassLantern, 0, -17, 25, palette('tideGlassLantern').glow, .8)
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })

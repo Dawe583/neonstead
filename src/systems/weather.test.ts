@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { crittersFor, weatherAt } from './weather'
+import { crittersFor, decorationLightScale, weatherAt } from './weather'
 
 it('cycles biome weather across days with labels and intensity', () => {
   const seen = new Set<string>()
@@ -65,4 +65,12 @@ it('makes stormglass a rare deterministic night-only hybrid weather', () => {
   const report = weatherAt('coast', Array.from({ length: 240 }, (_, i) => i + 1)
     .find(day => weatherAt('coast', day, 22 * 60).kind === 'stormglass')!, 22 * 60)
   expect(report.label).toBe('Stormglass night')
+})
+
+it('scales decoration glow subtly with deterministic weather', () => {
+  expect(decorationLightScale('clear')).toEqual({ radius: 1, intensity: 1 })
+  expect(decorationLightScale('aurora').intensity).toBeGreaterThan(1)
+  expect(decorationLightScale('stormglass').radius).toBeGreaterThan(decorationLightScale('aurora').radius)
+  expect(decorationLightScale('ember-dust').intensity).toBeLessThan(1)
+  expect(decorationLightScale('neon-rain').radius).toBeLessThanOrEqual(1)
 })
