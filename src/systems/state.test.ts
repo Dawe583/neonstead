@@ -1789,12 +1789,12 @@ describe('Relay road fast travel', () => {
     s.structures.push('relay')
     s.discovered = ['flats', 'coast']
     const time = s.time
-    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 45 min')
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 45m')
     expect(interact(s, { type: 'travel' })).toContain('Ion Coast')
     expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
     expect(canOccupy(s, s.x, s.y)).toBe(true)
     expect(s.time).toBe(time + 45)
-    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ember Flats · 45 min')
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ember Flats · 45m')
     expect(interact(s, { type: 'travel' })).toContain('Ember Flats')
     expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('flats')
   })

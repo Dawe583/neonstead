@@ -203,7 +203,7 @@ const en = {
     'action.scanZones': 'Sky scan mapped · {count}-zone forecast',
   'action.mealReady': 'Share Emberroot meal',
   'action.mealMissing': 'No Emberroot meal',
-  'action.travelReady': 'Travel to {zone} · 45 min',
+  'action.travelReady': 'Travel to {zone} · 45m',
   'action.travelOffline': 'Road beacon offline',
   'action.secureReady': 'Secure shelters · -1 Alloy · {forecast} tomorrow',
   'action.secureCooldown': 'Shelters already secured for tonight',
