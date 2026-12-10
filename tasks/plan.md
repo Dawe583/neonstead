@@ -308,7 +308,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 164: Surface alignment forecasts on the planning board
 - [x] Task 165: Distinguish locked, complete and no-alignment states
 - [x] Task 166: Verify grand-pattern forecasts in production UI
-- [ ] Task 167: Complete grand-pattern forecast docs and CI
+- [x] Task 167: Complete grand-pattern forecast docs and CI
 
 ### Checkpoint: Launch confidence
 

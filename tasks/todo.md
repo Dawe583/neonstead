@@ -1648,6 +1648,6 @@ The planning board should hide grand-pattern forecasting before both triads are 
 
 Focused tests should cover tonight, tomorrow, later, none, locked and complete states. Production-browser or deterministic evaluation should verify the board copy without overflow, and renderer smoke must remain within budget.
 
-### Task 167: Complete grand-pattern forecast docs and CI
+### Task 167: Complete grand-pattern forecast docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main`.
