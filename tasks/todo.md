@@ -1096,6 +1096,32 @@ Steps:
 
 ---
 
+
+## Task 59: Let settlers react to Ark restoration
+
+Goal: connect the restoration projects back to the people whose colony life they change.
+
+Behavior:
+
+- Mira can react to the restored fabricator, Tobin to restored hydroponics and Ila to the restored medbay.
+- Ark reactions rotate deterministically with chapter dialogue and any available decoration reaction by day.
+- Weather-specific dialogue still takes priority.
+- Reactions derive from persistent Ark project state and add no save fields.
+
+Verification:
+
+- Unit tests cover pre/post restoration dialogue, deterministic rotation and weather priority.
+- Production browser verification confirms an Ark reaction renders in the dialogue card.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add settler-specific Ark reaction copy.
+- Rotate reactions in epilogue settler dialogue.
+- Verify production dialogue and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.

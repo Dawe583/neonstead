@@ -137,6 +137,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 56: Move crew work into restored Ark spaces
 - [x] Task 57: Let Ila tend restored Ark hydroponics
 - [x] Task 58: Archive a completed Ark restoration
+- [ ] Task 59: Let settlers react to Ark restoration
 
 ### Checkpoint: Launch confidence
 
