@@ -70,9 +70,9 @@ describe('expedition journal', () => {
     const s = newState()
     s.arkProjects = ['medbay', 'hydroponics']
     expect(journalEntries(s).some(entry => entry.id === 'ark-restoration-complete')).toBe(false)
-    s.arkProjects.push('fabricator', 'signalArchive')
+    s.arkProjects.push('fabricator', 'signalArchive', 'shuttleBay')
     const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
-    expect(colony.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-hydroponics', 'ark-fabricator', 'ark-signalArchive', 'ark-restoration-complete'])
+    expect(colony.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-hydroponics', 'ark-fabricator', 'ark-signalArchive', 'ark-shuttleBay', 'ark-restoration-complete'])
     const milestone = colony.at(-1)!
     expect(milestone.title).toBe('The Ark breathes again')
     expect(milestone.meta).toBe('All restoration projects complete')
