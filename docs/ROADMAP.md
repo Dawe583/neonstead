@@ -208,7 +208,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Planned scope**
 
-- Sky Scanner weather planning board with deterministic multi-zone preparation advice.
+- Sky Scanner weather planning board now provides deterministic multi-zone preparation advice after the daily scan.
 - Clear next-day consequences for shelter preparation during adverse weather.
 - Rare hybrid stormglass weather with distinct cyan-amber visuals and bounded opportunities.
 - Compact colony photo mode for screenshot-friendly inspection.

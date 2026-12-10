@@ -1217,24 +1217,9 @@ After every Ark restoration project and colony decoration is complete, a golden 
 
 ## Phase 16 backlog briefs
 
-### Task 68: Add a Sky Scanner weather planning board
+### Task 68: Add a Sky Scanner weather planning board — completed
 
-Turn the scanner interior into a practical planning surface: after scanning, players can inspect a compact English-only board with the next two nights, per-zone forecasts when tier II is available, and plain preparation advice tied to neon rain, aurora and ember dust. The board must derive entirely from deterministic state, remain readable at compact HUD scales and require no new save fields.
-
-**Acceptance criteria:**
-- [ ] Scanner interior exposes a forecast board interaction or panel after the daily scan.
-- [ ] Before scanning, the board clearly asks the player to map today’s sky currents.
-- [ ] Tier II/scanner-archive behavior matches existing scanForecast zone and night rules exactly.
-- [ ] Advice is deterministic and does not duplicate the action-bar cooldown text.
-- [ ] Focused HUD/state tests cover scanned, unscanned and multi-zone cases.
-
-**Verification:** focused tests, typecheck, `npm run ci`, production browser screenshot.
-
-**Dependencies:** Tasks 22, 38, 63
-
-**Files likely touched:** `src/systems/state.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, tests
-
-**Estimated scope:** Medium: 4–5 files
+The Sky Scanner interior now has a second station at the chalkboard. Before the daily scan it asks the player to map today’s sky currents; after scanning it reports deterministic one-or-two-night forecasts using the same tier-II multi-zone/archive rules as the scanner and adds concise preparation advice for neon rain, ember dust, aurora or clear travel windows. It needs no new save fields and remains repeatable without duplicating scan-cooldown copy.
 
 ### Task 69: Give shelter preparation clear next-day consequences
 
