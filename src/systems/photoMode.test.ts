@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { playerInputBlocked, worldSimulationActive } from './photoMode'
+import { nextPhotoZoom, playerInputBlocked, worldSimulationActive } from './photoMode'
 
 describe('photo mode input separation', () => {
   it('blocks player input only while photo mode or a panel is active', () => {
@@ -12,5 +12,13 @@ describe('photo mode input separation', () => {
     expect(worldSimulationActive(true, false, false)).toBe(true)
     expect(worldSimulationActive(true, true, false)).toBe(false)
     expect(worldSimulationActive(true, false, true)).toBe(false)
+  })
+
+  it('bounds photo zoom composition controls and reset', () => {
+    expect(nextPhotoZoom(1, 'in')).toBeCloseTo(1.2)
+    expect(nextPhotoZoom(1, 'out')).toBeCloseTo(.8)
+    expect(nextPhotoZoom(1.5, 'in')).toBe(1.5)
+    expect(nextPhotoZoom(.75, 'out')).toBe(.75)
+    expect(nextPhotoZoom(1.4, 'reset')).toBe(1)
   })
 })

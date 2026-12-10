@@ -253,6 +253,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
+    } else if (this.photoMode && (key === '+' || key === '=') && !event.repeat) {
+      this.colony.photoFrame('in')
+    } else if (this.photoMode && (key === '-' || key === '_') && !event.repeat) {
+      this.colony.photoFrame('out')
+    } else if (this.photoMode && key === '0' && !event.repeat) {
+      this.colony.photoFrame('reset')
     } else if (this.photoMode && (key === 'Escape' || key === 'F8') && !event.repeat) {
       this.togglePhoto(false)
     } else if (key === 'F8' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
@@ -590,8 +596,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         ctx.lineTo(x + sx * 28, y)
         ctx.stroke()
       }
-      this.panel({ x: w - 214, y: h - 58, w: 190, h: 36 }, gold)
-      this.button({ x: w - 206, y: h - 51, w: 174, h: 24 }, 'F8 / Esc · Exit photo', () => this.togglePhoto(false), false, true)
+      this.panel({ x: w - 214, y: h - 132, w: 190, h: 110 }, gold)
+      this.fitText('PHOTO MODE', w - 200, h - 121, 162, 8, gold, 400, 'left', pixelFont)
+      this.button({ x: w - 206, y: h - 102, w: 84, h: 23 }, '+ Zoom', () => this.colony.photoFrame('in'))
+      this.button({ x: w - 116, y: h - 102, w: 84, h: 23 }, '− Zoom', () => this.colony.photoFrame('out'))
+      this.button({ x: w - 206, y: h - 74, w: 174, h: 23 }, '0 · Reset frame', () => this.colony.photoFrame('reset'))
+      this.button({ x: w - 206, y: h - 46, w: 174, h: 23 }, 'F8 / Esc · Exit', () => this.togglePhoto(false), false, true)
       return
     }
     const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))

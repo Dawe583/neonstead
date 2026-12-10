@@ -18,7 +18,8 @@ import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leav
 import { crewPosition, settlerPosition } from '../systems/schedules'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
-import { playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
+import { nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
+import type { PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
@@ -126,6 +127,8 @@ export class ColonyScene extends Phaser.Scene {
   private started = false
   private panelOpen = false
   private photoMode = false
+  private photoZoom = 1
+  private photoCamera?: { zoom: number; centerX: number; centerY: number }
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
@@ -443,10 +446,30 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   photo(open: boolean) {
+    if (this.photoMode === open) return
     this.photoMode = open
+    const camera = this.cameras.main
+    if (open) {
+      this.photoZoom = 1
+      this.photoCamera = {
+        zoom: camera.zoom,
+        centerX: camera.scrollX + camera.width / (2 * camera.zoom),
+        centerY: camera.scrollY + camera.height / (2 * camera.zoom),
+      }
+    } else if (this.photoCamera) {
+      camera.setZoom(this.photoCamera.zoom)
+      camera.centerOn(this.photoCamera.centerX, this.photoCamera.centerY)
+      this.photoCamera = undefined
+    }
     this.target = undefined
     this.moving = false
     this.input.keyboard!.resetKeys()
+  }
+
+  photoFrame(action: PhotoZoomAction) {
+    if (!this.photoMode) return
+    this.photoZoom = nextPhotoZoom(this.photoZoom, action)
+    this.cameras.main.setZoom((this.photoCamera?.zoom ?? this.cameras.main.zoom) * this.photoZoom)
   }
 
   private refresh() {
