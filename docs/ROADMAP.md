@@ -227,7 +227,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Planned scope**
 
-- Scanner expedition routing advice that turns deterministic forecasts and remaining frontier knowledge into practical outer-site recommendations.
+- Scanner expedition routing advice now turns deterministic forecasts and remaining frontier knowledge into practical Sunspire/Rootvault/Reeflight recommendations.
 - Visible secured-shelter shutter states so weather preparation can be read directly in the colony.
 - Settler campfire story evenings with deterministic rotation, bounded repetition and migration-safe persistence.
 - Renewable frontier care opportunities at outer expedition sites that remain optional and bounded.

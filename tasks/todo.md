@@ -1240,24 +1240,9 @@ The colony square now has eight fixed-plot decorations. The new Ark memory arch,
 
 ## Phase 17 backlog briefs
 
-### Task 73: Add scanner expedition routing advice
+### Task 73: Add scanner expedition routing advice — completed
 
-Extend the Sky Scanner weather planning board with concise outer-expedition routing advice derived from deterministic forecasts, discovered zones and unrecovered frontier records/caches. It should help players choose when to visit Sunspire Array, Rootvault Greenhouse or Reeflight Mooring without adding persistent state or turning weather into a requirement.
-
-**Acceptance criteria:**
-- [ ] Board advice references at least one outer expedition site when relevant.
-- [ ] Recommendations are deterministic from save state, zone discovery and forecast inputs.
-- [ ] Missing/complete frontier knowledge changes the advice without requiring new save fields.
-- [ ] Advice remains concise inside the compact field message UI.
-- [ ] Tests cover at least two distinct weather-dependent recommendations.
-
-**Verification:** focused state tests, typecheck, `npm run ci`, production browser screenshot.
-
-**Dependencies:** Tasks 39, 61, 68, 70
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 1–2 files
+The weather planning board now appends deterministic outer-site routing advice when scanner coverage, discovered zones and unfinished frontier knowledge align. Charged aurora/stormglass dunes forecasts point toward Sunspire Array, neon-rain canopy forecasts point toward Rootvault Greenhouse and clear coast windows point toward Reeflight Mooring. Recovered sites drop out of the advice automatically and no save fields were added.
 
 ### Task 74: Show secured shelter shutters in the colony
 
