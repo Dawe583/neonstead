@@ -253,6 +253,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
+    } else if (this.photoMode && key === 'ArrowLeft' && !event.repeat) {
+      this.colony.photoPanFrame('left')
+    } else if (this.photoMode && key === 'ArrowRight' && !event.repeat) {
+      this.colony.photoPanFrame('right')
+    } else if (this.photoMode && key === 'ArrowUp' && !event.repeat) {
+      this.colony.photoPanFrame('up')
+    } else if (this.photoMode && key === 'ArrowDown' && !event.repeat) {
+      this.colony.photoPanFrame('down')
     } else if (this.photoMode && (key === '+' || key === '=') && !event.repeat) {
       this.colony.photoFrame('in')
     } else if (this.photoMode && (key === '-' || key === '_') && !event.repeat) {
@@ -596,12 +604,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         ctx.lineTo(x + sx * 28, y)
         ctx.stroke()
       }
-      this.panel({ x: w - 214, y: h - 132, w: 190, h: 110 }, gold)
-      this.fitText('PHOTO MODE', w - 200, h - 121, 162, 8, gold, 400, 'left', pixelFont)
-      this.button({ x: w - 206, y: h - 102, w: 84, h: 23 }, '+ Zoom', () => this.colony.photoFrame('in'))
-      this.button({ x: w - 116, y: h - 102, w: 84, h: 23 }, '− Zoom', () => this.colony.photoFrame('out'))
-      this.button({ x: w - 206, y: h - 74, w: 174, h: 23 }, '0 · Reset frame', () => this.colony.photoFrame('reset'))
-      this.button({ x: w - 206, y: h - 46, w: 174, h: 23 }, 'F8 / Esc · Exit', () => this.togglePhoto(false), false, true)
+      this.panel({ x: w - 214, y: h - 172, w: 190, h: 150 }, gold)
+      this.fitText('PHOTO MODE', w - 200, h - 161, 162, 8, gold, 400, 'left', pixelFont)
+      this.button({ x: w - 206, y: h - 142, w: 84, h: 23 }, '+ Zoom', () => this.colony.photoFrame('in'))
+      this.button({ x: w - 116, y: h - 142, w: 84, h: 23 }, '− Zoom', () => this.colony.photoFrame('out'))
+      this.button({ x: w - 157, y: h - 114, w: 42, h: 22 }, '↑', () => this.colony.photoPanFrame('up'))
+      this.button({ x: w - 206, y: h - 87, w: 42, h: 22 }, '←', () => this.colony.photoPanFrame('left'))
+      this.button({ x: w - 157, y: h - 87, w: 42, h: 22 }, '↓', () => this.colony.photoPanFrame('down'))
+      this.button({ x: w - 108, y: h - 87, w: 42, h: 22 }, '→', () => this.colony.photoPanFrame('right'))
+      this.button({ x: w - 206, y: h - 59, w: 174, h: 23 }, '0 · Reset frame', () => this.colony.photoFrame('reset'))
+      this.button({ x: w - 206, y: h - 31, w: 174, h: 23 }, 'F8 / Esc · Exit', () => this.togglePhoto(false), false, true)
       return
     }
     const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))

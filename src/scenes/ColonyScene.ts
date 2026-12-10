@@ -18,8 +18,8 @@ import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leav
 import { crewPosition, settlerPosition } from '../systems/schedules'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
-import { nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
-import type { PhotoZoomAction } from '../systems/photoMode'
+import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
+import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
@@ -128,6 +128,7 @@ export class ColonyScene extends Phaser.Scene {
   private panelOpen = false
   private photoMode = false
   private photoZoom = 1
+  private photoPan = { x: 0, y: 0 }
   private photoCamera?: { zoom: number; centerX: number; centerY: number }
   private autosave = 0
   private uiTimer = 0
@@ -451,6 +452,7 @@ export class ColonyScene extends Phaser.Scene {
     const camera = this.cameras.main
     if (open) {
       this.photoZoom = 1
+      this.photoPan = { x: 0, y: 0 }
       this.photoCamera = {
         zoom: camera.zoom,
         centerX: camera.midPoint.x,
@@ -469,7 +471,21 @@ export class ColonyScene extends Phaser.Scene {
   photoFrame(action: PhotoZoomAction) {
     if (!this.photoMode) return
     this.photoZoom = nextPhotoZoom(this.photoZoom, action)
-    this.cameras.main.setZoom((this.photoCamera?.zoom ?? this.cameras.main.zoom) * this.photoZoom)
+    if (action === 'reset') this.photoPan = { x: 0, y: 0 }
+    this.applyPhotoFrame()
+  }
+
+  photoPanFrame(action: PhotoPanAction) {
+    if (!this.photoMode) return
+    this.photoPan = nextPhotoPan(this.photoPan, action)
+    this.applyPhotoFrame()
+  }
+
+  private applyPhotoFrame() {
+    const camera = this.cameras.main
+    const base = this.photoCamera
+    camera.setZoom((base?.zoom ?? camera.zoom) * this.photoZoom)
+    if (base) camera.centerOn(base.centerX + this.photoPan.x, base.centerY + this.photoPan.y)
   }
 
   private refresh() {
@@ -731,7 +747,7 @@ export class ColonyScene extends Phaser.Scene {
       const centerY = camera.scrollY + camera.height / 2
       const targetX = this.s.x + this.leadX
       const targetY = this.s.y + this.leadY
-      if (!this.room) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
+      if (!this.room && !this.photoMode) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
       if (!this.room && time < this.introUntil) {
         const left = (this.introUntil - time) / 1500
         camera.setZoom(this.introZoom * (1 + .45 * left * left))
