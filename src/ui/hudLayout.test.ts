@@ -31,6 +31,7 @@ describe('canvas HUD', () => {
     expect(escapeOverlay('confirm')).toBe('title')
     expect(escapeOverlay('settings')).toBe('pause')
     expect(escapeOverlay('saves')).toBe('pause')
+    expect(escapeOverlay('journal')).toBe('pause')
     expect(escapeOverlay('title')).toBe('title')
     expect(escapeOverlay('ending')).toBe('ending')
   })
