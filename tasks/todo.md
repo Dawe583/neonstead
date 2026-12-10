@@ -1770,6 +1770,6 @@ The cache lock should open only when local dunes weather is ember dust during fi
 
 Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
 
-### Task 194: Verify heliograph production rendering and complete docs/CI
+### Task 194: Verify heliograph production rendering and complete docs/CI — completed
 
 Cover deterministic lock states and cache recovery with tests, inspect the new site in a production browser screenshot, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

@@ -356,7 +356,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 191: Add Dustglass Heliograph expedition content and art
 - [x] Task 192: Implement first-light ember-dust cache logic
 - [x] Task 193: Surface the heliograph clue in the scanner casebook
-- [ ] Task 194: Verify heliograph production rendering and complete docs/CI
+- [x] Task 194: Verify heliograph production rendering and complete docs/CI
 
 ### Checkpoint: Launch confidence
 
