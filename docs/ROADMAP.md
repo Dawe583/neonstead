@@ -210,7 +210,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Sky Scanner weather planning board now provides deterministic multi-zone preparation advice after the daily scan.
 - Shelter preparation now has clear next-day supply consequences during adverse weather.
-- Rare hybrid stormglass weather with distinct cyan-amber visuals and bounded opportunities.
+- Rare hybrid stormglass weather now adds deterministic cyan-amber nights, scanner recognition, crew/settler reactions and bounded scan opportunities.
 - Compact colony photo mode for screenshot-friendly inspection.
 - Second wave of expressive fixed-plot decorations using the persistent palette system.
 

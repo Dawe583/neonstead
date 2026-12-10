@@ -1225,24 +1225,9 @@ The Sky Scanner interior now has a second station at the chalkboard. Before the 
 
 Secure shelters now has bounded, deterministic supply consequences in addition to its existing +30 XP severe-weather reward. A prepared neon-rain morning preserves +1 Lumenleaf behind rain shutters; a prepared ember-dust morning recovers +1 Alloy from sealed dust filters. Morning feedback explicitly credits the preparation, unprepared colonies lose nothing and no new persistent fields were needed.
 
-### Task 70: Add rare hybrid stormglass weather
+### Task 70: Add rare hybrid stormglass weather — completed
 
-Add a rare deterministic hybrid weather state where aurora charge catches ember dust, creating a distinctive cyan-amber “stormglass” night. It should have unique visual/lighting treatment, a small positive scan/salvage opportunity and scanner forecasting support without invalidating existing deterministic weather saves.
-
-**Acceptance criteria:**
-- [ ] Stormglass occurs rarely and deterministically from zone/day/night inputs.
-- [ ] It has distinct world lighting/weather visuals within the renderer budget.
-- [ ] Scanner labels, forecasts and relevant reactions recognize it.
-- [ ] Its gameplay bonus is bounded and does not replace aurora or ember-dust identity.
-- [ ] Tests cover determinism, labels and at least one gameplay consequence.
-
-**Verification:** focused weather/state tests, renderer smoke, `npm run ci`, production browser screenshot.
-
-**Dependencies:** Tasks 22, 68
-
-**Files likely touched:** `src/systems/weather.ts`, `src/systems/state.ts`, `src/scenes/ColonyScene.ts`, `src/systems/i18n.ts`, tests
-
-**Estimated scope:** Medium: 4–6 files
+Stormglass is now a rare, deterministic night-only hybrid weather state derived from zone/day inputs without changing save schema or normal weather probabilities. It receives a distinct cyan-amber renderer treatment, HUD/weather labels, scanner forecasting and crew/settler reactions. Sky scans during stormglass yield a bounded +2 circuits like aurora, while scanner-board advice treats it as a rare charge opportunity rather than replacing rain, dust or aurora planning.
 
 ### Task 71: Add a compact colony photo mode
 
