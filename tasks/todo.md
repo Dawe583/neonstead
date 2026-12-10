@@ -1784,6 +1784,6 @@ Add a restrained warm/cyan light to the Dustglass Heliograph only while first li
 
 Focused tests should prove dusty first light glows while clear mornings, afternoons and non-dust weather remain dim. Inspect production rendering and keep renderer smoke inside the existing budget.
 
-### Task 197: Complete heliograph glow docs and CI
+### Task 197: Complete heliograph glow docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

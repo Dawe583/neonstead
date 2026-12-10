@@ -362,7 +362,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 195: Add conditional heliograph expedition glow
 - [x] Task 196: Verify heliograph glow states and renderer budget
-- [ ] Task 197: Complete heliograph glow docs and CI
+- [x] Task 197: Complete heliograph glow docs and CI
 
 ### Checkpoint: Launch confidence
 
