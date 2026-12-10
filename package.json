@@ -57,12 +57,17 @@
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "syncDesktopName": true
+      "syncDesktopName": true,
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "artifactName": "${productName}-${version}-windows-${arch}-setup.${ext}"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "mac": {
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    }
   },
   "overrides": {
     "i18next": "^27.2.11",
