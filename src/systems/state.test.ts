@@ -1690,6 +1690,7 @@ it('restores the previous save slot backup as a reversible swap', () => {
     const original = newState()
     original.day = 3
     saveSlot(original, 1)
+    expect(hasSlotBackup(1)).toBe(false)
     const imported = newState()
     imported.day = 11
     saveSlot(imported, 1)
