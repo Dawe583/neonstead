@@ -1646,3 +1646,16 @@ it('previews the ember dust salvage bonus in the action label', () => {
   s.day = 8
   expect(actionLabel(s, { type: 'salvage', id: 0 })).toBe('Salvage wreck')
 })
+
+it('uses the wreck biome weather for dust salvage bonuses', () => {
+  const id = 5
+  const zone = zoneAt(WRECKS[id].x, WRECKS[id].y)
+  const day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(candidate => weatherAt('flats', candidate, 8 * 60).kind === 'ember-dust'
+      && weatherAt(zone, candidate, 8 * 60).kind !== 'ember-dust')
+  expect(day).toBeDefined()
+  const s = newState()
+  s.day = day!
+  interact(s, { type: 'salvage', id })
+  expect(s.inventory.alloy).toBe(WRECKS[id].alloy)
+})

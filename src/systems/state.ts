@@ -228,6 +228,11 @@ function condenseEnergy(s: State) {
 function scanCircuits(s: State) {
   return weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1
 }
+
+function wreckInDust(s: State, id: number) {
+  const wreck = WRECKS[id]
+  return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
+}
 const crewReady = (s: State, id: CrewId) => id === 'kael'
   || (id === 'nova' && built(s, 'habitat'))
   || ((id === 'lyra' || id === 'jax') && built(s, 'condenser'))
@@ -418,7 +423,7 @@ export function actionLabel(s: State, a: Action): string {
     if (!tier || !readyToBuild(s, a.id)) return text('action.inspect', { name: structureDisplayName(a.id) })
     return text(tier === 1 ? 'action.build' : 'action.upgrade', { name: structureDisplayName(a.id), tier: tierLabel[tier], cost: formatCost(projectCost(s, a.id, tier)) })
   }
-  if (a.type === 'salvage') return text(weatherAt('flats', s.day, s.time).kind === 'ember-dust' ? 'action.salvageDust' : 'action.salvage')
+  if (a.type === 'salvage') return text(wreckInDust(s, a.id) ? 'action.salvageDust' : 'action.salvage')
   if (a.type === 'camp') return text('action.camp')
   if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
@@ -578,7 +583,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.energy--
     }
     s.wrecks.push(a.id)
-    const dust = weatherAt('flats', s.day, s.time).kind === 'ember-dust'
+    const dust = wreckInDust(s, a.id)
     const loot = { alloy: wreck.alloy + Number(perk(s, 'kael')) + Number(dust), circuit: wreck.circuit + Number(trained(s, 'reclamation')) }
     transfer(s.inventory, loot, 1)
     reward(s, 25)
