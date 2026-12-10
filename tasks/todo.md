@@ -1264,24 +1264,9 @@ Photo mode now exposes discoverable pixel-styled zoom in, zoom out and reset con
 
 Sector-map road beacon destinations now include concise deterministic coming-night weather abbreviations, while the road beacon header shows the true 45-minute or shuttle-bay-reduced 30-minute travel time. Fast travel behavior, arrival stops and offline states are unchanged.
 
-### Task 79: Add frontier care commendations
+### Task 79: Add frontier care commendations — completed
 
-Track how many times each outer site has been cared for and award a small cosmetic commendation after repeated care. Commendations should acknowledge stewardship in field feedback or journal text without unbounded resources.
-
-**Acceptance criteria:**
-- [ ] Care counts are site-specific, persistent and migration-safe.
-- [ ] A commendation is acknowledged once per site after repeated care.
-- [ ] Rewards stay bounded and never become required progression.
-- [ ] Existing care cooldowns and rewards remain unchanged.
-- [ ] Validation rejects malformed commendation/count state.
-
-**Verification:** state/save tests, typecheck, production browser screenshot.
-
-**Dependencies:** Task 76
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, `src/systems/journal.ts`
-
-**Estimated scope:** Medium: 3 files
+Repeated care at each outer expedition site now increments migration-safe site-specific `frontierCareStats`. The second completed care awards a once-only stewardship commendation in concise field feedback and adds a permanent thematic expedition-journal entry without extra resources or required progression. Counts keep incrementing for feedback but commendations never duplicate, and malformed stats are rejected by save validation.
 
 ### Task 80: Rotate settler night-watch positions
 

@@ -169,7 +169,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 18: Route mastery and living frontier polish
 
 - [x] Task 78: Add relay route weather previews
-- [ ] Task 79: Add frontier care commendations
+- [x] Task 79: Add frontier care commendations
 - [ ] Task 80: Rotate settler night-watch positions
 - [ ] Task 81: Make decoration lighting weather-reactive
 - [ ] Task 82: Add bounded photo-mode framing pan controls
