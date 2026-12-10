@@ -7,7 +7,7 @@ All notable player-facing changes are documented here. This project uses semanti
 ### Added
 
 - Visible caravan camp with persistent settlers, schedules, chapter-aware dialogue, three completable settler requests and deterministic day/night/weather camp ambience.
-- Placeable cosmetic colony decorations: a Waylight string, Memorial planter, Signal banner, Memory bench and Beacon windchime with fixed ghost plots, thematic material costs, persistent save state, placed-object lighting, epilogue objective progress, contextual placement guidance, dedicated placement feedback, a derived full-completion journal milestone and settler reactions to meaningful decorations and inspectable memory vignettes.
+- Placeable cosmetic colony decorations: a Waylight string, Memorial planter, Signal banner, Memory bench and Beacon windchime with fixed ghost plots, thematic material costs, persistent save state, placed-object lighting, epilogue objective progress, contextual placement guidance, dedicated placement feedback, a derived full-completion journal milestone and settler reactions to meaningful decorations and restored Ark projects, plus inspectable memory vignettes.
 - Crew routines, colony capacity/comfort, settler dawn jobs and high-comfort bonuses.
 - Enterable Water Condenser, Signal Relay, Sky Scanner, Glowhouse, Scrap Foundry and Field Habitat utility stations.
 - Relay-guided fast travel between discovered sector road stops, exposed as a compact sector-map destination chooser with a 45-minute travel cost.
