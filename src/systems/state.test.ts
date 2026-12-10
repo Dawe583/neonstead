@@ -1773,3 +1773,29 @@ it('lets recruited crew react to ember dust', () => {
     .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
   expect(interact(s, { type: 'crew', id: 'jax' })).toMatch(/dust/i)
 })
+
+describe('Relay road fast travel', () => {
+  it('stays offline before the relay or a second discovered zone', () => {
+    const s = newState()
+    s.discovered = ['flats', 'ruins']
+    expect(interact(s, { type: 'travel' })).toContain('road beacon is offline')
+    s.structures.push('relay')
+    s.discovered = ['flats']
+    expect(interact(s, { type: 'travel' })).toContain('road beacon is offline')
+  })
+
+  it('cycles between discovered zones on safe road stops for forty-five minutes', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    const time = s.time
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 45 min')
+    expect(interact(s, { type: 'travel' })).toContain('Ion Coast')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
+    expect(canOccupy(s, s.x, s.y)).toBe(true)
+    expect(s.time).toBe(time + 45)
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ember Flats · 45 min')
+    expect(interact(s, { type: 'travel' })).toContain('Ember Flats')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('flats')
+  })
+})
