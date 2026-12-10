@@ -199,7 +199,7 @@ const en = {
   'action.tuneReady': 'Tune relay · +1 circuit',
   'action.tuneCooldown': 'Relay already tuned today',
   'action.scanReady': 'Scan sky currents · +{reward}',
-  'action.scanCooldown': 'Sky scan already mapped today',
+  'action.scanCooldown': 'Sky scan mapped · {forecast} tomorrow',
   'action.mealReady': 'Share Emberroot meal',
   'action.mealMissing': 'No Emberroot meal',
   'action.secureReady': 'Secure shelters · -1 Alloy · {forecast} tomorrow',

@@ -595,6 +595,15 @@ describe('Sky scanner station', () => {
     expect(actionLabel(s, { type: 'scan' })).toContain('+2 Circuits')
   })
 
+
+  it("shows tomorrow's forecast on a completed sky scan action", () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    const tomorrow = weatherAt('flats', s.day + 1, 8 * 60).label
+    expect(actionLabel(s, { type: 'scan' })).toBe(`Sky scan mapped · ${tomorrow} tomorrow`)
+  })
+
   it('scans once per day and rewards extra circuits during aurora', () => {
     const s = newState()
     s.structures.push('observatory')

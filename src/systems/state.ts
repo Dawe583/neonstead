@@ -436,7 +436,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
-  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown') : text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
+  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown', { forecast: weatherAt('flats', s.day + 1, 8 * 60).label }) : text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
