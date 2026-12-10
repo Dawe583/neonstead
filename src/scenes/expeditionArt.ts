@@ -2,7 +2,7 @@ import type Phaser from 'phaser'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { ARK, ARK_PROJECTS, ARK_STATIONS, arkProjectOrder } from '../data/story'
-import { world } from '../systems/state'
+import { arkReflectionUnlocked, world } from '../systems/state'
 import type { State } from '../systems/state'
 
 type Ink = (c: number, x: number, y: number, w: number, h: number, alpha?: number) => void
@@ -322,6 +322,16 @@ export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {
   }
   r(0x879ca2, -1, -97, 2, 13)
   r(windowColor, -3, -98, 6, 3)
+
+  if (awake && arkReflectionUnlocked(s)) {
+    const reflection = ink(g, world({ x: 73, y: 53 }))
+    reflection(dark, -11, 4, 22, 4, .5)
+    reflection(0x4b5267, -9, 1, 18, 5)
+    reflection(0x91a3a3, -8, 0, 16, 2)
+    reflection(ivory, -6, -2, 12, 2)
+    for (const x of [-7, -2, 3]) reflection(0xffd071, x, -5, 4, 3)
+    reflection(0x79e6dc, -1, -8, 2, 3)
+  }
 
   if (awake) for (const id of arkProjectOrder) {
     const project = ink(g, world(ARK_PROJECTS[id]))
