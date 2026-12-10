@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAMP, START } from '../data/colony'
+import { CAMP, DECORATIONS, START } from '../data/colony'
 import { defaultBindings } from './input'
 import { activeHint, hintMessage, movementComplete } from './hints'
 import { newState, world } from './state'
@@ -48,4 +48,17 @@ describe('contextual onboarding hints', () => {
     expect(hintMessage('quickUse', 'en', bindings)).toBe('Press 6 to eat or 7 to share a meal.')
     expect(hintMessage('menu', 'en', bindings)).toBe('Press Tab for the menu and settings.')
   })
+
+  it('prioritizes decoration guidance at unplaced plots and uses remapped bindings', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    Object.assign(s, world(DECORATIONS.waylights))
+    expect(activeHint(s, [])).toBe('decorate')
+    expect(activeHint(s, ['decorate'])).toBe('interact')
+    const bindings = { ...defaultBindings, action: 'Q' }
+    expect(hintMessage('decorate', 'en', bindings)).toBe('Press Q to place this colony decoration.')
+    s.decorations.push('waylights')
+    expect(activeHint(s, [])).not.toBe('decorate')
+  })
+
 })

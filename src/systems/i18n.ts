@@ -160,6 +160,7 @@ const en = {
   'hud.away': 'AWAY',
   'hint.move': 'Move with {up}/{left}/{down}/{right} or the arrow keys.',
   'hint.interact': 'Press {action} to interact.',
+  'hint.decorate': 'Press {action} to place this colony decoration.',
   'hint.quickUse': 'Press {food} to eat or {meal} to share a meal.',
   'hint.menu': 'Press {menu} for the menu and settings.',
   'hint.fastTravel': 'Open the sector map to use relay fast travel.',

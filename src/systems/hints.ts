@@ -6,7 +6,7 @@ import type { InputBindings } from './input'
 import { canFastTravel, currentTarget, maxEnergy, world } from './state'
 import type { State } from './state'
 
-export const hintIds = ['move', 'interact', 'quickUse', 'menu', 'fastTravel'] as const
+export const hintIds = ['move', 'interact', 'quickUse', 'menu', 'fastTravel', 'decorate'] as const
 export type HintId = typeof hintIds[number]
 
 export function movementComplete(s: State) {
@@ -16,7 +16,9 @@ export function movementComplete(s: State) {
 
 export function activeHint(s: State, dismissedHints: readonly string[]): HintId | undefined {
   if (!dismissedHints.includes('move') && !movementComplete(s)) return 'move'
-  if (!dismissedHints.includes('interact') && currentTarget(s)) return 'interact'
+  const target = currentTarget(s)
+  if (!dismissedHints.includes('decorate') && target?.type === 'decorate') return 'decorate'
+  if (!dismissedHints.includes('interact') && target) return 'interact'
   if (!dismissedHints.includes('quickUse') && s.energy < maxEnergy(s) && (s.inventory.crop > 0 || s.inventory.emberRoot > 0)) return 'quickUse'
   if (!dismissedHints.includes('menu') && movementComplete(s)) return 'menu'
   if (!dismissedHints.includes('fastTravel') && canFastTravel(s)) return 'fastTravel'
