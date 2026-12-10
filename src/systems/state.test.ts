@@ -1798,4 +1798,15 @@ describe('Relay road fast travel', () => {
     expect(interact(s, { type: 'travel' })).toContain('Ember Flats')
     expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('flats')
   })
+
+  it('uses safe road stops in every sector', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
+    for (const zone of ['ruins', 'dunes', 'canopy', 'coast', 'flats'] as const) {
+      expect(interact(s, { type: 'travel' })).toContain(zone === 'flats' ? 'Ember Flats' : zone === 'ruins' ? 'Glassline Ruins' : zone === 'dunes' ? 'Copper Expanse' : zone === 'canopy' ? 'Verdant Vault' : 'Ion Coast')
+      expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe(zone)
+      expect(canOccupy(s, s.x, s.y)).toBe(true)
+    }
+  })
 })
