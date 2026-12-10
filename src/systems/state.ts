@@ -366,6 +366,15 @@ function grandPatternAdvice(s: State) {
   return `${complete}${label}: ${when}. Sunspire first light; relay, caches and night signs after dark.`
 }
 
+function dustglassAdvice(s: State) {
+  if (!s.sites.heliograph || s.sites.heliograph === 'recovered') return ''
+  const target = nextDustglassMorning(s.day, s.time)
+  if (!target) return 'No dusty first light appears in the next 14 mornings.'
+  const delta = target - s.day
+  const when = delta === 0 ? 'this morning' : delta === 1 ? 'tomorrow morning' : `in ${delta} mornings`
+  return `Dustglass window: ${when}.`
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -631,6 +640,18 @@ export function nextGrandPatternNight(day: number, time: number, horizon = 14) {
   const start = time < 12 * 60 ? 0 : 1
   for (let offset = start; offset <= horizon; offset++) {
     if (grandPatternNight(day + offset)) return day + offset
+  }
+  return 0
+}
+
+export function dustglassMorning(day: number) {
+  return weatherAt('dunes', day, 8 * 60).kind === 'ember-dust'
+}
+
+export function nextDustglassMorning(day: number, time: number, horizon = 14) {
+  const start = time < 12 * 60 ? 0 : 1
+  for (let offset = start; offset <= horizon; offset++) {
+    if (dustglassMorning(day + offset)) return day + offset
   }
   return 0
 }
@@ -1134,7 +1155,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     if (s.scannedDay !== s.day) return report('The weather planning board is still blank. Scan today’s sky currents first.')
     const patternAdvice = grandPatternAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}`, 'signal')
+    const dustAdvice = dustglassAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
