@@ -375,7 +375,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 202: Derive deterministic Dustglass windows
 - [x] Task 203: Surface Dustglass forecasts on the planning board
-- [ ] Task 204: Verify Dustglass forecasting and complete docs/CI
+- [x] Task 204: Verify Dustglass forecasting and complete docs/CI
 
 ### Checkpoint: Launch confidence
 

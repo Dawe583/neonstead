@@ -1816,6 +1816,6 @@ Add pure helpers identifying whether a given day has ember dust in the dunes dur
 
 After a same-day scan, the weather planning board should concisely report the next Dustglass window while the heliograph cache is charted and unrecovered. Omit the line for uncharted or recovered states.
 
-### Task 204: Verify Dustglass forecasting and complete docs/CI
+### Task 204: Verify Dustglass forecasting and complete docs/CI — completed
 
 Cover same-day, future, post-noon, horizon, uncharted and recovered behavior. Verify production board copy, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
