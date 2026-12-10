@@ -21,7 +21,7 @@ import type { InputAction } from '../systems/input'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
-import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
+import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, decorationLightScale, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -1168,9 +1168,13 @@ export class ColonyScene extends Phaser.Scene {
     if (!this.activePlay || this.panelOpen) return
     if (this.target) {
       const { x, y } = world(this.target)
+      const lockedCache = this.target.type === 'site-cache' && !cacheLockOpen(this.s, this.target.id)
+      const ring = lockedCache ? 0x9de6e2 : 0xf7d29a
+      const center = lockedCache ? 0xd9ffff : 0xfff4e0
       m.lineStyle(3, 0x1d1826, .82).strokeEllipse(x, y + 5, 18, 8)
-      m.lineStyle(1, 0xf7d29a, .72 + .2 * Math.sin(time / 300)).strokeEllipse(x, y + 5, 18, 8)
-      m.fillStyle(0xfff4e0, .95).fillRect(x - 1, y + 4, 2, 2)
+      m.lineStyle(1, ring, .72 + .2 * Math.sin(time / 300)).strokeEllipse(x, y + 5, 18, 8)
+      m.fillStyle(center, .95).fillRect(x - 1, y + 4, 2, 2)
+      if (lockedCache) m.fillStyle(0x9de6e2, .88).fillRect(x - 3, y + 2, 1, 1).fillRect(x + 2, y + 2, 1, 1)
     }
     const mark = storyTarget(this.s)
     if (mark) {
