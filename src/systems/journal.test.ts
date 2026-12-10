@@ -134,15 +134,21 @@ describe('expedition journal', () => {
     s.structures.push('relay', 'greenhouse')
     s.scannedDay = s.day
     s.sites.solarspur = 'charted'
+    s.sites.signalhive = 'charted'
     s.sites.rootvault = 'charted'
+    s.sites.sporeloom = 'charted'
     s.sites.reefpost = 'charted'
+    s.sites.tidewell = 'charted'
     const clues = journalEntries(s).filter(entry => entry.kind === 'clue')
     expect(clues.map(entry => entry.id)).toEqual([
       'clue-relay-phase',
       'clue-greenhouse-pairing',
       'clue-cache-solarspur',
+      'clue-cache-signalhive',
       'clue-cache-rootvault',
+      'clue-cache-sporeloom',
       'clue-cache-reefpost',
+      'clue-cache-tidewell',
       'clue-casebook-complete',
     ])
     expect(clues[0].meta).toBe('Scanner casebook')
@@ -150,11 +156,13 @@ describe('expedition journal', () => {
     expect(clues[0].body).toContain('amber')
     expect(clues[1].body).toContain('ember-dust static')
     expect(clues[2].body).toContain('first light')
-    expect(clues[3].body).toContain('irrigation arch')
-    expect(clues[4].body).toContain('green flashes')
-    expect(clues[5].title).toBe('Casebook coverage complete')
-    expect(clues[5].meta).toBe('Scanner casebook')
-    expect(clues[5].body).toContain('not a requirement')
+    expect(clues[3].body).toContain('settlement relay')
+    expect(clues[5].body).toContain('neon rain')
+    expect(clues[6].body).toContain('green flashes')
+    expect(clues[7].body).toContain('charged sky')
+    expect(clues[8].title).toBe('Casebook coverage complete')
+    expect(clues[8].meta).toBe('Scanner casebook')
+    expect(clues[8].body).toContain('not a requirement')
 
     delete s.sites.reefpost
     expect(journalEntries(s).some(entry => entry.id === 'clue-casebook-complete')).toBe(false)

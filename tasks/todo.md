@@ -1343,3 +1343,25 @@ The scanner casebook now adds a deterministic “Casebook coverage complete” c
 ### Task 97: Complete weather-logic docs and CI verification — completed
 
 R13 documentation, changelog and task records now match the implemented weather-logic systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 22 backlog briefs
+
+### Task 98: Add Glassline signal-hive expedition — completed
+
+Glassline Signal Hive now appears in the outer ruins frontier with deterministic reused station-style art, collision, a field record and a hidden repeater cache. The cache opens only when `calibratedDay` matches the current day; wrong attempts use bounded plaque hints and recoverable progression is covered by tests.
+
+### Task 99: Add Verdant sporeloom expedition — completed
+
+Sporeloom Terraces now appear in the outer Verdant frontier with deterministic greenhouse-style art, collision, a field record and a moss-basket cache. The cache opens only during local neon rain, remains closed in dry weather and uses bounded growth-chart hints without penalties.
+
+### Task 100: Add Ion tidewell expedition — completed
+
+Tidewell Receiver now appears in the outer Ion frontier with deterministic listening-post-style art, collision, a field record and a prismatic cache. The cache opens beneath local aurora or stormglass skies, remains closed under clear or otherwise uncharged weather and uses bounded lens-card hints.
+
+### Task 101: Extend casebook clues and cache labels — completed
+
+Scanner-casebook cache clues now cover Signal Hive, Sporeloom and Tidewell alongside the existing outer caches. Locked labels now identify phase handshake, rain-valve and charged-lens clue domains concisely, while casebook completion requires all six outer-cache clue families and remains explicitly optional.
+
+### Task 102: Complete outer-expedition docs and CI verification — completed
+
+R14 documentation, changelog and task records now match the implemented expedition systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

@@ -88,10 +88,13 @@ export function journalEntries(s: State): JournalEntry[] {
 
   const cacheClues = {
     solarspur: 'The striped service pallet follows the eastern array panels. Open it with first light, after the panels wake and before the charge disperses.',
+    signalhive: 'The violet repeater cache trusts a living settlement relay, but only while the relay phase is correctly calibrated for the same day.',
     rootvault: 'The cache answer is sequence, not force: clear the old irrigation arch first, then return to the buried cuttings southwest of it.',
+    sporeloom: 'The moss basket opens its seed valves only while neon rain reaches the Verdant canopy; dry weather keeps it furled.',
     reefpost: 'The locker belongs to the green flashes under the southern shelf. They are visible in darkness, not daylight.',
+    tidewell: 'The receiver lens reads only a charged sky. An aurora is enough, and rare stormglass writes the pattern even more clearly.',
   } as const
-  for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
@@ -103,7 +106,7 @@ export function journalEntries(s: State): JournalEntry[] {
   }
 
   if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
-    && (['solarspur', 'rootvault', 'reefpost'] as const).every(id => s.sites[id])) {
+    && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const).every(id => s.sites[id])) {
     entries.push({
       id: 'clue-casebook-complete',
       kind: 'clue',

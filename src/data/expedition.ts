@@ -21,6 +21,11 @@ export const SITES = {
     log: { x: 13, y: 8, name: 'Power the departure board', text: 'LAST TRAIN 04:12 — Held for the families coming up from Tunnel B. No further departures. “Platform key and spares are behind the fallen ticket gate to the west.”' },
     cache: { x: 8, y: 9, loot: { alloy: 1, circuit: 2 }, text: 'The stationmaster’s key is rusted through; the spares are still good.' },
   },
+  signalhive: {
+    zone: 'ruins', x: 38, y: 14, name: 'Glassline Signal Hive',
+    log: { x: 38, y: 15, name: 'Read the cracked repeater plaque', text: 'SIGNAL HIVE: civilian repeaters were never meant to carry the evacuation net alone. “The parts cache answers only while a living settlement relay holds today’s phase. No steady phase, no handshake.”' },
+    cache: { x: 42, y: 17, loot: { alloy: 1, circuit: 2 }, text: 'Vacuum-sealed repeater contacts and two clean coils are nested beneath a violet insulating cloth.' },
+  },
   yard: {
     zone: 'dunes', x: 99, y: 13, name: 'Sunspoke Salvage Yard',
     log: { x: 99, y: 14, name: 'Read the crane manifest', text: 'Recovery order: solar frames before sundown; no more pulling wrecks with people still inside. “Good stock’s under the striped pallet southeast of the crane. Leave the other pile for the dust.”' },
@@ -46,10 +51,20 @@ export const SITES = {
     log: { x: 30, y: 141, name: 'Open the rootvault ledger', text: 'ROOTVAULT LEDGER: The southern dome never failed. It simply chose the forest over the paperwork. “Cuttings and root tonic are buried southwest of the old irrigation arch. Plant them where people can see them grow.”' },
     cache: { x: 25, y: 143, loot: { crop: 2, emberRoot: 1 }, text: 'A living Emberroot cutting is wrapped in damp moss beside two edible leaf bundles.' },
   },
+  sporeloom: {
+    zone: 'canopy', x: 40, y: 120, name: 'Sporeloom Terraces',
+    log: { x: 40, y: 121, name: 'Read the sporeloom growth chart', text: 'SPORELOOM TERRACES: luminous threads open their seed valves only when neon rain writes through the canopy. Dry hands force nothing here. “The tonic cache is in the moss basket southwest of the lower terrace.”' },
+    cache: { x: 35, y: 123, loot: { crop: 1, seed: 2 }, text: 'Rain-bright seed packets and one tonic leaf bundle are folded inside a living moss basket.' },
+  },
   reefpost: {
     zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring',
     log: { x: 210, y: 145, name: 'Read the mooring tide slate', text: 'REEFLIGHT MOORING: The beacon chain ends here, but the answering lights do not. Last keeper notes three green flashes beneath the southern shelf. “Emergency coil and seed wax are in the dry locker near the inner mooring.”' },
     cache: { x: 205, y: 147, loot: { circuit: 2, seed: 1 }, text: 'Two dry coils and a waxed seed packet survive under a tide-stained locker lid.' },
+  },
+  tidewell: {
+    zone: 'coast', x: 132, y: 150, name: 'Tidewell Receiver',
+    log: { x: 132, y: 151, name: 'Read the tidewell lens card', text: 'TIDEWELL RECEIVER: salt blinded the lens by daylight, but charged skies write the combination across the water. Aurora green is enough; stormglass is better. “The dry cell is cached southeast of the receiver cradle.”' },
+    cache: { x: 137, y: 153, loot: { circuit: 2, crop: 1 }, text: 'Two salt-dry coils and a waxed leaf ration sit beneath a prismatic lens cloth.' },
   },
 } satisfies Record<string, Site>
 
@@ -60,9 +75,21 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
     closed: 'The service pallet stays magnetically shut. Its latch angles toward the eastern panels; the maintenance plate says they wake with first light.',
     hint: 'Hint: the maintenance plate is the clue source; first light means morning.',
   },
+  signalhive: {
+    closed: 'The repeater cache keeps its violet handshake shuttered. The cracked plaque says it answers only while the settlement relay phase is correctly calibrated today.',
+    hint: 'Hint: the repeater plaque is the clue source; calibrate the relay to the correct phase today, then return.',
+  },
   rootvault: {
     closed: 'The buried cache will not lift while the irrigation arch is dry. The rootvault ledger points back to the old arch before it mentions the cache.',
     hint: 'Hint: read the rootvault ledger again, then care for the irrigation arch before opening the cache.',
+  },
+  sporeloom: {
+    closed: 'The moss basket stays tightly furled. Its threads glisten only in theory; the growth chart says the seed valves open when neon rain reaches the canopy.',
+    hint: 'Hint: the growth chart is the clue source; return while neon rain is falling over the Verdant Vault.',
+  },
+  tidewell: {
+    closed: 'The receiver cache stays dark behind its prismatic shutter. The lens card says only a charged sky can write the opening pattern across the water.',
+    hint: 'Hint: the lens card is the clue source; return beneath an aurora or stormglass night.',
   },
   reefpost: {
     closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',

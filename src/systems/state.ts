@@ -533,7 +533,10 @@ export function correctCalibrationPhase(s: State): CalibrationPhase {
 export function cacheLockOpen(s: State, id: SiteId) {
   const hours = s.time / 60
   if (id === 'solarspur') return hours >= 5.5 && hours < 12
+  if (id === 'signalhive') return s.calibratedDay === s.day
   if (id === 'rootvault') return Boolean(s.frontierCare.rootvault)
+  if (id === 'sporeloom') return weatherAt(SITES[id].zone, s.day, s.time).kind === 'neon-rain'
+  if (id === 'tidewell') return ['aurora', 'stormglass'].includes(weatherAt(SITES[id].zone, s.day, s.time).kind)
   if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
   return true
 }
@@ -633,8 +636,11 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'site-cache') {
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
+      if (a.id === 'signalhive') return 'Signal Hive cache · phase handshake'
       if (a.id === 'rootvault') return 'Rootvault cache · arch sign'
+      if (a.id === 'sporeloom') return 'Sporeloom cache · rain valves'
       if (a.id === 'reefpost') return 'Reeflight cache · tide flashes'
+      if (a.id === 'tidewell') return 'Tidewell cache · charged lens'
     }
     return text('action.siteCache')
   }
