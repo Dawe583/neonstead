@@ -51,6 +51,11 @@ export const SITES = {
     log: { x: 30, y: 141, name: 'Open the rootvault ledger', text: 'ROOTVAULT LEDGER: The southern dome never failed. It simply chose the forest over the paperwork. “Cuttings and root tonic are buried southwest of the old irrigation arch. Plant them where people can see them grow.”' },
     cache: { x: 25, y: 143, loot: { crop: 2, emberRoot: 1 }, text: 'A living Emberroot cutting is wrapped in damp moss beside two edible leaf bundles.' },
   },
+  sporeloom: {
+    zone: 'canopy', x: 40, y: 120, name: 'Sporeloom Terraces',
+    log: { x: 40, y: 121, name: 'Read the sporeloom growth chart', text: 'SPORELOOM TERRACES: luminous threads open their seed valves only when neon rain writes through the canopy. Dry hands force nothing here. “The tonic cache is in the moss basket southwest of the lower terrace.”' },
+    cache: { x: 35, y: 123, loot: { crop: 1, seed: 2 }, text: 'Rain-bright seed packets and one tonic leaf bundle are folded inside a living moss basket.' },
+  },
   reefpost: {
     zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring',
     log: { x: 210, y: 145, name: 'Read the mooring tide slate', text: 'REEFLIGHT MOORING: The beacon chain ends here, but the answering lights do not. Last keeper notes three green flashes beneath the southern shelf. “Emergency coil and seed wax are in the dry locker near the inner mooring.”' },
@@ -72,6 +77,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   rootvault: {
     closed: 'The buried cache will not lift while the irrigation arch is dry. The rootvault ledger points back to the old arch before it mentions the cache.',
     hint: 'Hint: read the rootvault ledger again, then care for the irrigation arch before opening the cache.',
+  },
+  sporeloom: {
+    closed: 'The moss basket stays tightly furled. Its threads glisten only in theory; the growth chart says the seed valves open when neon rain reaches the canopy.',
+    hint: 'Hint: the growth chart is the clue source; return while neon rain is falling over the Verdant Vault.',
   },
   reefpost: {
     closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',

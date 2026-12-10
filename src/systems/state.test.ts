@@ -1783,6 +1783,7 @@ describe('Landmark expeditions', () => {
 
     if (id === 'signalhive') s.calibratedDay = s.day
     if (id === 'rootvault') s.frontierCare.rootvault = s.day
+    if (id === 'sporeloom') { s.day = 2; s.time = 12 * 60 }
     if (id === 'reefpost') s.time = 21 * 60
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
@@ -1860,6 +1861,21 @@ describe('Landmark expeditions', () => {
     s.calibratedDay = s.day
     expect(interact(s, { type: 'site-cache', id: 'signalhive' })).toContain(SITES.signalhive.cache.text)
     expect(s.sites.signalhive).toBe('recovered')
+  })
+
+  it('opens the Verdant sporeloom cache only during local neon rain', () => {
+    const s = newState()
+    s.sites.sporeloom = 'charted'
+    s.day = 5
+    s.time = 12 * 60
+    expect(SITES.sporeloom.zone).toBe('canopy')
+    expect(weatherAt('canopy', s.day, s.time).kind).toBe('clear')
+    expect(interact(s, { type: 'site-cache', id: 'sporeloom' })).toContain('neon rain')
+    expect(s.sites.sporeloom).toBe('charted')
+    s.day = 2
+    expect(weatherAt('canopy', s.day, s.time).kind).toBe('neon-rain')
+    expect(interact(s, { type: 'site-cache', id: 'sporeloom' })).toContain(SITES.sporeloom.cache.text)
+    expect(s.sites.sporeloom).toBe('recovered')
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {

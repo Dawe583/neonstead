@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, reefpost: 0x7fd6dc,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -194,7 +194,7 @@ function listeningPost(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: station, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, reefpost: listeningPost,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: nursery, reefpost: listeningPost,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
@@ -213,7 +213,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(dark, -12, -9, 24, 9)
     r(0xa47661, -11, -8, 22, 6)
     for (const x of [-8, -2, 4]) r(0xe8ad63, x, -7, 3, 2)
-  } else if (id === 'nursery' || id === 'rootvault') {
+  } else if (id === 'nursery' || id === 'rootvault' || id === 'sporeloom') {
     r(dark, -13, -9, 26, 10)
     r(0x756961, -12, -8, 23, 6)
     for (const x of [-10, -4, 3, 8]) {
