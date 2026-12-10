@@ -52,6 +52,28 @@ describe('expedition signal lights', () => {
   })
 
 
+  it('uses a medium Sporeloom glow for maintained network links', () => {
+    const s = newState()
+    s.day = 5
+    s.time = 12 * 60
+    s.frontierTriadDay = 3
+    s.frontierSynergy.sporeloom = 5
+    const maintained = expeditionSignalLights(s).sporeloom
+    expect(weatherAt('canopy', s.day, s.time).kind).toBe('clear')
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(34)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.day = 2
+    s.frontierSynergy.sporeloom = 2
+    expect(expeditionSignalLights(s).sporeloom.intensity).toBeGreaterThan(.8)
+
+    s.day = 5
+    s.frontierSynergy.sporeloom = 2
+    expect(expeditionSignalLights(s).sporeloom.intensity).toBeLessThan(.35)
+  })
+
   it('keeps Tidewell dim except beneath charged coastal skies', () => {
     const clear = newState()
     clear.day = 13
