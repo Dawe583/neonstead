@@ -675,6 +675,33 @@ Steps:
 
 ---
 
+
+## Task 43: Archive living-colony milestones in the expedition journal
+
+Goal: make the journal remember post-story colony growth as well as expedition lore.
+
+Behavior:
+
+- Add deterministic journal entries when the caravan arrives.
+- Add one entry for each completed settler request using that settler’s completion fiction.
+- Add one compact entry for each placed colony decoration.
+- Entries derive entirely from existing save state and require no new save fields.
+- Entry order stays deterministic: opening, sectors, sites, then living-colony milestones.
+
+Verification:
+
+- Unit tests cover empty, caravan-arrived, completed-request and decorated states.
+- Production browser check confirms the new entries paginate inside the existing journal UI.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend journal entry derivation and fixtures.
+- Verify pagination and compact card presentation.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
