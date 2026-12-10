@@ -214,6 +214,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 106: Extend stewardship reactions and coverage
 - [x] Task 107: Complete outer-stewardship docs and CI verification
 
+### Phase 24: Expedition visual identity
+
+- [ ] Task 108: Create unique Signal Hive pixel art
+- [ ] Task 109: Create unique Sporeloom pixel art
+- [ ] Task 110: Create unique Tidewell pixel art
+- [ ] Task 111: Verify expedition art and renderer budget
+- [ ] Task 112: Complete expedition-identity docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
