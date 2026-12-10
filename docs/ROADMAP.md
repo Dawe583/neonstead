@@ -184,6 +184,23 @@ The largest gap is no longer the main quest spine. The gap is **life around that
 - A clean machine can install dependencies, run tests, build the web bundle and package the desktop app using documented commands.
 - Release artifacts open to the title screen and preserve saves correctly.
 
+### R7 · Post-restoration colony evolution — future expansion
+
+**Goal:** keep the epilogue meaningfully alive after the Ark breathes again without turning the cozy colony loop into micromanagement.
+
+**Candidate scope**
+
+- Complete the Ark restoration set with Lyra- and Jax-themed spaces.
+- Add renewable low-pressure settler supply requests.
+- Let colony comfort unlock cosmetic decoration variants.
+- Add a reflective completion moment that acknowledges a fully restored Ark and decorated colony while preserving post-game play.
+
+**Exit criteria**
+
+- Every hero crew member and at least one settler have a visible restoration-connected routine.
+- Optional epilogue work is renewable but never required for the main story.
+- Cosmetic customization remains accessible, persistent and within the renderer budget.
+
 ### Post-launch expansion candidates
 
 These are deliberately outside the first complete-release commitment:

@@ -139,6 +139,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 58: Archive a completed Ark restoration
 - [x] Task 59: Let settlers react to Ark restoration
 
+### Phase 15: Post-restoration colony evolution
+
+- [ ] Task 60: Restore the Ark signal archive for Lyra
+- [ ] Task 61: Restore the Ark shuttle bay for Jax
+- [ ] Task 62: Add renewable settler supply requests
+- [ ] Task 63: Unlock decoration color variants through colony comfort
+- [ ] Task 64: Add a completion reflection aboard the restored Ark
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

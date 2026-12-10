@@ -1122,6 +1122,31 @@ Steps:
 
 ---
 
+
+## Phase 15 backlog briefs
+
+### Task 60: Restore the Ark signal archive for Lyra
+
+Add a fourth Ark restoration project themed around Lyra’s cartography work. It should create a visible work routine, improve or deepen scanner/signal utility, extend objective restoration counts and receive journal/art/test coverage.
+
+### Task 61: Restore the Ark shuttle bay for Jax
+
+Add a fifth Ark restoration project themed around Jax’s rigging/pilot role. Candidate effects include cheaper relay-guided travel or expedition logistics. It needs the same objective, journal, art, positioning and regression coverage as the other projects.
+
+### Task 62: Add renewable settler supply requests
+
+After existing one-time requests complete, allow low-pressure recurring settler needs on a deterministic cadence. They should create optional resource choices without blocking the main story or becoming micromanagement.
+
+### Task 63: Unlock decoration color variants through colony comfort
+
+Answer the open comfort/cosmetic question by letting high-comfort colonies unlock alternate palettes for placed decorations. Variants need persistent migrated state, accessible contrast, inspection/preview UI and renderer budget verification.
+
+### Task 64: Add a completion reflection aboard the restored Ark
+
+After all restoration projects and decorations are complete, offer one non-required reflective scene/journal finale that acknowledges the player’s completed colony without ending post-game play.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
