@@ -1049,7 +1049,11 @@ function nextDay(s: State) {
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
   for (const id of completed) delete s.construction[id]
   const weather = weatherAt('flats', s.day, 8 * 60).kind
-  const shelterXp = secured && (weather === 'neon-rain' || weather === 'ember-dust') ? 30 : 0
+  const shelteredRain = secured && weather === 'neon-rain'
+  const shelteredDust = secured && weather === 'ember-dust'
+  if (shelteredRain) s.inventory.crop++
+  if (shelteredDust) s.inventory.alloy++
+  const shelterXp = shelteredRain || shelteredDust ? 30 : 0
   if (shelterXp) reward(s, shelterXp)
   if (comfortXp) s.xp += comfortXp
   return [
@@ -1063,6 +1067,8 @@ function nextDay(s: State) {
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',
+    shelteredRain ? text('production.shelteredRain') : '',
+    shelteredDust ? text('production.shelteredDust') : '',
     ...completed.map(id => text('production.constructionComplete', { name: structureDisplayName(id) })),
   ]
     .filter(Boolean).join(' · ')

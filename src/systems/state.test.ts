@@ -532,6 +532,35 @@ describe('Weather preparation', () => {
     expect(clear.xp).toBe(clearXp)
   })
 
+  it.each([
+    ['neon-rain', 'crop', '+1 Lumenleaf preserved behind secured rain shutters'],
+    ['ember-dust', 'alloy', '+1 Alloy recovered from sealed dust filters'],
+  ] as const)('turns secured shelters before %s into a bounded morning supply', (weather, item, productionText) => {
+    const severeDay = Array.from({ length: 80 }, (_, i) => i + 1)
+      .find(day => day > 1 && weatherAt('flats', day, 8 * 60).kind === weather)!
+
+    const prepared = newState()
+    prepared.structures.push('habitat')
+    prepared.inventory.alloy = 1
+    prepared.inventory.crop = 0
+    prepared.day = severeDay - 1
+    interact(prepared, { type: 'secure' })
+    const before = prepared.inventory[item]
+    const morning = interact(prepared, { type: 'camp' })
+    expect(prepared.inventory[item]).toBe(before + 1)
+    expect(morning).toContain(productionText)
+
+    const unprepared = newState()
+    unprepared.structures.push('habitat')
+    unprepared.inventory.alloy = 0
+    unprepared.inventory.crop = 0
+    unprepared.day = severeDay - 1
+    const unpreparedBefore = unprepared.inventory[item]
+    const unpreparedMorning = interact(unprepared, { type: 'camp' })
+    expect(unprepared.inventory[item]).toBe(unpreparedBefore)
+    expect(unpreparedMorning).not.toContain(productionText)
+  })
+
   it('migrates version 7 saves with shelter preparation available', () => {
     const legacy = { ...newState(), saveVersion: 7 } as Partial<State>
     delete legacy.securedDay

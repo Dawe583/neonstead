@@ -151,6 +151,8 @@ const en = {
   'production.crewXp': '+{count} XP per recruit',
   'production.comfortXp': '+5 XP from a comfortable colony',
   'production.shelterXp': '+30 XP for keeping the colony steady',
+  'production.shelteredRain': '+1 Lumenleaf preserved behind secured rain shutters',
+  'production.shelteredDust': '+1 Alloy recovered from sealed dust filters',
   'production.constructionComplete': '{name} construction complete',
   'hud.missionLog': 'Mission log',
   'hud.expedition': 'Expedition',
