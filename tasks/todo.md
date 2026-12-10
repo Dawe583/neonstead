@@ -1431,3 +1431,25 @@ Ready care labels now gain a compact `· +1 bonus` suffix while their relevant s
 ### Task 117: Complete stewardship-synergy docs and CI verification — completed
 
 R17 documentation, changelog and task records now match the implemented synergy pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 26 backlog briefs
+
+### Task 118: Add live outer-cache sign states — completed
+
+The six outer-cache casebook clues now append concise `Current sign: open`, `closed` or `recovered` status derived from the existing `cacheLockOpen` logic. Uncharted sites still emit no cache clue and journal ordering remains stable.
+
+### Task 119: Add live crop-pairing states — completed
+
+The crop-pairing casebook clue now reports whether Emberroot and Lumenleaf currently carry their weather pairings. Status is derived only from the existing persistent booleans and requires no migration.
+
+### Task 120: Add live stewardship synergy summary — completed
+
+A scanner-casebook stewardship clue now appears once Signal Hive, Sporeloom or Tidewell is charted. It summarizes active bonuses, ready states and cooldowns using the same care and synergy helpers as gameplay.
+
+### Task 121: Verify casebook journal presentation — completed
+
+Journal regression tests confirm all live-sign entries remain in the `clue` kind and ordering. A production-browser journal screenshot verified the live clue copy wraps without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 122: Complete casebook-live-signs docs and CI verification — completed
+
+R18 documentation, changelog and task records now match the implemented live casebook pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
