@@ -230,6 +230,13 @@ function scanCircuits(s: State) {
   return weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1
 }
 
+
+function scanForecast(s: State) {
+  const zones = structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats' as const]
+  if (zones.length === 1) return weatherAt(zones[0], s.day + 1, 22 * 60).label
+  return zones.map(zone => `${ZONES[zone].name}: ${weatherAt(zone, s.day + 1, 22 * 60).label}`).join(' · ')
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -674,7 +681,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
-    const forecast = weatherAt('flats', s.day + 1, 22 * 60).label
+    const forecast = scanForecast(s)
     if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`)
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
     const circuits = scanCircuits(s)

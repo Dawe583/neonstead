@@ -623,6 +623,21 @@ describe('Sky scanner station', () => {
     expect(s.inventory.circuit).toBe(3)
   })
 
+
+  it('expands scan feedback to discovered zones at scanner tier II', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    const result = interact(s, { type: 'scan' })
+    const flats = weatherAt('flats', s.day + 1, 22 * 60).label
+    const coast = weatherAt('coast', s.day + 1, 22 * 60).label
+    expect(result).toContain(`Ember Flats: ${flats}`)
+    expect(result).toContain(`Ion Coast: ${coast}`)
+    expect(interact(s, { type: 'scan' })).toContain(`Ion Coast: ${coast}`)
+    expect(actionLabel(s, { type: 'scan' })).toBe(`Sky scan mapped · ${flats} tomorrow`)
+  })
+
   it('migrates version 4 saves with the scanner cooldown available', () => {
     const legacy = { ...newState(), saveVersion: 4 } as Partial<State>
     delete legacy.scannedDay
