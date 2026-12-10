@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, frontierNetworkActive, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -834,6 +834,17 @@ describe('Frontier care opportunities', () => {
     expect(incomplete.inventory.circuit).toBe(0)
     expect(incomplete.inventory.crop).toBe(0)
     expect(incomplete.inventory.seed).toBe(0)
+  })
+
+  it('finds deterministic six-sign alignment nights within a bounded horizon', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1)
+      .find(value => weatherAt('canopy', value, 22 * 60).kind === 'neon-rain'
+        && ['aurora', 'stormglass'].includes(weatherAt('coast', value, 22 * 60).kind))!
+    expect(grandPatternNight(day)).toBe(true)
+    expect(grandPatternNight(day + 1)).toBe(false)
+    expect(nextGrandPatternNight(day, 8 * 60, 14)).toBe(day)
+    expect(nextGrandPatternNight(day, 12 * 60, 14)).toBeGreaterThan(day)
+    expect(nextGrandPatternNight(day, 12 * 60, 0)).toBe(0)
   })
 
   it('recognizes the same-day grand frontier pattern exactly once', () => {

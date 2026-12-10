@@ -584,6 +584,19 @@ export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   return undefined
 }
 
+export function grandPatternNight(day: number) {
+  return weatherAt('canopy', day, 22 * 60).kind === 'neon-rain'
+    && ['aurora', 'stormglass'].includes(weatherAt('coast', day, 22 * 60).kind)
+}
+
+export function nextGrandPatternNight(day: number, time: number, horizon = 14) {
+  const start = time < 12 * 60 ? 0 : 1
+  for (let offset = start; offset <= horizon; offset++) {
+    if (grandPatternNight(day + offset)) return day + offset
+  }
+  return 0
+}
+
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
