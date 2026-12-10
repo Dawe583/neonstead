@@ -567,6 +567,8 @@ export function frontierNetworkActive(s: State, id: FrontierSynergySiteId) {
 }
 
 export function careSynergyKind(s: State, id: FrontierCareSiteId) {
+  const hours = s.time / 60
+  if (id === 'solarspur' && hours >= 5.5 && hours < 12) return 'dawn'
   if (id === 'signalhive' && s.calibratedDay === s.day) return 'signal'
   if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
   if (id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) return 'charged'
@@ -958,6 +960,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     transfer(s.inventory, care.reward, 1)
     const synergyKind = careSynergyKind(s, a.id)
     let synergy = ''
+    if (synergyKind === 'dawn') {
+      transfer(s.inventory, { alloy: 1 }, 1)
+      synergy = ' The first light charges the panel frame: +1 bonus alloy.'
+    }
     if (synergyKind === 'signal') {
       transfer(s.inventory, { alloy: 1 }, 1)
       synergy = ' The calibrated relay sharpens the handshake: +1 bonus alloy.'
@@ -971,7 +977,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       synergy = ' The charged sky brightens the lens pattern: +1 bonus circuit.'
     }
     let triad = ''
-    if (synergyKind) {
+    if (synergyKind && frontierSynergySiteIds.includes(a.id as FrontierSynergySiteId)) {
       s.frontierSynergy[a.id as FrontierSynergySiteId] = s.day
       if (!s.frontierTriadDay && frontierSynergySiteIds.every(id => s.frontierSynergy[id])) {
         s.frontierTriadDay = s.day

@@ -592,6 +592,29 @@ describe('Frontier care opportunities', () => {
     expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
   })
 
+  it('adds one bounded Sunspire alloy bonus only during first light', () => {
+    const afternoon = newState()
+    afternoon.day = 10
+    afternoon.time = 13 * 60
+    afternoon.sites.solarspur = 'charted'
+    afternoon.inventory.alloy = 0
+    const afternoonText = interact(afternoon, { type: 'site-care', id: 'solarspur' })
+    expect(cacheLockOpen(afternoon, 'solarspur')).toBe(false)
+    expect(afternoonText).not.toContain('first light')
+    expect(afternoon.inventory.alloy).toBe(0)
+
+    const morning = newState()
+    morning.day = 10
+    morning.time = 8 * 60
+    morning.sites.solarspur = 'charted'
+    morning.inventory.alloy = 0
+    const morningText = interact(morning, { type: 'site-care', id: 'solarspur' })
+    expect(cacheLockOpen(morning, 'solarspur')).toBe(true)
+    expect(morningText).toContain('first light')
+    expect(morningText).toContain('+1 bonus alloy')
+    expect(morning.inventory.alloy).toBe(1)
+  })
+
   it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
     const s = newState()
     s.day = 20
