@@ -296,12 +296,18 @@ function scanZones(s: State): Zone[] {
 
 function scanAdvice(s: State) {
   const nights = s.arkProjects.includes('signalArchive') ? [1, 2] : [1]
-  const reports = scanZones(s).flatMap(zone => nights.map(offset => weatherAt(zone, s.day + offset, 22 * 60).kind))
+  const zones = scanZones(s)
+  const reports = zones.flatMap(zone => nights.map(offset => weatherAt(zone, s.day + offset, 22 * 60).kind))
+  const zoneReports = (zone: Zone) => nights.map(offset => weatherAt(zone, s.day + offset, 22 * 60).kind)
+  const pendingSite = (id: SiteId) => s.sites[id] !== 'recovered' && zones.includes(SITES[id].zone)
   const advice: string[] = []
   if (reports.includes('neon-rain')) advice.push('secure shelters before dark and use the rain to fill canteens')
   if (reports.includes('ember-dust')) advice.push('expect exposed salvage in the dust and secure shelters before expeditions')
   if (reports.includes('aurora')) advice.push('reserve energy for aurora scanning and relay work')
   if (reports.includes('stormglass')) advice.push('watch for stormglass charge and reserve energy for rare scanning opportunities')
+  if (pendingSite('solarspur') && zoneReports('dunes').some(kind => kind === 'aurora' || kind === 'stormglass')) advice.push('route aurora charge toward Sunspire Array')
+  if (pendingSite('rootvault') && zoneReports('canopy').includes('neon-rain')) advice.push('use neon rain cover to reach Rootvault Greenhouse')
+  if (pendingSite('reefpost') && zoneReports('coast').includes('clear')) advice.push('use clear coast weather to reach Reeflight Mooring')
   if (!advice.length) return 'Clear nights favor travel, building and expedition work.'
   return advice.map((part, index) => `${index ? part : part[0].toUpperCase() + part.slice(1)}`).join('; ') + '.'
 }

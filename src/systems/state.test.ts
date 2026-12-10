@@ -782,6 +782,40 @@ describe('Sky scanner station', () => {
     expect(board).not.toContain('already mapped')
   })
 
+  it('routes charged dune nights toward unfinished Sunspire Array expeditions', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('dunes', candidate + 1, 22 * 60).kind === 'aurora')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'dunes']
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Sunspire Array')
+    expect(board).toContain('aurora')
+
+    s.sites.solarspur = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Sunspire Array')
+  })
+
+  it('routes rainy canopy nights toward unfinished Rootvault Greenhouse expeditions', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('canopy', candidate + 1, 22 * 60).kind === 'neon-rain')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'canopy']
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Rootvault Greenhouse')
+    expect(board).toContain('neon rain')
+
+    s.sites.rootvault = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Rootvault Greenhouse')
+  })
+
   it('expands scan feedback to discovered zones at scanner tier II', () => {
     const s = newState()
     s.structures.push('observatory')
