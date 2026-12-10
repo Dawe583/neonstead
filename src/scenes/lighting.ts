@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { bayer } from './pixels'
 import type { Light } from './art'
-import { lightingActive } from './lightingMath'
+import { bloomAlpha, bloomVisible, lightingActive } from './lightingMath'
 
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
@@ -71,27 +71,33 @@ export class Lighting {
     const oy = Math.round(view.top) - 1
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
-    this.bloom.setVisible(active && darkness > .01)
-    if (!active) return
-    this.shade.clear()
-    if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
-    if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
-    // Keep all light cutouts in one render-target batch. Individual stamp() calls
-    // flush the WebGL pipeline and rebind the framebuffer once per light.
-    this.shade.beginDraw()
-    for (const light of lights) {
-      if (light.x + light.radius < view.left || light.x - light.radius > view.right
-        || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
-      let strength = light.intensity
-      if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
-      if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
-      const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
-      const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
-      const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-      this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+    const daylightLights = lights.filter(light => light.daytime
+      && light.x + light.radius >= view.left && light.x - light.radius <= view.right
+      && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom)
+    this.bloom.setVisible(bloomVisible(darkness, warmth, daylightLights))
+    const daylightBloom = daylightLights.length > 0
+    if (!active && !daylightBloom) return
+    if (active) {
+      this.shade.clear()
+      if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
+      if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
+      // Keep all light cutouts in one render-target batch. Individual stamp() calls
+      // flush the WebGL pipeline and rebind the framebuffer once per light.
+      this.shade.beginDraw()
+      for (const light of lights) {
+        if (light.x + light.radius < view.left || light.x - light.radius > view.right
+          || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
+        let strength = light.intensity
+        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
+        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
+        const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+        const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+        const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
+        this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+      }
+      this.shade.endDraw(true)
     }
-    this.shade.endDraw(true)
-    if (darkness <= .01) return
+    if (!bloomVisible(darkness, warmth, daylightLights)) return
     this.bloom.clear()
     this.bloom.beginDraw()
     for (const light of lights) {
@@ -105,7 +111,7 @@ export class Lighting {
       const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
       this.bloom.stamp('light', undefined, x, y, {
         scale: scale * .7,
-        alpha: strength * .42 * darkness,
+        alpha: bloomAlpha(strength, darkness, light.daytime),
         tint: light.color,
         skipBatch: true,
       })

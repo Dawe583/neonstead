@@ -4,6 +4,18 @@ import { weatherAt } from '../systems/weather'
 import { expeditionSignalLights } from './expeditionLights'
 
 describe('expedition signal lights', () => {
+  it('marks only maintained or strong expedition signals as readable daylight glows', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 15 * 60
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(false)
+    s.outerTriadDay = 8
+    s.frontierSynergy.solarspur = 10
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(true)
+    s.time = 8 * 60
+    expect(expeditionSignalLights(s).solarspur.daytime).toBe(true)
+  })
+
   it('keeps Signal Hive dim unless the relay is calibrated for the current day', () => {
     const s = newState()
     s.day = 20

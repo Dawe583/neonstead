@@ -6,7 +6,7 @@ import type { Light } from './art'
 
 function siteLight(id: keyof typeof SITES, dx: number, dy: number, radius: number, color: number, intensity: number, pulse?: number): Light {
   const point = world(SITES[id])
-  return { x: point.x + dx, y: point.y + dy, radius, color, intensity, pulse }
+  return { x: point.x + dx, y: point.y + dy, radius, color, intensity, pulse, daytime: intensity >= .45 }
 }
 
 export function expeditionSignalKey(s: State) {
