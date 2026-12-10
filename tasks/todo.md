@@ -1299,3 +1299,25 @@ Emberseed planting now records migration-safe `nurseryPaired` state when planted
 ### Task 87: Add layered puzzle hint feedback — completed
 
 Wrong relay calibration and outer-cache attempts now use bounded two-step hint escalation stored in migration-safe `puzzleAttempts`. First failures stay atmospheric and non-punitive; repeated failures point to the scanner casebook, field record or mechanism source with more explicit guidance. Attempt counts cap at two, wrong answers never consume resources and accessibility remains compatible because no puzzle uses timing pressure, motion-dependent input or irreversible failure.
+
+## Phase 20 backlog briefs
+
+### Task 88: Reward calibrated relay and scanner synergy — completed
+
+Correct same-day relay phase calibration now steadies Sky Scanner reception for exactly one additional Circuit on that day’s scan. The pre-scan action label includes the bonus, scan feedback explicitly credits the calibrated relay phase, scan cooldowns prevent repetition and existing aurora, stormglass and signal-archive bonuses remain additive but bounded.
+
+### Task 89: Visualize dust-paired Emberroot growth — completed
+
+Dust-paired Emberroot nursery growth now shows warm amber/ivory dust-static cues around the Glowhouse nursery bed before harvest. Unpaired growth keeps the existing look, reduced-motion mode avoids moving particles and the effect is derived from existing `nurseryPaired` state with no extra persistence or renderer-budget cost.
+
+### Task 90: Clarify outer cache lock states in labels — completed
+
+Locked outer caches now use concise clue-domain labels—panel sign, arch sign or tide flashes—while openable and legacy caches keep the existing recovery label. Because cache targets only appear after field records are charted, these labels orient the player without replacing the longer clue text or changing recovery behavior.
+
+### Task 91: Add colony reactions to solved logic mechanisms — completed
+
+Lyra, Nova and Kael now rotate concise epilogue reactions to calibrated relay phases, dust-paired Emberroot and carefully recovered clue-locked caches. Reactions are deterministic alternatives to normal epilogue dialogue, remain subordinate to weather reactions, require no persistent state and never block progression.
+
+### Task 92: Align logic feedback docs and regression checks — completed
+
+R12 documentation, changelog and task records now match the implemented logic-feedback systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

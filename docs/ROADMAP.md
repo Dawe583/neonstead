@@ -287,6 +287,26 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - New persistent state has migrations and validation coverage.
 - Renderer/HUD budgets remain enforced by local cloud CI.
 
+### R12 · Logic legibility and meaningful feedback — completed
+
+**Goal:** make the light logic systems easier to read in the world and more rewarding without adding pressure, micromanagement or required optimization.
+
+**Planned scope**
+
+- Correct relay calibration now meaningfully cooperates with scanner work on the same day.
+- Dust-paired Emberroot is now visible inside the greenhouse before harvest.
+- Locked expedition caches now expose concise clue-domain state in their interaction labels.
+- Colony characters now acknowledge solved logic mechanisms through lightweight reactive dialogue.
+- Logic feedback documentation and regression coverage stay aligned with the implemented systems.
+
+**Exit criteria**
+
+- New rewards remain bounded, optional and deterministic.
+- Visual feedback is renderer-budget safe and does not require new animation-heavy systems.
+- Interaction labels never become long enough to damage the compact HUD.
+- Persistent state reuse is preferred; any new field requires migration and validation coverage.
+- Local cloud CI continues to enforce tests, production build, audit and renderer smoke budgets.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

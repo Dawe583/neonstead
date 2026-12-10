@@ -498,7 +498,7 @@ export class ColonyScene extends Phaser.Scene {
     drawArk(this.ark, this.s)
     this.bakeArk()
     this.drawDoors()
-    this.room?.art.sync(this.s.nursery)
+    this.room?.art.sync(this.s.nursery, this.s.nurseryPaired)
     this.syncTarget()
     this.updateHud()
   }

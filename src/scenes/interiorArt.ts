@@ -314,6 +314,7 @@ function lightPool(r: Ink, x: number, y: number, tint: number, width: number, he
 export class InteriorArt {
   private objects: Phaser.GameObjects.Image[] = []
   private plot?: Phaser.GameObjects.Image
+  private paired = false
   private shimmer: Phaser.GameObjects.Graphics
 
   constructor(scene: Phaser.Scene, private id: InteriorId) {
@@ -346,7 +347,8 @@ export class InteriorArt {
     this.shimmer = scene.add.graphics().setDepth(501)
   }
 
-  sync(plot: Plot) {
+  sync(plot: Plot, paired = false) {
+    this.paired = paired
     this.plot?.setTexture(`room-plot-${plot}`)
   }
 
@@ -359,8 +361,20 @@ export class InteriorArt {
       g.fillStyle(dark).fillRect(station.x - 4, y - 3, 9, 7)
       g.fillStyle(ivory).fillRect(station.x - 2, y - 2, 5, 1).fillRect(station.x - 1, y - 1, 3, 1).fillRect(station.x, y, 1, 1)
     }
-    if (still) return
     const r: Ink = (hue, x, y, w, h, alpha = 1) => { g.fillStyle(hue, alpha).fillRect(Math.round(x), Math.round(y), w, h) }
+    if (this.id === 'greenhouse' && this.paired) {
+      for (const x of [169, 183, 198, 213, 227]) {
+        r(0xf0a15f, x, 53, 2, 1, .72)
+        r(0xffdfab, x + 2, 80, 1, 1, .66)
+      }
+      if (!still) for (let i = 0; i < 7; i++) {
+        const phase = (time / (1300 + i * 113) + i / 7) % 1
+        const x = 171 + i * 9 + Math.sin(time / 420 + i) * 2
+        const y = 77 - phase * 24
+        disk(r, i % 2 ? 0xf0a15f : ivory, Math.round(x), Math.round(y), 1, 1, Math.sin(phase * Math.PI) * .82)
+      }
+    }
+    if (still) return
     for (let i = 0; i < 10; i++) {
       const phase = (time / (2200 + i * 87) + i / 9) % 1
       const forge = this.id === 'refinery'

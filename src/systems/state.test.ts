@@ -851,6 +851,21 @@ describe('Sky scanner station', () => {
 
 
 
+  it('adds one bounded circuit when a calibrated relay steadies same-day scanning', () => {
+    const s = newState()
+    s.structures.push('observatory', 'relay')
+    s.inventory.circuit = 0
+    s.calibratedDay = s.day
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +2 Circuits')
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('calibrated relay phase')
+    expect(result).toContain('+1 extra circuit')
+    const after = interact(s, { type: 'scan' })
+    expect(after).toContain('already mapped')
+    expect(s.inventory.circuit).toBe(2)
+  })
+
   it('turns rare stormglass nights into bounded charged scanning opportunities', () => {
     const day = Array.from({ length: 240 }, (_, i) => i + 1)
       .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!
@@ -1746,6 +1761,24 @@ describe('Landmark expeditions', () => {
     expect(s.xp).toBe(30)
   })
 
+  it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {
+    const s = newState()
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'charted'
+    s.sites.reefpost = 'charted'
+    s.time = 15 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Sunspire cache · panel sign')
+    expect(actionLabel(s, { type: 'site-cache', id: 'rootvault' })).toBe('Rootvault cache · arch sign')
+    expect(actionLabel(s, { type: 'site-cache', id: 'reefpost' })).toBe('Reeflight cache · tide flashes')
+    s.time = 8 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
+    s.frontierCare.rootvault = s.day
+    expect(actionLabel(s, { type: 'site-cache', id: 'rootvault' })).toBe('Recover hidden cache')
+    s.time = 21 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'reefpost' })).toBe('Recover hidden cache')
+    expect(actionLabel(newState(), { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
+  })
+
   it('keeps outer caches clue-locked until their inferred opening condition is met', () => {
     const s = newState()
     s.sites.solarspur = 'charted'
@@ -2253,6 +2286,50 @@ it('lets settled caravan members react to neon rain', () => {
   expect(interact(s, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.dialogue[chapter(s) - 1])
 })
 
+
+it('rotates crew logic reactions into epilogue dialogue without replacing weather reactions', () => {
+  const clearDay = Array.from({ length: 29 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'clear' && weatherAt('flats', day + 1, 12 * 60).kind === 'clear')!
+
+  const lyra = newState()
+  lyra.story = 'epilogue'
+  lyra.crew.lyra = 0
+  lyra.day = clearDay
+  lyra.time = 12 * 60
+  lyra.calibratedDay = clearDay
+  const lyraLines = Array.from({ length: 2 }, (_, day) => interact({ ...lyra, day: clearDay + day, calibratedDay: clearDay + day }, { type: 'crew', id: 'lyra' }))
+  expect(lyraLines.some(line => line.includes('relay phase'))).toBe(true)
+  expect(lyraLines.some(line => !line.includes('relay phase'))).toBe(true)
+
+  const nova = newState()
+  nova.story = 'epilogue'
+  nova.crew.nova = 0
+  nova.day = clearDay
+  nova.time = 12 * 60
+  nova.nurseryPaired = true
+  const novaLines = Array.from({ length: 2 }, (_, day) => interact({ ...nova, day: clearDay + day }, { type: 'crew', id: 'nova' }))
+  expect(novaLines.some(line => line.includes('Emberroot'))).toBe(true)
+  expect(novaLines.some(line => !line.includes('Emberroot'))).toBe(true)
+
+  const kael = newState()
+  kael.story = 'epilogue'
+  kael.crew.kael = 0
+  kael.day = clearDay
+  kael.time = 12 * 60
+  kael.sites.solarspur = 'recovered'
+  const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
+  expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
+  expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)
+
+  const rainy = newState()
+  rainy.story = 'epilogue'
+  rainy.crew.lyra = 0
+  rainy.day = Array.from({ length: 30 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'neon-rain')!
+  rainy.time = 12 * 60
+  rainy.calibratedDay = rainy.day
+  expect(interact(rainy, { type: 'crew', id: 'lyra' })).toBe(CREW.lyra.rain)
+})
 
 it('rotates settler decoration reactions into epilogue dialogue without replacing weather reactions', () => {
   const cases = [

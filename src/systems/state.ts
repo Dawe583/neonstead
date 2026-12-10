@@ -286,7 +286,9 @@ export function travelRoutePreview(s: State, zone: Zone) {
 }
 
 function scanCircuits(s: State) {
-  return (['aurora', 'stormglass'].includes(weatherAt('flats', s.day, s.time).kind) ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
+  return (['aurora', 'stormglass'].includes(weatherAt('flats', s.day, s.time).kind) ? 2 : 1)
+    + (s.arkProjects.includes('signalArchive') ? 1 : 0)
+    + Number(s.calibratedDay === s.day)
 }
 
 function smeltCircuits(s: State) {
@@ -627,7 +629,14 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: smeltCircuits(s) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
-  if (a.type === 'site-cache') return text('action.siteCache')
+  if (a.type === 'site-cache') {
+    if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
+      if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
+      if (a.id === 'rootvault') return 'Rootvault cache · arch sign'
+      if (a.id === 'reefpost') return 'Reeflight cache · tide flashes'
+    }
+    return text('action.siteCache')
+  }
   return text('crop.' + s.plot)
 }
 
@@ -748,6 +757,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (weather === 'ember-dust') return report(c.dust, 'talk')
       if (weather === 'aurora') return report(c.aurora, 'talk')
       if (weather === 'stormglass') return report(c.stormglass, 'talk')
+      if (s.story === 'epilogue') {
+        const lines: string[] = [c.dialogue[chapter(s) - 1]]
+        if (a.id === 'lyra' && s.calibratedDay === s.day) lines.push('The relay phase you calibrated is holding the scan carrier steady. Weather is not noise when you know how to read it.')
+        if (a.id === 'nova' && s.nurseryPaired) lines.push('That Emberroot pairing is sound practice. Warm dust-static before watering, stronger roots after morning.')
+        if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
+        return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
+      }
       return report(c.dialogue[chapter(s) - 1], 'talk')
     }
     if (!crewReady(s, a.id)) return report(c.waiting)
@@ -980,7 +996,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       : weather === 'aurora'
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
       : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
-    return report(`${scanReport} Scanner forecast: ${forecast}.`, 'signal')
+    const calibration = s.calibratedDay === s.day ? ' The calibrated relay phase steadies the receiver for +1 extra circuit.' : ''
+    return report(`${scanReport}${calibration} Scanner forecast: ${forecast}.`, 'signal')
   }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
