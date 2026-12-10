@@ -787,7 +787,7 @@ describe('Epilogue guidance', () => {
     s.caravan.arrived = true
     const text = objective(s)
     expect(text).toContain('repair caravan brakes')
-    expect(text).toContain('place decorations (0/3)')
+    expect(text).toContain('place decorations (0/5)')
     expect(text).toContain('restore Ark (0/3)')
     expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
@@ -901,10 +901,10 @@ describe('Ark restoration projects', () => {
   it('guides epilogue players toward unplaced colony decorations', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('place decorations (0/3)')
+    expect(objective(s)).toContain('place decorations (0/5)')
     s.decorations.push('waylights')
-    expect(objective(s)).toContain('place decorations (1/3)')
-    s.decorations.push('memorialPlanter', 'signalBanner')
+    expect(objective(s)).toContain('place decorations (1/5)')
+    s.decorations.push('memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime')
     expect(objective(s)).not.toContain('place decorations')
   })
 
@@ -1909,6 +1909,14 @@ describe('Colony decorations', () => {
     expect(targets(s).some(target => target.type === 'decorate' && target.id === 'waylights')).toBe(false)
     expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('already placed')
     expect(canOccupy(s, world(DECORATIONS.waylights).x, world(DECORATIONS.waylights).y)).toBe(true)
+  })
+
+
+  it('defines two additional distinct cosmetic plots in the colony square', () => {
+    expect(decorationOrder).toEqual(['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime'])
+    expect(DECORATIONS.memoryBench).toMatchObject({ x: 44, y: 34, cost: { crop: 1, alloy: 1 } })
+    expect(DECORATIONS.beaconWindchime).toMatchObject({ x: 47, y: 28, cost: { alloy: 1, circuit: 1 } })
+    expect(DECORATIONS.memoryBench.name).not.toBe(DECORATIONS.beaconWindchime.name)
   })
 
   it('rejects decoration placement without materials', () => {

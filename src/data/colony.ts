@@ -96,9 +96,17 @@ export const DECORATIONS = {
     name: 'Signal banner', x: 53, y: 27, cost: { alloy: 1, circuit: 1 },
     detail: 'A relay pennant marks the settled frontier.',
   },
+  memoryBench: {
+    name: 'Memory bench', x: 44, y: 34, cost: { crop: 1, alloy: 1 },
+    detail: 'A quiet bench faces the first campfire and the people who made it home.',
+  },
+  beaconWindchime: {
+    name: 'Beacon windchime', x: 47, y: 28, cost: { alloy: 1, circuit: 1 },
+    detail: 'Small relay chimes answer the wind with soft signal-light color.',
+  },
 } as const
 export type DecorationId = keyof typeof DECORATIONS
-export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner']
+export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
 
 export const STRUCTURES = {
   habitat: { name: 'Field Habitat', x: 42, y: 25, cost: { alloy: 3, circuit: 1 } },
