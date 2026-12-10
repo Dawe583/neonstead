@@ -547,9 +547,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (weather === 'ember-dust') return report(settler.dust, 'talk')
     if (weather === 'aurora') return report(settler.aurora, 'talk')
     const chapterLine = settler.dialogue[chapter(s) - 1]
-    const reaction = settler.decorationReaction
-    if (s.story === 'epilogue' && s.decorations.includes(reaction.id)) {
-      const lines = [chapterLine, reaction.text]
+    if (s.story === 'epilogue') {
+      const lines: string[] = [chapterLine]
+      if (s.decorations.includes(settler.decorationReaction.id)) lines.push(settler.decorationReaction.text)
+      if (s.arkProjects.includes(settler.arkReaction.id)) lines.push(settler.arkReaction.text)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')

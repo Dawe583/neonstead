@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CARAVAN_SETTLERS, caravanOrder } from './caravan'
 import { DECORATIONS } from './colony'
+import { ARK_PROJECTS } from './story'
 import { walkable } from './world'
 
 describe('caravan settlers', () => {
@@ -28,6 +29,9 @@ describe('caravan settlers', () => {
       const reaction = CARAVAN_SETTLERS[id].decorationReaction
       expect(DECORATIONS[reaction.id], `${id} reacts to ${reaction.id}`).toBeDefined()
       expect(reaction.text.length).toBeGreaterThan(30)
+      const arkReaction = CARAVAN_SETTLERS[id].arkReaction
+      expect(ARK_PROJECTS[arkReaction.id], `${id} reacts to ${arkReaction.id}`).toBeDefined()
+      expect(arkReaction.text.length).toBeGreaterThan(30)
     }
   })
 
