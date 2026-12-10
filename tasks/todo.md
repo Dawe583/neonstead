@@ -1236,3 +1236,101 @@ Photo mode is now available from the compact top HUD or F8. It hides nonessentia
 ### Task 72: Add a second wave of expressive colony decorations — completed
 
 The colony square now has eight fixed-plot decorations. The new Ark memory arch, Seed tapestry and Tide-glass lantern each have distinct costs, positions, pixel-art rendering, memory vignettes, journal entries and palette-aware lighting. They participate automatically in epilogue decoration progress, full-completion milestones and Ark reflection gating; save validation accepts the new ids and continues rejecting unknown decoration ids, while Ember/Tide/Bloom variants use the existing persistent palette system without bespoke state.
+
+
+## Phase 17 backlog briefs
+
+### Task 73: Add scanner expedition routing advice
+
+Extend the Sky Scanner weather planning board with concise outer-expedition routing advice derived from deterministic forecasts, discovered zones and unrecovered frontier records/caches. It should help players choose when to visit Sunspire Array, Rootvault Greenhouse or Reeflight Mooring without adding persistent state or turning weather into a requirement.
+
+**Acceptance criteria:**
+- [ ] Board advice references at least one outer expedition site when relevant.
+- [ ] Recommendations are deterministic from save state, zone discovery and forecast inputs.
+- [ ] Missing/complete frontier knowledge changes the advice without requiring new save fields.
+- [ ] Advice remains concise inside the compact field message UI.
+- [ ] Tests cover at least two distinct weather-dependent recommendations.
+
+**Verification:** focused state tests, typecheck, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 39, 61, 68, 70
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small: 1–2 files
+
+### Task 74: Show secured shelter shutters in the colony
+
+Add visible shutter/tarp states to colony structures after using Secure shelters, lasting through the protected night and clearing on the next day. The state already exists through `securedDay`; the work is renderer-only plus regression coverage.
+
+**Acceptance criteria:**
+- [ ] Securing shelters produces a visible art/state change without new save fields.
+- [ ] The visual clears automatically on later days.
+- [ ] Static vector art remains baked/cached within the renderer budget.
+- [ ] Browser verification captures secured and unsecured states.
+- [ ] Renderer smoke stays within budget.
+
+**Verification:** focused tests where practical, typecheck, `npm run ci`, production browser screenshots.
+
+**Dependencies:** Tasks 20, 69
+
+**Files likely touched:** `src/scenes/art.ts`, `src/scenes/ColonyScene.ts`, tests
+
+**Estimated scope:** Medium: 2–4 files
+
+### Task 75: Add settler campfire story evenings
+
+Add optional nighttime campfire story interactions with settlers, rotating deterministic short colony/frontier stories. Limit repetition through a migration-safe persistent day marker while keeping the interaction low-pressure and cosmetic.
+
+**Acceptance criteria:**
+- [ ] Campfire stories are available only after caravan arrival and during evening/night hours.
+- [ ] Stories rotate deterministically and acknowledge colony progress.
+- [ ] Repetition is bounded by a persisted day marker with migration/validation coverage.
+- [ ] Stories do not grant required progression or unbounded resources.
+- [ ] English copy is concise and fits the compact message card.
+
+**Verification:** state/save tests, typecheck, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 2, 7–10
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/data/caravan.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+### Task 76: Add renewable frontier care opportunities
+
+Add small repeatable care actions at the three outer expedition sites after their records are found: clearing dust, resetting panels or checking moorings. Actions should be deterministic, cooldown-bound, inexpensive and grant bounded materials/XP without becoming chores.
+
+**Acceptance criteria:**
+- [ ] Each outer site has one thematic care interaction.
+- [ ] Cooldown state is migration-safe and site-specific.
+- [ ] Rewards are bounded and cannot replace primary exploration.
+- [ ] Journal or field feedback explains the care outcome.
+- [ ] Tests cover unlock, reward, cooldown and migration behavior.
+
+**Verification:** state/journal tests, typecheck, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 2, 39, 61
+
+**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.ts`, `src/systems/journal.ts`, tests
+
+**Estimated scope:** Medium-large: 4–6 files
+
+### Task 77: Add photo-mode composition controls
+
+Extend photo mode with simple runtime-only zoom/framing controls so players can capture close colony portraits or wider frontier shots without changing gameplay camera state after exit.
+
+**Acceptance criteria:**
+- [ ] Photo mode exposes discoverable zoom in/out/reset controls.
+- [ ] Gameplay zoom/center restores exactly after exit.
+- [ ] Controls respect reduced motion and remain runtime-only.
+- [ ] Bounds prevent unusable extreme zoom values.
+- [ ] Browser verification captures default and adjusted compositions.
+
+**Verification:** HUD/photo tests where practical, typecheck, `npm run ci`, production browser screenshots.
+
+**Dependencies:** Task 71
+
+**Files likely touched:** `src/ui/HudScene.ts`, `src/scenes/ColonyScene.ts`, tests
+
+**Estimated scope:** Medium: 2–4 files

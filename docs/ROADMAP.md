@@ -202,7 +202,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Optional epilogue work is renewable but never required for the main story.
 - Cosmetic customization remains accessible, persistent and within the renderer budget.
 
-### R8 · Epilogue mastery and colony expression — active expansion
+### R8 · Epilogue mastery and colony expression — completed
 
 **Goal:** deepen optional post-restoration play without adding pressure or turning the cozy colony loop into micromanagement.
 
@@ -220,6 +220,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Forecasting/preparation systems are deterministic, bounded and covered by regression tests.
 - New visuals stay within the automated renderer smoke budget.
 - Runtime-only UI state cannot corrupt saves.
+
+### R9 · Frontier stewardship and shared stories — active expansion
+
+**Goal:** connect the expanded outer frontier, deterministic weather preparation and settler life into low-pressure post-game stewardship rather than adding micromanagement.
+
+**Planned scope**
+
+- Scanner expedition routing advice that turns deterministic forecasts and remaining frontier knowledge into practical outer-site recommendations.
+- Visible secured-shelter shutter states so weather preparation can be read directly in the colony.
+- Settler campfire story evenings with deterministic rotation, bounded repetition and migration-safe persistence.
+- Renewable frontier care opportunities at outer expedition sites that remain optional and bounded.
+- Photo-mode composition controls for screenshot framing without persisted UI state.
+
+**Exit criteria**
+
+- Outer-frontier systems use existing deterministic state wherever possible.
+- Repetition is bounded and never required for completion.
+- Save schema additions have migrations and validation tests.
+- Renderer and HUD budgets remain enforced by local cloud CI.
 
 ### Post-launch expansion candidates
 
