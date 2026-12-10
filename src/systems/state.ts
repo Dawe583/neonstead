@@ -340,6 +340,16 @@ function scanAdvice(s: State) {
   return advice.map((part, index) => `${index ? part : part[0].toUpperCase() + part.slice(1)}`).join('; ') + '.'
 }
 
+function grandPatternAdvice(s: State) {
+  if (!s.frontierTriadDay || !s.outerTriadDay) return ''
+  if (s.grandPatternDay) return 'Grand frontier pattern complete; the board keeps the alignment route as a permanent record.'
+  const target = nextGrandPatternNight(s.day, s.time)
+  if (!target) return 'No six-sign alignment appears in the next 14 nights.'
+  const delta = target - s.day
+  const when = delta === 0 ? 'tonight' : delta === 1 ? 'tomorrow night' : `in ${delta} nights`
+  return `Six-sign alignment: ${when}. Sunspire first light; relay, caches and night signs after dark.`
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -582,6 +592,19 @@ export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
   if (id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) return 'charged'
   return undefined
+}
+
+export function grandPatternNight(day: number) {
+  return weatherAt('canopy', day, 22 * 60).kind === 'neon-rain'
+    && ['aurora', 'stormglass'].includes(weatherAt('coast', day, 22 * 60).kind)
+}
+
+export function nextGrandPatternNight(day: number, time: number, horizon = 14) {
+  const start = time < 12 * 60 ? 0 : 1
+  for (let offset = start; offset <= horizon; offset++) {
+    if (grandPatternNight(day + offset)) return day + offset
+  }
+  return 0
 }
 
 export function actionLabel(s: State, a: Action): string {
@@ -1066,7 +1089,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'forecast') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     if (s.scannedDay !== s.day) return report('The weather planning board is still blank. Scan today’s sky currents first.')
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}`, 'signal')
+    const patternAdvice = grandPatternAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
