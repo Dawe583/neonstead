@@ -438,6 +438,7 @@ describe('Caravan interaction', () => {
     const s = newState()
     s.caravan.arrived = true
     s.caravan.requests.mira = 'done'
+    s.day = 8
     s.story = 'sample'
     let effect = ''
     const chapter3 = interact(s, { type: 'settler', id: 'mira' }, cue => { effect = cue })
@@ -1583,4 +1584,15 @@ it('explains the mechanical perk when recruiting crew', () => {
   const message = interact(s, { type: 'crew', id: 'kael' })
   expect(message).toContain(CREW.kael.intro)
   expect(message).toContain('Salvager · +1 alloy from wrecks at Lv. 2')
+})
+
+it('lets settled caravan members react to neon rain', () => {
+  const s = newState()
+  s.caravan.arrived = true
+  s.caravan.requests.mira = 'done'
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  expect(interact(s, { type: 'settler', id: 'mira' })).toContain('rain')
+  s.day = 8
+  expect(interact(s, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.dialogue[chapter(s) - 1])
 })
