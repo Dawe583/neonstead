@@ -7,7 +7,7 @@ export const ROOM_SPAWN = { x: 128, y: 146 }
 export const ROOM_EXIT = { x: 128, y: 169 }
 
 export type Furnishing = {
-  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter'
+  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope'
   x: number; y: number; w: number; h: number; color?: number
 }
 export type Station = Point & { action: Action; label?: string }
@@ -34,7 +34,25 @@ export const INTERIORS = {
       { kind: 'crate', x: 24, y: 122, w: 23, h: 21 },
       { kind: 'plant', x: 218, y: 129, w: 14, h: 16 },
     ],
-    stations: [{ x: 39, y: 92, action: { type: 'camp' }, label: 'Sleep until morning' }],
+    stations: [
+      { x: 39, y: 92, action: { type: 'camp' }, label: 'Sleep until morning' },
+      { x: 190, y: 134, action: { type: 'secure' }, label: 'Secure shelters' },
+    ],
+  },
+  condenser: {
+    name: STRUCTURES.condenser.name, exterior: STRUCTURES.condenser, doorX: 0,
+    palette: { wall: 0x4f5f68, floor: 0x4f6670, trim: 0x8ea5a4, accent: 0x8fe7df },
+    furnishings: [
+      { kind: 'tank', x: 23, y: 47, w: 34, h: 50 },
+      { kind: 'barrel', x: 64, y: 57, w: 17, h: 27 },
+      { kind: 'shelf', x: 108, y: 46, w: 39, h: 19 },
+      { kind: 'bench', x: 165, y: 56, w: 66, h: 24 },
+      { kind: 'crate', x: 24, y: 119, w: 28, h: 20 },
+      { kind: 'barrel', x: 58, y: 125, w: 17, h: 20 },
+      { kind: 'counter', x: 168, y: 108, w: 62, h: 27 },
+      { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
+    ],
+    stations: [{ x: 58, y: 101, action: { type: 'condense' }, label: 'Fill canteen' }],
   },
   refinery: {
     name: STRUCTURES.refinery.name, exterior: STRUCTURES.refinery, doorX: 8,
@@ -48,7 +66,7 @@ export const INTERIORS = {
       { kind: 'anvil', x: 176, y: 112, w: 29, h: 22 },
       { kind: 'barrel', x: 214, y: 125, w: 17, h: 21 },
     ],
-    stations: [{ x: 198, y: 85, action: { type: 'build', id: 'refinery' } }],
+    stations: [{ x: 198, y: 85, action: { type: 'smelt' }, label: 'Smelt spare alloy' }],
   },
   greenhouse: {
     name: STRUCTURES.greenhouse.name, exterior: STRUCTURES.greenhouse, doorX: 0,
@@ -61,7 +79,38 @@ export const INTERIORS = {
       { kind: 'bedCrop', x: 166, y: 106, w: 65, h: 30, color: 0xe6bd7b },
       { kind: 'barrel', x: 104, y: 106, w: 16, h: 21 },
     ],
-    stations: [{ x: 198, y: 86, action: { type: 'crop' } }],
+    stations: [{ x: 198, y: 86, action: { type: 'nursery' } }],
+  },
+  relay: {
+    name: STRUCTURES.relay.name, exterior: STRUCTURES.relay, doorX: 0,
+    palette: { wall: 0x53506a, floor: 0x4d5266, trim: 0x8e91ad, accent: 0x9de6e2 },
+    furnishings: [
+      { kind: 'console', x: 98, y: 47, w: 60, h: 40 },
+      { kind: 'shelf', x: 24, y: 48, w: 48, h: 21 },
+      { kind: 'bench', x: 173, y: 55, w: 58, h: 24 },
+      { kind: 'crate', x: 25, y: 115, w: 31, h: 22 },
+      { kind: 'barrel', x: 63, y: 125, w: 17, h: 20 },
+      { kind: 'counter', x: 170, y: 107, w: 60, h: 28 },
+      { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
+    ],
+    stations: [{ x: 128, y: 94, action: { type: 'tune' }, label: 'Tune relay' }],
+  },
+  observatory: {
+    name: STRUCTURES.observatory.name, exterior: STRUCTURES.observatory, doorX: 0,
+    palette: { wall: 0x465a61, floor: 0x4d5f66, trim: 0x8ca4a2, accent: 0xb8e9d8 },
+    furnishings: [
+      { kind: 'scope', x: 104, y: 45, w: 48, h: 52 },
+      { kind: 'shelf', x: 24, y: 48, w: 48, h: 21 },
+      { kind: 'chalkboard', x: 178, y: 47, w: 52, h: 25 },
+      { kind: 'crate', x: 25, y: 116, w: 31, h: 22 },
+      { kind: 'barrel', x: 64, y: 125, w: 17, h: 20 },
+      { kind: 'counter', x: 170, y: 108, w: 60, h: 27 },
+      { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
+    ],
+    stations: [
+      { x: 128, y: 103, action: { type: 'scan' }, label: 'Scan sky currents' },
+      { x: 204, y: 78, action: { type: 'forecast' }, label: 'Read weather planning board' },
+    ],
   },
   lantern: {
     name: SITES.lantern.name, exterior: SITES.lantern, doorX: 0,

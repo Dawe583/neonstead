@@ -1,28 +1,79 @@
+import { defaultBindings, parseBindings } from './input'
+import type { InputBindings } from './input'
+import type { Language } from './i18n'
+
 const SETTINGS_KEY = 'neonstead.settings.v1'
 
 export type MotionSetting = 'auto' | 'on' | 'off'
 export type Settings = {
   volume: number
+  musicVolume: number
+  effectsVolume: number
+  hudScale: 80 | 100 | 120
   motion: MotionSetting
+  language: Language
+  bindings: InputBindings
+  dismissedHints: string[]
 }
 
-const defaults: Settings = { volume: 80, motion: 'auto' }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: defaultBindings, dismissedHints: [] }
 
-export function loadSettings(): Settings {
+let cachedStorage: unknown
+let cachedSettings: Settings | undefined
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === SETTINGS_KEY) cachedSettings = undefined
+  })
+}
+
+function parseSettings(raw: string | null | undefined): Settings {
   try {
-    const data = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')
+    const data = JSON.parse(raw ?? 'null')
     if (!data || typeof data !== 'object') return { ...defaults }
+    const volume = (value: unknown, fallback: number) => typeof value === 'number' ? Math.max(0, Math.min(100, Math.round(value))) : fallback
     return {
-      volume: typeof data.volume === 'number' ? Math.max(0, Math.min(100, Math.round(data.volume))) : defaults.volume,
+      volume: volume(data.volume, defaults.volume),
+      musicVolume: volume(data.musicVolume, defaults.musicVolume),
+      effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
+      hudScale: [80, 100, 120].includes(data.hudScale) ? data.hudScale : defaults.hudScale,
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
+      language: defaults.language,
+      bindings: parseBindings(data.bindings),
+      dismissedHints: Array.isArray(data.dismissedHints) ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && ['move', 'interact', 'quickUse', 'menu'].includes(id)) : [],
     }
   } catch {
     return { ...defaults }
   }
 }
 
+export function loadSettings(): Settings {
+  let storage: Storage | undefined
+  try {
+    storage = localStorage
+  } catch {
+    storage = undefined
+  }
+  if (!storage) return { ...defaults }
+  if (cachedSettings && storage === cachedStorage) return cachedSettings
+  let raw: string | null
+  try {
+    raw = storage.getItem(SETTINGS_KEY)
+  } catch {
+    raw = null
+  }
+  cachedStorage = storage
+  cachedSettings = parseSettings(raw)
+  return cachedSettings
+}
+
 export function storeSettings(settings: Settings) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch { /* storage unavailable */ }
+  const serialized = JSON.stringify(settings)
+  cachedSettings = parseSettings(serialized)
+  try {
+    localStorage.setItem(SETTINGS_KEY, serialized)
+    cachedStorage = localStorage
+  } catch { /* storage unavailable */ }
 }
 
 export function reducedMotionActive(motion: MotionSetting, media?: { matches: boolean }) {

@@ -70,6 +70,13 @@ function addOutline(ctx: CanvasRenderingContext2D, w: number, h: number, color: 
   ctx.putImageData(image, 0, 0)
 }
 
+
+export function directionalShadow(r: Ink, x: number, y: number, rx: number, ry: number) {
+  disk(r, 0x140e1e, x, y, rx, ry, .18)
+  disk(r, 0x140e1e, x + 2, y + 1, Math.max(1, rx - 3), Math.max(1, ry - 1), .22)
+  disk(r, 0x140e1e, x + 5, y + 2, Math.max(1, rx - 6), Math.max(1, ry - 2), .12)
+}
+
 export type SpriteOptions = { outline?: boolean; shadow?: [number, number, number, number] }
 
 /** Paints a canvas texture once. Drawing coordinates are relative to the anchor (ax, ay). */
@@ -83,9 +90,7 @@ export function paint(scene: Phaser.Scene, key: string, w: number, h: number, ax
   if (options.shadow) {
     const [x, y, rx, ry] = options.shadow
     ctx.globalCompositeOperation = 'destination-over'
-    const r = canvasInk(ctx, ax, ay)
-    disk(r, 0x140e1e, x, y, rx, ry, .34)
-    disk(r, 0x140e1e, x, y, Math.max(1, rx - 3), Math.max(1, ry - 1), .2)
+    directionalShadow(canvasInk(ctx, ax, ay), x, y, rx, ry)
     ctx.globalCompositeOperation = 'source-over'
   }
   texture.refresh()

@@ -1,0 +1,1 @@
+export const APP_VERSION = __NEONSTEAD_VERSION__

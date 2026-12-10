@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import { HEIGHT, WIDTH, decoration, landmarks, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE } from '../systems/state'
+import { applyRelief, shoreEdge } from './depth'
 import { bayer, canvasInk, hash, mix, valueNoise } from './pixels'
 import type { Ink } from './pixels'
 
@@ -21,7 +22,8 @@ const SAND = [0x8f8478, 0xa39581, 0xb6a68c, 0xc7b797]
 const WATER = [0x48a3a6, 0x3a889a, 0x2f6e89, 0x285a7b, 0x214669]
 
 export type Shore = { x: number; y: number }
-export const shoreline: Shore[] = []
+export const SHORELINE_CELL = 64
+export const shorelineCells = new Map<number, Shore[]>()
 export let waterMask = new Uint8Array(0)
 
 function chamfer(mask: (i: number) => boolean) {
@@ -129,12 +131,10 @@ export function drawGround(scene: Phaser.Scene) {
   const at = (x: number, y: number) => tiles[Math.max(0, Math.min(HEIGHT - 1, y)) * WIDTH + Math.max(0, Math.min(WIDTH - 1, x))]
   const water = new Uint8Array(W * H)
   for (let py = 0; py < H; py++) {
-    const sx = 81 + Math.sin((py / TILE - .5) * .24) * 5
     for (let px = 0; px < W; px++) {
       if (at(px >> 4, py >> 4) !== 'water') continue
-      const edge = sx + .6 + valueNoise(px / 9, py / 9, 12) * .35
       const top = 512 + Math.floor(valueNoise(px / 18, 3, 5) * 10)
-      if (px / TILE > edge && py >= top) water[py * W + px] = 1
+      if (px / TILE > shoreEdge(px, py) && py >= top) water[py * W + px] = 1
     }
   }
   waterMask = water
@@ -185,6 +185,7 @@ export function drawGround(scene: Phaser.Scene) {
       } else if (z === 'canopy') {
         if (valueNoise(px / 7, py / 7, 16) > .82) color = mix(color, 0x46805e, .5)
       }
+      color = applyRelief(color, p.light, p.dark, px, py, dither)
       const shore = toWater[i] / 2
       if (shore < 22) {
         const s = Math.max(0, Math.min(3, Math.floor((shore / 22) * 4 + dither - .5)))
@@ -242,10 +243,15 @@ export function drawGround(scene: Phaser.Scene) {
     }
   }
 
-  shoreline.length = 0
+  shorelineCells.clear()
   for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 2) {
     const i = py * W + px
-    if (water[i] && toLand[i] <= 6 && toLand[i] >= 3) shoreline.push({ x: px, y: py })
+    if (!water[i] || toLand[i] > 6 || toLand[i] < 3) continue
+    const point = { x: px, y: py }
+    const key = Math.floor(px / SHORELINE_CELL) + Math.floor(py / SHORELINE_CELL) * 64
+    const cell = shorelineCells.get(key)
+    if (cell) cell.push(point)
+    else shorelineCells.set(key, [point])
   }
   texture.refresh()
   return texture

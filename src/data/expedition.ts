@@ -36,9 +36,44 @@ export const SITES = {
     log: { x: 73, y: 67, name: 'Play the tide recorder', text: 'The tide gauge plays three knocks, then a reply from beneath the waves. “If we miss the boat, look in the mooring locker southeast of the receiver. Keep listening.”' },
     cache: { x: 78, y: 69, loot: { circuit: 2, crop: 1 }, text: 'A waxed ration and two coils sit beneath a stack of pencilled tide tables.' },
   },
+  solarspur: {
+    zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array',
+    log: { x: 196, y: 14, name: 'Read the array maintenance plate', text: 'SUNSPIRE ARRAY: Final alignment complete. When the eastern panels wake, do not waste their charge on machines that no longer feed anyone. “Spare capacitors are under the striped service pallet by the east road.”' },
+    cache: { x: 201, y: 16, loot: { alloy: 2, circuit: 2 }, text: 'Capacitor coils and clean array brackets wait in a dust-sealed service crate.' },
+  },
+  rootvault: {
+    zone: 'canopy', x: 30, y: 140, name: 'Rootvault Greenhouse',
+    log: { x: 30, y: 141, name: 'Open the rootvault ledger', text: 'ROOTVAULT LEDGER: The southern dome never failed. It simply chose the forest over the paperwork. “Cuttings and root tonic are buried southwest of the old irrigation arch. Plant them where people can see them grow.”' },
+    cache: { x: 25, y: 143, loot: { crop: 2, emberRoot: 1 }, text: 'A living Emberroot cutting is wrapped in damp moss beside two edible leaf bundles.' },
+  },
+  reefpost: {
+    zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring',
+    log: { x: 210, y: 145, name: 'Read the mooring tide slate', text: 'REEFLIGHT MOORING: The beacon chain ends here, but the answering lights do not. Last keeper notes three green flashes beneath the southern shelf. “Emergency coil and seed wax are in the dry locker near the inner mooring.”' },
+    cache: { x: 205, y: 147, loot: { circuit: 2, seed: 1 }, text: 'Two dry coils and a waxed seed packet survive under a tide-stained locker lid.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
+
+export const FRONTIER_CARE = {
+  solarspur: {
+    label: 'Reset array panels', cooldown: 3, reward: { circuit: 1 }, rewardText: '+1 circuit',
+    text: 'You clear dust from the tracking teeth and reset the eastern panels before their charge can scatter.',
+    commendation: 'The eastern panels now answer care with a steadier charge. The journal marks the Warden as a Sunspire steward, not an owner: someone who returns because the frontier is worth keeping alive.',
+  },
+  rootvault: {
+    label: 'Clear irrigation arch', cooldown: 3, reward: { crop: 1 }, rewardText: '+1 crop',
+    text: 'You open the mossed irrigation arch and harvest one leaf bundle the dome releases in thanks.',
+    commendation: 'The greenhouse vents a clean green breath after repeated care. The journal marks the Warden as a Rootvault steward: someone the old irrigation arches begin to expect.',
+  },
+  reefpost: {
+    label: 'Check mooring lines', cooldown: 3, reward: { seed: 1 }, rewardText: '+1 seed',
+    text: 'You tighten the beacon chain and recover a waxed seed packet tucked above the tide line.',
+    commendation: 'The mooring lights hold steady through another tide because somebody keeps checking them. The journal marks the Warden as a Reeflight steward of the coast road.',
+  },
+} satisfies Record<string, { label: string; cooldown: number; reward: Cost; rewardText: string; text: string; commendation: string }>
+export type FrontierCareSiteId = keyof typeof FRONTIER_CARE
+export const frontierCareSiteIds = Object.keys(FRONTIER_CARE) as FrontierCareSiteId[]
 export const siteIds = Object.keys(SITES) as SiteId[]
 
 export function siteGround(x: number, y: number) {

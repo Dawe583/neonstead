@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { GameAudio } from './audio'
+import { loadSettings } from './settings'
 
 function setup() {
   const notes = vi.fn()
@@ -56,4 +57,24 @@ it('remembers music preferences without muting interaction cues', async () => {
   expect(notes).toHaveBeenCalled()
   expect(restored.toggleMusic()).toBe(true)
   expect(new GameAudio().musicEnabled).toBe(true)
+})
+
+it('stores independent music and effects mixing levels', () => {
+  setup()
+  const audio = new GameAudio()
+  expect(audio.setMusicVolume(35)).toBe(35)
+  expect(audio.setEffectsVolume(25)).toBe(25)
+  expect(loadSettings()).toMatchObject({ musicVolume: 35, effectsVolume: 25 })
+  const restored = new GameAudio()
+  expect(restored.musicVolume).toBe(35)
+  expect(restored.effectsVolume).toBe(25)
+})
+
+
+it('plays the dedicated decoration cue after unlock', async () => {
+  const { notes } = setup()
+  const audio = new GameAudio()
+  await audio.unlock()
+  audio.play('decorate')
+  expect(notes).toHaveBeenCalledTimes(4)
 })

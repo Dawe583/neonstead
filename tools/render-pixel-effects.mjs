@@ -33,11 +33,19 @@ if (result.status !== 0) process.exit(result.status ?? 1)
 
 for (const id of effects) {
   const [category, name] = id.split('/')
-  for (const extension of ['png', 'json']) {
-    copyFileSync(
-      join(staging, category, name, `${name}.${extension}`),
-      join(output, `${name}.${extension}`),
-    )
+  copyFileSync(
+    join(staging, category, name, `${name}.json`),
+    join(output, `${name}.json`),
+  )
+  // Lossless WebP keeps the exact pixels while substantially reducing startup transfer size.
+  const webp = spawnSync('cwebp', [
+    '-lossless', '-z', '9', '-mt', '-quiet',
+    join(staging, category, name, `${name}.png`),
+    '-o', join(output, `${name}.webp`),
+  ], { cwd: root, stdio: 'inherit' })
+  if (webp.status !== 0) {
+    console.error('cwebp is required to encode lossless WebP sprite sheets')
+    process.exit(webp.status ?? 1)
   }
 }
 

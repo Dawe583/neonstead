@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { CARAVAN_SETTLERS } from './caravan'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES } from './expedition'
 import { ARCHIVES, ARK_STATIONS } from './story'
-import { HEIGHT, WIDTH, blockAt, blocks, walkable } from './world'
+import { HEIGHT, WIDTH, blockAt, blocks, isRoad, terrain, walkable, zoneAt } from './world'
 
 function reachable() {
   const seen = new Uint8Array(WIDTH * HEIGHT)
@@ -25,6 +26,31 @@ function reachable() {
 }
 
 describe('building blocks', () => {
+
+  it('expands the world east and south while preserving legacy zone placement', () => {
+    expect(WIDTH).toBe(256)
+    expect(HEIGHT).toBe(176)
+    expect(zoneAt(21, 16)).toBe('ruins')
+    expect(zoneAt(60, 25)).toBe('flats')
+    expect(zoneAt(99, 13)).toBe('dunes')
+    expect(zoneAt(20, 65)).toBe('canopy')
+    expect(zoneAt(73, 66)).toBe('coast')
+    expect(zoneAt(150, 20)).toBe('dunes')
+    expect(zoneAt(30, 100)).toBe('canopy')
+    expect(zoneAt(130, 90)).toBe('coast')
+  })
+
+  it('connects the new frontier with walkable road and causeway loops', () => {
+    for (const [x, y] of [[150, 16], [160, 42], [150, 69], [30, 90], [100, 104], [160, 104], [200, 16], [208, 80], [200, 104], [120, 120], [100, 132], [208, 132], [232, 16], [240, 90], [232, 132], [30, 150], [120, 160], [240, 160]]) {
+      expect(isRoad(x, y), `road ${x},${y}`).toBe(true)
+      expect(walkable(x, y), `walkable ${x},${y}`).toBe(true)
+    }
+    expect(zoneAt(150, 20)).toBe('dunes')
+    expect(zoneAt(30, 100)).toBe('canopy')
+    expect(zoneAt(130, 90)).toBe('coast')
+    expect(terrain(220, 90)).toBe('water')
+  })
+
   it('fills every zone with many structures', () => {
     const counts: Record<string, number> = {}
     for (const b of blocks()) counts[b.zone] = (counts[b.zone] ?? 0) + 1
@@ -45,7 +71,8 @@ describe('building blocks', () => {
       CAMP, PLOT, SUPPLY,
       ...WRECKS,
       ...Object.values(STRUCTURES),
-      ...Object.values(CREW),
+      ...Object.values(CREW).flatMap(c => [c, c.work, c.rest]),
+      ...Object.values(CARAVAN_SETTLERS).flatMap(s => [s, s.work]),
       ...Object.values(ARCHIVES),
       ...Object.values(ARK_STATIONS),
       ...Object.values(SITES).flatMap(s => [s.log, s.cache]),

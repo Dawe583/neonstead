@@ -3,20 +3,30 @@ import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structur
 import type { CrewId, Item, Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
-import { CHAPTERS, FIRST_JOURNAL, INTRO } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
 import type { ColonyScene, ColonyUI } from '../scenes/ColonyScene'
 import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
+import { activeHint, hintMessage } from '../systems/hints'
+import type { HintId } from '../systems/hints'
+import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
+import type { InputAction } from '../systems/input'
+import { filterJournalEntries, journalEntries, journalFilterCounts, journalFilters } from '../systems/journal'
+import { translate } from '../systems/i18n'
+import type { TranslationKey } from '../systems/i18n'
+import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureTier } from '../systems/state'
-import { listSlots, loadSlot, saveSlot } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
+import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
-import { contains, escapeAction, hudLayout } from './hudLayout'
+import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
+import { hudKey } from './hudKey'
+import { APP_VERSION } from '../version'
 
 declare global {
   interface Window {
@@ -24,12 +34,14 @@ declare global {
   }
 }
 
+const bodyFont = 'system-ui, sans-serif'
+const pixelFont = '"Press Start 2P", "Courier New", monospace'
 const ink = '#f5e9dd'
 const muted = '#c5bac9'
 const mint = '#aeeed4'
 const gold = '#ffc890'
 const line = '#67566b'
-const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop']
+const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberRoot']
 const pad = (value: number) => String(value).padStart(2, '0')
 
 type Control = { box: Bounds; run(): void }
@@ -40,35 +52,46 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private texture?: Phaser.Textures.CanvasTexture
   private image!: Phaser.GameObjects.Image
   private map!: HTMLCanvasElement
+  private vignette!: HTMLCanvasElement
   private portraits = new Map<CrewId, HTMLCanvasElement>()
   private ctx!: CanvasRenderingContext2D
   private layout!: ReturnType<typeof hudLayout>
+  private reducedMotionMedia?: MediaQueryList
   private state?: State
   private location?: string
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
   private revealStart = 0
   private revealCount = 0
-  private interactionLabel?: string
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
+  private journalPage = 0
+  private journalFilter: (typeof journalFilters)[number] = 'all'
   private controls: Control[] = []
   private focus = -1
   private pressed = -1
   private renderScale = 1
   private collapsedPanels = new Set<string>()
   private hudHidden = false
+  private photoMode = false
+  private lastHudKey?: string
+  private capturingBinding?: InputAction
 
   constructor(private saved: State | null, private audio: GameAudio) {
     super({ key: 'hud', active: true })
   }
 
+  refresh() {
+    this.paint()
+  }
+
   bind(colony: ColonyScene) {
     this.colony = colony
     try {
-      const stored = JSON.parse(localStorage.getItem('neonstead-hud') ?? '{}')
-      if (Array.isArray(stored.collapsed)) this.collapsedPanels = new Set(stored.collapsed)
+      const serialized = localStorage.getItem('neonstead-hud')
+      this.collapsedPanels = initialCollapsedPanels(serialized)
+      const stored = JSON.parse(serialized ?? '{}')
       this.hudHidden = Boolean(stored.hidden)
     } catch { /* fresh or unreadable preferences */ }
   }
@@ -85,12 +108,20 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  private togglePhoto(open = !this.photoMode) {
+    if (this.photoMode === open) return
+    this.photoMode = open
+    this.colony.photo(open)
+    this.paint()
+  }
+
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
     this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
     this.image = this.add.image(0, 0, this.texture).setOrigin(0)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
+    this.vignette = this.buildVignette()
     for (const id of crewOrder) {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = PORTRAIT_SIZE
@@ -123,13 +154,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   updateHud(s: State, location?: string) {
+    const key = hudKey(s) + '|' + (location ?? '')
     this.state = s
     this.location = location
-    this.paint()
-  }
-
-  prompt(label?: string) {
-    this.interactionLabel = label
+    if (key === this.lastHudKey) return
+    this.lastHudKey = key
     this.paint()
   }
 
@@ -140,8 +169,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  private t(key: TranslationKey, values: Record<string, string | number> = {}) {
+    return translate(loadSettings().language, key, values)
+  }
+
   private motionReduced() {
-    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+    this.reducedMotionMedia ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+    return reducedMotionActive(loadSettings().motion, this.reducedMotionMedia)
   }
 
   private revealedText(text: string) {
@@ -155,7 +189,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private lastAnimPaint = 0
 
   update(time: number) {
-    if (this.overlay && !this.motionReduced() && time - this.lastAnimPaint > 40) {
+    if (this.overlay === 'title' && !this.motionReduced() && time - this.lastAnimPaint > 40) {
       this.lastAnimPaint = time
       this.paint()
     }
@@ -165,7 +199,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count === this.revealCount || count >= msg.text.length + 4) return
     if (count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
-    this.paint()
+    // The typewriter changes every 16ms, but repainting the full-screen HUD
+    // texture at display refresh rate is expensive. Half-rate updates are
+    // visually indistinguishable for monospace glyph reveals.
+    if (count % 2 === 0) this.paint()
   }
 
   ending(chapter: Chapter) {
@@ -177,7 +214,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private resize() {
     const { width, height } = this.scale.gameSize
     if (!width || !height) return
-    this.layout = hudLayout(width, height, Math.max(1, window.devicePixelRatio || 1))
+    const renderPixelRatio = window.innerWidth ? width / window.innerWidth : 1
+    this.layout = hudLayout(width, height, Math.max(1, renderPixelRatio), loadSettings().hudScale)
     // Supersample the HUD canvas so text and panels stay crisp at FullHD/QHD/4K
     // and on HiDPI/Retina displays instead of being linearly upscaled. Game
     // units are device pixels, so layout.scale is the exact upscale the bitmap
@@ -200,10 +238,40 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private key(event: KeyboardEvent) {
     const { key } = event
+    if (this.capturingBinding) {
+      const captured = normalizeKeyEvent(event)
+      if (captured) {
+        const settings = loadSettings()
+        storeSettings({ ...settings, bindings: rebindAction(settings.bindings, this.capturingBinding, captured) })
+        this.colony.rebindInput()
+      }
+      this.capturingBinding = undefined
+      this.paint()
+      event.preventDefault()
+      return
+    }
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
-    } else if (key === 'Escape' && !event.repeat) {
+    } else if (this.photoMode && key === 'ArrowLeft' && !event.repeat) {
+      this.colony.photoPanFrame('left')
+    } else if (this.photoMode && key === 'ArrowRight' && !event.repeat) {
+      this.colony.photoPanFrame('right')
+    } else if (this.photoMode && key === 'ArrowUp' && !event.repeat) {
+      this.colony.photoPanFrame('up')
+    } else if (this.photoMode && key === 'ArrowDown' && !event.repeat) {
+      this.colony.photoPanFrame('down')
+    } else if (this.photoMode && (key === '+' || key === '=') && !event.repeat) {
+      this.colony.photoFrame('in')
+    } else if (this.photoMode && (key === '-' || key === '_') && !event.repeat) {
+      this.colony.photoFrame('out')
+    } else if (this.photoMode && key === '0' && !event.repeat) {
+      this.colony.photoFrame('reset')
+    } else if (this.photoMode && (key === 'Escape' || key === 'F8') && !event.repeat) {
+      this.togglePhoto(false)
+    } else if (key === 'F8' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
+      this.togglePhoto()
+    } else if ((normalizeKeyEvent(event) === loadSettings().bindings.menu || key === 'Escape') && !event.repeat) {
       const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
       if (action === 'dismiss') this.dismissMessage()
       else this.show(action)
@@ -222,7 +290,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private show(overlay?: Overlay) {
+    if (overlay) this.togglePhoto(false)
     this.overlay = overlay
+    if (overlay === 'journal') {
+      this.journalPage = 0
+      this.journalFilter = 'all'
+    }
     this.focus = this.pressed = -1
     this.colony.panel(Boolean(overlay))
     this.paint()
@@ -251,6 +324,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
+    this.ctx.drawImage(this.vignette, 0, 0, w, h)
     this.controls = []
     if (this.overlay !== 'title' && this.overlay !== 'confirm') {
       this.hud(this.state)
@@ -290,15 +364,25 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x, y, w, h)
   }
 
-  private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left') {
-    Object.assign(this.ctx, { font: `${weight} ${size}px system-ui, sans-serif`, fillStyle: color, textAlign: align, textBaseline: 'top' })
+  private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
+    Object.assign(this.ctx, { font: `${weight} ${size}px ${font}`, fillStyle: color, textAlign: align, textBaseline: 'top' })
     this.ctx.fillText(value, x, y)
+  }
+
+  private fitText(value: string, x: number, y: number, maxWidth: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
+    let fitted = size
+    this.ctx.font = `${weight} ${fitted}px ${font}`
+    while (fitted > 8 && this.ctx.measureText(value).width > maxWidth) {
+      fitted--
+      this.ctx.font = `${weight} ${fitted}px ${font}`
+    }
+    this.text(value, x, y, fitted, color, weight, align, font)
   }
 
   private lines(value: string, width: number, size: number) {
     const words = value.split(/\s+/)
     const rows: string[] = []
-    this.ctx.font = `400 ${size}px system-ui, sans-serif`
+    this.ctx.font = `400 ${size}px ${bodyFont}`
     let row = ''
     for (const word of words) {
       const next = row ? row + ' ' + word : word
@@ -317,19 +401,120 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return y + rows.length * leading
   }
 
+  private chamferPath({ x, y, w, h }: Bounds, cut: number) {
+    const c = Math.max(0, Math.min(cut, w / 2, h / 2))
+    const q = Math.max(1, Math.floor(c / 2))
+    const ctx = this.ctx
+    ctx.beginPath()
+    ctx.moveTo(x + c, y)
+    ctx.lineTo(x + w - c, y)
+    ctx.lineTo(x + w - c, y + q)
+    ctx.lineTo(x + w - q, y + q)
+    ctx.lineTo(x + w - q, y + c)
+    ctx.lineTo(x + w, y + c)
+    ctx.lineTo(x + w, y + h - c)
+    ctx.lineTo(x + w - q, y + h - c)
+    ctx.lineTo(x + w - q, y + h - q)
+    ctx.lineTo(x + w - c, y + h - q)
+    ctx.lineTo(x + w - c, y + h)
+    ctx.lineTo(x + c, y + h)
+    ctx.lineTo(x + c, y + h - q)
+    ctx.lineTo(x + q, y + h - q)
+    ctx.lineTo(x + q, y + h - c)
+    ctx.lineTo(x, y + h - c)
+    ctx.lineTo(x, y + c)
+    ctx.lineTo(x + q, y + c)
+    ctx.lineTo(x + q, y + q)
+    ctx.lineTo(x + c, y + q)
+    ctx.closePath()
+  }
+
+  private fillChamfer(box: Bounds, cut: number, color: string | CanvasGradient | CanvasPattern) {
+    this.chamferPath(box, cut)
+    this.ctx.fillStyle = color
+    this.ctx.fill()
+  }
+
+  private strokeChamfer(box: Bounds, cut: number, color: string, width = 1) {
+    this.chamferPath(box, cut)
+    this.ctx.strokeStyle = color
+    this.ctx.lineWidth = width
+    this.ctx.stroke()
+    this.ctx.lineWidth = 1
+  }
+
+  private pattern(color: string, scanline = false): CanvasPattern | string {
+    const key = scanline ? 'scan:' + color : 'dot:' + color
+    this.patternCache ??= new Map()
+    const cached = this.patternCache.get(key)
+    if (cached) return cached
+    const canvas = document.createElement('canvas')
+    canvas.width = scanline ? 1 : 8
+    canvas.height = scanline ? 4 : 8
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = color
+    if (scanline) ctx.fillRect(0, 0, 1, 1)
+    else for (const [px, py] of [[1, 1], [5, 2], [3, 5], [7, 6]]) ctx.fillRect(px, py, 1, 1)
+    const pattern = this.ctx.createPattern(canvas, 'repeat')
+    if (!pattern) return color
+    this.patternCache.set(key, pattern)
+    return pattern
+  }
+
+  private patternCache?: Map<string, CanvasPattern>
+
   private panel(box: Bounds, accent = mint) {
     const { x, y, w, h } = box
-    this.rect({ x: x + 4, y: y + 5, w, h }, 'rgba(18, 14, 23, .32)')
-    this.rect(box, 'rgba(25, 23, 36, .92)')
-    this.ctx.strokeStyle = line
-    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
-    this.rect({ x, y, w: 41, h: 2 }, accent)
+    const cut = Math.min(8, w / 5, h / 3)
+    this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(3, 2, 6, .58)')
+    this.fillChamfer(box, cut, '#090811')
+    const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
+    this.fillChamfer(inner, Math.max(1, cut - 1), '#242031')
+    this.ctx.save()
+    this.chamferPath(inner, Math.max(1, cut - 1))
+    this.ctx.clip()
+    this.ctx.fillStyle = '#2d2839'
+    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .38))
+    this.ctx.fillStyle = '#251f31'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .38), w - 2, Math.floor(h * .34))
+    this.ctx.fillStyle = '#1b1827'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .72), w - 2, h)
+    this.ctx.fillStyle = this.pattern('rgba(255, 235, 205, .065)')
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .16)', true)
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.restore()
+    this.rect({ x: x + 4, y: y + 3, w: w - 8, h: 2 }, 'rgba(255, 240, 218, .045)')
+    this.strokeChamfer(box, cut, '#05040a', 2)
+    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), 'rgba(197, 186, 201, .18)')
+    for (let i = 0; i < 3; i++) this.rect({ x: x + cut + 4 + i * 15, y: y + 2, w: 9, h: 2 }, accent)
+    this.rect({ x: x + w - cut - 18, y: y + h - 4, w: 4, h: 2 }, 'rgba(255, 200, 144, .42)')
+    this.rect({ x: x + w - cut - 12, y: y + h - 4, w: 8, h: 2 }, 'rgba(255, 200, 144, .2)')
+  }
+
+  private accentDiamond(x: number, y: number, color = gold, scale = 1) {
+    this.ctx.fillStyle = color
+    const widths = [2, 6, 10, 6, 2]
+    widths.forEach((width, row) => this.ctx.fillRect(x - width * scale / 2, y - 4 * scale + row * 2 * scale, width * scale, 2 * scale))
+  }
+
+  private pixelChevron(x: number, y: number, down: boolean, color = muted) {
+    this.ctx.fillStyle = color
+    if (down) for (const [width, row] of [[10, 0], [6, 1], [2, 2]] as const) {
+      this.ctx.fillRect(x + (10 - width) / 2, y + row * 3, width, 2)
+    } else for (const [width, row] of [[2, 0], [4, 1], [6, 2], [4, 3], [2, 4]] as const) {
+      this.ctx.fillRect(x, y + row * 2, width, 2)
+    }
   }
 
   private heading(box: Bounds, title: string, meta: string) {
     const { x, y, w } = box
-    this.text(title, x + 14, y + 12, 17, ink, 700)
-    this.text(meta, x + w - 34, y + 16, 11, mint, 700, 'right')
+    this.accentDiamond(x + 16, y + 20)
+    this.ctx.font = '700 10px system-ui, sans-serif'
+    const metaWidth = this.ctx.measureText(meta).width
+    this.fitText(title.toUpperCase(), x + 27, y + 13, w - 27 - 42 - metaWidth, 10, ink, 400, 'left', pixelFont)
+    this.text(meta, x + w - 34, y + 16, 10, mint, 700, 'right')
+    this.rect({ x: x + 14, y: y + 33, w: w - 28, h: 1 }, 'rgba(197, 186, 201, .16)')
   }
 
   // Draws a floating card's panel and heading. When the card is collapsed only a slim
@@ -337,8 +522,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private collapse(id: string, box: Bounds, title: string, meta: string, accent = mint): boolean {
     if (this.collapsedPanels.has(id)) {
       this.panel({ x: box.x, y: box.y, w: box.w, h: 34 }, accent)
-      this.text(title, box.x + 14, box.y + 9, 13, ink, 700)
-      this.text('▸', box.x + box.w - 22, box.y + 9, 12, muted, 700)
+      this.accentDiamond(box.x + 15, box.y + 17, accent)
+      this.fitText(title.toUpperCase(), box.x + 26, box.y + 11, box.w - 58, 8, ink, 400, 'left', pixelFont)
+      this.pixelChevron(box.x + box.w - 23, box.y + 11, false)
       this.controls.push({
         box: { x: box.x, y: box.y, w: box.w, h: 34 },
         run: () => { this.collapsedPanels.delete(id); this.storePanels(); this.paint() },
@@ -347,7 +533,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     this.panel(box, accent)
     this.heading(box, title, meta)
-    this.text('▾', box.x + box.w - 22, box.y + 13, 12, muted, 700)
+    this.pixelChevron(box.x + box.w - 24, box.y + 13, true)
     this.controls.push({
       box: { x: box.x, y: box.y, w: box.w, h: 30 },
       run: () => { this.collapsedPanels.add(id); this.storePanels(); this.paint() },
@@ -358,12 +544,43 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
     const { x, y, w, h } = box
     const focused = !disabled && this.focus === this.controls.length
-    this.rect(box, primary ? '#31504e' : disabled ? '#282533' : '#383042')
-    this.ctx.strokeStyle = focused ? gold : primary ? '#8cd3b7' : line
-    this.ctx.lineWidth = focused ? 2 : 1
-    this.ctx.strokeRect(x + .5, y + .5, w - 1, h - 1)
-    this.ctx.lineWidth = 1
-    this.text(label, x + w / 2, y + (h - 13) / 2, 13, disabled ? '#a59aac' : ink, 650, 'center')
+    const cut = Math.min(6, h / 3, w / 5)
+    this.fillChamfer({ x: x + 2, y: y + 3, w, h }, cut, 'rgba(3, 2, 7, .48)')
+    this.fillChamfer(box, cut, disabled ? '#17141f' : '#0c0a14')
+    const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
+    this.fillChamfer(inner, Math.max(1, cut - 1), disabled ? '#282431' : primary ? '#386e61' : '#443b50')
+    this.ctx.save()
+    this.chamferPath(inner, Math.max(1, cut - 1))
+    this.ctx.clip()
+    this.ctx.fillStyle = disabled ? '#302b3a' : primary ? '#4b8a78' : '#51465e'
+    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .42))
+    this.ctx.fillStyle = disabled ? '#292532' : primary ? '#35685c' : '#3c3448'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .42), w - 2, Math.floor(h * .34))
+    this.ctx.fillStyle = disabled ? '#222029' : primary ? '#254b43' : '#2c2736'
+    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .76), w - 2, h)
+    this.ctx.fillStyle = this.pattern(disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.055)')
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.fillStyle = this.pattern('rgba(0,0,0,.14)', true)
+    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.ctx.restore()
+    this.strokeChamfer(box, cut, '#05040a', 2)
+    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), focused ? gold : primary ? '#8cd3b7' : 'rgba(142, 119, 150, .72)', focused ? 2 : 1)
+    if (primary) for (let i = 0; i < 3; i++) this.rect({ x: x + 5, y: y + 5 + i * 7, w: 2, h: 4 }, mint)
+    const displayFont = label.length <= 28 ? pixelFont : bodyFont
+    this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, displayFont === pixelFont ? 9 : 12, disabled ? '#a59aac' : ink, displayFont === pixelFont ? 400 : 650, 'center', displayFont)
+    if (disabled) {
+      this.ctx.save()
+      this.chamferPath(box, cut)
+      this.ctx.clip()
+      this.ctx.fillStyle = 'rgba(8, 6, 13, .32)'
+      this.ctx.fillRect(x, y, w, h)
+      this.ctx.fillStyle = 'rgba(197, 186, 201, .18)'
+      for (let stripe = -h; stripe < w; stripe += 8) {
+        this.ctx.fillRect(x + stripe, y + h - 2, 2, 2)
+        this.ctx.fillRect(x + stripe + 3, y + h - 5, 2, 2)
+      }
+      this.ctx.restore()
+    }
     if (!disabled) this.controls.push({
       box,
       run: () => {
@@ -376,109 +593,194 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private hud(s: State) {
     const { w, h, mission, vitals, map, crew, pack } = this.layout
+    if (this.photoMode) {
+      const ctx = this.ctx
+      ctx.strokeStyle = 'rgba(245, 233, 221, .34)'
+      ctx.lineWidth = 2
+      for (const [x, y, sx, sy] of [[24, 24, 1, 1], [w - 24, 24, -1, 1], [24, h - 24, 1, -1], [w - 24, h - 24, -1, -1]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(x, y + sy * 28)
+        ctx.lineTo(x, y)
+        ctx.lineTo(x + sx * 28, y)
+        ctx.stroke()
+      }
+      this.panel({ x: w - 214, y: h - 172, w: 190, h: 150 }, gold)
+      this.fitText('PHOTO MODE', w - 200, h - 161, 162, 8, gold, 400, 'left', pixelFont)
+      this.button({ x: w - 206, y: h - 142, w: 84, h: 23 }, '+ Zoom', () => this.colony.photoFrame('in'))
+      this.button({ x: w - 116, y: h - 142, w: 84, h: 23 }, '− Zoom', () => this.colony.photoFrame('out'))
+      this.button({ x: w - 157, y: h - 114, w: 42, h: 22 }, '↑', () => this.colony.photoPanFrame('up'))
+      this.button({ x: w - 206, y: h - 87, w: 42, h: 22 }, '←', () => this.colony.photoPanFrame('left'))
+      this.button({ x: w - 157, y: h - 87, w: 42, h: 22 }, '↓', () => this.colony.photoPanFrame('down'))
+      this.button({ x: w - 108, y: h - 87, w: 42, h: 22 }, '→', () => this.colony.photoPanFrame('right'))
+      this.button({ x: w - 206, y: h - 59, w: 174, h: 23 }, '0 · Reset frame', () => this.colony.photoFrame('reset'))
+      this.button({ x: w - 206, y: h - 31, w: 174, h: 23 }, 'F8 / Esc · Exit', () => this.togglePhoto(false), false, true)
+      return
+    }
     const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
     const zone = ZONES[zoneId]
     const weather = weatherAt(zoneId, s.day, s.time)
-    const activeChapter = CHAPTERS[this.endingChapter ?? chapter(s)]
+    const activeChapterId = this.endingChapter ?? chapter(s)
+    const activeChapter = CHAPTERS[activeChapterId]
     const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
-    this.text('NEONSTEAD', 33, 29, 19, gold, 850)
+    this.fitText('NEONSTEAD', 33, 30, 112, 11, gold, 400, 'left', pixelFont)
     const showWeather = !this.location && weather.kind !== 'clear'
     this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
     if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
     this.panel({ x: w - 432, y: 20, w: 412, h: 44 })
     this.text(clock, w - 418, 34, 13, ink, 650)
-    this.button({ x: w - 296, y: 28, w: 104, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
-    this.button({ x: w - 185, y: 28, w: 80, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
-    this.button({ x: w - 98, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
+    this.button({ x: w - 312, y: 28, w: 70, h: 28 }, `M · ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
+    this.button({ x: w - 238, y: 28, w: 62, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
+    this.button({ x: w - 172, y: 28, w: 76, h: 28 }, 'F8 · Photo', () => this.togglePhoto())
+    this.button({ x: w - 92, y: 28, w: 56, h: 28 }, 'Menu', () => this.show('pause'))
 
     if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)
-    if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, 'Mission log', `CH. ${activeChapter.number} / 05`, gold)) {
-    this.text(activeChapter.name, mission.x + 14, mission.y + 43, 14, gold, 700)
-    const next = this.endingChapter ? 'Chapter complete · ' + activeChapter.next : objective(s)
+    if (!this.collapse('mission', expanded ? mission : { ...mission, h: 194 }, this.t('hud.missionLog'), `CH. ${activeChapter.number} / 05`, gold)) {
+    this.fitText(chapterText(activeChapterId, 'name').toUpperCase(), mission.x + 14, mission.y + 45, mission.w - 28, 8, gold, 400, 'left', pixelFont)
+    const next = this.endingChapter ? this.t('ending.completePrefix') + chapterText(activeChapterId, 'next') : objective(s)
     const row = this.wrap(next, mission.x + 14, mission.y + 64, mission.w - 28, 13, ink, 17) + 11
     const facilities = expanded ? facilityOrder : structureOrder
     facilities.forEach((id, i) => {
       const tier = structureTier(s, id)
-      this.text((tier ? '◆  ' : '◇  ') + STRUCTURES[id].name, mission.x + 14, row + i * 19, 13, tier ? mint : muted)
+      this.accentDiamond(mission.x + 19, row + i * 19 + 7, tier ? mint : '#5c5262')
+      this.fitText(structureDisplayName(id), mission.x + 30, row + i * 19, mission.w - 74, 13, tier ? mint : muted)
       this.text(tier ? tierLabel[tier] : '–', mission.x + mission.w - 14, row + i * 19, 12, tier ? mint : muted, 700, 'right')
     })
-    if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, 'Colony plans  ↗', () => this.show('plans'))
+    if (expanded) this.button({ x: mission.x + 12, y: row + facilities.length * 19 + 5, w: mission.w - 24, h: 27 }, this.t('hud.colonyPlans'), () => this.show('plans'))
     }
 
-    if (!this.collapse('vitals', vitals, 'Expedition', 'WARDEN · LV ' + playerLevel(s))) {
-    this.meter(vitals.x + 14, vitals.y + 44, 'ENERGY', s.energy, maxEnergy(s), mint)
-    this.meter(vitals.x + 14, vitals.y + 77, 'EXPERIENCE', s.xp % 100, 100, '#d7b3eb')
+    if (!this.collapse('vitals', vitals, this.t('hud.expedition'), 'WARDEN · LV ' + playerLevel(s))) {
+    this.meter(vitals.x + 14, vitals.y + 44, this.t('hud.energy'), s.energy, maxEnergy(s), mint)
+    this.meter(vitals.x + 14, vitals.y + 77, this.t('hud.experience'), s.xp % 100, 100, '#d7b3eb')
+    const colony = colonyVitals(s)
+    this.text(this.t('hud.colonyVitals', { residents: colony.residents, capacity: colony.capacity || '–', label: this.t('comfort.' + colony.label.toLowerCase() as TranslationKey) }), vitals.x + 14, vitals.y + 100, 10, colony.comfort >= 4 ? mint : colony.comfort ? gold : muted, 650)
     this.button({ x: vitals.x + 12, y: vitals.y + 113, w: vitals.w - 24, h: 29 },
-      `Train Endurance · ${skillPoints(s)} SP`, () => this.colony.train(), skillPoints(s) < 1)
+      this.t('hud.trainEndurance', { points: skillPoints(s) }), () => this.colony.train(), skillPoints(s) < 1)
     }
 
-    if (!this.collapse('crew', crew, 'Crew manifest', Object.keys(s.crew).length + ' / 4', '#d7b3eb')) {
+    if (!this.collapse('crew', crew, this.t('hud.crewManifest'), Object.keys(s.crew).length + ' / 4', '#d7b3eb')) {
     crewOrder.forEach((id, i) => {
       const member = CREW[id]
       const xp = s.crew[id]
       const y = crew.y + 42 + i * 32
+      this.fillChamfer({ x: crew.x + 12, y: y - 2, w: 28, h: 28 }, 4, '#0c0a14')
+      this.fillChamfer({ x: crew.x + 13, y: y - 1, w: 26, h: 26 }, 3, '#282331')
       this.ctx.imageSmoothingEnabled = false
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
-      this.text(member.name, crew.x + 47, y, 12, member.color, 700)
-      this.text(member.role, crew.x + 47, y + 13, 11, muted)
-      this.text(xp === undefined ? 'AWAY' : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 10, muted, 600, 'right')
+      this.rect({ x: crew.x + 15, y: y + 23, w: 22, h: 2 }, member.color)
+      this.fitText(member.name, crew.x + 47, y, crew.w - 106, 7, member.color, 400, 'left', pixelFont)
+      this.fitText(crewRole(id), crew.x + 47, y + 14, crew.w - 61, 6, muted, 400, 'left', pixelFont)
+      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 6, muted, 400, 'right', pixelFont)
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
     this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
-      points ? `Crew skills · ${points} SP` : 'Crew skills  ↗', () => this.show('skills'), !Object.keys(s.crew).length)
+      points ? this.t('hud.crewSkillsPoints', { points }) : this.t('hud.crewSkills'), () => this.show('skills'), !Object.keys(s.crew).length)
     }
 
-    if (!this.collapse('map', map, 'Sector map', pad(s.discovered.length) + ' / 05')) {
+    if (!this.collapse('map', map, this.t('hud.sectorMap'), pad(s.discovered.length) + ' / 05')) {
     this.drawMap(s, map.x + 25, map.y + 40)
+    if (structureTier(s, 'relay') && !this.location) {
+      const destinations = travelDestinations(s)
+      this.fitText(`ROAD BEACON · ${travelTimeMinutes(s)}M · NIGHT WX`, map.x + 12, map.y + 197, map.w - 24, 6, muted, 400, 'left', pixelFont)
+      if (!destinations.length) {
+        this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 24 }, 'Road beacon offline', () => undefined, true)
+      } else {
+        const shortNames = { flats: 'EMBER', ruins: 'GLASS', dunes: 'COPPER', canopy: 'VERDANT', coast: 'ION' } as const
+        const weatherShort = { clear: 'CLEAR', 'neon-rain': 'RAIN', 'ember-dust': 'DUST', aurora: 'AURORA', stormglass: 'STORM' } as const
+        destinations.forEach((zone, index) => {
+          const column = index % 2
+          const row = Math.floor(index / 2)
+          const preview = travelRoutePreview(s, zone)
+          this.button({ x: map.x + 12 + column * 107, y: map.y + 211 + row * 21, w: 101, h: 18 },
+            `${shortNames[zone]} · ${preview ? weatherShort[preview.weather] : '—'}`, () => this.colony.travel(zone), false, index === 0)
+        })
+      }
+    }
     }
 
-    if (!this.collapse('pack', pack, 'Field pack', 'INVENTORY', gold)) {
+    if (!this.collapse('pack', pack, this.t('hud.fieldPack'), this.t('hud.inventory'), gold)) {
+    const gap = 6
+    const slotWidth = (pack.w - 24 - gap * (hotbar.length - 1)) / hotbar.length
     hotbar.forEach((id, i) => {
       const item = ITEMS[id]
-      const x = pack.x + 12 + i * 118
+      const x = pack.x + 12 + i * (slotWidth + gap)
       const y = pack.y + 43
-      const slot = { x, y, w: 112, h: 36 }
+      const slot = { x, y, w: slotWidth, h: 36 }
       if (id === 'crop') {
         this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1)
-      } else this.rect(slot, '#383042')
-      this.text(pad(i + 1), x + 8, y + 4, 9, muted)
-      this.text(item.name, x + 8, y + 17, 11, item.color, 650)
-      this.text(String(s.inventory[id]), x + 104, y + 9, 14, ink, 750, 'right')
+      } else if (id === 'emberRoot') {
+        this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
+      } else this.button(slot, '', () => undefined, true)
+      this.text(pad(i + 1), x + 7, y + 4, 7, muted, 400, 'left', pixelFont)
+      this.fitText(itemDisplayName(id).split(' ')[0].toUpperCase(), x + 4, y + 21, slotWidth - 8, 5, item.color, 400, 'left', pixelFont)
+      this.text(String(s.inventory[id]), x + slotWidth - 7, y + 4, 9, ink, 400, 'right', pixelFont)
+      this.rect({ x: x + 6, y: y + 32, w: slotWidth - 12, h: 2 }, item.color)
+      this.rect({ x: x + 6, y: y + 32, w: 5, h: 2 }, 'rgba(255,255,255,.34)')
     })
     }
     }
 
-    const label = this.interactionLabel
-    const x = w / 2 - 190, y = h - 167
-    this.panel({ x, y, w: 380, h: 43 })
-    this.button({ x: x + 9, y: y + 7, w: 361, h: 28 },
-      label ? 'E  ·  ' + label : 'WASD / ↑ ↓ ← → Move · Explore to interact',
-      () => this.colony.perform(), !label, Boolean(label))
-    if (this.fieldMessage) this.drawMessage(w / 2 - 216, y - 14, this.fieldMessage)
+    this.drawHint(s, w)
+
+    if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
+  }
+
+  private drawHint(s: State, width: number) {
+    if (this.overlay) return
+    const settings = loadSettings()
+    const id = activeHint(s, settings.dismissedHints)
+    if (!id) return
+    const message = hintMessage(id, settings.language, settings.bindings)
+    const cardWidth = Math.min(430, width - 40)
+    const x = width / 2 - cardWidth / 2
+    const y = 76
+    this.panel({ x, y, w: cardWidth, h: 48 }, gold)
+    this.text(this.t('hint.guide'), x + 13, y + 7, 9, gold, 800)
+    this.text(message, x + 13, y + 22, 12, ink, 650)
+    this.button({ x: x + cardWidth - 31, y: y + 6, w: 23, h: 22 }, '×', () => this.dismissHint(id))
+  }
+
+  private dismissHint(id: HintId) {
+    const settings = loadSettings()
+    storeSettings({ ...settings, dismissedHints: [...new Set([...settings.dismissedHints, id])] })
+    this.paint()
   }
 
   private meter(x: number, y: number, label: string, amount: number, total: number, fill: string) {
-    this.text(label, x, y, 10, muted, 650)
-    this.text(amount + ' / ' + total, x + 204, y, 11, fill, 650, 'right')
-    this.rect({ x, y: y + 16, w: 204, h: 6 }, '#443649')
-    this.rect({ x, y: y + 16, w: 204 * amount / total, h: 6 }, fill)
+    this.text(label, x, y + 1, 7, muted, 400, 'left', pixelFont)
+    this.text(amount + ' / ' + total, x + 204, y + 1, 7, fill, 400, 'right', pixelFont)
+    this.fillChamfer({ x, y: y + 16, w: 204, h: 6 }, 3, '#443649')
+    if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
   }
 
   private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
-    const textX = x + (portrait ? 70 : 15)
-    const width = x + 417 - textX
-    const height = Math.max(portrait ? 74 : 58, this.lines(text, width, 14).length * 19 + 37)
+    const cardWidth = 384
+    const textX = x + (portrait ? 64 : 13)
+    const width = x + cardWidth - 15 - textX
+    const height = Math.max(portrait ? 68 : 52, this.lines(text, width, 14).length * 19 + 34)
     const y = bottom - height
-    this.panel({ x, y, w: 432, h: height }, gold)
+    this.panel({ x, y, w: cardWidth, h: height }, gold)
     if (portrait) {
       this.ctx.imageSmoothingEnabled = false
-      this.ctx.drawImage(this.portraits.get(portrait)!, x + 12, y + 13, 48, 48)
+      this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
     }
-    this.text(name.toUpperCase(), textX, y + 11, 12, portrait ? CREW[portrait].color : gold, 750)
+    this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
     this.wrap(this.revealedText(text), textX, y + 29, width)
-    this.button({ x: x + 366, y: y + 4, w: 58, h: 23 }, 'Esc ×', () => this.dismissMessage())
+    this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
+  }
+
+  private buildVignette() {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 160
+    const ctx = canvas.getContext('2d')!
+    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
+    gradient.addColorStop(0, 'rgba(20,12,32,0)')
+    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 256, 160)
+    return canvas
   }
 
   private buildMap() {
@@ -518,73 +820,84 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     const goal = storyTarget(s)
     if (goal) box(goal.x, goal.y, 3, gold, '#503e56')
-    ctx.beginPath()
-    ctx.arc(x + s.x / TILE * scale, y + s.y / TILE * scale, 3.3, 0, Math.PI * 2)
-    ctx.fillStyle = '#dffef3'
-    ctx.strokeStyle = '#354249'
-    ctx.fill()
-    ctx.stroke()
-    this.text('● Warden', x - 7, y + 138, 10, ink, 600)
-    this.text('□ Landmark', x + 61, y + 138, 10, ink, 600)
-    this.text('◆ Objective', x + 131, y + 138, 10, ink, 600)
+    const playerX = Math.round(x + s.x / TILE * scale)
+    const playerY = Math.round(y + s.y / TILE * scale)
+    this.accentDiamond(playerX, playerY, '#354249', 1.35)
+    this.accentDiamond(playerX, playerY, '#dffef3', .72)
+    const legendY = y + 138
+    this.accentDiamond(x - 1, legendY + 6, '#dffef3', .55)
+    this.fitText('YOU', x + 8, legendY, 25, 6, ink, 400, 'left', pixelFont)
+    this.rect({ x: x + 39, y: legendY + 2, w: 7, h: 7 }, '#f2bde7')
+    this.rect({ x: x + 41, y: legendY + 4, w: 3, h: 3 }, '#302935')
+    this.fitText('SITE', x + 50, legendY, 31, 6, ink, 400, 'left', pixelFont)
+    this.accentDiamond(x + 88, legendY + 6, gold, .55)
+    this.fitText('GOAL', x + 97, legendY, 31, 6, ink, 400, 'left', pixelFont)
     const count = siteIds.filter(id => s.sites[id] === 'recovered').length
-    this.text(`Caches ${count}/${siteIds.length}` + (colonyUnlocked(s) ? '       ▪ Colony pad' : ''), x - 7, y + 154, 11, muted)
+    this.fitText(`CACHES ${count}/${siteIds.length}`, x - 7, y + 150, 88, 6, muted, 400, 'left', pixelFont)
+    if (colonyUnlocked(s)) {
+      this.rect({ x: x + 91, y: y + 153, w: 6, h: 6 }, mint)
+      this.fitText('COLONY PAD', x + 101, y + 150, 88, 6, muted, 400, 'left', pixelFont)
+    }
   }
 
   private modal(s: State, overlay: Overlay) {
     const { w, h } = this.layout
-    const dossier = overlay === 'skills' || overlay === 'plans'
-    const wide = dossier ? 672 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 402 : overlay === 'saves' ? 326 : 260
+    const dossier = overlay === 'skills' || overlay === 'plans' || overlay === 'journal'
+    const wide = dossier ? 672 : overlay === 'saves' ? 640 : 500
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 470 : 424) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
-    const label = (value: string) => this.text(value, x + 26, y + 22, 13, gold, 800)
+    const label = (value: string) => this.fitText(value, x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     const title = (value: string) => this.text(value, x + 26, y + 52, 31, ink, 800)
     const copy = (value: string, offset = 108) => this.wrap(value, x + 26, y + offset, wide - 52, 16, muted, 22)
     const button = (value: string, offset: number, run: () => void, primary = false) =>
       this.button({ x: x + 26, y: y + offset, w: wide - 52, h: 36 }, value, run, false, primary)
 
     if (overlay === 'title') {
-      label('✦  NEONSTEAD · FRONTIER COLONY RPG')
-      title('Build a home.')
+      label(this.t('title.kicker'))
+      title(this.t('title.buildHome'))
       const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
       this.ctx.globalAlpha = .18 + .3 * pulse
-      this.text('Hear the signal.', x + 25, y + 89, 31, mint, 800)
-      this.text('Hear the signal.', x + 27, y + 91, 31, mint, 800)
+      this.text(this.t('title.hearSignal'), x + 25, y + 89, 31, mint, 800)
+      this.text(this.t('title.hearSignal'), x + 27, y + 91, 31, mint, 800)
       this.ctx.globalAlpha = 1
-      this.text('Hear the signal.', x + 26, y + 90, 31, mint, 800)
-      copy(INTRO, 146)
-      if (this.saved) button('Continue expedition  →', 230, () => this.begin(true), true)
-      button(this.saved ? 'New expedition' : 'Start expedition  →', this.saved ? 275 : 230,
+      this.text(this.t('title.hearSignal'), x + 26, y + 90, 31, mint, 800)
+      copy(this.t('title.intro'), 146)
+      if (this.saved) button(this.t('title.continue'), 230, () => this.begin(true), true)
+      button(this.saved ? this.t('title.new') : this.t('title.start'), this.saved ? 275 : 230,
         () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
-      if (window.neonstead) button('Quit to desktop', this.saved ? 320 : 275, () => window.neonstead!.quit())
-      this.text('WASD / arrows · walk      E · interact      Esc · menu      M · music', x + wide / 2, y + height - 22, 11, muted, 500, 'center')
+      if (window.neonstead) button(this.t('title.quit'), this.saved ? 320 : 275, () => window.neonstead!.quit())
+      this.text(this.t('title.controls'), x + wide / 2, y + height - 22, 11, muted, 500, 'center')
     } else if (overlay === 'confirm') {
-      label('✦  NEW EXPEDITION')
-      title('Start over?')
-      copy('Starting a new expedition replaces your existing local save.')
-      button('Keep my save', 158, () => this.show('title'), true)
-      button('Replace save and start', 202, () => this.begin(false))
+      label(this.t('confirm.kicker'))
+      title(this.t('confirm.title'))
+      copy(this.t('confirm.copy'))
+      button(this.t('confirm.keep'), 158, () => this.show('title'), true)
+      button(this.t('confirm.replace'), 202, () => this.begin(false))
     } else if (overlay === 'pause') {
-      this.text('NEONSTEAD', x + 26, y + 18, 30, gold, 850)
-      this.text(`FIELD MENU · DAY ${pad(s.day)} · CHAPTER ${CHAPTERS[chapter(s)].number} / 05`, x + 28, y + 56, 12, mint, 750)
+      this.fitText(this.t('pause.title'), x + 26, y + 22, wide - 52, 18, gold, 400, 'left', pixelFont)
+      this.fitText(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 58, wide - 56, 7, mint, 400, 'left', pixelFont)
       this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')
-      button('Resume expedition · Esc', 94, () => this.show(), true)
-      button(this.hudHidden ? 'Interface panels · hidden — show (H)' : 'Interface panels · visible — hide (H)', 139, () => this.toggleHud())
-      button('PC settings  ↗', 184, () => this.show('settings'))
-      button('Save slots  ↗', 229, () => this.show('saves'))
-      button('Toggle fullscreen · F11 / Alt+Enter', 274, () => this.fullscreen())
-      if (window.neonstead) button('Quit to desktop', 319, () => {
+      button(this.t('pause.resume'), 94, () => this.show(), true)
+      button(this.t('pause.journal'), 137, () => this.show('journal'))
+      button(this.hudHidden ? this.t('pause.panelsHidden') : this.t('pause.panelsVisible'), 180, () => this.toggleHud())
+      button(this.t('pause.settings'), 223, () => this.show('settings'))
+      button(this.t('pause.saves'), 266, () => this.show('saves'))
+      button(this.t('pause.fullscreen'), 309, () => this.fullscreen())
+      if (window.neonstead) button(this.t('pause.quit'), 352, () => {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
-      this.text('WASD move · E interact · H panels · M music · Tab/Enter menu', x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      this.text(this.t('pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      this.text('v' + APP_VERSION, x + wide - 26, y + height - 26, 11, muted, 600, 'right')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
-      label('✦  CHAPTER ' + milestone.number + ' COMPLETE')
-      title(milestone.title)
-      copy(milestone.ending, 101)
-      button(milestone.next + '  →', height - 60, () => {
+      label(this.t('ending.chapterComplete', { chapter: milestone.number }))
+      title(chapterText(this.endingChapter!, 'title'))
+      const afterEnding = copy(chapterText(this.endingChapter!, 'ending'), 101)
+      this.text(this.t('ending.whatChanged'), x + 26, afterEnding + 8, 11, gold, 800)
+      this.wrap(chapterText(this.endingChapter!, 'unlocked'), x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
+      button(chapterText(this.endingChapter!, 'next') + '  →', height - 60, () => {
         this.endingChapter = undefined
         this.show()
         this.colony.resume()
@@ -593,6 +906,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.settingsModal(x, y, wide)
     } else if (overlay === 'saves') {
       this.savesModal(s, x, y, wide)
+    } else if (overlay === 'journal') {
+      this.journalModal(s, x, y, wide)
     } else {
       label(overlay === 'skills' ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE')
       title(overlay === 'skills' ? 'Crew skills' : 'Colony plans')
@@ -608,44 +923,155 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     else this.scale.startFullscreen()
   }
 
+  private journalModal(s: State, x: number, y: number, wide: number) {
+    this.fitText(this.t('journal.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
+    this.text(this.t('journal.title'), x + 26, y + 52, 31, ink, 800)
+    this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+
+    const archiveEntries = journalEntries(s)
+    const filterCounts = journalFilterCounts(archiveEntries)
+    const entries = filterJournalEntries(archiveEntries, this.journalFilter)
+    const perPage = 2
+    const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1)
+    this.journalPage = Math.max(0, Math.min(this.journalPage, lastPage))
+    const start = this.journalPage * perPage
+    const visible = entries.slice(start, start + perPage)
+
+    const filterWidths = [76, 105, 112, 96, 76, 105]
+    let filterX = x + 26
+    journalFilters.forEach((filter, index) => {
+      const width = filterWidths[index]
+      this.button({ x: filterX, y: y + 86, w: width, h: 23 }, `${this.t(('journal.filter.' + filter) as TranslationKey)} ${filterCounts[filter]}`, () => {
+        this.journalFilter = filter
+        this.journalPage = 0
+        this.paint()
+      }, false, this.journalFilter === filter)
+      filterX += width + 7
+    })
+
+    if (!visible.length) {
+      const empty = { x: x + 26, y: y + 119, w: wide - 52, h: 122 }
+      this.panel(empty, muted)
+      this.fitText(this.t('journal.empty'), empty.x + 18, empty.y + 49, empty.w - 36, 8, muted, 400, 'center', pixelFont)
+    }
+
+    visible.forEach((entry, index) => {
+      const card = { x: x + 26, y: y + 119 + index * 130, w: wide - 52, h: 122 }
+      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : entry.kind === 'chapter' ? '#f0b86d' : entry.kind === 'colony' ? '#b8df8f' : gold
+      this.panel(card, accent)
+      this.accentDiamond(card.x + 16, card.y + 17, accent)
+      this.fitText(entry.title.toUpperCase(), card.x + 29, card.y + 12, card.w - 180, 8, ink, 400, 'left', pixelFont)
+      this.fitText(entry.meta.toUpperCase(), card.x + card.w - 150, card.y + 14, 135, 6, accent, 400, 'right', pixelFont)
+      this.rect({ x: card.x + 14, y: card.y + 34, w: card.w - 28, h: 1 }, 'rgba(103, 86, 107, .75)')
+      const rows = this.lines(entry.body, card.w - 30, 13)
+      const truncated = rows.length > 5
+      const shown = rows.slice(0, 5)
+      if (truncated) shown[4] = shown[4].replace(/\s?\S+$/, '…')
+      shown.forEach((row, rowIndex) => this.text(row, card.x + 15, card.y + 45 + rowIndex * 15, 13, rowIndex === 0 ? ink : muted, rowIndex === 0 ? 650 : 500))
+    })
+
+    const navY = y + 392
+    this.button({ x: x + 26, y: navY, w: 184, h: 30 }, this.t('journal.previous'), () => {
+      this.journalPage--
+      this.paint()
+    }, this.journalPage === 0)
+    this.fitText(this.t('journal.page', { from: start + 1, to: start + visible.length, total: entries.length }),
+      x + wide / 2, navY + 8, 160, 7, muted, 400, 'center', pixelFont)
+    this.button({ x: x + wide - 210, y: navY, w: 184, h: 30 }, this.t('journal.next'), () => {
+      this.journalPage++
+      this.paint()
+    }, this.journalPage >= lastPage)
+  }
+
   private settingsModal(x: number, y: number, wide: number) {
-    this.text('✦  PC SETTINGS', x + 26, y + 22, 13, gold, 800)
-    this.text('Settings', x + 26, y + 52, 31, ink, 800)
+    this.fitText(this.t('settings.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
+    this.text(this.t('settings.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
-    const rowW = wide - 52
-    let row = y + 108
+    const rowW = 204
+    const inputX = x + 270
+    const inputW = 204
+    let row = y + 102
 
     const settings = loadSettings()
-    this.text('AUDIO VOLUME', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: 44, h: 30 }, '−', () => this.setVolume(this.audio.volume - 10))
-    this.rect({ x: rowX + 56, y: row + 31, w: rowW - 158, h: 8 }, '#443649')
-    this.rect({ x: rowX + 56, y: row + 31, w: (rowW - 158) * this.audio.volume / 100, h: 8 }, mint)
-    this.button({ x: rowX + rowW - 102, y: row + 20, w: 44, h: 30 }, '+', () => this.setVolume(this.audio.volume + 10))
-    this.text(this.audio.volume + '%', rowX + rowW - 44, row + 27, 14, ink, 700)
-    row += 66
+    this.volumeControl(this.t('settings.masterVolume'), this.audio.volume, rowX, row, rowW, value => this.setVolume(value))
+    row += 48
+    this.volumeControl(this.t('settings.musicMix'), this.audio.musicVolume, rowX, row, rowW, value => this.setMusicVolume(value))
+    row += 48
+    this.volumeControl(this.t('settings.effectsMix'), this.audio.effectsVolume, rowX, row, rowW, value => this.setEffectsVolume(value))
+    row += 52
 
-    this.text('MUSIC', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
-      `Music ${this.audio.musicEnabled ? 'On' : 'Off'} · M`, () => this.toggleMusic(), false, this.audio.musicEnabled)
-    row += 66
+    this.fitText(this.t('settings.music'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
+      this.t(this.audio.musicEnabled ? 'settings.musicOn' : 'settings.musicOff'), () => this.toggleMusic(), false, this.audio.musicEnabled)
+    row += 50
 
-    this.text('DISPLAY', rowX, row, 12, muted, 700)
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 },
-      (this.scale.isFullscreen || Boolean(window.neonstead) ? 'Fullscreen' : 'Windowed') + ' · F11 / Alt+Enter — click to toggle',
+    this.fitText(this.t('settings.display'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 },
+      this.t(this.scale.isFullscreen || Boolean(window.neonstead) ? 'settings.fullscreen' : 'settings.windowed'),
       () => this.fullscreen())
-    row += 66
+    row += 50
 
-    this.text('REDUCED MOTION', rowX, row, 12, muted, 700)
-    const motionLabels: Record<MotionSetting, string> = { auto: 'Auto · system setting', on: 'On · minimal animation', off: 'Off · full animation' }
-    this.button({ x: rowX, y: row + 20, w: rowW, h: 30 }, motionLabels[settings.motion] + '  — click to cycle', () => {
+    this.fitText(this.t('settings.hudScale'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, this.t('settings.hudScaleValue', { scale: settings.hudScale }), () => {
+      const order = [80, 100, 120] as const
+      const hudScale = order[(order.indexOf(loadSettings().hudScale) + 1) % order.length]
+      storeSettings({ ...loadSettings(), hudScale })
+      this.resize()
+    })
+    row += 50
+
+    this.fitText(this.t('settings.reducedMotion'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
+    const motionLabels: Record<MotionSetting, string> = { auto: this.t('settings.motionAuto'), on: this.t('settings.motionOn'), off: this.t('settings.motionOff') }
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, motionLabels[settings.motion] + ' — cycle', () => {
       const order: MotionSetting[] = ['auto', 'on', 'off']
       const motion = order[(order.indexOf(loadSettings().motion) + 1) % order.length]
-      storeSettings({ volume: this.audio.volume, motion })
+      storeSettings({ ...loadSettings(), motion })
       this.paint()
     })
-    row += 62
-    this.button({ x: rowX, y: row, w: rowW, h: 32 }, 'Back to menu', () => this.show('pause'), false, true)
+    row += 50
+
+    let inputRow = y + 102
+    this.fitText(this.t('settings.inputBindings'), inputX, inputRow + 2, inputW, 7, gold, 400, 'left', pixelFont)
+    inputRow += 22
+    const labels: Record<InputAction, string> = {
+      up: this.t('input.up'), left: this.t('input.left'), down: this.t('input.down'), right: this.t('input.right'),
+      action: this.t('input.action'), food: this.t('input.food'), meal: this.t('input.meal'), menu: this.t('input.menu'),
+    }
+    for (const action of inputActions) {
+      const capturing = this.capturingBinding === action
+      this.button({ x: inputX, y: inputRow, w: inputW, h: 27 },
+        capturing ? `${labels[action]} · press a key…` : `${labels[action]} · ${bindingLabel(settings.bindings[action])}`,
+        () => {
+          this.capturingBinding = capturing ? undefined : action
+          this.paint()
+        }, false, capturing)
+      inputRow += 33
+    }
+    this.button({ x: inputX, y: inputRow + 3, w: inputW, h: 27 }, this.t('settings.resetBindings'), () => {
+      storeSettings({ ...loadSettings(), bindings: { ...defaultBindings } })
+      this.capturingBinding = undefined
+      this.colony.rebindInput()
+      this.paint()
+    })
+    inputRow += 39
+    this.wrap(this.t('settings.inputNote'), inputX, inputRow, inputW, 11, muted, 15)
+
+    this.button({ x: rowX, y: y + 518, w: wide - 52, h: 30 }, this.t('settings.back'), () => this.show('pause'), false, true)
+  }
+
+  private volumeControl(label: string, value: number, x: number, y: number, w: number, set: (volume: number) => void) {
+    this.fitText(label, x, y + 1, w, 7, muted, 400, 'left', pixelFont)
+    this.button({ x, y: y + 18, w: 34, h: 28 }, '−', () => set(value - 10))
+    const barX = x + 46
+    const barW = w - 132
+    this.fillChamfer({ x: barX, y: y + 26, w: barW, h: 12 }, 3, '#0c0a14')
+    const active = Math.round(value / 10)
+    for (let i = 0; i < 10; i++) {
+      this.rect({ x: barX + 3 + i * 7, y: y + 29, w: 5, h: 6 }, i < active ? mint : '#443649')
+    }
+    this.button({ x: x + w - 84, y: y + 18, w: 34, h: 28 }, '+', () => set(value + 10))
+    this.text(value + '%', x + w - 4, y + 26, 7, ink, 400, 'right', pixelFont)
   }
 
   private setVolume(volume: number) {
@@ -654,41 +1080,109 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  private setMusicVolume(volume: number) {
+    this.audio.setMusicVolume(volume)
+    void this.audio.unlock()
+    this.paint()
+  }
+
+  private setEffectsVolume(volume: number) {
+    this.audio.setEffectsVolume(volume)
+    void this.audio.unlock().then(() => this.audio.play('talk'))
+    this.paint()
+  }
+
+  private exportPortableSlot(slot: number) {
+    const exported = exportSlot(slot)
+    if (!exported) return
+    const blob = new Blob([exported], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    const filename = portableSaveFilename(slot, APP_VERSION)
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    this.message(this.t('saves.exported', { slot, file: filename }), 'Warden’s journal')
+    this.paint()
+  }
+
+  private importPortableSlot(slot: number) {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'application/json,.json'
+    input.style.display = 'none'
+    input.onchange = () => {
+      const file = input.files?.[0]
+      input.remove()
+      if (!file) return
+      if (file.size > PORTABLE_SAVE_MAX_BYTES) {
+        this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        this.paint()
+        return
+      }
+      void file.text().then(serialized => {
+        const imported = importSlot(serialized, slot)
+        if (imported) {
+          this.message(this.t('saves.imported', { slot, day: imported.day, chapter: chapter(imported) }), 'Warden’s journal')
+        } else {
+          this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        }
+        this.paint()
+      }).catch(() => {
+        this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        this.paint()
+      })
+    }
+    input.addEventListener('cancel', () => input.remove())
+    document.body.appendChild(input)
+    input.click()
+  }
+
   private savesModal(s: State, x: number, y: number, wide: number) {
-    this.text('✦  EXPEDITION ARCHIVE', x + 26, y + 22, 13, gold, 800)
-    this.text('Save slots', x + 26, y + 52, 31, ink, 800)
+    this.fitText(this.t('saves.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
+    this.text(this.t('saves.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
     const rowW = wide - 52
     const slots = listSlots()
     slots.forEach((info, i) => {
       const row = y + 104 + i * 58
-      this.rect({ x: rowX, y: row, w: rowW, h: 48 }, '#282533')
-      this.ctx.strokeStyle = line
-      this.ctx.strokeRect(rowX + .5, row + .5, rowW - 1, 47)
+      this.fillChamfer({ x: rowX, y: row, w: rowW, h: 48 }, 6, '#282533')
+      this.strokeChamfer({ x: rowX, y: row, w: rowW, h: 48 }, 6, 'rgba(103, 86, 107, .9)')
       if (info) {
         const when = new Date(info.savedAt)
         const stamp = `${pad(when.getHours())}:${pad(when.getMinutes())}`
-        this.text(`SLOT ${info.slot} · DAY ${pad(info.day)} · CHAPTER ${info.chapter}`, rowX + 12, row + 8, 13, ink, 700)
-        this.text(`Saved at ${stamp}`, rowX + 12, row + 27, 11, muted)
+        this.fitText(this.t('saves.summary', { slot: info.slot, day: pad(info.day), chapter: info.chapter }), rowX + 12, row + 8, rowW - 330, 13, ink, 700)
+        this.fitText(this.t('saves.savedAt', { time: stamp }), rowX + 12, row + 27, rowW - 330, 11, muted)
       } else {
-        this.text(`SLOT ${i + 1} · EMPTY`, rowX + 12, row + 8, 13, muted, 700)
-        this.text('No expedition archived here yet', rowX + 12, row + 27, 11, muted)
+        this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
       }
-      this.button({ x: rowX + rowW - 176, y: row + 9, w: 80, h: 30 }, 'Save', () => {
+      this.button({ x: rowX + rowW - 318, y: row + 9, w: 58, h: 30 }, this.t('saves.backup'), () => {
+        const restored = restoreSlotBackup(i + 1)
+        if (!restored) return
+        this.show()
+        this.colony.startPlay(restored)
+        this.message(this.t('saves.backupRestored', { slot: i + 1 }), 'Warden’s journal')
+      }, !hasSlotBackup(i + 1))
+      this.button({ x: rowX + rowW - 254, y: row + 9, w: 48, h: 30 }, this.t('saves.save'), () => {
         saveSlot(s, i + 1)
-        this.message(`Expedition archived in slot ${i + 1}.`)
+        this.message(this.t('saves.saved', { slot: i + 1 }))
         this.paint()
       })
-      this.button({ x: rowX + rowW - 88, y: row + 9, w: 80, h: 30 }, 'Load', () => {
+      this.button({ x: rowX + rowW - 200, y: row + 9, w: 48, h: 30 }, this.t('saves.load'), () => {
         const restored = loadSlot(i + 1)
         if (!restored) return
         this.show()
         this.colony.startPlay(restored)
-        this.message(`Expedition restored from slot ${i + 1}.`, 'Warden’s journal')
+        this.message(this.t('saves.restored', { slot: i + 1 }), 'Warden’s journal')
       }, !info)
+      this.button({ x: rowX + rowW - 146, y: row + 9, w: 68, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
+      this.button({ x: rowX + rowW - 72, y: row + 9, w: 64, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
     })
-    this.text('Slots are manual archives — the expedition also autosaves as you play.', rowX, y + 104 + 3 * 58 + 6, 11, muted)
+    this.fitText(this.t('saves.footer'), rowX, y + 104 + 3 * 58 + 6, rowW, 11, muted)
   }
 
   private skills(s: State, x: number, y: number) {
@@ -701,7 +1195,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.paint()
       }, false, id === crew)
     }
-    this.text(xp === undefined ? CREW[crew].role + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`,
+    this.text(xp === undefined ? crewRole(crew) + ' · Not recruited' : `LEVEL ${level} · ${xp % 60} / 60 XP TO NEXT LEVEL`,
       x, y + 42, 13, CREW[crew].color, 750)
     this.text(crewSkillPoints(s, crew) + ' SP AVAILABLE', x + 620, y + 42, 13, mint, 750, 'right')
     this.text(CREW[crew].perk + (level >= 2 ? ' · Active' : ''), x, y + 65, 14)
@@ -727,7 +1221,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private plans(s: State, x: number, y: number) {
     for (const [i, id] of facilityOrder.entries()) {
-      this.button({ x, y: y + i * 36, w: 166, h: 30 }, STRUCTURES[id].name, () => {
+      this.button({ x, y: y + i * 36, w: 166, h: 30 }, structureDisplayName(id), () => {
         this.selectedFacility = id
         this.paint()
       }, false, id === this.selectedFacility)
@@ -739,7 +1233,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const energy = constructionEnergy(s)
     const reserved = cost && canAfford(s.inventory, cost) && reservesShelterAlloy(s, id, cost)
     x += 190
-    this.text(STRUCTURES[id].name, x, y + 2, 20, ink, 750)
+    this.text(structureDisplayName(id), x, y + 2, 20, ink, 750)
     this.text(tier ? 'TIER ' + tierLabel[tier] : 'UNBUILT', x, y + 36, 13, gold, 750)
     if (tier) this.wrap(FACILITIES[id][tier - 1], x, y + 58, 421)
     if (next && cost) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { caravanOrder } from '../data/caravan'
 import { crewOrder } from '../data/colony'
 import { CHARACTER_PALETTES } from './pixelArt'
 import type { ActorId } from './pixelArt'
@@ -47,6 +48,18 @@ describe('character sprites', () => {
     }
     expect(downHashes.size).toBe(actors.length)
   })
+
+  it('renders distinct caravan settler sprites', () => {
+    const hashes = new Set<number>()
+    for (const id of caravanOrder) {
+      expect(CHARACTER_PALETTES[id], id).toBeDefined()
+      const buf = renderActorSprite(id, 'down', 0)
+      expect(opaquePixels(buf.data)).toBeGreaterThan(220)
+      hashes.add(hashBuffer(buf.data))
+    }
+    expect(hashes.size).toBe(caravanOrder.length)
+  })
+
 })
 
 describe('crew portraits', () => {

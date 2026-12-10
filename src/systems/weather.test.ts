@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { crittersFor, weatherAt } from './weather'
+import { crittersFor, decorationLightScale, weatherAt } from './weather'
 
 it('cycles biome weather across days with labels and intensity', () => {
   const seen = new Set<string>()
@@ -31,9 +31,46 @@ it('is deterministic for the same day, zone and time', () => {
   expect(weatherAt('dunes', 4, 15 * 60)).toEqual(weatherAt('dunes', 4, 15 * 60))
 })
 
+it('keeps each zone’s day-to-day weather independent when cached', () => {
+  for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+    const kinds = new Set<string>()
+    for (let day = 1; day <= 14; day++) kinds.add(weatherAt(zone, day, 12 * 60).kind)
+    expect(kinds.size).toBeGreaterThan(1)
+  }
+})
+
 it('suppresses critters during neon rain except coast skimmers', () => {
   expect(crittersFor('flats', 'neon-rain')).toEqual([])
   expect(crittersFor('coast', 'neon-rain')).toEqual(['skimmer'])
   expect(crittersFor('canopy', 'clear')).toContain('firefly')
   expect(crittersFor('ruins', 'clear')).toContain('drone')
+})
+
+it('makes stormglass a rare deterministic night-only hybrid weather', () => {
+  let stormglass = 0
+  let aurora = 0
+  for (let day = 1; day <= 240; day++) {
+    const kind = weatherAt('coast', day, 22 * 60).kind
+    if (kind === 'stormglass') stormglass++
+    if (kind === 'aurora') aurora++
+  }
+  expect(stormglass).toBeGreaterThan(0)
+  expect(stormglass).toBeLessThan(aurora)
+  expect(weatherAt('coast', 1, 22 * 60)).toEqual(weatherAt('coast', 1, 22 * 60))
+  for (let day = 1; day <= 60; day++) {
+    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+      expect(weatherAt(zone, day, 12 * 60).kind).not.toBe('stormglass')
+    }
+  }
+  const report = weatherAt('coast', Array.from({ length: 240 }, (_, i) => i + 1)
+    .find(day => weatherAt('coast', day, 22 * 60).kind === 'stormglass')!, 22 * 60)
+  expect(report.label).toBe('Stormglass night')
+})
+
+it('scales decoration glow subtly with deterministic weather', () => {
+  expect(decorationLightScale('clear')).toEqual({ radius: 1, intensity: 1 })
+  expect(decorationLightScale('aurora').intensity).toBeGreaterThan(1)
+  expect(decorationLightScale('stormglass').radius).toBeGreaterThan(decorationLightScale('aurora').radius)
+  expect(decorationLightScale('ember-dust').intensity).toBeLessThan(1)
+  expect(decorationLightScale('neon-rain').radius).toBeLessThanOrEqual(1)
 })

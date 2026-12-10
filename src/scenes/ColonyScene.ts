@@ -1,27 +1,35 @@
 import Phaser from 'phaser'
-import { CAMP, CREW, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
-import type { CrewId } from '../data/colony'
+import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
+import type { SettlerId } from '../data/caravan'
+import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, STRUCTURES, WRECKS, crewOrder, decorationOrder } from '../data/colony'
+import type { CrewId, DecorationId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
-import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
-import { HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import { FIRST_WATER_TILE_X, HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import type { Zone } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
+import { crewPosition, settlerPosition } from '../systems/schedules'
+import { inputActions, keyCode } from '../systems/input'
+import type { InputAction } from '../systems/input'
+import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
+import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
-import { TILE, actionLabel, canOccupy, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
+import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
-import { crittersFor, weatherAt } from '../systems/weather'
+import { crittersFor, decorationLightScale, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
+import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
-import { drawGround, isWaterPixel, shoreline } from './ground'
+import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
 import { hash, paint } from './pixels'
@@ -29,17 +37,35 @@ import { hash, paint } from './pixels'
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const CULL = 128
+function decorationOrderKey(s: State) {
+  return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
+}
+
 const sparkColors: Partial<Record<Cue, number>> = {
   recruit: 0xffc991, salvage: 0xfbc291, build: 0xffd3a1, tend: 0xc7ad88,
   water: 0x95e8df, harvest: 0xcde992, rest: 0xffc187, eat: 0xcde992,
-  signal: 0xffdda5, train: 0xdba9ed, discover: 0xa9e4d4,
+  signal: 0xffdda5, train: 0xdba9ed, discover: 0xa9e4d4, decorate: 0xffc9de,
 }
 type Spark = Point & { vx: number; vy: number; color: number; birth: number; life: number }
 const CODES = Phaser.Input.Keyboard.KeyCodes
-const gameKeys = {
-  up: CODES.W, left: CODES.A, down: CODES.S, right: CODES.D,
-  action: CODES.E, food: CODES.FOUR,
-  arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
+function compact<T>(items: T[], keep: (item: T) => boolean) {
+  let write = 0
+  for (let read = 0; read < items.length; read++) {
+    const item = items[read]
+    if (keep(item)) items[write++] = item
+  }
+  items.length = write
+}
+
+type GameKey = InputAction | 'arrowUp' | 'arrowLeft' | 'arrowDown' | 'arrowRight'
+
+function gameKeys() {
+  const bindings = loadSettings().bindings
+  const configured = Object.fromEntries(inputActions.map(action => [action, keyCode(bindings[action])])) as Record<InputAction, number>
+  return {
+    ...configured,
+    arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
+  }
 }
 
 const PIXEL_EFFECTS = [
@@ -52,7 +78,6 @@ type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
   updateHud(s: State, location?: string): void
-  prompt(label?: string): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -67,21 +92,32 @@ export class ColonyScene extends Phaser.Scene {
   private transitioning = false
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
+  private settlers = {} as Record<SettlerId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
+  private expedition!: Phaser.GameObjects.Graphics
+  private expeditionBaked?: Phaser.GameObjects.RenderTexture
   private records!: Phaser.GameObjects.Graphics
   private ark!: Phaser.GameObjects.Graphics
+  private arkBaked?: Phaser.GameObjects.RenderTexture
   private fx!: Phaser.GameObjects.Graphics
   private glow!: Phaser.GameObjects.Graphics
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
+  private auroras: Phaser.GameObjects.TileSprite[] = []
   private lighting!: Lighting
-  private vignette!: Phaser.GameObjects.Image
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
+  private cullBounds = new WeakMap<Phaser.GameObjects.Image, { left: number; right: number; top: number; bottom: number }>()
   private shown: Phaser.GameObjects.Image[][] = []
   private cullView = ''
+  private lastEffectsTime = 0
+  private actorTextureKeys = new WeakMap<Phaser.GameObjects.Image, string>()
   private sceneLights: Light[] = []
+  private lightBuffer: Light[] = []
+  private dynamicLightCache: Light[] = []
+  private dynamicLightKey = ''
+  private relayPulseLight?: Light
   private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
-  private keys!: { [K in keyof typeof gameKeys]: Phaser.Input.Keyboard.Key }
+  private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
@@ -90,10 +126,13 @@ export class ColonyScene extends Phaser.Scene {
   private activePlay = false
   private started = false
   private panelOpen = false
+  private photoMode = false
+  private photoZoom = 1
+  private photoPan = { x: 0, y: 0 }
+  private photoCamera?: { zoom: number; centerX: number; centerY: number }
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
-  private prompt?: string
   private sparks: Spark[] = []
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
@@ -104,6 +143,7 @@ export class ColonyScene extends Phaser.Scene {
   private leadX = 0
   private leadY = 0
   private layout!: ReturnType<typeof hudLayout>
+  private reducedMotionMedia?: MediaQueryList
 
   constructor(private s: State, private ui: ColonyUI, private audio: GameAudio) {
     super('colony')
@@ -111,20 +151,31 @@ export class ColonyScene extends Phaser.Scene {
 
   preload() {
     for (const effect of PIXEL_EFFECTS) {
-      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.png`, `assets/fx/${effect.id}.json`)
+      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
     }
   }
 
   create() {
     this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
-    for (const image of drawScenery(this, this.sceneLights)) {
+    const scenery = drawScenery(this, this.sceneLights)
+    atlasScenery(this, scenery)
+    for (const image of scenery) {
       const key = Math.floor(image.x / CULL) + Math.floor(image.y / CULL) * 64
       const cell = this.cells.get(key)
       if (cell) cell.push(image)
       else this.cells.set(key, [image])
+      const width = image.width * image.scaleX
+      const height = image.height * image.scaleY
+      this.cullBounds.set(image, {
+        left: image.x - width * image.originX,
+        right: image.x + width * (1 - image.originX),
+        top: image.y - height * image.originY,
+        bottom: image.y + height * (1 - image.originY),
+      })
       image.setVisible(false)
     }
-    drawExpedition(this.add.graphics().setDepth(-5))
+    this.expedition = this.add.graphics().setDepth(-5)
+    drawExpedition(this.expedition)
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
     this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
@@ -132,6 +183,10 @@ export class ColonyScene extends Phaser.Scene {
     for (const id of crewOrder) {
       const point = world(CREW[id])
       this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4)
+    }
+    for (const id of caravanOrder) {
+      const point = world(CARAVAN_SETTLERS[id])
+      this.settlers[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4).setVisible(false)
     }
     this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
     this.fx = this.add.graphics().setDepth(8500)
@@ -150,17 +205,22 @@ export class ColonyScene extends Phaser.Scene {
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
+    const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
+    for (let band = 0; band < auroraColors.length; band++) {
+      const key = paint(this, `aurora-${band}`, 256, 44, 0, 0, (r) => {
+        for (let x = 0; x < 256; x++) {
+          const wave = Math.sin(x / 256 * Math.PI * 2 + band) * 8 + Math.sin(x / 256 * Math.PI * 4) * 3
+          const y = Math.round(12 + wave)
+          const height = 16 - band * 3
+          r(auroraColors[band], x, y, 1, height, .5)
+          r(auroraColors[band], x, y + height, 1, 12, .25)
+        }
+      }, { outline: false })
+      this.auroras.push(this.add.tileSprite(0, 0, 1, 44, key)
+        .setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false))
+    }
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
-    const vignette = this.textures.createCanvas('vignette', 256, 160)!
-    const ctx = vignette.getContext()
-    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
-    gradient.addColorStop(0, 'rgba(20,12,32,0)')
-    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, 256, 160)
-    vignette.refresh()
-    this.vignette = this.add.image(0, 0, 'vignette').setScrollFactor(0).setDepth(9400)
     this.createPixelEffects()
     const outside = this.children.getChildren().slice()
     this.exterior = this.add.layer()
@@ -171,10 +231,20 @@ export class ColonyScene extends Phaser.Scene {
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
-    this.keys = this.input.keyboard!.addKeys(gameKeys) as typeof this.keys
+    this.rebindInput()
+    this.refresh()
+  }
+
+  rebindInput() {
+    const keyboard = this.input.keyboard!
+    for (const key of new Set(Object.values(this.keys))) {
+      key.removeAllListeners()
+      keyboard.removeKey(key, true, false)
+    }
+    this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
     this.keys.action.on('down', () => this.perform())
     this.keys.food.on('down', () => this.eat())
-    this.refresh()
+    this.keys.meal.on('down', () => this.shareMeal())
   }
 
   private createPixelEffects() {
@@ -242,7 +312,6 @@ export class ColonyScene extends Phaser.Scene {
     // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
     camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
     camera.centerOn(this.s.x, this.s.y)
-    this.vignette.setPosition(width / 2, height / 2).setDisplaySize(camera.displayWidth + 2, camera.displayHeight + 2)
     this.lighting.resize(camera)
   }
 
@@ -278,7 +347,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   perform() {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     if (this.room) {
       const { id, point } = this.room
       if (this.nearRoomExit()) return this.changeRoom()
@@ -306,10 +375,12 @@ export class ColonyScene extends Phaser.Scene {
       this.ui.ending(before)
     } else if (target.type === 'crew') {
       this.ui.message(text, CREW[target.id].name, target.id)
-    } else if (target.type === 'site-log' || target.type === 'site-cache') {
+    } else if (target.type === 'settler') {
+      this.ui.message(text, CARAVAN_SETTLERS[target.id].name)
+    } else if (target.type === 'site-log' || target.type === 'site-cache' || target.type === 'site-care') {
       this.ui.message(text, SITES[target.id].name)
     } else {
-      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : undefined
+      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : target.type === 'decorate' ? DECORATIONS[target.id].name : undefined
       this.ui.message(text, source)
     }
     this.refresh()
@@ -325,10 +396,31 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   eat() {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     const energy = this.s.energy
     this.ui.message(eatCrop(this.s))
     this.feedback(this.s.energy > energy ? 'eat' : 'denied')
+    this.refresh()
+    this.saveProgress()
+  }
+
+  shareMeal() {
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
+    const roots = this.s.inventory.emberRoot
+    this.ui.message(interact(this.s, { type: 'meal' }))
+    this.feedback(this.s.inventory.emberRoot < roots ? 'rest' : 'denied')
+    this.refresh()
+    this.saveProgress()
+  }
+
+  travel(zone?: Zone) {
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
+    if (this.room) {
+      this.ui.message('Step outside before using the road beacon.', 'Road beacon')
+      this.audio.play('denied')
+      return
+    }
+    this.ui.message(interact(this.s, { type: 'travel', zone }, cue => this.feedback(cue)), 'Road beacon')
     this.refresh()
     this.saveProgress()
   }
@@ -343,7 +435,7 @@ export class ColonyScene extends Phaser.Scene {
 
   trainCompanion(crew: CrewId, skill: SkillId) {
     if (!this.activePlay || !trainCrew(this.s, crew, skill)) return
-    this.ui.message(`${CREW[crew].name} learned ${SKILLS[skill].name}.`, 'Crew training', crew)
+    this.ui.message(crewTrainingText(crew, skill), 'Crew training', crew)
     this.feedback('train')
     this.refresh()
     this.saveProgress()
@@ -354,16 +446,66 @@ export class ColonyScene extends Phaser.Scene {
     this.input.keyboard!.resetKeys()
   }
 
+  photo(open: boolean) {
+    if (this.photoMode === open) return
+    this.photoMode = open
+    const camera = this.cameras.main
+    if (open) {
+      this.photoZoom = 1
+      this.photoPan = { x: 0, y: 0 }
+      this.photoCamera = {
+        zoom: camera.zoom,
+        centerX: camera.midPoint.x,
+        centerY: camera.midPoint.y,
+      }
+    } else if (this.photoCamera) {
+      camera.setZoom(this.photoCamera.zoom)
+      camera.centerOn(this.photoCamera.centerX, this.photoCamera.centerY)
+      this.photoCamera = undefined
+    }
+    this.target = undefined
+    this.moving = false
+    this.input.keyboard!.resetKeys()
+  }
+
+  photoFrame(action: PhotoZoomAction) {
+    if (!this.photoMode) return
+    this.photoZoom = nextPhotoZoom(this.photoZoom, action)
+    if (action === 'reset') this.photoPan = { x: 0, y: 0 }
+    this.applyPhotoFrame()
+  }
+
+  photoPanFrame(action: PhotoPanAction) {
+    if (!this.photoMode) return
+    this.photoPan = nextPhotoPan(this.photoPan, action)
+    this.applyPhotoFrame()
+  }
+
+  private applyPhotoFrame() {
+    const camera = this.cameras.main
+    const base = this.photoCamera
+    camera.setZoom((base?.zoom ?? camera.zoom) * this.photoZoom)
+    if (base) camera.centerOn(base.centerX + this.photoPan.x, base.centerY + this.photoPan.y)
+  }
+
   private refresh() {
     this.syncPlayerPosition()
     this.syncPixelEffects()
     this.objects.sync(this.s)
+    this.syncCaravan()
     drawFieldRecords(this.records, this.s)
+    this.bakeExpeditionArt()
     drawArk(this.ark, this.s)
+    this.bakeArk()
     this.drawDoors()
-    this.room?.art.sync(this.s.plot)
+    this.room?.art.sync(this.s.nursery)
     this.syncTarget()
     this.updateHud()
+  }
+
+  private syncCaravan() {
+    const visible = caravanArrived(this.s)
+    for (const id of caravanOrder) this.settlers[id].setVisible(visible)
   }
 
   private trackProgress() {
@@ -400,6 +542,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private updateFloaters(time: number) {
+    let write = 0
     for (const f of this.floaters) {
       const life = (time - f.born) / 1200
       if (life >= 1) {
@@ -407,8 +550,9 @@ export class ColonyScene extends Phaser.Scene {
         continue
       }
       f.text.setPosition(f.text.x, f.text.y - .35).setAlpha(1 - life * life)
+      this.floaters[write++] = f
     }
-    this.floaters = this.floaters.filter(f => time - f.born < 1200)
+    this.floaters.length = write
   }
 
   private updateHud() {
@@ -421,28 +565,8 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncTarget() {
     this.target = undefined
-    let label: string | undefined
-    if (this.activePlay && !this.transitioning) {
-      if (this.room) {
-        const station = interiorTarget(this.room.id, this.room.point)
-        const name = INTERIORS[this.room.id].name
-        if (this.nearRoomExit()) label = 'Exit ' + name
-        else if (station) {
-          label = station.label ?? actionLabel(this.s, station.action)
-          if (station.action.type === 'build') label = label.replace(name, 'facility')
-        }
-      } else {
-        const entrance = nearbyInterior(this.s)
-        if (entrance) label = 'Enter ' + INTERIORS[entrance].name
-        else {
-          this.target = currentTarget(this.s)
-          label = this.target && actionLabel(this.s, this.target)
-        }
-      }
-    }
-    if (label === this.prompt) return
-    this.prompt = label
-    this.ui.prompt(label)
+    if (!this.activePlay || this.transitioning || this.photoMode || this.room || nearbyInterior(this.s)) return
+    this.target = currentTarget(this.s)
   }
 
   private feedback(cue: Cue, point: Point = this.s) {
@@ -462,7 +586,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private motionReduced() {
-    return reducedMotionActive(loadSettings().motion, window.matchMedia('(prefers-reduced-motion: reduce)'))
+    this.reducedMotionMedia ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+    return reducedMotionActive(loadSettings().motion, this.reducedMotionMedia)
   }
 
   private syncPlayerPosition() {
@@ -487,6 +612,36 @@ export class ColonyScene extends Phaser.Scene {
       Object.assign(this.s, before)
       this.changeRoom(entrance)
     }
+  }
+
+  private bakeExpeditionArt() {
+    let baked = this.expeditionBaked
+    if (!baked) {
+      baked = this.add.renderTexture(0, 0, WIDTH * TILE, HEIGHT * TILE).setOrigin(0).setDepth(-4)
+      this.exterior.add(baked)
+      this.expeditionBaked = baked
+      this.expedition.setVisible(false)
+      this.records.setVisible(false)
+    }
+    baked.clear()
+    baked.draw(this.expedition)
+    baked.draw(this.records)
+  }
+
+  private bakeArk() {
+    const center = world(ARK)
+    const bounds = { x: center.x - 112, y: center.y - 104, w: 224, h: 150 }
+    let baked = this.arkBaked
+    if (!baked) {
+      baked = this.add.renderTexture(bounds.x, bounds.y, bounds.w, bounds.h)
+        .setOrigin(0)
+        .setDepth(center.y + 6)
+      this.exterior.add(baked)
+      this.arkBaked = baked
+      this.ark.setVisible(false)
+    }
+    baked.clear()
+    baked.draw(this.ark, -bounds.x, -bounds.y)
   }
 
   private drawDoors() {
@@ -553,13 +708,14 @@ export class ColonyScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     const dt = Math.min(delta, 50) / 1000
-    if (this.activePlay && !this.panelOpen && !this.transitioning) {
-      const held = (low: keyof typeof gameKeys, high: keyof typeof gameKeys) =>
+    if (worldSimulationActive(this.activePlay, this.panelOpen, this.transitioning)) {
+      const inputBlocked = playerInputBlocked(this.panelOpen, this.photoMode)
+      const held = (low: GameKey, high: GameKey) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
       const y = held('down', 'arrowDown') - held('up', 'arrowUp')
       let moving = false
-      if (x || y) {
+      if (!inputBlocked && (x || y)) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
         const len = Math.hypot(x, y)
         this.leadX = x / len * 15
@@ -591,7 +747,7 @@ export class ColonyScene extends Phaser.Scene {
       const centerY = camera.scrollY + camera.height / 2
       const targetX = this.s.x + this.leadX
       const targetY = this.s.y + this.leadY
-      if (!this.room) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
+      if (!this.room && !this.photoMode) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
       if (!this.room && time < this.introUntil) {
         const left = (this.introUntil - time) / 1500
         camera.setZoom(this.introZoom * (1 + .45 * left * left))
@@ -602,6 +758,7 @@ export class ColonyScene extends Phaser.Scene {
       this.trackProgress()
       const plot = this.s.plot
       tick(this.s, dt)
+      this.objects.syncCampAmbience(this.s)
       this.syncTarget()
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt
@@ -616,12 +773,12 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
 
-    if (!this.activePlay || this.panelOpen) this.moving = false
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode)) this.moving = false
     this.updateFloaters(time)
     this.animateActors(time)
     this.audio.update()
     if (this.room) {
-      const station = !this.panelOpen && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
+      const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
       this.room.art.update(time, station, this.motionReduced())
     } else {
       this.cull()
@@ -629,28 +786,79 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  private setActorTexture(image: Phaser.GameObjects.Image, key: string) {
+    if (this.actorTextureKeys.get(image) === key) return
+    this.actorTextureKeys.set(image, key)
+    image.setTexture(key)
+  }
+
   private animateActors(time: number) {
     const still = this.motionReduced()
     const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     const player = this.room?.player ?? this.player
-    player.setTexture(`warden-${this.direction}-${frame}`)
+    this.setActorTexture(player, `warden-${this.direction}-${frame}`)
     if (this.room) return
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
+      const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined, this.s.arkProjects))
+      const walkingX = point.x - image.x
+      const walkingY = point.y + 4 - image.y
+      const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
+      if (walking) image.setPosition(point.x, point.y + 4).setDepth(point.y + 4)
       const dx = this.s.x - image.x
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
-      const facing: Direction = !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
-      image.setTexture(`${id}-${facing}-${!still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0}`)
+      const facing: Direction = walking
+        ? Math.abs(walkingX) > Math.abs(walkingY) ? walkingX > 0 ? 'right' : 'left' : walkingY > 0 ? 'down' : 'up'
+        : !near ? 'down' : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'
+      const frame = walking
+        ? Math.floor(time / 110) % WALK_FRAMES
+        : !still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0
+      this.setActorTexture(image, `${id}-${facing}-${frame}`)
+    }
+    for (const [i, id] of caravanOrder.entries()) {
+      const image = this.settlers[id]
+      if (!image.visible) continue
+      const point = world(settlerPosition(id, this.s.time, this.s.day, this.s.arkProjects))
+      const walkingX = point.x - image.x
+      const walkingY = point.y + 4 - image.y
+      const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
+      if (walking) image.setPosition(point.x, point.y + 4).setDepth(point.y + 4)
+      const playerX = this.s.x - image.x
+      const playerY = this.s.y + 4 - image.y
+      const near = playerX * playerX + playerY * playerY < 60 * 60
+      const facing: Direction = walking
+        ? Math.abs(walkingX) > Math.abs(walkingY) ? walkingX > 0 ? 'right' : 'left' : walkingY > 0 ? 'down' : 'up'
+        : !near ? 'down' : Math.abs(playerX) > Math.abs(playerY) ? playerX > 0 ? 'right' : 'left' : playerY > 0 ? 'down' : 'up'
+      const frame = walking
+        ? Math.floor(time / 110) % WALK_FRAMES
+        : !still && Math.floor(time / 700 + i * .37) % 2 ? IDLE_FRAME : 0
+      this.setActorTexture(image, `${id}-${facing}-${frame}`)
     }
   }
 
   private dynamicLights(time: number) {
-    const lights: Light[] = []
+    const variantKey = decorationOrderKey(this.s)
+    const decorationWeather = weatherAt('flats', this.s.day, this.s.time).kind
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather].join('|')
+    if (key !== this.dynamicLightKey) {
+      this.dynamicLightKey = key
+      this.dynamicLightCache = []
+      this.relayPulseLight = undefined
+    }
+    const lights = this.dynamicLightCache
+    if (lights.length) {
+      const playerLight = lights[lights.length - 1]
+      playerLight.x = this.s.x
+      playerLight.y = this.s.y - 4
+      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(time / 300)
+      return lights
+    }
     const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
       const w = world(p)
       lights.push({ x: w.x + dx, y: w.y + dy, radius, color, intensity, flicker })
     }
+    const palette = (id: DecorationId) => DECORATION_VARIANTS[this.s.decorationVariants[id] ?? 'ember']
     at(CAMP, 6, 0, 70, 0xffa860, 1.1, 1)
     at(CAMP, 17, -10, 26, 0xffc074, .8)
     if (this.s.structures.includes('habitat')) { at(STRUCTURES.habitat, -6, -10, 46, 0xffc074); at(STRUCTURES.habitat, 7, -6, 26, 0x7fe6d0, .7) }
@@ -662,6 +870,7 @@ export class ColonyScene extends Phaser.Scene {
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
       at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
+      this.relayPulseLight = lights[lights.length - 1]
     }
     if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
     if (this.s.story === 'epilogue') {
@@ -669,6 +878,23 @@ export class ColonyScene extends Phaser.Scene {
       at(ARK, -43, -42, 41, 0xffd18e, .8)
       at(ARK, 43, -42, 41, 0xffd18e, .8)
     }
+    const glowScale = decorationLightScale(decorationWeather)
+    const decorationAt = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1) =>
+      at(p, dx, dy, Math.round(radius * glowScale.radius), color, intensity * glowScale.intensity)
+    if (this.s.decorations.includes('waylights')) {
+      decorationAt(DECORATIONS.waylights, -8, -15, 20, palette('waylights').glow, .75)
+      decorationAt(DECORATIONS.waylights, 0, -14, 22, palette('waylights').glow, .8)
+      decorationAt(DECORATIONS.waylights, 8, -15, 20, palette('waylights').glow, .75)
+    }
+    if (this.s.decorations.includes('memorialPlanter')) decorationAt(DECORATIONS.memorialPlanter, 0, -12, 22, palette('memorialPlanter').accent, .45)
+    if (this.s.decorations.includes('signalBanner')) decorationAt(DECORATIONS.signalBanner, 5, -20, 24, palette('signalBanner').signal, .65)
+    if (this.s.decorations.includes('beaconWindchime')) {
+      decorationAt(DECORATIONS.beaconWindchime, -6, -18, 18, palette('beaconWindchime').signal, .5)
+      decorationAt(DECORATIONS.beaconWindchime, 7, -17, 18, palette('beaconWindchime').violet, .45)
+    }
+    if (this.s.decorations.includes('arkMemoryArch')) decorationAt(DECORATIONS.arkMemoryArch, 0, -18, 24, palette('arkMemoryArch').signal, .55)
+    if (this.s.decorations.includes('seedTapestry')) decorationAt(DECORATIONS.seedTapestry, 0, -13, 18, palette('seedTapestry').accent, .35)
+    if (this.s.decorations.includes('tideGlassLantern')) decorationAt(DECORATIONS.tideGlassLantern, 0, -17, 25, palette('tideGlassLantern').glow, .8)
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
@@ -717,20 +943,31 @@ export class ColonyScene extends Phaser.Scene {
       if (report.intensity > .6) {
         g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
       }
-    } else if (report.kind === 'aurora') {
-      const bands = 3
-      for (let band = 0; band < bands; band++) {
-        const baseY = view.top + 14 + band * 26
-        const color = [0x64ffc8, 0x9d8cff, 0x6fd7ff][band]
-        for (let x = Math.round(view.left); x < view.right; x += 7) {
-          const wave = still ? Math.sin(x / 90 + band) * 12 : Math.sin(x / 90 + band + time / 2400) * 12 + Math.sin(x / 41 - time / 1700 + band * 2) * 7
-          const y = Math.round(baseY + wave)
-          const glow = .16 * report.intensity * (1 - band * .22)
-          add.fillStyle(color, glow).fillRect(x, y, 7, 16 - band * 3)
-          add.fillStyle(color, glow * .5).fillRect(x, y + 16 - band * 3, 7, 12)
+    } else if (report.kind === 'aurora' || report.kind === 'stormglass') {
+      const stormglass = report.kind === 'stormglass'
+      for (const [band, aurora] of this.auroras.entries()) {
+        aurora.setVisible(true)
+        aurora.setPosition(view.left, view.top + band * 26 + (still ? 0 : Math.sin(time / 1700 + band * 2) * 5))
+        aurora.setSize(view.width, 44)
+        aurora.tilePositionX = still ? band * 31 : time / (stormglass ? 130 : 90) + band * 31
+        aurora.setAlpha((stormglass ? .22 : .32) * report.intensity * (1 - band * .22))
+      }
+      if (stormglass) {
+        const count = Math.round(55 * report.intensity)
+        for (let i = 0; i < count; i++) {
+          const speed = 8 + hash(i, 1, 331) * 18
+          const sway = still ? 0 : Math.sin(time / 700 + i) * 4
+          const wx = (hash(i, 2, 332) * (view.width + 80) + (still ? hash(i, 7, 337) * 160 : time / 1000 * speed)) % (view.width + 80)
+          const x = Math.round(view.left - 40 + wx + sway)
+          const y = Math.round(view.top + hash(i, 3, 333) * view.height + (still ? 0 : Math.sin(time / 1100 + i * 2) * 4))
+          const cyan = i % 3 === 0
+          const color = cyan ? 0x86f4ff : i % 3 === 1 ? 0xffc069 : 0xe98659
+          const alpha = .34 + .24 * hash(i, 4, 334)
+          g.fillStyle(color, alpha).fillRect(x, y, cyan && i % 9 === 0 ? 3 : 1, 1)
+          if (dark > .25 && cyan) add.fillStyle(color, .18 * dark).fillRect(x, y, 2, 1)
         }
       }
-    }
+    } else for (const aurora of this.auroras) aurora.setVisible(false)
 
     for (const kind of crittersFor(zone, report.kind)) {
       this.critters(time, view, g, add, kind, dark)
@@ -788,7 +1025,10 @@ export class ColonyScene extends Phaser.Scene {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cell = this.cells.get(x + y * 64)
       if (!cell) continue
-      for (const image of cell) image.setVisible(true)
+      for (const image of cell) {
+        const bounds = this.cullBounds.get(image)!
+        image.setVisible(bounds.right >= view.left && bounds.left <= view.right && bounds.bottom >= view.top && bounds.top <= view.bottom)
+      }
       this.shown.push(cell)
     }
   }
@@ -796,15 +1036,21 @@ export class ColonyScene extends Phaser.Scene {
   private effects(time: number) {
     const camera = this.cameras.main
     const view = camera.worldView
+    const dt = this.lastEffectsTime ? Math.min(50, time - this.lastEffectsTime) / 1000 : 0
+    this.lastEffectsTime = time
     const hours = this.s.time / 60
-    this.lighting.render(camera, hours, this.sceneLights.concat(this.dynamicLights(time)), time)
+    const lights = this.lightBuffer
+    lights.length = 0
+    for (const light of this.sceneLights) lights.push(light)
+    for (const light of this.dynamicLights(time)) lights.push(light)
+    this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
     const g = this.fx.clear()
     const add = this.glow.clear()
     const visible = (x: number, y: number, m = 20) => x > view.left - m && x < view.right + m && y > view.top - m && y < view.bottom + m
 
     for (const c of this.clouds) {
-      c.x += .08
+      c.x += 4.8 * dt
       if (c.x - 200 > WIDTH * TILE) c.x = -200
       c.setAlpha(.45 * (1 - dark))
     }
@@ -815,7 +1061,8 @@ export class ColonyScene extends Phaser.Scene {
     const y0 = Math.max(0, Math.floor(view.top / TILE))
     const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
     const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
+    if (x1 >= FIRST_WATER_TILE_X) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (terrain(tx, ty) !== 'water') continue
       for (let k = 0; k < 2; k++) {
         const seed = hash(tx, ty, 20 + k)
@@ -828,11 +1075,17 @@ export class ColonyScene extends Phaser.Scene {
         if (dark > .3) add.fillStyle(0x7fe6d0, .5 * a * dark).fillRect(px, py, 2, 1)
       }
     }
-    for (const p of shoreline) {
-      if (!visible(p.x, p.y, 4)) continue
-      const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
-      if (wave < .2) continue
-      g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+    for (let cy = Math.floor((view.top - 4) / SHORELINE_CELL); cy <= Math.floor((view.bottom + 4) / SHORELINE_CELL); cy++) {
+      for (let cx = Math.floor((view.left - 4) / SHORELINE_CELL); cx <= Math.floor((view.right + 4) / SHORELINE_CELL); cx++) {
+        const cell = shorelineCells.get(cx + cy * 64)
+        if (!cell) continue
+        for (const p of cell) {
+          if (!visible(p.x, p.y, 4)) continue
+          const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
+          if (wave < .2) continue
+          g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+        }
+      }
     }
 
     const camp = world(CAMP)
@@ -874,7 +1127,7 @@ export class ColonyScene extends Phaser.Scene {
       add.lineStyle(1, 0xff8fc7, .7 * (1 - life)).strokeEllipse(r.x, r.y - 58, 8 + life * 70, 4 + life * 30)
     }
 
-    this.puffs = this.puffs.filter(p => time - p.born < 420)
+    compact(this.puffs, p => time - p.born < 420)
     for (const p of this.puffs) {
       const life = (time - p.born) / 420
       const color = zoneAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'canopy' ? 0x6f8a72 : 0xc9a484
@@ -905,7 +1158,7 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     const m = this.marker.clear()
-    this.sparks = this.sparks.filter(spark => time - spark.birth < spark.life)
+    compact(this.sparks, spark => time - spark.birth < spark.life)
     for (const spark of this.sparks) {
       const age = Math.max(0, time - spark.birth)
       const seconds = age / 1000
@@ -915,7 +1168,9 @@ export class ColonyScene extends Phaser.Scene {
     if (!this.activePlay || this.panelOpen) return
     if (this.target) {
       const { x, y } = world(this.target)
-      m.lineStyle(1, 0xf7d29a, .5 + .25 * Math.sin(time / 300)).strokeEllipse(x, y + 5, 18, 8)
+      m.lineStyle(3, 0x1d1826, .82).strokeEllipse(x, y + 5, 18, 8)
+      m.lineStyle(1, 0xf7d29a, .72 + .2 * Math.sin(time / 300)).strokeEllipse(x, y + 5, 18, 8)
+      m.fillStyle(0xfff4e0, .95).fillRect(x - 1, y + 4, 2, 2)
     }
     const mark = storyTarget(this.s)
     if (mark) {

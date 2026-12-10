@@ -1,0 +1,85 @@
+import type { DecorationId, Inventory } from './colony'
+import type { ArkProjectId } from './story'
+
+export const CARAVAN_SETTLERS = {
+  mira: {
+    name: 'Mira Sen', role: 'Caravan quartermaster', color: '#f2a66d', x: 37, y: 32, work: { x: 41, y: 30 },
+    request: { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for the wagon brakes', complete: 'The brake shoes bite cleanly for the first time since the cold car. Mira presses a caravan token into your hand and immediately pretends it was nothing.' },
+    supply: [
+      { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for caravan stew', complete: 'Mira folds the leaf into the caravan stew pot. By dusk the whole camp smells faintly of rain-warmed citrus.' },
+      { item: 'circuit' as const, amount: 1, label: 'one Circuit for the ledger lamps', complete: 'The ledger lamps stop flickering over Mira’s inventory lists. She nods once, which is high praise.' },
+    ],
+    decorationReaction: { id: 'waylights' as DecorationId, text: 'The waylights make the square feel like a caravan rest stop that finally decided to stay.' },
+    arkReaction: { id: 'fabricator' as ArkProjectId, text: 'Hearing that fabricator punch clean traces again sounds like a caravan forge learning a steadier rhythm.' },
+    rain: 'The rain makes every rivet glow. For once, the wagons sound like roofs instead of drums.',
+    aurora: 'The aurora turns the whole caravan green. Even the spare rope looks ceremonial tonight.',
+    dust: 'The dust gets into every ledger line. I count the crates twice and the sky once.',
+    stormglass: 'The stormglass turns every crate edge into a ledger of light. I am counting twice and admiring once.',
+    dialogue: [
+      'We saw your beacon before we saw the buildings. That is the correct order on this frontier.',
+      'Forty-seven beds, and not one of us asked for a palace. A dry corner is enough.',
+      'The child with the blanket slept through the maglev stopping. I do not know how. I am grateful.',
+      'The coast people measure distance in tides. I am learning to count that way too.',
+      'The Ark asked if we needed transport elsewhere. Mira Sen, passenger zero, respectfully declined.',
+    ],
+  },
+  tobin: {
+    name: 'Tobin Vale', role: 'Wheelwright', color: '#c98768', x: 35, y: 34, work: { x: 40, y: 29 },
+    request: { item: 'circuit' as const, amount: 1, label: 'one Circuit for the cold-box charger', complete: 'The cold-box hums without its usual cough. Tobin grins like the wagon itself just thanked him.' },
+    supply: [
+      { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for spare wheel rims', complete: 'Tobin bends the alloy around a spare rim and listens to the wheel ring true before hanging it beneath the wagon.' },
+      { item: 'emberRoot' as const, amount: 1, label: 'one Emberroot for a wheelwright’s meal', complete: 'Tobin shares the Emberroot with the night repair crew. Even the axle jacks seem less bitter afterward.' },
+    ],
+    decorationReaction: { id: 'memoryBench' as DecorationId, text: 'That bench is good joinery. Sitting down long enough to remember somebody is its own kind of repair.' },
+    arkReaction: { id: 'hydroponics' as ArkProjectId, text: 'Those green racks mean soup that did not come out of a ration tin. That is civilization, Warden.' },
+    rain: 'Rain in the wheel grease, light in the seams. Ugly weather, beautiful color.',
+    aurora: 'Aurora nights make me want to grease every axle twice. Nobody knows why. I stopped asking.',
+    dust: 'Dust is dry enough for the axles and mean enough for everything else.',
+    stormglass: 'Stormglass makes the wheels look half lightning. Pretty, yes. I am still chocking every axle twice.',
+    dialogue: [
+      'A wagon wheel is just a circle that agreed to carry everybody.',
+      'Your engineer Kael welds like he is apologizing to the metal. Good hands.',
+      'I keep one spoke from every wheel that survived the cold car. It is becoming a heavy collection.',
+      'The shore riggers promised me a winch that does not scream. I will believe it when I hear nothing.',
+      'I am taking the old caravan harness apart tomorrow. We are done being a moving target.',
+    ],
+  },
+  ila: {
+    name: 'Ila Ren', role: 'Blanket keeper', color: '#a9d984', x: 39, y: 34, work: { x: 48, y: 33 },
+    request: { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for the seed pocket', complete: 'Ila folds the leaf into the blanket pocket. The green threads brighten, then settle like they recognize home.' },
+    supply: [
+      { item: 'seed' as const, amount: 1, label: 'one Glowseed for the blanket pocket seedlings', complete: 'Ila tucks the Glowseed into the blanket pocket. A green thread brightens like a tiny lamp being lit.' },
+      { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for restorative tea', complete: 'Ila brews the Lumenleaf into restorative tea and leaves a covered cup beside the colony lantern.' },
+    ],
+    decorationReaction: { id: 'memorialPlanter' as DecorationId, text: 'The flowers opened toward the blanket this morning. I am choosing to believe that means they know.' },
+    arkReaction: { id: 'medbay' as ArkProjectId, text: 'The medbay lights are clean now. If the blanket has taught me anything, it is that clean light helps people remember gently.' },
+    rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
+    aurora: 'The blanket loves the aurora. It hums so softly I have to hold my breath to hear it.',
+    dust: 'The blanket goes quiet in the dust, like it is listening for feet on the road.',
+    stormglass: 'The blanket answers the stormglass in tiny green sparks. I do not know what it remembers, but it is not afraid.',
+    dialogue: [
+      'The blanket is not really mine. I am just the one who remembers where it goes.',
+      'Nova says the green threads are alive. I told the blanket not to get a big head about it.',
+      'I counted the names twice. Once for the Vault and once because the first time made me cry.',
+      'The tide beacon sounds like somebody breathing underwater. I like it anyway.',
+      'I put the blanket in the Ark sunlight. It looked less old there. Not new. Just less tired.',
+    ],
+  },
+} as const
+
+export const CAMPFIRE_STORIES = [
+  'Mira tells how the cold-car lantern went out twice and still reached the flats because nobody would let the last wick stay dark.',
+  'Tobin tells how a cracked wheel rim carried forty-seven people through the salt wind after every spare bolt had already been spent.',
+  'Ila tells how the blanket first answered the Vault names, one green thread at a time, until the road itself seemed to remember them.',
+] as const
+
+export type SettlerId = keyof typeof CARAVAN_SETTLERS
+export const caravanOrder: SettlerId[] = ['mira', 'tobin', 'ila']
+export type CaravanRequestStatus = 'accepted' | 'done'
+export type CaravanSupplyState = { count: number; readyDay: number; accepted: boolean }
+export type CaravanState = {
+  arrived: boolean
+  requests: Partial<Record<SettlerId, CaravanRequestStatus>>
+  supplies: Partial<Record<SettlerId, CaravanSupplyState>>
+}
+export type CaravanSupplyOffer = { item: keyof Inventory; amount: number; label: string; complete: string }

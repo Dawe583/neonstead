@@ -1,10 +1,11 @@
 import type Phaser from 'phaser'
-import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
-import type { Structure, Tier } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder } from '../data/colony'
+import type { DecorationId, DecorationVariantId, Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
-import { TILE, colonyUnlocked, structureTier, world } from '../systems/state'
+import { caravanCampVariant } from '../systems/camp'
+import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
 import { blockLights, blockSprite } from './buildings'
 import { disk, hash, paint, shade } from './pixels'
@@ -927,12 +928,289 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
   return placed
 }
 
+function caravanCampArt(r: Ink, variant: 'day' | 'night' | 'weather') {
+  // Covered wagon, its cold-box and a low campfire triangulated around two small tents.
+  disk(r, 0x2a1c24, -22, -5, 5, 5)
+  disk(r, 0x2a1c24, -7, -5, 5, 5)
+  disk(r, 0x6e4939, -22, -5, 3, 3)
+  disk(r, 0x6e4939, -7, -5, 3, 3)
+  r(0x4b3030, -29, -20, 29, 13)
+  r(0x805544, -27, -18, 25, 8)
+  r(0x2a1c24, -29, -9, 29, 2)
+  for (let i = 0; i < 9; i++) {
+    const width = 25 - Math.abs(i - 4) * 3
+    r(i < 4 ? 0xd8b786 : 0xb99069, -14 - width / 2, -31 + i, width, 1)
+  }
+  r(0x4b3030, -16, -22, 2, 4)
+  r(0x4b3030, -2, -22, 2, 4)
+  r(0x3a2830, 7, -16, 12, 9)
+  r(0x6c4a3d, 8, -15, 10, 6)
+  r(0x95e8df, 10, -14, 3, 2)
+  r(0x35232b, 13, -12, 5, 2)
+  for (const [tx, tone] of [[19, 0x8d6851], [30, 0x6f5148]] as const) {
+    for (let row = 0; row < 12; row++) {
+      const width = 4 + row
+      r(row < 5 ? tone : 0x503a3a, tx - width / 2, -18 + row, width, 1)
+    }
+    r(0x2a1c24, tx - 8, -7, 16, 2)
+  }
+  disk(r, 0xff9f6d, 2, -3, 3, 2)
+  disk(r, 0xffdf9a, 2, -4, 1, 1)
+  r(0x3b2a2c, -1, -1, 7, 1)
+  r(0x3b2a2c, 0, -2, 5, 1)
+  r(0x59413d, 24, -5, 8, 5)
+  r(0x7d5a47, 25, -6, 6, 2)
+
+  r(0x2a1c24, 12, -25, 1, 15)
+  r(0x2a1c24, 34, -23, 1, 13)
+  r(0x4a3940, 12, -25, 23, 1)
+  if (variant === 'day') {
+    for (const [x, color] of [[15, 0x95e8df], [21, 0xd8b786], [28, 0xb990c9]] as const) {
+      r(0x2a1c24, x - 1, -24, 6, 1)
+      r(color, x, -23, 4, 6)
+      r(shade(color, -.28), x + 3, -23, 1, 6)
+    }
+    r(0xcde992, 25, -8, 2, 1)
+    r(0x95e8df, 28, -8, 2, 1)
+  } else if (variant === 'night') {
+    disk(r, 0xffc074, 13, -24, 5, 5, .18)
+    disk(r, 0xffc074, 34, -22, 5, 5, .16)
+    r(0x2a1c24, 12, -26, 3, 5)
+    r(0xffdf9a, 13, -25, 1, 2)
+    r(0x2a1c24, 33, -24, 3, 5)
+    r(0xffdf9a, 34, -23, 1, 2)
+    disk(r, 0xff9f6d, 2, -3, 6, 4, .2)
+    r(0xffdf9a, 1, -7, 2, 3)
+    r(0xff9f6d, 3, -6, 2, 2)
+  } else {
+    for (let row = 0; row < 6; row++) r(row < 2 ? 0x536171 : 0x303844, 21 - row, -11 + row, 12 + row * 2, 1)
+    r(0x95e8df, 22, -11, 9, 1, .55)
+    for (let i = 0; i < 8; i++) r(0x8ce9ff, -29 + i * 8, -30 + (i % 4) * 6, 1, 3, .42)
+    r(0x4a3940, 15, -24, 4, 2)
+    r(0x4a3940, 27, -24, 4, 2)
+  }
+}
+
+function constructionFrame(r: Ink) {
+  const wood = 0x8f6847
+  const light = 0xc69462
+  const dark = 0x4c372f
+  for (const x of [-27, 25]) {
+    r(dark, x - 1, -61, 5, 65)
+    r(wood, x, -62, 3, 65)
+    r(light, x, -62, 1, 65)
+  }
+  for (const y of [-54, -34, -14]) {
+    r(dark, -29, y + 1, 58, 4)
+    r(wood, -28, y, 56, 2)
+    r(light, -28, y, 56, 1)
+  }
+  for (let i = 0; i < 30; i++) {
+    r(wood, -25 + i, -50 + i, 2, 2)
+    r(wood, 25 - i, -50 + i, 2, 2)
+  }
+  r(0xc7a15f, -22, -67, 44, 10)
+  r(0xe0bd76, -20, -66, 40, 2)
+  for (let x = -20; x < 22; x += 7) r(0x947049, x, -62, 2, 5)
+  for (const x of [-27, 25]) {
+    r(0x2a1c24, x - 1, -66, 5, 4)
+    r(0xffc074, x, -65, 3, 2)
+  }
+}
+
+
+function shelterShutterArt(r: Ink) {
+  const metal = 0x69717f
+  const brace = 0x9b8265
+  const seal = 0x79e6dc
+  r(0x2a2433, -24, -39, 48, 4, .82)
+  r(brace, -23, -38, 46, 2, .92)
+  for (const x of [-20, -8, 6, 18]) {
+    r(0x2a2433, x - 1, -37, 4, 31, .78)
+    r(metal, x, -36, 2, 30, .9)
+    r(brace, x - 1, -19, 4, 2, .9)
+  }
+  r(0x2a2433, -9, -16, 18, 13, .84)
+  r(metal, -8, -15, 16, 11, .9)
+  for (let y = -14; y <= -7; y += 3) r(0x4b5267, -8, y, 16, 1, .9)
+  r(seal, -6, -5, 12, 1, .65)
+  r(0xffd071, -10, -18, 2, 2, .75)
+  r(0xffd071, 8, -18, 2, 2, .75)
+}
+
+function decorationArt(r: Ink, id: DecorationId, placed: boolean, variant: DecorationVariantId = 'ember') {
+  const palette = DECORATION_VARIANTS[variant]
+  const alpha = placed ? 1 : .5
+  const wood = placed ? 0x8f6a50 : 0x625a80
+  const trim = placed ? 0xe5ad62 : 0x7fe6d0
+  r(0x2a2433, -15, -1, 30, 2, alpha)
+  if (!placed) {
+    r(trim, -13, -2, 4, 1, .58)
+    r(trim, -2, -2, 4, 1, .58)
+    r(trim, 9, -2, 4, 1, .58)
+  }
+  if (id === 'waylights') {
+    for (const x of [-14, 14]) {
+      r(0x2a2433, x - 1, -23, 4, 24, alpha)
+      r(wood, x, -23, 2, 23, alpha)
+      r(trim, x - 2, -24, 6, 1, alpha)
+    }
+    for (let x = -12; x <= 12; x++) {
+      const sag = -20 + Math.round((12 - Math.abs(x)) / 4)
+      r(0x2a2433, x, sag, 1, 1, alpha)
+    }
+    for (const x of [-8, 0, 8]) {
+      const sag = -20 + Math.round((12 - Math.abs(x)) / 4)
+      r(0x2a2433, x, sag + 1, 1, 2, alpha)
+      r(0x2a2433, x - 2, sag + 2, 5, 1, alpha)
+      r(placed ? palette.lantern : 0x625a80, x - 2, sag + 3, 5, 4, alpha)
+      r(placed ? shade(palette.lantern, -.25) : 0x4a4462, x - 1, sag + 6, 3, 1, alpha)
+      if (placed) {
+        r(palette.highlight, x - 1, sag + 4, 3, 2)
+        r(palette.glow, x - 4, sag + 4, 9, 2, .16)
+      }
+    }
+  } else if (id === 'memorialPlanter') {
+    r(0x2a2433, -12, -9, 24, 9, alpha)
+    r(wood, -11, -8, 22, 7, alpha)
+    r(shade(wood, .22), -11, -8, 22, 1, alpha)
+    r(shade(wood, -.24), -11, -3, 22, 1, alpha)
+    r(0x392632, -9, -7, 18, 4, alpha)
+    const petals = placed ? [palette.accent, palette.secondary, palette.signal, palette.violet] : [0x625a80, 0x625a80, 0x625a80, 0x625a80]
+    for (let i = 0; i < 6; i++) {
+      const x = -8 + i * 3
+      const h = 4 + (i % 2)
+      r(0x4f8c62, x, -8 - h, 1, h, alpha)
+      r(0x6fb377, x + 1, -6 - h, 2, 1, alpha)
+      const color = petals[i % petals.length]
+      r(color, x - 1, -9 - h, 3, 1, alpha)
+      r(color, x, -10 - h, 1, 3, alpha)
+      if (placed) r(palette.highlight, x, -9 - h, 1, 1)
+    }
+  } else if (id === 'memoryBench') {
+    for (const x of [-11, 8]) {
+      r(0x2a2433, x, -11, 4, 11, alpha)
+      r(wood, x + 1, -10, 2, 10, alpha)
+    }
+    r(0x2a2433, -13, -13, 26, 4, alpha)
+    r(wood, -12, -12, 24, 2, alpha)
+    r(shade(wood, .2), -12, -12, 24, 1, alpha)
+    r(0x2a2433, -13, -20, 4, 10, alpha)
+    r(wood, -12, -19, 2, 9, alpha)
+    for (let row = 0; row < 3; row++) {
+      r(row === 1 ? shade(wood, .18) : wood, -10, -19 + row * 4, 20, 2, alpha)
+    }
+    if (placed) {
+      r(palette.accent, -5, -15, 8, 2)
+      r(palette.violet, -4, -16, 5, 1)
+      r(palette.leaf, 6, -14, 2, 2)
+    }
+  } else if (id === 'arkMemoryArch') {
+    for (const x of [-13, 9]) {
+      r(0x2a2433, x, -24, 5, 25, alpha)
+      r(wood, x + 1, -23, 3, 24, alpha)
+      r(trim, x, -25, 5, 1, alpha)
+    }
+    for (let step = 0; step < 7; step++) {
+      const x = -11 + step * 3
+      const y = -26 + Math.abs(3 - step)
+      r(0x2a2433, x - 1, y - 1, 5, 2, alpha)
+      r(placed ? palette.signal : 0x625a80, x, y, 3, 1, alpha)
+    }
+    r(0x2a2433, -5, -19, 11, 5, alpha)
+    r(placed ? palette.violet : 0x4a4462, -4, -18, 9, 3, alpha)
+    if (placed) {
+      r(palette.highlight, -2, -17, 2, 1)
+      r(palette.highlight, 2, -17, 2, 1)
+      r(palette.glow, -8, -15, 17, 2, .14)
+      r(palette.secondary, -12, -10, 2, 2)
+      r(palette.secondary, 10, -10, 2, 2)
+    }
+  } else if (id === 'seedTapestry') {
+    for (const x of [-13, 11]) {
+      r(0x2a2433, x, -22, 4, 23, alpha)
+      r(wood, x + 1, -21, 2, 22, alpha)
+    }
+    r(0x2a2433, -14, -24, 30, 3, alpha)
+    r(trim, -13, -23, 28, 1, alpha)
+    const cloth = placed ? palette.accent : 0x625a80
+    r(0x2a2433, -10, -21, 22, 15, alpha)
+    r(cloth, -9, -20, 20, 13, alpha)
+    r(shade(cloth, -.28), -9, -8, 20, 1, alpha)
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5; col++) {
+        const x = -6 + col * 4
+        const y = -17 + row * 4
+        r(placed ? (row === 1 ? palette.leaf : palette.secondary) : 0x4a4462, x, y, 2, 1, alpha)
+        if (row !== 1) r(placed ? palette.highlight : 0x4a4462, x, y - 1, 1, 1, alpha)
+      }
+    }
+    if (placed) r(palette.leaf, 7, -19, 2, 10, .45)
+  } else if (id === 'tideGlassLantern') {
+    r(0x2a2433, -2, -25, 5, 26, alpha)
+    r(wood, -1, -25, 3, 25, alpha)
+    r(0x2a2433, -8, -27, 17, 3, alpha)
+    r(trim, -7, -26, 15, 1, alpha)
+    r(0x2a2433, -6, -24, 1, 4, alpha)
+    r(0x2a2433, 6, -24, 1, 4, alpha)
+    const glass = placed ? palette.signal : 0x625a80
+    r(0x2a2433, -5, -21, 11, 10, alpha)
+    r(glass, -4, -20, 9, 8, alpha)
+    r(shade(glass, -.3), 3, -20, 2, 8, alpha)
+    if (placed) {
+      r(palette.highlight, -2, -18, 3, 4)
+      r(palette.glow, -7, -17, 15, 3, .16)
+      r(palette.accent, -4, -11, 9, 1, .6)
+      r(palette.secondary, -2, -9, 5, 1, .5)
+    }
+  } else if (id === 'beaconWindchime') {
+    r(0x2a2433, -1, -28, 4, 29, alpha)
+    r(wood, 0, -28, 2, 28, alpha)
+    r(0x2a2433, -10, -29, 22, 3, alpha)
+    r(trim, -9, -28, 20, 1, alpha)
+    const chimes = placed ? [palette.signal, palette.secondary, palette.violet] : [0x625a80, 0x625a80, 0x625a80]
+    for (const [index, x] of [-7, 0, 7].entries()) {
+      r(0x2a2433, x, -27, 1, 5 + index, alpha)
+      r(chimes[index], x - 1, -22 + index, 3, 8 - index, alpha)
+      r(shade(chimes[index], -.25), x + 1, -22 + index, 1, 8 - index, alpha)
+      if (placed) r(palette.highlight, x, -20 + index, 1, 2)
+    }
+    if (placed) {
+      r(palette.signal, -5, -12, 3, 1, .5)
+      r(palette.violet, 4, -13, 3, 1, .45)
+    }
+  } else {
+    r(0x2a2433, -1, -27, 4, 28, alpha)
+    r(wood, 0, -27, 2, 27, alpha)
+    r(trim, -2, -28, 6, 1, alpha)
+    const cloth = placed ? palette.signal : 0x625a80
+    const shadeCloth = placed ? shade(palette.signal, -.35) : 0x4a4462
+    for (let row = 0; row < 9; row++) {
+      const width = 15 - row
+      r(row < 6 ? cloth : shadeCloth, 3, -26 + row, width, 1, alpha)
+    }
+    r(palette.secondary, 4, -24, 4, 1, alpha)
+    r(palette.secondary, 4, -21, 6, 1, alpha)
+    r(palette.secondary, 4, -18, 4, 1, alpha)
+    if (placed) {
+      r(palette.highlight, 3, -26, 1, 9, .35)
+      r(palette.signal, 7, -16, 3, 1, .45)
+    }
+  }
+}
+
 export class ObjectLayer {
+
   private supply: Phaser.GameObjects.Image
+  private caravanCamp: Phaser.GameObjects.Image
+  private campVariant?: ReturnType<typeof caravanCampVariant>
   private wrecks: Phaser.GameObjects.Image[]
   private pads: Record<Structure, Phaser.GameObjects.Image>
   private buildings: Record<Structure, Phaser.GameObjects.Image>
+  private scaffolding: Record<Structure, Phaser.GameObjects.Image>
+  private shutters: Record<Structure, Phaser.GameObjects.Image>
   private plot: Phaser.GameObjects.Image
+  private decorations: Record<DecorationId, Phaser.GameObjects.Image>
 
   constructor(private scene: Phaser.Scene) {
     const at = (p: { x: number; y: number }, dy = 4) => {
@@ -948,17 +1226,38 @@ export class ObjectLayer {
     })
     const pads = {} as Record<Structure, Phaser.GameObjects.Image>
     const buildings = {} as Record<Structure, Phaser.GameObjects.Image>
+    const scaffolding = {} as Record<Structure, Phaser.GameObjects.Image>
+    const shutters = {} as Record<Structure, Phaser.GameObjects.Image>
+    const scaffoldKey = paint(scene, 'construction-frame', 64, 84, 32, 74, constructionFrame, { outline: false })
+    const shutterKey = paint(scene, 'shelter-shutters', 64, 84, 32, 74, shelterShutterArt, { outline: false })
     for (const id of facilityOrder) {
       const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
       const [x, y] = at(STRUCTURES[id])
       pads[id] = scene.add.image(x, y, key).setOrigin(.5, 60 / 70).setDepth(y - 12)
       for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
       buildings[id] = scene.add.image(x, y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(y)
+      scaffolding[id] = scene.add.image(x, y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(y + 1).setVisible(false)
+      shutters[id] = scene.add.image(x, y, shutterKey).setOrigin(.5, 74 / 84).setDepth(y + 2).setVisible(false)
     }
     this.pads = pads
     this.buildings = buildings
+    this.scaffolding = scaffolding
+    this.shutters = shutters
     const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
     this.image(...at(CAMP), campKey, 22 / 28)
+    for (const variant of ['day', 'night', 'weather'] as const) {
+      paint(scene, `caravan-camp-${variant}`, 78, 42, 39, 36, r => caravanCampArt(r, variant), { shadow: [0, 0, 31, 4] })
+    }
+    this.caravanCamp = this.image(...at({ x: 37, y: 33 }), 'caravan-camp-day', 36 / 42).setVisible(false)
+    const decorations = {} as Record<DecorationId, Phaser.GameObjects.Image>
+    for (const id of decorationOrder) {
+      paint(scene, `decoration-${id}-false`, 44, 34, 22, 28, r => decorationArt(r, id, false), { shadow: [0, 0, 13, 2] })
+      for (const variant of decorationVariantOrder) {
+        paint(scene, `decoration-${id}-true-${variant}`, 44, 34, 22, 28, r => decorationArt(r, id, true, variant), { shadow: [0, 0, 13, 2] })
+      }
+      decorations[id] = this.image(...at(DECORATIONS[id]), `decoration-${id}-false`, 28 / 34).setVisible(false)
+    }
+    this.decorations = decorations
     for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
       paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
     }
@@ -969,6 +1268,13 @@ export class ObjectLayer {
     return this.scene.add.image(x, y, key).setOrigin(.5, originY).setDepth(y)
   }
 
+  syncCampAmbience(s: State) {
+    const variant = caravanCampVariant(s)
+    if (variant === this.campVariant) return
+    this.campVariant = variant
+    this.caravanCamp.setTexture(`caravan-camp-${variant}`)
+  }
+
   sync(s: State) {
     this.supply.setTexture(s.supply ? 'supply-empty' : 'supply-full')
     this.wrecks.forEach((image, i) => image.setTexture(`wreck-${i % 2}-${s.wrecks.includes(i)}`))
@@ -977,8 +1283,18 @@ export class ObjectLayer {
       const tier = shown.includes(id) ? structureTier(s, id) : 0
       if (tier) this.buildings[id].setTexture(`building-${id}-${tier}`)
       this.buildings[id].setVisible(tier > 0)
+      this.scaffolding[id].setVisible(tier > 0 && s.construction[id] !== undefined)
+      this.shutters[id].setVisible(tier > 0 && sheltersSecured(s))
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
+    const decorated = caravanArrived(s)
+    for (const id of decorationOrder) {
+      const placed = s.decorations.includes(id)
+      this.decorations[id].setTexture(placed ? `decoration-${id}-true-${s.decorationVariants[id] ?? 'ember'}` : `decoration-${id}-false`)
+      this.decorations[id].setVisible(decorated)
+    }
+    this.syncCampAmbience(s)
+    this.caravanCamp.setVisible(caravanArrived(s))
   }
 }

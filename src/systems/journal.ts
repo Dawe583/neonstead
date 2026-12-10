@@ -1,0 +1,163 @@
+import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
+import { DECORATIONS, decorationOrder } from '../data/colony'
+import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
+import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
+import { ZONES } from '../data/world'
+import type { Zone } from '../data/world'
+import { arkReflectionUnlocked, caravanArrived, chapter as storyChapter } from './state'
+import type { State } from './state'
+
+export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
+export const journalFilters = ['all', 'journal', 'chapter', 'sector', 'site', 'colony'] as const
+export type JournalFilter = typeof journalFilters[number]
+
+export type JournalEntry = {
+  id: string
+  kind: JournalKind
+  title: string
+  meta: string
+  body: string
+}
+
+const sectorOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
+
+export function journalEntries(s: State): JournalEntry[] {
+  const entries: JournalEntry[] = [{
+    id: 'opening',
+    kind: 'journal',
+    title: 'Warden’s journal',
+    meta: 'Day 1 · Ember Flats',
+    body: FIRST_JOURNAL,
+  }]
+
+  const completedThrough = s.story === 'epilogue' ? storyChapter(s) : storyChapter(s) - 1
+  for (const id of [1, 2, 3, 4, 5].filter(id => id <= completedThrough) as Array<keyof typeof CHAPTERS>) {
+    const chapter = CHAPTERS[id]
+    entries.push({
+      id: `chapter-${id}`,
+      kind: 'chapter',
+      title: `Chapter ${chapter.number} · ${chapter.name}`,
+      meta: 'Main story complete',
+      body: chapter.ending,
+    })
+  }
+
+  for (const zone of sectorOrder.filter(zone => s.discovered.includes(zone))) {
+    entries.push({
+      id: `sector-${zone}`,
+      kind: 'sector',
+      title: ZONES[zone].name,
+      meta: 'Sector discovered',
+      body: ZONES[zone].text,
+    })
+  }
+
+  for (const id of siteIds) {
+    const status = s.sites[id]
+    if (!status) continue
+    const site = SITES[id]
+    entries.push({
+      id: `site-${id}`,
+      kind: 'site',
+      title: site.name,
+      meta: `${ZONES[site.zone].name} · ${status === 'recovered' ? 'cache recovered' : 'field record charted'}`,
+      body: status === 'recovered' ? `${site.log.text}\n\n${site.cache.text}` : site.log.text,
+    })
+  }
+
+
+  for (const id of frontierCareSiteIds.filter(id => s.frontierCareStats[id]?.commended)) {
+    entries.push({
+      id: `care-${id}`,
+      kind: 'site',
+      title: `${SITES[id].name} stewardship`,
+      meta: 'Frontier care commendation',
+      body: FRONTIER_CARE[id].commendation,
+    })
+  }
+
+  if (caravanArrived(s)) {
+    entries.push({
+      id: 'colony-caravan',
+      kind: 'colony',
+      title: 'The caravan chooses Neonstead',
+      meta: 'Living colony · caravan arrived',
+      body: 'The caravan that followed the beacon has stopped moving. Forty-seven survivors stepped out of the cold-car era and chose the warm perimeter of Neonstead. The wagons are still wagons, but nobody asks them to be lifeboats anymore.',
+    })
+    for (const id of caravanOrder.filter(id => s.caravan.requests[id] === 'done')) {
+      const settler = CARAVAN_SETTLERS[id]
+      entries.push({
+        id: `settler-${id}`,
+        kind: 'colony',
+        title: `${settler.name}’s request`,
+        meta: 'Caravan request complete',
+        body: settler.request.complete,
+      })
+    }
+  }
+
+  for (const id of arkProjectOrder.filter(id => s.arkProjects.includes(id))) {
+    const project = ARK_PROJECTS[id]
+    entries.push({
+      id: `ark-${id}`,
+      kind: 'colony',
+      title: project.label,
+      meta: 'Ark restoration complete',
+      body: `${project.response}
+
+${project.effect}.`,
+    })
+  }
+
+  if (arkProjectOrder.every(id => s.arkProjects.includes(id))) {
+    entries.push({
+      id: 'ark-restoration-complete',
+      kind: 'colony',
+      title: 'The Ark breathes again',
+      meta: 'All restoration projects complete',
+      body: 'The medbay hums, the hydroponic racks glow, the fabricator clicks through clean circuit traces and the signal archive turns old static into maps and the shuttle cradle holds clean route memory. The Ark is no longer a monument at the edge of camp; people move through it as a place being carefully returned to life.',
+    })
+  }
+
+  for (const id of decorationOrder.filter(id => s.decorations.includes(id))) {
+    entries.push({
+      id: `decoration-${id}`,
+      kind: 'colony',
+      title: DECORATIONS[id].name,
+      meta: 'Colony decoration placed',
+      body: DECORATIONS[id].detail,
+    })
+  }
+
+  if (decorationOrder.every(id => s.decorations.includes(id))) {
+    entries.push({
+      id: 'colony-decorations-complete',
+      kind: 'colony',
+      title: 'The colony square glows',
+      meta: 'All decorations placed',
+      body: 'Every fixed decoration plot in Neonstead is filled. The square glows because people chose to make it beautiful, not a requirement because the frontier demanded it.',
+    })
+  }
+
+  if (s.arkReflection && arkReflectionUnlocked(s)) {
+    entries.push({
+      id: 'ark-completion-reflection',
+      kind: 'colony',
+      title: 'Home large enough',
+      meta: 'Completion reflection witnessed',
+      body: 'Beneath the open gangway, the crew and caravan saw the restored Ark answer every lantern, flower, banner, bench and chime outside. Beauty was not a requirement and departure was not the ending: home became large enough to hold both ship and settlement.',
+    })
+  }
+
+  return entries
+}
+
+export function filterJournalEntries(entries: readonly JournalEntry[], filter: JournalFilter) {
+  return filter === 'all' ? [...entries] : entries.filter(entry => entry.kind === filter)
+}
+
+export function journalFilterCounts(entries: readonly JournalEntry[]) {
+  const counts = { all: entries.length, journal: 0, chapter: 0, sector: 0, site: 0, colony: 0 } as Record<JournalFilter, number>
+  for (const entry of entries) counts[entry.kind]++
+  return counts
+}

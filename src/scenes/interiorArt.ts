@@ -78,7 +78,7 @@ function room(r: Ink, id: InteriorId) {
   r(dark, 12, 41, w - 24, 4)
   r(shade(trim, -.13), 13, 41, w - 26, 1)
   r(floor, 12, 45, w - 24, h - 53)
-  const tile = id === 'refinery' || id === 'greenhouse'
+  const tile = id === 'refinery' || id === 'greenhouse' || id === 'condenser' || id === 'relay' || id === 'observatory'
   const step = tile ? 12 : 8
   for (let y = 45; y < h - 8; y += step) {
     const row = (y - 45) / step
@@ -100,7 +100,7 @@ function room(r: Ink, id: InteriorId) {
     r(shade(trim, .27), x + 1, 13, 1, h - 23)
   }
   for (const x of [20, 103, 187]) {
-    const glass = id === 'greenhouse' ? 0x75ab91 : id === 'refinery' ? 0x977282 : 0xbd8b81
+    const glass = id === 'greenhouse' ? 0x75ab91 : id === 'condenser' || id === 'relay' || id === 'observatory' ? 0x78aeb6 : id === 'refinery' ? 0x977282 : 0xbd8b81
     windowArt(r, x, 13, 48, glass, id !== 'refinery')
   }
   for (const x of [82, 172]) lamp(r, x, 25, accent)
@@ -215,6 +215,53 @@ function furniture(r: Ink, prop: Furnishing, plot: Plot) {
       for (const y of [17, 22, 27, 32]) r(0xaa8b82, 4, y, 8, 1)
       r(cyan, w - 10, 11, 3, 2)
     }
+  } else if (kind === 'tank') {
+    face(r, 1, 4, w - 2, h - 4, 0x687886, 5)
+    r(0x33424e, 5, 8, w - 10, h - 15)
+    r(0x89d6d4, 7, 13, w - 14, h - 23)
+    for (let y = 14; y < h - 10; y += 7) r(0xd4fff5, 8, y, w - 16, 1, .5)
+    r(0x304052, 3, 0, w - 6, 7)
+    r(brass, 7, 1, w - 14, 2)
+    r(0x304052, w - 8, 8, 7, 11)
+    r(cyan, w - 6, 12, 3, 3)
+    for (const y of [14, h - 9]) {
+      r(0x4c4859, 1, y, w - 2, 3)
+      r(0x9a929e, 2, y, w - 4, 1)
+    }
+    r(ivory, 8, 12, 3, 2)
+  } else if (kind === 'console') {
+    face(r, 0, 7, w, h - 7, 0x5c5b72, 5)
+    r(dark, 5, 0, w - 10, 13)
+    r(0x2e4f5a, 7, 2, w - 14, 9)
+    for (let x = 9; x < w - 10; x += 5) {
+      const height = 2 + Math.floor(hash(x, w, 91) * 6)
+      r(cyan, x, 10 - height, 2, height)
+    }
+    for (let x = 8; x < w - 8; x += 9) {
+      r(dark, x, 16, 6, 6)
+      r(x % 2 ? 0xd38f77 : cyan, x + 1, 17, 4, 4)
+      r(ivory, x + 2, 17, 2, 1)
+    }
+    r(0x3b3548, 7, h - 13, w - 14, 7)
+    for (let x = 10; x < w - 12; x += 8) r(brass, x, h - 11, 4, 1)
+    r(cyan, w - 13, h - 12, 5, 2)
+  } else if (kind === 'scope') {
+    face(r, 15, 27, w - 30, h - 27, 0x5d6570, 4)
+    r(dark, 5, 8, w - 10, 13)
+    for (let i = 0; i < 6; i++) {
+      const x = 7 + i * 5
+      const y = 10 - i
+      r(0x2c3544, x - 1, y - 1, 19, 8)
+      r(0x788493, x, y, 17, 6)
+      r(0xa8b6bd, x + 2, y + 1, 12, 1)
+    }
+    r(dark, w - 15, 1, 10, 10)
+    r(cyan, w - 13, 3, 6, 6)
+    r(ivory, w - 11, 4, 2, 2)
+    r(0x3b3548, 10, 24, w - 20, 5)
+    r(brass, 18, 28, 3, h - 30)
+    r(brass, w - 21, 28, 3, h - 30)
+    r(cyan, (w >> 1) - 3, 32, 6, 3)
   } else if (kind === 'chalkboard') {
     face(r, 0, 0, w, h, wood, 2)
     r(0x334746, 4, 4, w - 8, h - 9)

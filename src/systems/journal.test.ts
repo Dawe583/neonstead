@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest'
+import { filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
+import { newState } from './state'
+
+describe('expedition journal', () => {
+  it('always opens with the Warden’s first entry and the starting sector', () => {
+    const entries = journalEntries(newState())
+    expect(entries[0]).toMatchObject({ id: 'opening', title: 'Warden’s journal' })
+    expect(entries[0].body).toContain('Kael Vance')
+    expect(entries[1]).toMatchObject({ id: 'sector-flats', title: 'Ember Flats', meta: 'Sector discovered' })
+  })
+
+  it('adds only discovered sectors in travel order', () => {
+    const s = newState()
+    s.discovered = ['flats', 'coast', 'ruins']
+    const sectorIds = journalEntries(s).filter(entry => entry.kind === 'sector').map(entry => entry.id)
+    expect(sectorIds).toEqual(['sector-flats', 'sector-ruins', 'sector-coast'])
+  })
+
+  it('derives charted and recovered site entries without extra save fields', () => {
+    const s = newState()
+    s.sites.lantern = 'charted'
+    s.sites.station = 'recovered'
+    const entries = journalEntries(s)
+    const lantern = entries.find(entry => entry.id === 'site-lantern')!
+    const station = entries.find(entry => entry.id === 'site-station')!
+    expect(lantern.meta).toBe('Ember Flats · field record charted')
+    expect(lantern.body).toContain('FIRST WINTER')
+    expect(lantern.body).not.toContain('winter scarf')
+    expect(station.meta).toBe('Glassline Ruins · cache recovered')
+    expect(station.body).toContain('LAST TRAIN')
+    expect(station.body).toContain('stationmaster’s key')
+    expect(entries.some(entry => entry.id === 'site-yard')).toBe(false)
+  })
+
+  it('archives caravan arrival, completed settler requests and decorations in deterministic order', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.caravan.requests.tobin = 'done'
+    s.caravan.requests.mira = 'done'
+    s.decorations = ['signalBanner', 'waylights']
+    const entries = journalEntries(s)
+    const colonyIds = entries.filter(entry => entry.kind === 'colony').map(entry => entry.id)
+    expect(colonyIds).toEqual(['colony-caravan', 'settler-mira', 'settler-tobin', 'decoration-waylights', 'decoration-signalBanner'])
+    expect(entries.find(entry => entry.id === 'colony-caravan')?.body).toContain('Forty-seven')
+    expect(entries.find(entry => entry.id === 'settler-mira')?.body).toContain('brake shoes')
+    expect(entries.find(entry => entry.id === 'decoration-waylights')?.meta).toBe('Colony decoration placed')
+  })
+
+  it('omits living-colony milestones before the caravan arrives', () => {
+    const entries = journalEntries(newState())
+    expect(entries.some(entry => entry.kind === 'colony')).toBe(false)
+  })
+
+
+
+  it('archives completed Ark restoration projects in project order', () => {
+    const s = newState()
+    s.arkProjects = ['fabricator', 'medbay']
+    const entries = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(entries.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-fabricator'])
+    expect(entries[0].title).toBe('Restore Ark medbay')
+    expect(entries[0].meta).toBe('Ark restoration complete')
+    expect(entries[0].body).toContain('clean oxygen metrics')
+    expect(entries[0].body).toContain('+2 maximum energy')
+    expect(journalEntries(newState()).some(entry => entry.id.startsWith('ark-'))).toBe(false)
+  })
+
+  it('adds one colony milestone only after every Ark restoration project is complete', () => {
+    const s = newState()
+    s.arkProjects = ['medbay', 'hydroponics']
+    expect(journalEntries(s).some(entry => entry.id === 'ark-restoration-complete')).toBe(false)
+    s.arkProjects.push('fabricator', 'signalArchive', 'shuttleBay')
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(colony.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-hydroponics', 'ark-fabricator', 'ark-signalArchive', 'ark-shuttleBay', 'ark-restoration-complete'])
+    const milestone = colony.at(-1)!
+    expect(milestone.title).toBe('The Ark breathes again')
+    expect(milestone.meta).toBe('All restoration projects complete')
+    expect(milestone.body).toContain('people move through it')
+  })
+
+
+
+  it('adds one colony milestone only after every decoration is placed', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry']
+    expect(journalEntries(s).some(entry => entry.id === 'colony-decorations-complete')).toBe(false)
+    s.decorations.push('tideGlassLantern')
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(colony.map(entry => entry.id)).toEqual([
+      'colony-caravan',
+      'decoration-waylights',
+      'decoration-memorialPlanter',
+      'decoration-signalBanner',
+      'decoration-memoryBench',
+      'decoration-beaconWindchime',
+      'decoration-arkMemoryArch',
+      'decoration-seedTapestry',
+      'decoration-tideGlassLantern',
+      'colony-decorations-complete',
+    ])
+    const milestone = colony.at(-1)!
+    expect(milestone.title).toBe('The colony square glows')
+    expect(milestone.meta).toBe('All decorations placed')
+    expect(milestone.body).toContain('not a requirement')
+  })
+
+  it('adds the completion reflection only after it is witnessed in a finished colony', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
+    expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
+
+    s.arkReflection = true
+    s.arkProjects = []
+    expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
+
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    const reflection = colony.at(-1)!
+    expect(reflection.id).toBe('ark-completion-reflection')
+    expect(reflection.title).toBe('Home large enough')
+    expect(reflection.meta).toBe('Completion reflection witnessed')
+    expect(reflection.body).toContain('both ship and settlement')
+    expect(reflection.body).toContain('not a requirement')
+  })
+
+  it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
+    expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
+
+    const mid = newState()
+    mid.story = 'triangulate'
+    const midChapters = journalEntries(mid).filter(entry => entry.kind === 'chapter')
+    expect(midChapters.map(entry => entry.id)).toEqual(['chapter-1'])
+    expect(midChapters[0].title).toBe('Chapter 01 · A Light in the Dust')
+    expect(midChapters[0].meta).toBe('Main story complete')
+    expect(midChapters[0].body).toContain('we saw your light')
+
+    const ark = newState()
+    ark.story = 'arkOpen'
+    expect(journalEntries(ark).filter(entry => entry.kind === 'chapter').map(entry => entry.id)).toEqual(['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4'])
+
+    const epilogue = newState()
+    epilogue.story = 'epilogue'
+    expect(journalEntries(epilogue).filter(entry => entry.kind === 'chapter').map(entry => entry.id)).toEqual(['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4', 'chapter-5'])
+  })
+
+  it('places chapter entries after the opening entry and before reference entries', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    const entries = journalEntries(s)
+    expect(entries.map(entry => entry.id).slice(0, 3)).toEqual(['opening', 'chapter-1', 'sector-flats'])
+  })
+
+
+
+describe('journal filters', () => {
+  it('passes all entries through and filters kinds while preserving archive order', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    s.caravan.arrived = true
+    s.sites.lantern = 'charted'
+    const entries = journalEntries(s)
+    expect(filterJournalEntries(entries, 'all')).toEqual(entries)
+    expect(filterJournalEntries(entries, 'journal').map(entry => entry.id)).toEqual(['opening'])
+    expect(filterJournalEntries(entries, 'chapter').map(entry => entry.id)).toEqual(['chapter-1'])
+    expect(filterJournalEntries(entries, 'sector').map(entry => entry.id)).toEqual(['sector-flats'])
+    expect(filterJournalEntries(entries, 'site').map(entry => entry.id)).toEqual(['site-lantern'])
+    expect(filterJournalEntries(entries, 'colony').map(entry => entry.id)).toEqual(['colony-caravan'])
+  })
+
+  it('returns an empty filtered result without mutating the source entries', () => {
+    const entries = journalEntries(newState())
+    expect(filterJournalEntries(entries, 'chapter')).toEqual([])
+    expect(entries.length).toBeGreaterThan(0)
+  })
+})
+
+
+  it('counts every journal filter live from the archive', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    s.caravan.arrived = true
+    s.sites.lantern = 'charted'
+    const entries = journalEntries(s)
+    expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1 })
+    expect(journalFilterCounts(journalEntries(newState()))).toMatchObject({ chapter: 0, site: 0, colony: 0 })
+  })
+
+})

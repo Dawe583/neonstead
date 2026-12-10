@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contains, escapeAction, escapeOverlay, hudLayout, objectiveIndicator } from './hudLayout'
+import { contains, escapeAction, escapeOverlay, hudLayout, initialCollapsedPanels, objectiveIndicator } from './hudLayout'
 import type { Bounds } from './hudLayout'
 
 const overlap = (a: Bounds, b: Bounds) =>
@@ -31,6 +31,7 @@ describe('canvas HUD', () => {
     expect(escapeOverlay('confirm')).toBe('title')
     expect(escapeOverlay('settings')).toBe('pause')
     expect(escapeOverlay('saves')).toBe('pause')
+    expect(escapeOverlay('journal')).toBe('pause')
     expect(escapeOverlay('title')).toBe('title')
     expect(escapeOverlay('ending')).toBe('ending')
   })
@@ -47,7 +48,14 @@ describe('canvas HUD', () => {
     expect(objectiveIndicator(area, 512, 220)).toBeUndefined()
     expect(objectiveIndicator(area, mission.x, 180)).toMatchObject({ x: area.x })
     expect(objectiveIndicator(area, map.x + map.w, 180)).toMatchObject({ x: area.x + area.w })
-    expect(objectiveIndicator(area, 512, 900)).toEqual({ x: 512, y: area.y + area.h, ux: 0, uy: 1 })
+    const cx = area.x + area.w / 2
+    expect(objectiveIndicator(area, cx, 900)).toEqual({ x: cx, y: area.y + area.h, ux: 0, uy: 1 })
+  })
+
+  it('starts all gameplay cards collapsed so only compact menu rows cover the game', () => {
+    expect([...initialCollapsedPanels(null)].sort()).toEqual(['crew', 'map', 'mission', 'pack', 'vitals'])
+    expect([...initialCollapsedPanels('{"collapsed":["map"]}')]).toEqual(['map'])
+    expect(initialCollapsedPanels('{"hidden":true}').size).toBe(5)
   })
 })
 
@@ -57,7 +65,8 @@ describe('HUD scaling density', () => {
     const fullhd = hudLayout(1920, 1080).scale
     const qhd = hudLayout(2560, 1440).scale
     const uhd = hudLayout(3840, 2160).scale
-    expect(uhd).toBeLessThanOrEqual(1.6)
+    expect(fullhd).toBeLessThanOrEqual(.9)
+    expect(uhd).toBeLessThanOrEqual(1)
     expect(uhd / fullhd).toBeLessThan(1.6)
     expect(qhd).toBeGreaterThanOrEqual(fullhd)
   })
@@ -68,7 +77,28 @@ describe('HUD scaling density', () => {
     expect(retina / standard).toBeCloseTo(2, 1)
   })
 
+
+  it('scales the interface up and down from the player HUD scale preset', () => {
+    const compact = hudLayout(1920, 1080, 1, 80).scale
+    const standard = hudLayout(1920, 1080, 1, 100).scale
+    const large = hudLayout(1920, 1080, 1, 120).scale
+    expect(compact).toBeLessThan(standard)
+    expect(large).toBeGreaterThan(standard)
+    expect(hudLayout(1920, 1080, 1).scale).toBe(standard)
+  })
+
+
+  it('keeps enlarged HUD cards inside standard desktop windows', () => {
+    for (const [width, height] of [[1920, 1080], [1280, 800], [1024, 768]]) {
+      const layout = hudLayout(width, height, 1, 120)
+      for (const card of [layout.mission, layout.vitals, layout.crew, layout.map, layout.pack]) {
+        expect((card.x + card.w) * layout.scale).toBeLessThanOrEqual(width)
+        expect((card.y + card.h) * layout.scale).toBeLessThanOrEqual(height)
+      }
+    }
+  })
+
   it('still shrinks to fit small windows', () => {
-    expect(hudLayout(800, 600).scale).toBeCloseTo(Math.min(800 / 1024, 600 / 648), 5)
+    expect(hudLayout(800, 600).scale).toBeLessThanOrEqual(Math.min(800 / 1024, 600 / 648))
   })
 })

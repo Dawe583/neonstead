@@ -1,6 +1,11 @@
 import Phaser from 'phaser'
 import { bayer } from './pixels'
 import type { Light } from './art'
+import { lightingActive } from './lightingMath'
+
+// Light gradients are soft, so stamping at half resolution and upscaling
+// preserves the look while avoiding most of the render-target fill cost.
+const LIGHT_UPSCALE = 2
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -42,17 +47,19 @@ export class Lighting {
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
-    const w = Math.ceil(camera.displayWidth) + 2
-    const h = Math.ceil(camera.displayHeight) + 2
+    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + 2
+    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + 2
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
     this.bloom?.destroy()
     // Fresh textures: resizing a RenderTexture leaves a stale WebGL viewport on some drivers (ANGLE), dropping every stamp.
-    this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9000)
-    this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h).setScrollFactor(0).setDepth(9100)
-      .setBlendMode(Phaser.BlendModes.ADD)
-    this.layer.add([this.shade, this.bloom])
+    this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
+      .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
+    this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
+      .setScrollFactor(0).setDepth(9100).setScale(LIGHT_UPSCALE).setBlendMode(Phaser.BlendModes.ADD)
+    this.layer.add(this.shade)
+    this.layer.add(this.bloom)
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -62,23 +69,47 @@ export class Lighting {
     const view = camera.worldView
     const ox = Math.round(view.left) - 1
     const oy = Math.round(view.top) - 1
+    const active = lightingActive(darkness, warmth)
+    this.shade.setVisible(active)
+    this.bloom.setVisible(active && darkness > .01)
+    if (!active) return
     this.shade.clear()
-    this.bloom.clear()
     if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
     if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
-    this.bloom.setVisible(darkness > .01)
-    if (darkness < .03 && warmth < .02) return
+    // Keep all light cutouts in one render-target batch. Individual stamp() calls
+    // flush the WebGL pipeline and rebind the framebuffer once per light.
+    this.shade.beginDraw()
     for (const light of lights) {
       if (light.x + light.radius < view.left || light.x - light.radius > view.right
         || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
       let strength = light.intensity
       if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
       if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
-      const x = Math.round(light.x - ox)
-      const y = Math.round(light.y - oy)
-      const scale = light.radius * 2 / 96
-      this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true })
-      this.bloom.stamp('light', undefined, x, y, { scale: scale * .7, alpha: strength * .42 * darkness, tint: light.color })
+      const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+      const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+      const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
+      this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
     }
+    this.shade.endDraw(true)
+    if (darkness <= .01) return
+    this.bloom.clear()
+    this.bloom.beginDraw()
+    for (const light of lights) {
+      if (light.x + light.radius < view.left || light.x - light.radius > view.right
+        || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
+      let strength = light.intensity
+      if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
+      if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
+      const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+      const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+      const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
+      this.bloom.stamp('light', undefined, x, y, {
+        scale: scale * .7,
+        alpha: strength * .42 * darkness,
+        tint: light.color,
+        skipBatch: true,
+      })
+    }
+    this.bloom.endDraw()
   }
 }

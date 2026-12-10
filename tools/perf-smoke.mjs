@@ -1,0 +1,211 @@
+import { spawn, execFileSync } from 'node:child_process'
+import { existsSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+export const BUDGET = {
+  minFrames: 5,
+  maxFlushesPerFrame: 10,
+  maxVisibleObjects: 260,
+  maxHudVisibleObjects: 30,
+}
+
+export function evaluateBudget(metrics, budget = BUDGET) {
+  const failures = []
+  const flushesPerFrame = metrics.flushes / Math.max(1, metrics.frames)
+  if (metrics.frames < budget.minFrames) failures.push(`frames ${metrics.frames} < ${budget.minFrames}`)
+  if (flushesPerFrame > budget.maxFlushesPerFrame) failures.push(`flushes/frame ${flushesPerFrame.toFixed(2)} > ${budget.maxFlushesPerFrame}`)
+  if (metrics.visibleObjects > budget.maxVisibleObjects) failures.push(`visible objects ${metrics.visibleObjects} > ${budget.maxVisibleObjects}`)
+  if (metrics.hudVisibleObjects > budget.maxHudVisibleObjects) failures.push(`HUD visible objects ${metrics.hudVisibleObjects} > ${budget.maxHudVisibleObjects}`)
+  return failures
+}
+
+function which(command) {
+  try {
+    return execFileSync('which', [command], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+export function findBrowser(env = process.env, platform = process.platform) {
+  const candidates = [
+    env.NEONSTEAD_BROWSER,
+    env.CHROME_BIN,
+    platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '',
+    platform === 'darwin' ? '/Applications/Chromium.app/Contents/MacOS/Chromium' : '',
+    platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '',
+    platform === 'win32' ? 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe' : '',
+  ].filter(Boolean)
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate
+  for (const command of ['google-chrome', 'chromium', 'chromium-browser']) {
+    const found = which(command)
+    if (found) return found
+  }
+  throw new Error('No Chrome/Chromium executable found; set NEONSTEAD_BROWSER')
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function waitForUrl(url, timeout = 10000) {
+  const start = Date.now()
+  while (Date.now() - start < timeout) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) return response
+    } catch { }
+    await sleep(100)
+  }
+  throw new Error(`Timed out waiting for ${url}`)
+}
+
+function connectCdp(url) {
+  const ws = new WebSocket(url)
+  let nextId = 1
+  const pending = new Map()
+  ws.addEventListener('message', event => {
+    const message = JSON.parse(event.data)
+    if (!message.id) return
+    const request = pending.get(message.id)
+    if (!request) return
+    pending.delete(message.id)
+    if (message.error) request.reject(new Error(message.error.message))
+    else request.resolve(message.result)
+  })
+  return new Promise((resolve, reject) => {
+    ws.addEventListener('open', () => {
+      resolve({
+        send(method, params = {}) {
+          const id = nextId++
+          ws.send(JSON.stringify({ id, method, params }))
+          return new Promise((resolveRequest, rejectRequest) => pending.set(id, { resolve: resolveRequest, reject: rejectRequest }))
+        },
+        close: () => ws.close(),
+      })
+    })
+    ws.addEventListener('error', reject)
+  })
+}
+
+
+function terminate(child) {
+  if (!child || child.exitCode !== null || child.signalCode) return Promise.resolve()
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      resolve()
+    }, 1200)
+    child.once('exit', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    child.kill('SIGTERM')
+  })
+}
+
+async function evaluate(cdp, expression, timeout = 10000) {
+  const result = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout })
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text + ': ' + (result.exceptionDetails.exception?.description ?? 'evaluation failed'))
+  return result.result.value
+}
+
+async function waitForExpression(cdp, expression, timeout = 15000) {
+  const start = Date.now()
+  while (Date.now() - start < timeout) {
+    if (await evaluate(cdp, expression)) return
+    await sleep(150)
+  }
+  throw new Error(`Timed out waiting for ${expression}`)
+}
+
+async function createTarget(port, url) {
+  const endpoint = `http://127.0.0.1:${port}/json/new?${url}`
+  for (const method of ['PUT', 'GET']) {
+    const response = await fetch(endpoint, { method })
+    if (response.ok) return response.json()
+  }
+  throw new Error('Could not create a browser target')
+}
+
+export async function measureProduction(port = 4273) {
+  const browser = findBrowser()
+  const debugPort = 9300 + Math.floor(Math.random() * 400)
+  const profile = mkdtempSync(join(tmpdir(), 'neonstead-perf-'))
+  const server = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const chrome = spawn(browser, [
+    '--headless=new',
+    '--remote-debugging-port=' + debugPort,
+    '--user-data-dir=' + profile,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--window-size=1280,800',
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+    'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] })
+  let cdp
+  try {
+    await waitForUrl(`http://127.0.0.1:${port}/`)
+    await waitForUrl(`http://127.0.0.1:${debugPort}/json/version`)
+    const target = await createTarget(debugPort, `http://127.0.0.1:${port}/?perf=1`)
+    cdp = await connectCdp(target.webSocketDebuggerUrl)
+    await waitForExpression(cdp, 'Boolean(window.__neonstead && window.__neonstead.game && window.__neonstead.scene)')
+    await evaluate(cdp, `new Promise(resolve => setTimeout(() => {
+      window.__neonstead.ui.controls[0]?.run?.()
+      setTimeout(resolve, 1700)
+    }, 100))`)
+    const metrics = await evaluate(cdp, `new Promise(resolve => {
+      const ns = window.__neonstead
+      const entries = Object.values(ns.game.renderer.pipelines.pipelines.entries)
+      const stats = { frames: 0, flushes: 0 }
+      const originals = entries.map(pipeline => pipeline.flush)
+      entries.forEach((pipeline, index) => {
+        pipeline.flush = function (...args) {
+          if (this.vertexCount > 0) stats.flushes++
+          return originals[index].apply(this, args)
+        }
+      })
+      const frame = () => stats.frames++
+      ns.game.events.on('postrender', frame)
+      const countVisible = list => list.reduce((count, object) =>
+        count + (object.visible && object.type !== 'Layer' ? 1 : 0) + (object.list ? countVisible(object.list) : 0), 0)
+      setTimeout(() => {
+        ns.game.events.off('postrender', frame)
+        entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
+        stats.visibleObjects = countVisible(ns.scene.children.list)
+        stats.hudVisibleObjects = countVisible(ns.ui.children.list)
+        resolve(stats)
+      }, 1500)
+    })`)
+    return metrics
+  } finally {
+    cdp?.close()
+    await Promise.all([terminate(chrome), terminate(server)])
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        rmSync(profile, { recursive: true, force: true })
+        break
+      } catch (error) {
+        if (attempt === 4) throw error
+        await sleep(100)
+      }
+    }
+  }
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isMain) {
+  try {
+    const metrics = await measureProduction()
+    const failures = evaluateBudget(metrics)
+    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects`)
+    if (failures.length) {
+      console.error('renderer smoke budget failed: ' + failures.join('; '))
+      process.exit(1)
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  }
+}

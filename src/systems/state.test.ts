@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { ARCHIVES, ARK_STATIONS } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
-import { SAVE_KEY, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from './state'
+import { CARAVAN_SETTLERS } from '../data/caravan'
+import { weatherAt } from './weather'
+import { journalEntries } from './journal'
+import { APP_VERSION } from '../version'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -171,6 +175,7 @@ describe('The Ark story', () => {
 
   it('opens both archives in sequence and uses shelter, farming, and the relay to reach Chapter 4', () => {
     const s = newState()
+    s.day = 8
     const lyra = { type: 'crew', id: 'lyra' } as const
     const kael = { type: 'crew', id: 'kael' } as const
     const nova = { type: 'crew', id: 'nova' } as const
@@ -264,12 +269,13 @@ describe('The Ark story', () => {
     advance('ALL PASSENGERS ACCOUNTED FOR')
     advance('the ship’s lights')
     expect(s.story).toBe('epilogue')
-    expect(objective(s)).toContain('Story complete')
+    expect(objective(s)).toContain('Epilogue:')
     expect(storyTarget(s)).toBeUndefined()
-    expect(currentTarget(s)).toBeUndefined()
+    expect(currentTarget(s)).toMatchObject({ type: 'restore' })
     const xp = s.xp
     expect(interact(s, open)).toContain('isn’t ready')
     expect(s.xp).toBe(xp)
+    s.day = 8
     expect(interact(s, { type: 'crew', id: 'nova' })).toContain('amended those forty-seven files')
     expect(interact(s, { type: 'camp' })).toContain('Energy restored')
     expect(interact(s, { type: 'crop' })).toContain('Bed tilled')
@@ -278,7 +284,9 @@ describe('The Ark story', () => {
   it.each(['freeroam', 'arkManifest', 'epilogue'] as const)('restores %s with the right finale objective', story => {
     const s = newState()
     buildThroughRelay(s)
-    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...s, story })]])
+    s.caravan.arrived = true
+    const { saveVersion: _saveVersion, ...unversioned } = s
+    const storage = new Map([[SAVE_KEY, JSON.stringify({ ...unversioned, story })]])
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key),
       setItem: (key: string, value: string) => storage.set(key, value),
@@ -300,7 +308,7 @@ describe('The Ark story', () => {
     const legacy = newState()
     buildThroughRelay(legacy)
     if (complete) interact(legacy, { type: 'activate' })
-    const { story, sites, upgrades, crewSkills, ...progress } = legacy
+    const { story, sites, upgrades, crewSkills, saveVersion: _saveVersion, ...progress } = legacy
     if (complete) sites.station = 'recovered'
     const storage = new Map([[SAVE_KEY, JSON.stringify({ ...progress, complete, ...(complete ? { sites } : {}) })]])
     vi.stubGlobal('localStorage', {
@@ -309,7 +317,7 @@ describe('The Ark story', () => {
     })
     try {
       const restored = load()!
-      expect(restored).toEqual({ ...progress, story, sites, upgrades, crewSkills })
+      expect(restored).toEqual({ ...progress, saveVersion: SAVE_VERSION, story, sites, upgrades, crewSkills })
       if (!complete) interact(restored, { type: 'activate' })
       interact(restored, { type: 'crew', id: 'lyra' })
       expect(restored.story).toBe('glassline')
@@ -318,6 +326,1142 @@ describe('The Ark story', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('Save versioning', () => {
+  function storage(initial?: string) {
+    const map = new Map<string, string>(initial ? [[SAVE_KEY, initial]] : [])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('writes the current save version into autosaves', () => {
+    const map = storage()
+    try {
+      const s = newState()
+      expect(s.saveVersion).toBe(SAVE_VERSION)
+      save(s)
+      expect(JSON.parse(map.get(SAVE_KEY)!)).toMatchObject({ saveVersion: SAVE_VERSION })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates an unversioned save to the current version', () => {
+    const legacy = newState() as Partial<State>
+    delete legacy.saveVersion
+    storage(JSON.stringify(legacy))
+    try {
+      expect(load()).toMatchObject({ saveVersion: SAVE_VERSION, story: 'landing' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects saves from a newer version instead of corrupting them', () => {
+    storage(JSON.stringify({ ...newState(), saveVersion: SAVE_VERSION + 1 }))
+    try {
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Caravan persistence', () => {
+  it('starts absent, arrives when Chapter 2 is completed and round-trips', () => {
+    const s = newState()
+    expect(caravanArrived(s)).toBe(false)
+    expect(s.caravan).toEqual({ arrived: false, requests: {}, supplies: {} })
+    s.crew.kael = 0
+    s.story = 'shelter'
+    s.inventory.alloy = 1
+    interact(s, { type: 'crew', id: 'kael' })
+    expect(s.story).toBe('sample')
+    expect(caravanArrived(s)).toBe(true)
+    s.caravan.requests.mira = 'accepted'
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()).toEqual(s)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates a version 1 Chapter 3 save into an arrived caravan', () => {
+    const legacy = { ...newState(), story: 'sample', saveVersion: 1 } as Partial<State>
+    delete legacy.caravan
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.caravan).toEqual({ arrived: true, requests: {}, supplies: {} })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Caravan interaction', () => {
+  it('moves recruited crew interaction targets with their schedules', () => {
+    const s = newState()
+    const clearDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
+    s.day = clearDay
+    s.time = 12 * 60
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject({ x: CREW.kael.x, y: CREW.kael.y })
+    s.crew.kael = 1
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject(CREW.kael.work)
+    s.time = 23 * 60
+    expect(targets(s).find(t => t.type === 'crew' && t.id === 'kael')).toMatchObject(CREW.kael.rest)
+  })
+
+  it('omits settler targets before arrival and adds all three after arrival', () => {
+    const s = newState()
+    expect(targets(s).filter(a => a.type === 'settler')).toHaveLength(0)
+    s.caravan.arrived = true
+    s.day = Array.from({ length: 20 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
+    const settlerTargets = targets(s).filter(a => a.type === 'settler')
+    expect(settlerTargets).toHaveLength(3)
+    for (const target of settlerTargets) {
+      expect(actionLabel(s, target)).toMatch(/^(Talk to|Accept request)/)
+      expect(target).toMatchObject(CARAVAN_SETTLERS[target.id].work)
+    }
+  })
+
+  it('uses chapter-aware settler dialogue through the normal interaction pipeline', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    s.day = 8
+    s.story = 'sample'
+    let effect = ''
+    const chapter3 = interact(s, { type: 'settler', id: 'mira' }, cue => { effect = cue })
+    expect(effect).toBe('talk')
+    expect(chapter3).toContain('maglev')
+    s.story = 'epilogue'
+    const epilogue = interact(s, { type: 'settler', id: 'mira' })
+    expect(epilogue).toContain('respectfully declined')
+    expect(epilogue).not.toBe(chapter3)
+  })
+})
+
+describe('Colony capacity and comfort', () => {
+  it('derives capacity, occupancy and comfort without persistent state', () => {
+    const s = newState()
+    expect(colonyVitals(s)).toMatchObject({ capacity: 0, residents: 0, comfort: 0 })
+    s.structures.push('habitat', 'condenser')
+    s.crew = { kael: 1, nova: 1, lyra: 1, jax: 1 }
+    s.caravan.arrived = true
+    expect(colonyVitals(s)).toMatchObject({ capacity: 5, residents: 7, comfort: 1 })
+    s.upgrades.habitat = 2
+    expect(colonyVitals(s)).toMatchObject({ capacity: 7, residents: 7, comfort: 4 })
+    s.structures.push('greenhouse')
+    expect(colonyVitals(s).comfort).toBe(5)
+  })
+
+  it('grants one shared Lumenleaf at dawn in a comfortable colony', () => {
+    const s = newState()
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.upgrades.habitat = 2
+    s.crew = { kael: 1, nova: 1, lyra: 1, jax: 1 }
+    s.caravan.arrived = true
+    s.inventory.crop = 0
+    const text = interact(s, { type: 'camp' })
+    expect(s.inventory.crop).toBe(1)
+    expect(text).toContain('+1 Lumenleaf')
+  })
+})
+
+describe('Frontier care opportunities', () => {
+  it('offers walkable care targets at outer sites only after their records are found', () => {
+    const s = newState()
+    expect(targets(s).some(target => target.type === 'site-care')).toBe(false)
+    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+      s.sites[id] = 'charted'
+      const target = targets(s).find(target => target.type === 'site-care' && target.id === id)!
+      expect(target).toBeDefined()
+      expect(walkable(target.x, target.y)).toBe(true)
+    }
+  })
+
+  it('gives bounded thematic rewards and a three-day site-specific cooldown', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.solarspur = 'charted'
+    s.inventory.circuit = 0
+    const xp = s.xp
+    const first = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(first).toContain('Sunspire Array')
+    expect(first).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.frontierCare.solarspur).toBe(10)
+    expect(interact(s, { type: 'site-care', id: 'solarspur' })).toContain('ready in 3 days')
+
+    s.day = 12
+    expect(interact(s, { type: 'site-care', id: 'solarspur' })).toContain('ready in 1 day')
+    s.day = 13
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.inventory.circuit).toBe(2)
+
+    s.sites.rootvault = 'charted'
+    s.inventory.crop = 0
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.inventory.crop).toBe(1)
+    expect(s.frontierCare.rootvault).toBe(13)
+  })
+
+  it('requires the field record before care and migrates version 15 saves', () => {
+    const s = newState()
+    expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
+
+    const legacy = { ...newState(), saveVersion: 15 } as Partial<State>
+    delete legacy.frontierCare
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierCare).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Frontier care commendations', () => {
+  it('counts site care and adds a journal commendation after repeated stewardship', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.solarspur = 'charted'
+    const first = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(first).not.toContain('commendation')
+    expect(s.frontierCareStats.solarspur).toMatchObject({ count: 1, commended: false })
+    expect(journalEntries(s).some(entry => entry.id === 'care-solarspur')).toBe(false)
+
+    s.day = 13
+    const second = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(second).toContain('commendation')
+    expect(s.frontierCareStats.solarspur).toMatchObject({ count: 2, commended: true })
+    const entries = journalEntries(s).filter(entry => entry.id === 'care-solarspur')
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ kind: 'site', title: 'Sunspire Array stewardship' })
+
+    s.day = 16
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.frontierCareStats.solarspur!.count).toBe(3)
+    expect(journalEntries(s).filter(entry => entry.id === 'care-solarspur')).toHaveLength(1)
+  })
+
+  it('keeps commendations independent by site and migrates version 16 saves', () => {
+    const s = newState()
+    s.sites.rootvault = 'charted'
+    s.sites.reefpost = 'charted'
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.frontierCareStats.reefpost).toBeUndefined()
+
+    const legacy = { ...newState(), saveVersion: 16 } as Partial<State>
+    delete legacy.frontierCareStats
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierCareStats).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects malformed frontier care statistics', () => {
+    const invalid = { ...newState(), frontierCareStats: { solarspur: { count: 'many', commended: true } } }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
+    try {
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Campfire story evenings', () => {
+  it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
+    const s = newState()
+    s.time = 20 * 60
+    expect(targets(s).some(target => target.type === 'campfire')).toBe(false)
+    s.caravan.arrived = true
+    const target = targets(s).find(target => target.type === 'campfire')!
+    expect(target).toMatchObject({ x: CAMP.x + 2, y: CAMP.y })
+    expect(walkable(target.x, target.y)).toBe(true)
+    s.time = 12 * 60
+    expect(targets(s).some(target => target.type === 'campfire')).toBe(false)
+  })
+
+  it('rotates deterministic colony-aware stories once per day without resources', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.day = 4
+    s.time = 20 * 60
+    s.decorations.push('waylights')
+    const before = { ...s.inventory }
+    const first = interact(s, { type: 'campfire' })
+    expect(s.campfireStoryDay).toBe(4)
+    expect(first.length).toBeGreaterThan(90)
+    expect(first).toContain('lantern')
+    expect(s.inventory).toEqual(before)
+    expect(interact(s, { type: 'campfire' })).toContain('finished for tonight')
+
+    s.day = 5
+    const second = interact(s, { type: 'campfire' })
+    expect(second).not.toBe(first)
+    s.day = 4
+    s.campfireStoryDay = 0
+    expect(interact(s, { type: 'campfire' })).toBe(first)
+  })
+
+  it('migrates version 14 saves with campfire story repetition available', () => {
+    const legacy = { ...newState(), saveVersion: 14 } as Partial<State>
+    delete legacy.campfireStoryDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.campfireStoryDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Weather preparation', () => {
+  it('secures habitat shelters once per day for one alloy', () => {
+    const s = newState()
+    expect(interact(s, { type: 'secure' })).toContain('Field Habitat is not online')
+    s.structures.push('habitat')
+    s.inventory.alloy = 1
+    s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day + 1, 8 * 60).kind !== weatherAt('flats', day + 1, 22 * 60).kind)!
+    const energy = s.energy
+    const text = interact(s, { type: 'secure' })
+    const morning = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
+    expect(text).toBe(`Shelters secured against tomorrow’s ${morning}.`)
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.energy).toBe(energy)
+    expect(s.securedDay).toBe(s.day)
+    expect(interact(s, { type: 'secure' })).toContain('already secured')
+  })
+
+  it('turns correct preparation before severe weather into colony XP without helping on clear days', () => {
+    const severeDay = Array.from({ length: 30 }, (_, i) => i + 1)
+      .find(day => day > 1 && ['neon-rain', 'ember-dust'].includes(weatherAt('flats', day, 8 * 60).kind))!
+    const clearDay = Array.from({ length: 30 }, (_, i) => i + 1)
+      .find(day => day > 1 && weatherAt('flats', day, 8 * 60).kind === 'clear')!
+
+    const prepared = newState()
+    prepared.structures.push('habitat')
+    prepared.inventory.alloy = 1
+    prepared.day = severeDay - 1
+    interact(prepared, { type: 'secure' })
+    const xp = prepared.xp
+    interact(prepared, { type: 'camp' })
+    expect(prepared.day).toBe(severeDay)
+    expect(prepared.xp).toBe(xp + 30)
+
+    const unprepared = newState()
+    unprepared.structures.push('habitat')
+    unprepared.day = severeDay - 1
+    const unpreparedXp = unprepared.xp
+    interact(unprepared, { type: 'camp' })
+    expect(unprepared.xp).toBe(unpreparedXp)
+
+    const clear = newState()
+    clear.structures.push('habitat')
+    clear.inventory.alloy = 1
+    clear.day = clearDay - 1
+    interact(clear, { type: 'secure' })
+    const clearXp = clear.xp
+    interact(clear, { type: 'camp' })
+    expect(clear.xp).toBe(clearXp)
+  })
+
+  it.each([
+    ['neon-rain', 'crop', '+1 Lumenleaf preserved behind secured rain shutters'],
+    ['ember-dust', 'alloy', '+1 Alloy recovered from sealed dust filters'],
+  ] as const)('turns secured shelters before %s into a bounded morning supply', (weather, item, productionText) => {
+    const severeDay = Array.from({ length: 80 }, (_, i) => i + 1)
+      .find(day => day > 1 && weatherAt('flats', day, 8 * 60).kind === weather)!
+
+    const prepared = newState()
+    prepared.structures.push('habitat')
+    prepared.inventory.alloy = 1
+    prepared.inventory.crop = 0
+    prepared.day = severeDay - 1
+    interact(prepared, { type: 'secure' })
+    const before = prepared.inventory[item]
+    const morning = interact(prepared, { type: 'camp' })
+    expect(prepared.inventory[item]).toBe(before + 1)
+    expect(morning).toContain(productionText)
+
+    const unprepared = newState()
+    unprepared.structures.push('habitat')
+    unprepared.inventory.alloy = 0
+    unprepared.inventory.crop = 0
+    unprepared.day = severeDay - 1
+    const unpreparedBefore = unprepared.inventory[item]
+    const unpreparedMorning = interact(unprepared, { type: 'camp' })
+    expect(unprepared.inventory[item]).toBe(unpreparedBefore)
+    expect(unpreparedMorning).not.toContain(productionText)
+  })
+
+  it('exposes a same-day shelter shutter state that clears after the protected night', () => {
+    const s = newState()
+    s.structures.push('habitat')
+    s.inventory.alloy = 1
+    expect(sheltersSecured(s)).toBe(false)
+    interact(s, { type: 'secure' })
+    expect(sheltersSecured(s)).toBe(true)
+    interact(s, { type: 'camp' })
+    expect(sheltersSecured(s)).toBe(false)
+  })
+
+  it('migrates version 7 saves with shelter preparation available', () => {
+    const legacy = { ...newState(), saveVersion: 7 } as Partial<State>
+    delete legacy.securedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.securedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+it('uses station feedback rather than denial for informational cooldown interactions', () => {
+  const s = newState()
+  s.structures.push('condenser', 'relay', 'habitat', 'refinery')
+  s.inventory.alloy = 4
+  s.condensedDay = s.day
+  s.tunedDay = s.day
+  s.securedDay = s.day
+  s.smeltedDay = s.day
+  const effects = new Map<string, string>()
+  for (const type of ['condense', 'tune', 'secure', 'smelt'] as const) {
+    interact(s, { type }, effect => { effects.set(type, effect) })
+  }
+  expect(Object.fromEntries(effects)).toEqual({
+    condense: 'water',
+    tune: 'signal',
+    secure: 'build',
+    smelt: 'build',
+  })
+})
+
+describe('Foundry conversion station', () => {
+  it('requires the Scrap Foundry before converting alloy', () => {
+    const s = newState()
+    s.inventory.alloy = 4
+    expect(interact(s, { type: 'smelt' })).toContain('Scrap Foundry is not online')
+    expect(s.inventory.alloy).toBe(4)
+  })
+
+  it('converts surplus alloy into tier-scaled circuits once per day', () => {
+    const s = newState()
+    s.structures.push('refinery')
+    s.inventory.alloy = 6
+    s.inventory.circuit = 0
+    const energy = s.energy
+    const text = interact(s, { type: 'smelt' })
+    expect(text).toContain('Converted 2 Alloy into 1 circuit')
+    expect(s.inventory).toMatchObject({ alloy: 4, circuit: 1 })
+    expect(s.energy).toBe(energy - 1)
+    expect(s.smeltedDay).toBe(s.day)
+    expect(interact(s, { type: 'smelt' })).toContain('cooling')
+    expect(s.inventory).toMatchObject({ alloy: 4, circuit: 1 })
+    s.day++
+    s.upgrades.refinery = 2
+    interact(s, { type: 'smelt' })
+    expect(s.inventory).toMatchObject({ alloy: 2, circuit: 3 })
+  })
+
+  it('migrates version 6 saves with the foundry cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 6 } as Partial<State>
+    delete legacy.smeltedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.smeltedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Sky scanner station', () => {
+  it('shows the weather-dependent sky scan reward before interacting', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +1 Circuit')
+    s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+    s.time = 22 * 60
+    expect(actionLabel(s, { type: 'scan' })).toContain('+2 Circuits')
+  })
+
+
+  it("shows tomorrow's forecast on a completed sky scan action", () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60).label
+    expect(actionLabel(s, { type: 'scan' })).toBe(`Sky scan mapped · ${tomorrow} tomorrow`)
+  })
+
+  it('scans once per day and rewards extra circuits during aurora', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.inventory.circuit = 0
+    const result = interact(s, { type: 'scan' })
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60).label
+    expect(result).toContain(`Scanner forecast: ${tomorrow} tomorrow.`)
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.scannedDay).toBe(s.day)
+    expect(interact(s, { type: 'scan' })).toContain(`already mapped. Scanner forecast: ${tomorrow} tomorrow.`)
+    let cooldownEffect: string | undefined
+    interact(s, { type: 'scan' }, effect => { cooldownEffect = effect })
+    expect(cooldownEffect).toBe('signal')
+
+    const auroraDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => day !== s.day && weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+    s.day = auroraDay
+    s.time = 22 * 60
+    interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(3)
+  })
+
+
+
+  it('turns rare stormglass nights into bounded charged scanning opportunities', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.inventory.circuit = 0
+    s.day = day
+    s.time = 22 * 60
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('Stormglass charge')
+    expect(result).toContain('+2 circuits')
+  })
+
+  it('adds stormglass preparation advice to the weather planning board', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate + 1, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Stormglass night tomorrow')
+    expect(board).toContain('stormglass charge')
+  })
+
+  it('lets crew and settlers recognize stormglass weather directly', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.day = day
+    s.time = 22 * 60
+    s.crew.lyra = 0
+    expect(interact(s, { type: 'crew', id: 'lyra' })).toContain('stormglass')
+
+    s.caravan.arrived = true
+    s.caravan.requests.ila = 'done'
+    expect(interact(s, { type: 'settler', id: 'ila' })).toContain('stormglass')
+  })
+
+  it('uses the restored signal archive for extra circuits and two-night forecasts', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.arkProjects.push('signalArchive')
+    s.inventory.circuit = 0
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +2 Circuits')
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('tomorrow')
+    expect(result).toContain('the next night')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-night forecast')
+  })
+
+
+  it('combines scanner tier II zones with the archive’s second-night forecast', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    s.arkProjects.push('signalArchive')
+    const result = interact(s, { type: 'scan' })
+    const flatsNext = weatherAt('flats', s.day + 2, 22 * 60).label
+    const coastNext = weatherAt('coast', s.day + 2, 22 * 60).label
+    expect(result).toContain(`Ember Flats: ${flatsNext}`)
+    expect(result).toContain(`Ion Coast: ${coastNext}`)
+    expect(result).toContain('the next night')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-zone, 2-night forecast')
+  })
+
+  it('turns the weather planning board into deterministic preparation advice after scanning', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    expect(actionLabel(s, { type: 'forecast' })).toBe('Weather planning board · scan needed')
+    const closed = interact(s, { type: 'forecast' })
+    expect(closed).toContain('Scan today’s sky currents first')
+    expect(s.inventory.circuit).toBe(0)
+
+    interact(s, { type: 'scan' })
+    expect(actionLabel(s, { type: 'forecast' })).toBe('Read weather planning board')
+    const board = interact(s, { type: 'forecast' })
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60)
+    expect(board).toContain('Weather planning board:')
+    expect(board).toContain(`${tomorrow.label} tomorrow`)
+    if (tomorrow.kind === 'neon-rain') expect(board).toContain('fill canteens')
+    else if (tomorrow.kind === 'ember-dust') expect(board).toContain('exposed salvage')
+    else if (tomorrow.kind === 'aurora') expect(board).toContain('aurora scanning')
+    else expect(board).toContain('Clear nights favor travel')
+    expect(board).toBe(interact(s, { type: 'forecast' }))
+  })
+
+  it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Ember Flats:')
+    expect(board).toContain('Ion Coast:')
+    expect(board).not.toContain('already mapped')
+  })
+
+  it('routes charged dune nights toward unfinished Sunspire Array expeditions', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('dunes', candidate + 1, 22 * 60).kind === 'aurora')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'dunes']
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Sunspire Array')
+    expect(board).toContain('aurora')
+
+    s.sites.solarspur = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Sunspire Array')
+  })
+
+  it('routes rainy canopy nights toward unfinished Rootvault Greenhouse expeditions', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('canopy', candidate + 1, 22 * 60).kind === 'neon-rain')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'canopy']
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Rootvault Greenhouse')
+    expect(board).toContain('neon rain')
+
+    s.sites.rootvault = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Rootvault Greenhouse')
+  })
+
+  it('expands scan feedback to discovered zones at scanner tier II', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    const result = interact(s, { type: 'scan' })
+    const flats = weatherAt('flats', s.day + 1, 22 * 60).label
+    const coast = weatherAt('coast', s.day + 1, 22 * 60).label
+    expect(result).toContain(`Ember Flats: ${flats}`)
+    expect(result).toContain(`Ion Coast: ${coast}`)
+    expect(interact(s, { type: 'scan' })).toContain(`Ion Coast: ${coast}`)
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-zone forecast')
+  })
+
+  it('migrates version 4 saves with the scanner cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 4 } as Partial<State>
+    delete legacy.scannedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.scannedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Signal relay station', () => {
+  it('tunes the relay once per day for a circuit and persists the cooldown', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.inventory.circuit = 0
+    const xp = s.xp
+    const text = interact(s, { type: 'tune' })
+    expect(text).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.tunedDay).toBe(s.day)
+    expect(interact(s, { type: 'tune' })).toContain('already tuned')
+    expect(s.inventory.circuit).toBe(1)
+    s.day++
+    interact(s, { type: 'tune' })
+    expect(s.inventory.circuit).toBe(2)
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()!.tunedDay).toBe(s.day)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 3 saves with the relay tuning cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 3 } as Partial<State>
+    delete legacy.tunedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.tunedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Water condenser station', () => {
+  it('restores a small amount of energy once per day and persists the cooldown', () => {
+    const s = newState()
+    s.structures.push('condenser')
+    s.day = 8
+    s.energy = 4
+    const xp = s.xp
+    const text = interact(s, { type: 'condense' })
+    expect(text).toContain('+2 energy')
+    expect(s.energy).toBe(6)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.condensedDay).toBe(s.day)
+    expect(interact(s, { type: 'condense' })).toContain('still recharging')
+    expect(s.energy).toBe(6)
+    s.day++
+    s.energy = 4
+    interact(s, { type: 'condense' })
+    expect(s.energy).toBe(6)
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()!.condensedDay).toBe(s.day)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('collects extra water during neon rain', () => {
+    const s = newState()
+    s.structures.push('condenser')
+    s.energy = 4
+    s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+    expect(actionLabel(s, { type: 'condense' })).toContain('+3 energy')
+    const text = interact(s, { type: 'condense' })
+    expect(text).toContain('+3 energy')
+    expect(s.energy).toBe(7)
+  })
+
+  it('migrates version 2 saves with the condenser cooldown available', () => {
+    const legacy = { ...newState(), saveVersion: 2 } as Partial<State>
+    delete legacy.condensedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.condensedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Epilogue guidance', () => {
+  it('offers concrete optional activities instead of only story completion', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    const text = objective(s)
+    expect(text).toContain('repair caravan brakes')
+    expect(text).toContain('place decorations (0/8)')
+    expect(text).toContain('restore Ark (0/5)')
+    expect(text).toContain('recover caches')
+    expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
+    s.caravan.requests.mira = 'done'
+    expect(objective(s)).not.toContain('caravan brakes')
+    expect(objective(s)).toContain('help settlers')
+    for (const id of ['tobin', 'ila'] as const) s.caravan.requests[id] = 'done'
+    expect(objective(s)).not.toContain('help settlers')
+  })
+})
+
+describe('Settler requests', () => {
+  it('accepts, completes and persists Mira’s alloy request for a migrated save', () => {
+    const legacy = { ...newState(), story: 'sample', saveVersion: 1 } as Partial<State>
+    delete legacy.caravan
+    const storage = new Map([[SAVE_KEY, JSON.stringify(legacy)]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      const s = load()!
+      expect(s.caravan.requests.mira).toBeUndefined()
+      const first = interact(s, { type: 'settler', id: 'mira' })
+      expect(first).toContain('wagon brakes')
+      expect(s.caravan.requests.mira).toBe('accepted')
+      expect(actionLabel(s, { type: 'settler', id: 'mira' })).toContain('Alloy')
+
+      expect(interact(s, { type: 'settler', id: 'mira' })).toContain('still need')
+      expect(s.caravan.requests.mira).toBe('accepted')
+      s.inventory.alloy = 1
+      const xp = s.xp
+      const completed = interact(s, { type: 'settler', id: 'mira' })
+      expect(completed).toContain('+40 XP')
+      expect(s.caravan.requests.mira).toBe('done')
+      expect(s.inventory.alloy).toBe(0)
+      expect(s.xp).toBe(xp + 40)
+
+      save(s)
+      const restored = load()!
+      expect(restored.caravan.requests.mira).toBe('done')
+      restored.inventory.alloy = 1
+      const restoredXp = restored.xp
+      interact(restored, { type: 'settler', id: 'mira' })
+      expect(restored.inventory.alloy).toBe(1)
+      expect(restored.xp).toBe(restoredXp)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.each(Object.keys(CARAVAN_SETTLERS) as (keyof typeof CARAVAN_SETTLERS)[])('accepts and completes %s’s request exactly once', id => {
+    const s = newState()
+    s.story = 'sample'
+    s.caravan.arrived = true
+    const settler = CARAVAN_SETTLERS[id]
+    const first = interact(s, { type: 'settler', id })
+    expect(first).toContain('Request accepted')
+    expect(s.caravan.requests[id]).toBe('accepted')
+    expect(actionLabel(s, { type: 'settler', id })).toContain(settler.request.label.split(' ')[1])
+
+    expect(interact(s, { type: 'settler', id })).toContain('still open')
+    s.inventory[settler.request.item] = settler.request.amount
+    const xp = s.xp
+    const completed = interact(s, { type: 'settler', id })
+    expect(completed).toContain('+40 XP')
+    expect(s.caravan.requests[id]).toBe('done')
+    expect(s.inventory[settler.request.item]).toBe(0)
+    expect(s.xp).toBe(xp + 40)
+
+    s.inventory[settler.request.item] = settler.request.amount
+    const repeatXp = s.xp
+    interact(s, { type: 'settler', id })
+    expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
+    expect(s.xp).toBe(repeatXp)
+  })
+  it('offers Mira recurring low-pressure supply requests on a three-day cadence', () => {
+    const s = newState()
+    s.story = 'sample'
+    s.caravan.arrived = true
+    interact(s, { type: 'settler', id: 'mira' })
+    s.inventory.alloy = 1
+    interact(s, { type: 'settler', id: 'mira' })
+    expect(s.caravan.requests.mira).toBe('done')
+    expect(s.caravan.supplies.mira).toEqual({ count: 0, readyDay: s.day + 3, accepted: false })
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Talk to Mira Sen')
+
+    s.day += 3
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Accept supply · one Lumenleaf for caravan stew')
+    const offered = interact(s, { type: 'settler', id: 'mira' })
+    expect(offered).toContain('supply request')
+    expect(s.caravan.supplies.mira?.accepted).toBe(true)
+    s.day += 10
+    expect(s.caravan.supplies.mira?.accepted).toBe(true)
+    expect(interact(s, { type: 'settler', id: 'mira' })).toContain('still open')
+
+    s.inventory.crop = 1
+    const xp = s.xp
+    const completed = interact(s, { type: 'settler', id: 'mira' })
+    expect(completed).toContain('+15 XP')
+    expect(s.inventory.crop).toBe(0)
+    expect(s.xp).toBe(xp + 15)
+    expect(s.caravan.supplies.mira).toEqual({ count: 1, readyDay: s.day + 3, accepted: false })
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Talk to Mira Sen')
+
+    const storage = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      expect(load()?.caravan.supplies.mira).toEqual({ count: 1, readyDay: s.day + 3, accepted: false })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    s.day += 3
+    expect(actionLabel(s, { type: 'settler', id: 'mira' })).toBe('Accept supply · one Circuit for the ledger lamps')
+  })
+
+  it('migrates version 11 saves with recurring settler supply state', () => {
+    const legacy = { ...newState(), saveVersion: 11 } as Partial<State>
+    legacy.caravan = { arrived: true, requests: { mira: 'done' } } as unknown as State['caravan']
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.caravan.supplies.mira).toEqual({ count: 0, readyDay: 1, accepted: false })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+})
+
+describe('Ark restoration projects', () => {
+  it('restores the medbay once for a permanent energy benefit', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.emberRoot = 2
+    s.inventory.circuit = 1
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'medbay' }))
+    expect(actionLabel(s, { type: 'restore', id: 'medbay' })).toContain('Restore Ark medbay')
+    const energy = maxEnergy(s)
+    const text = interact(s, { type: 'restore', id: 'medbay' })
+    expect(text).toContain('+2 maximum energy')
+    expect(s.arkProjects).toEqual(['medbay'])
+    expect(s.inventory).toMatchObject({ emberRoot: 0, circuit: 0 })
+    expect(maxEnergy(s)).toBe(energy + 2)
+    s.inventory.emberRoot = 2
+    s.inventory.circuit = 1
+    interact(s, { type: 'restore', id: 'medbay' })
+    expect(s.inventory).toMatchObject({ emberRoot: 2, circuit: 1 })
+  })
+
+  it('restarts Ark hydroponics for a bounded morning crop benefit', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.crop = 2
+    s.inventory.seed = 1
+    interact(s, { type: 'restore', id: 'hydroponics' })
+    expect(s.arkProjects).toEqual(['hydroponics'])
+    s.inventory.crop = 0
+    interact(s, { type: 'camp' })
+    expect(s.inventory.crop).toBe(1)
+  })
+
+  it('guides epilogue players toward unplaced colony decorations', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    expect(objective(s)).toContain('place decorations (0/8)')
+    s.decorations.push('waylights')
+    expect(objective(s)).toContain('place decorations (1/8)')
+    s.decorations.push('memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern')
+    expect(objective(s)).not.toContain('place decorations')
+  })
+
+  it('guides epilogue players toward unfinished restoration projects', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    expect(objective(s)).toContain('restore Ark (0/5)')
+    s.arkProjects.push('medbay')
+    expect(objective(s)).toContain('restore Ark (1/5)')
+    s.arkProjects.push('hydroponics')
+    expect(objective(s)).toContain('restore Ark (2/5)')
+    s.arkProjects.push('fabricator', 'signalArchive', 'shuttleBay')
+    expect(objective(s)).not.toContain('restore Ark (')
+  })
+
+  it('restores the Ark fabricator once and improves foundry smelting', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.structures.push('refinery')
+    s.inventory.alloy = 5
+    s.inventory.circuit = 3
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'fabricator' }))
+    expect(actionLabel(s, { type: 'restore', id: 'fabricator' })).toContain('Restore Ark fabricator')
+    const text = interact(s, { type: 'restore', id: 'fabricator' })
+    expect(text).toContain('foundry smelting')
+    expect(s.arkProjects).toEqual(['fabricator'])
+    expect(s.inventory).toMatchObject({ alloy: 3, circuit: 1 })
+    expect(interact(s, { type: 'restore', id: 'fabricator' })).toContain('already restored')
+
+    expect(interact(s, { type: 'smelt' })).toContain('Converted 2 Alloy into 2 circuits')
+    expect(s.inventory).toMatchObject({ alloy: 1, circuit: 3 })
+  })
+
+
+  it('restores the Ark signal archive for deeper sky scans', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.alloy = 1
+    s.inventory.circuit = 2
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'signalArchive' }))
+    expect(actionLabel(s, { type: 'restore', id: 'signalArchive' })).toContain('Restore Ark signal archive')
+    const text = interact(s, { type: 'restore', id: 'signalArchive' })
+    expect(text).toContain('+1 Circuit from sky scans')
+    expect(text).toContain('two-night scanner forecasts')
+    expect(s.arkProjects).toEqual(['signalArchive'])
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
+    expect(interact(s, { type: 'restore', id: 'signalArchive' })).toContain('already restored')
+  })
+
+
+  it('restores the Ark shuttle bay for faster relay-guided travel', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'shuttleBay' }))
+    expect(actionLabel(s, { type: 'restore', id: 'shuttleBay' })).toContain('Restore Ark shuttle bay')
+    const text = interact(s, { type: 'restore', id: 'shuttleBay' })
+    expect(text).toContain('Relay-guided travel costs 30 minutes')
+    expect(s.arkProjects).toEqual(['shuttleBay'])
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
+    expect(interact(s, { type: 'restore', id: 'shuttleBay' })).toContain('already restored')
+  })
+
+  it('keeps restoration stations unavailable before the epilogue', () => {
+    const s = newState()
+    s.story = 'arkOpen'
+    expect(targets(s).some(target => target.type === 'restore')).toBe(false)
+    expect(interact(s, { type: 'restore', id: 'medbay' })).toContain('not ready')
+  })
+
+  it('offers the Ark reflection only after restoration and decorations are complete', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    expect(targets(s).some(target => target.type === 'reflect')).toBe(false)
+    expect(interact(s, { type: 'reflect' })).toContain('not ready')
+
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'reflect', x: 73, y: 53 }))
+    expect(actionLabel(s, { type: 'reflect' })).toBe('Reflect aboard the Ark')
+  })
+
+  it('records the Ark completion reflection once without ending freeplay', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
+    const xp = s.xp
+    const text = interact(s, { type: 'reflect' })
+    expect(s.arkReflection).toBe(true)
+    expect(s.story).toBe('epilogue')
+    expect(s.xp).toBe(xp)
+    expect(text).toContain('home is large enough')
+    expect(text).toContain('both ship and settlement')
+
+    const repeat = interact(s, { type: 'reflect' })
+    expect(repeat).toContain('Ship and settlement no longer feel like separate endings')
+    expect(s.arkReflection).toBe(true)
+  })
+
+  it('migrates version 13 saves with the completion reflection unplayed', () => {
+    const legacy = { ...newState(), saveVersion: 13 } as Partial<State>
+    delete legacy.arkReflection
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.arkReflection).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 9 saves with restoration state available', () => {
+    const legacy = { ...newState(), saveVersion: 9 } as Partial<State>
+    delete legacy.arkProjects
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.arkProjects).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('Settler colony jobs', () => {
+  it('adds bounded deterministic dawn bonuses from completed requests and high comfort', () => {
+    const s = newState()
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.upgrades.habitat = 2
+    s.caravan.arrived = true
+    s.caravan.requests = { mira: 'done', tobin: 'done', ila: 'done' }
+    s.inventory = { ...s.inventory, alloy: 0, circuit: 0, seed: 0, crop: 0 }
+    s.day = 1
+
+    const first = interact(s, { type: 'camp' })
+    expect(s.day).toBe(2)
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.inventory.crop).toBe(1)
+    expect(s.xp).toBe(5)
+    expect(first).toContain('+1 Alloy hauled by the caravan')
+    expect(first).toContain('comfortable colony')
+
+    const second = interact(s, { type: 'camp' })
+    expect(s.day).toBe(3)
+    expect(s.inventory.crop).toBe(3)
+    expect(s.inventory.seed).toBe(1)
+    expect(second).toContain('preserved Lumenleaf')
+    expect(second).toContain('propagated Glowseed')
+  })
+
+  it('does not grant settler job bonuses before their requests are complete', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.day = 1
+    interact(s, { type: 'camp' })
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.inventory.crop).toBe(0)
+    expect(s.inventory.seed).toBe(1)
   })
 })
 
@@ -350,6 +1494,69 @@ describe('Saved positions', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('Emberroot nursery', () => {
+  it('uses greenhouse harvests to seed the Emberroot nursery', () => {
+    const s = newState()
+    s.structures.push('greenhouse')
+    s.plot = 'ripe'
+    interact(s, { type: 'crop' })
+    expect(s.inventory.emberSeed).toBe(1)
+  })
+
+  it('grows, waters, ripens and harvests Emberroot through the nursery cycle', () => {
+    const s = newState()
+    s.structures.push('greenhouse', 'condenser')
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('tilled')
+    expect(interact(s, { type: 'nursery' })).toContain('No Emberseed')
+    s.inventory.emberSeed = 1
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('planted')
+    expect(s.inventory.emberSeed).toBe(0)
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('watered')
+    interact(s, { type: 'camp' })
+    expect(s.nursery).toBe('ripe')
+    interact(s, { type: 'nursery' })
+    expect(s.nursery).toBe('bare')
+    expect(s.inventory.emberRoot).toBe(2)
+    expect(s.inventory.emberSeed).toBe(1)
+  })
+})
+
+describe('Emberroot colony meals', () => {
+  it('migrates version 5 saves with ember farming stock and nursery state', () => {
+    const legacy = { ...newState(), saveVersion: 5 } as Partial<State>
+    delete legacy.nursery
+    legacy.inventory = { alloy: 2, circuit: 1, seed: 3, crop: 1 } as State['inventory']
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.nursery).toBe('bare')
+      expect(restored.inventory).toMatchObject({ alloy: 2, circuit: 1, seed: 3, crop: 1, emberSeed: 0, emberRoot: 0 })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('shares Emberroot as a crew meal instead of duplicating Lumenleaf energy food', () => {
+    const s = newState()
+    s.crew = { kael: 10, nova: 20 }
+    s.inventory.emberRoot = 1
+    s.energy = 4
+    const xp = s.xp
+    const text = interact(s, { type: 'meal' })
+    expect(text).toContain('shared meal')
+    expect(s.inventory.emberRoot).toBe(0)
+    expect(s.energy).toBe(4)
+    expect(s.xp).toBe(xp + 20)
+    expect(s.crew.kael).toBe(30)
+    expect(s.crew.nova).toBe(40)
+    expect(interact(s, { type: 'meal' })).toContain('No Emberroot')
   })
 })
 
@@ -499,6 +1706,34 @@ function finishFirstContact(s: State) {
   interact(s, { type: 'activate' })
 }
 
+describe('Visible construction stages', () => {
+  it('keeps a new facility usable while visibly finishing construction until morning', () => {
+    const s = newState()
+    finishFirstContact(s)
+    s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
+    const day = s.day
+    interact(s, { type: 'build', id: 'refinery' })
+    expect(structureTier(s, 'refinery')).toBe(1)
+    expect(s.construction.refinery).toBe(day + 1)
+    const text = interact(s, { type: 'camp' })
+    expect(s.construction.refinery).toBeUndefined()
+    expect(text).toContain('Scrap Foundry construction complete')
+  })
+
+  it('migrates version 8 saves with construction state available', () => {
+    const legacy = { ...newState(), saveVersion: 8 } as Partial<State>
+    delete legacy.construction
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.construction).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Colony projects', () => {
   it('emits construction and rest cues for facility upgrades and dawn production', () => {
     const s = newState()
@@ -506,7 +1741,7 @@ describe('Colony projects', () => {
     s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
     const feedback = vi.fn()
     interact(s, { type: 'build', id: 'refinery' }, feedback)
-    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 alloy')
+    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 Alloy from the foundry')
     interact(s, { type: 'build', id: 'refinery' }, feedback)
     expect(structureTier(s, 'refinery')).toBe(2)
     expect(feedback.mock.calls.flat()).toEqual(['build', 'rest', 'build'])
@@ -519,7 +1754,7 @@ describe('Colony projects', () => {
     finishFirstContact(s)
     build('refinery')
     expect(s.inventory).toMatchObject({ alloy: 1, circuit: 0 })
-    expect(interact(s, { type: 'camp' })).toContain('+1 alloy')
+    expect(interact(s, { type: 'camp' })).toContain('+1 Alloy from the foundry')
     build('observatory')
     expect(s.inventory.alloy).toBe(0)
     tick(s, 160)
@@ -637,10 +1872,10 @@ describe('Colony projects', () => {
     finishFirstContact(s)
     expect(trainCrew(s, 'kael', 'metalwork')).toBe(true)
     s.upgrades.habitat = 2
-    const { story, sites, ...progress } = s
+    const { story, sites, saveVersion: _saveVersion, ...progress } = s
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ ...progress, complete: true }) })
     try {
-      expect(load()).toEqual({ ...progress, story, sites })
+      expect(load()).toEqual({ ...progress, saveVersion: SAVE_VERSION, story, sites })
     } finally {
       vi.unstubAllGlobals()
     }
@@ -706,6 +1941,76 @@ describe('Crew branches', () => {
   })
 })
 
+describe('Save backup recovery', () => {
+  function storage() {
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    return map
+  }
+
+  it('keeps the previous valid autosave as a backup and loads it after corruption', () => {
+    const map = storage()
+    try {
+      const first = newState()
+      first.day = 2
+      save(first)
+      const second = { ...first, day: 4 }
+      save(second)
+      expect(JSON.parse(map.get(`${SAVE_KEY}.backup`)!)).toMatchObject({ day: 2 })
+      map.set(SAVE_KEY, '{interrupted')
+      expect(load()).toMatchObject({ day: 2, saveVersion: SAVE_VERSION })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates a legacy backup when the primary autosave is corrupt', () => {
+    const legacy = newState() as Partial<State>
+    delete legacy.saveVersion
+    const map = storage()
+    map.set(SAVE_KEY, '{interrupted')
+    map.set(`${SAVE_KEY}.backup`, JSON.stringify(legacy))
+    try {
+      expect(load()).toMatchObject({ saveVersion: SAVE_VERSION, story: 'landing' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('fails safely when autosave primary and backup are both corrupt', () => {
+    const map = storage()
+    map.set(SAVE_KEY, '{primary')
+    map.set(`${SAVE_KEY}.backup`, '{backup')
+    try {
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('protects save slots with independent backups and metadata fallback', () => {
+    const map = storage()
+    try {
+      const first = newState()
+      first.day = 3
+      saveSlot(first, 2)
+      const second = { ...first, day: 6 }
+      saveSlot(second, 2)
+      const key = `${SAVE_KEY}.slot.2`
+      expect(JSON.parse(map.get(`${key}.backup`)!)).toMatchObject({ day: 3 })
+      map.set(key, '{interrupted')
+      expect(loadSlot(2)).toMatchObject({ day: 3 })
+      expect(listSlots()[1]).toMatchObject({ slot: 2, day: 3 })
+      expect(listSlots()[1]!.savedAt).toBeGreaterThan(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Save slots', () => {
   function storage() {
     const map = new Map<string, string>()
@@ -747,6 +2052,581 @@ describe('Save slots', () => {
       saveSlot(s, 2)
       expect(map.has(SAVE_KEY)).toBe(false)
       expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+it('round-trips a portable exported expedition state', () => {
+  const s = newState()
+  s.day = 7
+  s.inventory.alloy = 4
+  s.structures.push('habitat')
+  const serialized = exportPortableState(s)
+  expect(JSON.parse(serialized).format).toBe('neonstead-save')
+  const restored = importPortableState(serialized)
+  expect(restored?.day).toBe(7)
+  expect(restored?.inventory.alloy).toBe(4)
+  expect(restored?.structures).toEqual(['habitat'])
+})
+
+it('rejects malformed or foreign portable expedition exports', () => {
+  expect(importPortableState('not json')).toBeNull()
+  expect(importPortableState(JSON.stringify({ format: 'other', state: newState() }))).toBeNull()
+  expect(importPortableState(JSON.stringify({ format: 'neonstead-save', exportVersion: 999, state: newState() }))).toBeNull()
+})
+
+it('exports and imports portable save slots without touching autosave', () => {
+  const map = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => map.get(key),
+    setItem: (key: string, value: string) => map.set(key, value),
+  })
+  try {
+    const s = newState()
+    s.day = 11
+    saveSlot(s, 1)
+    const exported = exportSlot(1)
+    expect(exported).toBeTruthy()
+    expect(importSlot(exported!, 3)).toMatchObject({ day: 11 })
+    expect(loadSlot(3)?.day).toBe(11)
+    expect(load()).toBeNull()
+    expect(importSlot('{bad', 2)).toBeNull()
+    expect(loadSlot(2)).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('rejects oversized portable expedition imports before parsing', () => {
+  const oversized = JSON.stringify({ format: 'neonstead-save', exportVersion: 1, state: newState(), padding: 'x'.repeat(300000) })
+  expect(importPortableState(oversized)).toBeNull()
+})
+
+it('rejects portable saves with invalid core numeric or inventory values', () => {
+  const invalidDay = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), day: Number.NaN } }
+  const invalidInventory = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), inventory: { ...newState().inventory, alloy: -1 } } }
+  expect(importPortableState(JSON.stringify(invalidDay))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidInventory))).toBeNull()
+})
+
+it('rejects portable saves with invalid enum collections', () => {
+  const invalidStructure = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), structures: ['castle'] } }
+  const invalidPlot = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), plot: 'exploded' } }
+  const invalidSite = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), sites: { beacon: 'looted' } } }
+  const invalidVariant = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), decorationVariants: { waylights: 'neon' } } }
+  expect(importPortableState(JSON.stringify(invalidStructure))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidPlot))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidSite))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidVariant))).toBeNull()
+})
+
+it('rejects portable saves with malformed nested progression records', () => {
+  const invalidCrew = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), crew: { nova: -5 } } }
+  const invalidUpgrade = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), upgrades: { habitat: 9 } } }
+  const invalidCaravan = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), caravan: { arrived: 'yes', requests: { mira: 'done' } } } }
+  expect(importPortableState(JSON.stringify(invalidCrew))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidUpgrade))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidCaravan))).toBeNull()
+})
+
+it('explains the effect when a crew member learns a skill', () => {
+  expect(crewTrainingText('kael', 'reclamation')).toBe('Kael Vance learned Reclamation. +1 circuit from each wreck.')
+  expect(crewTrainingText('nova', 'reserveCell')).toBe('Nova 7 learned Reserve Cell. +4 maximum energy.')
+})
+
+it('explains the mechanical perk when recruiting crew', () => {
+  const s = newState()
+  s.structures.push('habitat')
+  const message = interact(s, { type: 'crew', id: 'kael' })
+  expect(message).toContain(CREW.kael.intro)
+  expect(message).toContain('Salvager · +1 alloy from wrecks at Lv. 2')
+})
+
+it('lets settled caravan members react to neon rain', () => {
+  const s = newState()
+  s.caravan.arrived = true
+  s.caravan.requests.mira = 'done'
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  expect(interact(s, { type: 'settler', id: 'mira' })).toMatch(/rain/i)
+  s.day = 8
+  expect(interact(s, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.dialogue[chapter(s) - 1])
+})
+
+
+it('rotates settler decoration reactions into epilogue dialogue without replacing weather reactions', () => {
+  const cases = [
+    ['mira', 'waylights', 'caravan rest stop', 0],
+    ['tobin', 'memoryBench', 'good joinery', 1],
+    ['ila', 'memorialPlanter', 'flowers opened', 2],
+  ] as const
+  for (const [settler, decoration, phrase, index] of cases) {
+    const s = newState()
+    s.story = 'epilogue'
+    s.time = 8 * 60
+    s.caravan.arrived = true
+    s.caravan.requests[settler] = 'done'
+    const clearDays = Array.from({ length: 30 }, (_, i) => i + 1).filter(day => weatherAt('flats', day, 8 * 60).kind === 'clear')
+    const chapterDay = clearDays.find(day => (day + index) % 2 === 0)!
+    const reactionDay = clearDays.find(day => (day + index) % 2 === 1)!
+    s.day = reactionDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+    s.decorations.push(decoration)
+    expect(interact(s, { type: 'settler', id: settler })).toContain(phrase)
+    s.day = chapterDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+  }
+
+  const rainy = newState()
+  rainy.story = 'epilogue'
+  rainy.caravan.arrived = true
+  rainy.caravan.requests.mira = 'done'
+  rainy.decorations.push('waylights')
+  rainy.day = Array.from({ length: 30 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  rainy.time = 8 * 60
+  expect(interact(rainy, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.rain)
+})
+
+
+it('rotates settler Ark restoration reactions into epilogue dialogue without replacing weather reactions', () => {
+  const cases = [
+    ['mira', 'fabricator', 'steadier rhythm', 0],
+    ['tobin', 'hydroponics', 'green racks', 1],
+    ['ila', 'medbay', 'clean light', 2],
+  ] as const
+  for (const [settler, project, phrase, index] of cases) {
+    const s = newState()
+    s.story = 'epilogue'
+    s.time = 8 * 60
+    s.caravan.arrived = true
+    s.caravan.requests[settler] = 'done'
+    const clearDays = Array.from({ length: 30 }, (_, i) => i + 1).filter(day => weatherAt('flats', day, 8 * 60).kind === 'clear')
+    const chapterDay = clearDays.find(day => (day + index) % 2 === 0)!
+    const reactionDay = clearDays.find(day => (day + index) % 2 === 1)!
+    s.day = reactionDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+    s.arkProjects.push(project)
+    expect(interact(s, { type: 'settler', id: settler })).toContain(phrase)
+    s.day = chapterDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+  }
+
+  const rainy = newState()
+  rainy.story = 'epilogue'
+  rainy.caravan.arrived = true
+  rainy.caravan.requests.tobin = 'done'
+  rainy.arkProjects.push('hydroponics')
+  rainy.day = Array.from({ length: 30 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  rainy.time = 8 * 60
+  expect(interact(rainy, { type: 'settler', id: 'tobin' })).toBe(CARAVAN_SETTLERS.tobin.rain)
+})
+
+it('lets recruited crew react to neon rain shelter routines', () => {
+  const s = newState()
+  s.crew.kael = 0
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  expect(interact(s, { type: 'crew', id: 'kael' })).toMatch(/rain/i)
+  s.day = 8
+  expect(interact(s, { type: 'crew', id: 'kael' })).toBe(CREW.kael.dialogue[chapter(s) - 1])
+})
+
+it('lets recruited crew react to aurora nights', () => {
+  const s = newState()
+  s.crew.lyra = 0
+  s.time = 22 * 60
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+  expect(interact(s, { type: 'crew', id: 'lyra' })).toMatch(/aurora/i)
+})
+
+it('lets settled caravan members react to aurora nights', () => {
+  const s = newState()
+  s.caravan.arrived = true
+  s.caravan.requests.ila = 'done'
+  s.time = 22 * 60
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+  expect(interact(s, { type: 'settler', id: 'ila' })).toMatch(/aurora/i)
+})
+
+it('lets ember dust expose extra alloy while salvaging', () => {
+  const s = newState()
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  const text = interact(s, { type: 'salvage', id: 0 })
+  expect(s.inventory.alloy).toBe(WRECKS[0].alloy + 1)
+  expect(text).toMatch(/ember dust/i)
+  expect(text).toContain(`${WRECKS[0].alloy + 1} Alloy`)
+})
+
+it('previews the ember dust salvage bonus in the action label', () => {
+  const s = newState()
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(actionLabel(s, { type: 'salvage', id: 0 })).toBe('Salvage wreck · +1 Alloy dust bonus')
+  s.day = 8
+  expect(actionLabel(s, { type: 'salvage', id: 0 })).toBe('Salvage wreck')
+})
+
+it('uses the wreck biome weather for dust salvage bonuses', () => {
+  const id = 5
+  const zone = zoneAt(WRECKS[id].x, WRECKS[id].y)
+  const day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(candidate => weatherAt('flats', candidate, 8 * 60).kind === 'ember-dust'
+      && weatherAt(zone, candidate, 8 * 60).kind !== 'ember-dust')
+  expect(day).toBeDefined()
+  const s = newState()
+  s.day = day!
+  interact(s, { type: 'salvage', id })
+  expect(s.inventory.alloy).toBe(WRECKS[id].alloy)
+})
+
+it('previews tomorrow’s weather in the camp rest action', () => {
+  const s = newState()
+  s.day = 8
+  const forecast = weatherAt('flats', 9, 8 * 60).label.toLowerCase()
+  expect(actionLabel(s, { type: 'camp' })).toBe(`Rest until morning · ${forecast} tomorrow`)
+})
+
+it('describes the weather after resting until morning', () => {
+  const s = newState()
+  s.day = 8
+  expect(interact(s, { type: 'camp' })).toContain('clear skies')
+})
+
+it('records the app version in portable save exports', () => {
+  const s = newState()
+  const exported = JSON.parse(exportPortableState(s))
+  expect(exported.gameVersion).toBe(APP_VERSION)
+})
+
+it('restores the previous save slot backup as a reversible swap', () => {
+  const map = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => map.get(key),
+    setItem: (key: string, value: string) => map.set(key, value),
+  })
+  try {
+    const original = newState()
+    original.day = 3
+    saveSlot(original, 1)
+    expect(hasSlotBackup(1)).toBe(false)
+    const imported = newState()
+    imported.day = 11
+    saveSlot(imported, 1)
+    expect(hasSlotBackup(1)).toBe(true)
+    expect(restoreSlotBackup(1)?.day).toBe(3)
+    expect(loadSlot(1)?.day).toBe(3)
+    expect(restoreSlotBackup(1)?.day).toBe(11)
+    expect(loadSlot(1)?.day).toBe(11)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('lets settled caravan members react to ember dust', () => {
+  const s = newState()
+  buildThroughRelay(s)
+  s.caravan.arrived = true
+  s.caravan.requests.mira = 'done'
+  s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(interact(s, { type: 'settler', id: 'mira' })).toMatch(/dust/i)
+})
+
+it('lets recruited crew react to ember dust', () => {
+  const s = newState()
+  buildThroughRelay(s)
+  s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(interact(s, { type: 'crew', id: 'jax' })).toMatch(/dust/i)
+})
+
+describe('Relay road fast travel', () => {
+  it('stays offline before the relay or a second discovered zone', () => {
+    const s = newState()
+    s.discovered = ['flats', 'ruins']
+    expect(interact(s, { type: 'travel' })).toContain('road beacon is offline')
+    s.structures.push('relay')
+    s.discovered = ['flats']
+    expect(interact(s, { type: 'travel' })).toContain('road beacon is offline')
+  })
+
+  it('cycles between discovered zones on safe road stops for forty-five minutes', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    const time = s.time
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 45m')
+    expect(interact(s, { type: 'travel' })).toContain('Ion Coast')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
+    expect(canOccupy(s, s.x, s.y)).toBe(true)
+    expect(s.time).toBe(time + 45)
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ember Flats · 45m')
+    expect(interact(s, { type: 'travel' })).toContain('Ember Flats')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('flats')
+  })
+
+
+  it('reduces relay-guided travel to thirty minutes after restoring the shuttle bay', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    s.arkProjects.push('shuttleBay')
+    const time = s.time
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 30m')
+    expect(interact(s, { type: 'travel' })).toContain('30 minutes pass')
+    expect(s.time).toBe(time + 30)
+  })
+
+  it('uses safe road stops in every sector', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
+    for (const zone of ['ruins', 'dunes', 'canopy', 'coast', 'flats'] as const) {
+      expect(interact(s, { type: 'travel' })).toContain(zone === 'flats' ? 'Ember Flats' : zone === 'ruins' ? 'Glassline Ruins' : zone === 'dunes' ? 'Copper Expanse' : zone === 'canopy' ? 'Verdant Vault' : 'Ion Coast')
+      expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe(zone)
+      expect(canOccupy(s, s.x, s.y)).toBe(true)
+    }
+  })
+
+  it('lists direct destinations in sector order without the current zone', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['coast', 'flats', 'ruins']
+    expect(travelDestinations(s)).toEqual(['ruins', 'coast'])
+    Object.assign(s, world({ x: 73, y: 48 }))
+    expect(travelDestinations(s)).toEqual(['flats', 'ruins'])
+  })
+
+  it('travels directly to a chosen discovered destination', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'coast']
+    const time = s.time
+    expect(interact(s, { type: 'travel', zone: 'coast' })).toContain('Ion Coast')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
+    expect(canOccupy(s, s.x, s.y)).toBe(true)
+    expect(s.time).toBe(time + 45)
+  })
+
+  it('previews deterministic destination night weather and correct travel time', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'coast']
+    s.day = 7
+    const preview = travelRoutePreview(s, 'coast')!
+    expect(preview).toMatchObject({
+      zone: 'coast',
+      minutes: 45,
+      weather: weatherAt('coast', 8, 22 * 60).kind,
+      label: weatherAt('coast', 8, 22 * 60).label,
+    })
+    expect(travelTimeMinutes(s)).toBe(45)
+    s.arkProjects.push('shuttleBay')
+    expect(travelRoutePreview(s, 'coast')!.minutes).toBe(30)
+    expect(travelTimeMinutes(s)).toBe(30)
+  })
+
+  it('withholds route previews for offline or unavailable destinations', () => {
+    const s = newState()
+    s.discovered = ['flats', 'coast']
+    expect(travelRoutePreview(s, 'coast')).toBeNull()
+    s.structures.push('relay')
+    expect(travelRoutePreview(s, 'flats')).toBeNull()
+    expect(travelRoutePreview(s, 'dunes')).toBeNull()
+  })
+
+  it('rejects direct routes to undiscovered or current zones without moving', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins']
+    const start = { x: s.x, y: s.y, time: s.time }
+    expect(interact(s, { type: 'travel', zone: 'coast' })).toContain('cannot chart that route')
+    expect(interact(s, { type: 'travel', zone: 'flats' })).toContain('cannot chart that route')
+    expect({ x: s.x, y: s.y, time: s.time }).toEqual(start)
+  })
+})
+
+
+describe('Colony decorations', () => {
+  it('keeps decoration plots unavailable before the caravan arrives', () => {
+    const s = newState()
+    expect(targets(s).some(target => target.type === 'decorate')).toBe(false)
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('caravan has not reached')
+  })
+
+  it('offers walkable decoration plots once the caravan arrives', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    for (const id of decorationOrder) {
+      expect(targets(s)).toContainEqual({ type: 'decorate', id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })
+      const point = world(DECORATIONS[id])
+      expect(walkable(DECORATIONS[id].x, DECORATIONS[id].y)).toBe(true)
+      expect(canOccupy(s, point.x, point.y)).toBe(true)
+    }
+  })
+
+  it('places a decoration once, charges its cost and keeps it inspectable', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.inventory.alloy = 2
+    s.inventory.circuit = 2
+    const xp = s.xp
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Place Waylight string · 1 Alloy + 1 Circuit')
+    const feedback = vi.fn()
+    expect(interact(s, { type: 'decorate', id: 'waylights' }, feedback)).toContain('Waylight string placed')
+    expect(feedback).toHaveBeenCalledWith('decorate')
+    expect(s.decorations).toEqual(['waylights'])
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 20)
+    expect(targets(s)).toContainEqual({ type: 'decorate', id: 'waylights', x: DECORATIONS.waylights.x, y: DECORATIONS.waylights.y })
+    const beforeXp = s.xp
+    const memory = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(memory).toContain('caravan brakes cooled')
+    expect(memory).not.toContain('placed')
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toBe(memory)
+    expect(s.xp).toBe(beforeXp)
+    expect(canOccupy(s, world(DECORATIONS.waylights).x, world(DECORATIONS.waylights).y)).toBe(true)
+  })
+
+
+  it('unlocks persistent decoration palette previews in a comfortable colony', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.decorations.push('waylights')
+    expect(colonyVitals(s).comfort).toBeGreaterThanOrEqual(4)
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Tide')
+
+    const first = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(first).toContain('Palette preview: Tide')
+    expect(first).toContain('caravan brakes cooled')
+    expect(s.decorationVariants.waylights).toBe('tide')
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Bloom')
+
+    interact(s, { type: 'decorate', id: 'waylights' })
+    expect(s.decorationVariants.waylights).toBe('bloom')
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Ember')
+    interact(s, { type: 'decorate', id: 'waylights' })
+    expect(s.decorationVariants.waylights).toBeUndefined()
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      s.decorationVariants.waylights = 'tide'
+      save(s)
+      expect(load()?.decorationVariants.waylights).toBe('tide')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('cycles palette previews on second-wave decorations without bespoke state', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.decorations.push('tideGlassLantern')
+    expect(actionLabel(s, { type: 'decorate', id: 'tideGlassLantern' })).toBe('Restyle Tide-glass lantern · Tide')
+    interact(s, { type: 'decorate', id: 'tideGlassLantern' })
+    expect(s.decorationVariants.tideGlassLantern).toBe('tide')
+  })
+
+  it('keeps placed decorations inspectable without palette controls below high comfort', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations.push('waylights')
+    expect(colonyVitals(s).comfort).toBeLessThan(4)
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Waylight string · placed')
+    const memory = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(memory).toContain('caravan brakes cooled')
+    expect(memory).not.toContain('Palette preview:')
+    expect(memory).toContain('Comfortable or Thriving colonies unlock palette previews')
+    expect(s.decorationVariants.waylights).toBeUndefined()
+  })
+
+  it('migrates version 12 saves with empty decoration variants', () => {
+    const legacy = { ...newState(), saveVersion: 12 } as Partial<State>
+    delete legacy.decorationVariants
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.decorationVariants).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('gives every decoration a distinct inspectable memory vignette', () => {
+    const memories = decorationOrder.map(id => DECORATIONS[id].memory)
+    expect(new Set(memories).size).toBe(decorationOrder.length)
+    for (const memory of memories) expect(memory.length).toBeGreaterThan(60)
+  })
+
+
+  it('defines the second wave of distinct cosmetic plots in the colony square', () => {
+    expect(decorationOrder).toEqual(['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern'])
+    expect(DECORATIONS.memoryBench).toMatchObject({ x: 44, y: 34, cost: { crop: 1, alloy: 1 } })
+    expect(DECORATIONS.beaconWindchime).toMatchObject({ x: 47, y: 28, cost: { alloy: 1, circuit: 1 } })
+    expect(DECORATIONS.memoryBench.name).not.toBe(DECORATIONS.beaconWindchime.name)
+    expect(DECORATIONS.arkMemoryArch).toMatchObject({ name: 'Ark memory arch', x: 45, y: 27, cost: { alloy: 1, circuit: 1 } })
+    expect(DECORATIONS.seedTapestry).toMatchObject({ name: 'Seed tapestry', x: 52, y: 35, cost: { crop: 1, emberRoot: 1 } })
+    expect(DECORATIONS.tideGlassLantern).toMatchObject({ name: 'Tide-glass lantern', x: 43, y: 31, cost: { alloy: 1, crop: 1 } })
+    expect(new Set(decorationOrder.map(id => DECORATIONS[id].name)).size).toBe(8)
+  })
+
+  it('accepts second-wave decorations in validated saves while rejecting unknown ids', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations.push('arkMemoryArch', 'seedTapestry', 'tideGlassLantern')
+    s.decorationVariants.arkMemoryArch = 'tide'
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      const restored = load()!
+      expect(restored.decorations).toEqual(['arkMemoryArch', 'seedTapestry', 'tideGlassLantern'])
+      expect(restored.decorationVariants.arkMemoryArch).toBe('tide')
+      const corrupt = JSON.parse(storage.get(SAVE_KEY)!)
+      corrupt.decorations.push('not-a-decoration')
+      storage.set(SAVE_KEY, JSON.stringify(corrupt))
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects decoration placement without materials', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    expect(interact(s, { type: 'decorate', id: 'signalBanner' })).toContain('Still needed')
+    expect(s.decorations).toEqual([])
+  })
+
+  it('migrates legacy saves with an empty decoration collection', () => {
+    const legacy = { ...newState(), saveVersion: 10 } as Partial<State>
+    delete legacy.decorations
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    map.set(SAVE_KEY, JSON.stringify(legacy))
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.decorations).toEqual([])
     } finally {
       vi.unstubAllGlobals()
     }

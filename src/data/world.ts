@@ -2,8 +2,8 @@ import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES, siteBlocked, siteGround } from './expedition'
 import { ARCHIVES, ARK } from './story'
 
-export const WIDTH = 112
-export const HEIGHT = 80
+export const WIDTH = 256
+export const HEIGHT = 176
 
 export const ZONES = {
   flats: { name: 'Ember Flats', color: '#e4a27e', text: 'The warmth of the last campfire. Home starts here.' },
@@ -34,10 +34,26 @@ export const roads = [
   [9, 10, 14, 10], [78, 16, 107, 16],
   [18, 53, 18, 69], [18, 69, 73, 69], [73, 53, 73, 69],
   [59, 40, 63, 40], [59, 35, 59, 40],
+  [107, 16, 160, 16], [120, 16, 120, 104], [160, 16, 160, 104],
+  [73, 69, 160, 69], [18, 69, 18, 104], [73, 69, 73, 104],
+  [18, 90, 73, 90], [18, 104, 208, 104],
+  [160, 16, 240, 16], [208, 16, 208, 132], [240, 16, 240, 160],
+  [120, 104, 120, 160], [18, 104, 18, 160], [73, 104, 73, 160],
+  [18, 132, 240, 132], [18, 150, 73, 150], [18, 160, 240, 160],
 ]
 
-export function isRoad(x: number, y: number) {
+function roadAt(x: number, y: number) {
   return roads.some(([x1, y1, x2, y2]) => x >= x1 - 1 && x <= x2 + 1 && y >= y1 - 1 && y <= y2 + 1)
+}
+
+const roadCache = new Uint8Array(WIDTH * HEIGHT)
+for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+  roadCache[x + y * WIDTH] = roadAt(x, y) ? 1 : 0
+}
+
+export function isRoad(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return roadAt(x, y)
+  return roadCache[x + y * WIDTH] === 1
 }
 
 export const landmarks = [
@@ -62,11 +78,30 @@ export const landmarks = [
   { ...ARK, type: 'ark' },
 ] as const
 
-export function terrain(x: number, y: number) {
+const TERRAIN_KINDS = ['ground', 'road', 'water'] as const
+
+function computeTerrain(x: number, y: number) {
   if (isRoad(x, y)) return 'road'
   const z = zoneAt(x, y)
-  if (z === 'coast' && x > 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55) return 'water'
+  if (z === 'coast') {
+    const shore = 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55
+    if (x > shore && !(x >= 112 && x < shore + 92)) return 'water'
+  }
   return 'ground'
+}
+
+const terrainCache = new Uint8Array(WIDTH * HEIGHT)
+let firstWaterX = WIDTH
+for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+  const kind = computeTerrain(x, y)
+  terrainCache[x + y * WIDTH] = kind === 'road' ? 1 : kind === 'water' ? 2 : 0
+  if (kind === 'water' && x < firstWaterX) firstWaterX = x
+}
+export const FIRST_WATER_TILE_X = firstWaterX
+
+export function terrain(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return computeTerrain(x, y)
+  return TERRAIN_KINDS[terrainCache[x + y * WIDTH]]
 }
 
 export type Block = { x: number; y: number; w: number; h: number; zone: Zone; v: number; face: 'up' | 'down' }
@@ -131,7 +166,11 @@ export const blocks = () => (plan ??= planBlocks()).blocks
 export const blockAt = (x: number, y: number) =>
   x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && (plan ??= planBlocks()).taken[x + y * WIDTH] === 1
 
-export function decoration(x: number, y: number) {
+type Decoration = 'scrub' | 'rock' | 'flowers' | 'barrel' | 'console' | 'rubble' | 'sign' | 'pipe' | 'crate' | 'solar' | 'cactus' | 'tree' | 'fern' | 'mushroom' | 'crystal' | 'reeds'
+const DECORATION_KINDS: (Decoration | null)[] = [null, 'scrub', 'rock', 'flowers', 'barrel', 'console', 'rubble', 'sign', 'pipe', 'crate', 'solar', 'cactus', 'tree', 'fern', 'mushroom', 'crystal', 'reeds']
+const decorationCache = new Uint8Array(WIDTH * HEIGHT).fill(255)
+
+function computeDecoration(x: number, y: number): Decoration | null {
   const z = zoneAt(x, y)
   const n = noise(x, y, 9)
   if (terrain(x, y) !== 'ground') return null
@@ -148,10 +187,32 @@ export function decoration(x: number, y: number) {
   return n > 95 ? 'crystal' : n > 85 ? 'rock' : n > 79 ? 'reeds' : n > 76 ? 'crate' : null
 }
 
-export function walkable(x: number, y: number) {
+export function decoration(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return computeDecoration(x, y)
+  const index = x + y * WIDTH
+  const cached = decorationCache[index]
+  if (cached !== 255) return DECORATION_KINDS[cached]
+  const computed = computeDecoration(x, y)
+  decorationCache[index] = DECORATION_KINDS.indexOf(computed)
+  return computed
+}
+
+const walkableCache = new Uint8Array(WIDTH * HEIGHT).fill(255)
+
+function computeWalkable(x: number, y: number) {
   if (x < 1 || y < 1 || x >= WIDTH - 1 || y >= HEIGHT - 1 || terrain(x, y) === 'water') return false
   if (landmarks.some(p => p.x === x && p.y === y && p.type !== 'gate')) return false
   if (siteBlocked(x, y) || blockAt(x, y)) return false
   const prop = decoration(x, y)
   return prop !== 'tree' && prop !== 'console' && prop !== 'solar'
+}
+
+export function walkable(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return false
+  const index = x + y * WIDTH
+  const cached = walkableCache[index]
+  if (cached !== 255) return cached === 1
+  const computed = computeWalkable(x, y)
+  walkableCache[index] = computed ? 1 : 0
+  return computed
 }

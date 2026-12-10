@@ -1,0 +1,61 @@
+# Changelog
+
+All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
+
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Expanded frontier map from 112×80 to 256×176 tiles—about five times the original tile area—with east/south dunes, canopy and coast shelf regions, deterministic outer road and causeway loops, and a 4096-pixel-wide baked ground texture kept inside the renderer smoke budget.
+- Three outer expedition sites: Sunspire Array in the deep Copper Expanse, Rootvault Greenhouse in the southern Verdant Vault and Reeflight Mooring beside the expanded Ion Coast shelf, each with a field record, hidden cache and journal archive integration.
+- Light pixel-art depth across the world: low-frequency terrain relief shading, directional contact shadows, stronger building side-face lighting and a smoothed expanded-coast waterline.
+- Visible caravan camp with persistent settlers, schedules, chapter-aware dialogue, three completable settler requests, rotating low-pressure renewable supply requests on a three-day cadence and deterministic day/night/weather camp ambience.
+- Placeable cosmetic colony decorations: a Waylight string, Memorial planter, Signal banner, Memory bench and Beacon windchime with fixed ghost plots, thematic material costs, persistent save state, placed-object lighting, epilogue objective progress, contextual placement guidance, dedicated placement feedback, a derived full-completion journal milestone, settler reactions to meaningful decorations and restored Ark projects, inspectable memory vignettes and persistent Ember/Tide/Bloom palette previews unlocked by Comfortable or Thriving colony comfort.
+- Crew routines, colony capacity/comfort, settler dawn jobs and high-comfort bonuses.
+- Enterable Water Condenser, Signal Relay, Sky Scanner, Glowhouse, Scrap Foundry and Field Habitat utility stations.
+- Relay-guided fast travel between discovered sector road stops, exposed as a compact sector-map destination chooser with a 45-minute base travel cost.
+- Expedition journal archive that preserves the opening entry, discovered sector knowledge, landmark field records, cache recovery lore, completed chapter endings, caravan arrival, completed settler requests, placed decorations and completed Ark restoration projects plus their full-completion milestone without adding save fields, navigable through compact kind filters with live entry counts.
+- Emberroot farming, shared meals, foundry alloy conversion, shelter weather preparation and visible construction staging. Correctly securing shelters before neon rain now preserves +1 Lumenleaf, while preparing for ember dust recovers +1 Alloy from sealed filters, alongside the existing colony-steadiness XP reward.
+- Rare deterministic stormglass nights hybridize aurora charge and ember dust with cyan-amber visuals, scanner forecasting, character reactions and a bounded +2-circuit sky-scan opportunity without invalidating existing weather saves.
+- Compact colony photo mode hides nonessential floating HUD cards behind a minimal frame, blocks player input without stopping the living world and exits through F8, Escape or its single runtime-only control.
+- The decoration system now has a second expressive wave: Ark memory arch, Seed tapestry and Tide-glass lantern, each with fixed plots, thematic costs, memory vignettes, journal integration, completion progression and persistent Ember/Tide/Bloom palette variants.
+- The Sky Scanner weather board now recommends deterministic outer-expedition windows, routing charged dunes weather toward Sunspire Array, rainy canopy weather toward Rootvault Greenhouse and clear coast weather toward Reeflight Mooring until those sites are recovered.
+- Securing shelters now immediately adds visible braced shutter overlays to built colony structures for the protected day, clearing automatically after the protected night without extra save state.
+- Caravan evenings now offer optional settler campfire stories beside the lantern camp, rotating deterministic Mira/Tobin/Ila road memories once per day with migration-safe repetition and no resource pressure.
+- The three outer expedition sites now support optional renewable care actions after their field records are found, with thematic bounded rewards, concise feedback and independent migration-safe three-day cooldowns.
+- Photo mode now includes compact zoom in, zoom out and reset composition controls with keyboard shortcuts, clamped runtime-only framing and exact restoration of gameplay zoom and center on exit.
+- Relay fast-travel destination buttons now preview deterministic coming-night weather and the road beacon header correctly reflects the shuttle bay’s 30-minute travel time.
+- Repeated frontier care now records migration-safe site-specific stewardship counts and unlocks once-only cosmetic commendation entries in the expedition journal without extra resource rewards.
+- Settlers now rotate through deterministic walkable night-watch positions around the caravan camp in the evening, with interaction targets matching their rendered positions and no new save state.
+- Decoration glows now react subtly to deterministic weather, brightening on aurora and stormglass nights and dimming through ember dust without extra per-frame allocations or save state.
+- Photo mode now supports bounded directional framing pan controls with arrow keys, exact reset behavior and exact restoration of gameplay zoom/center on exit while keeping all composition state runtime-only.
+- Weather-dependent station opportunities: neon rain boosts water condensation, aurora nights visibly double sky-scan rewards and ember dust exposes extra salvage. Crew and settlers also react to neon rain, ember dust and aurora nights, and the Sky Scanner now reports deterministic next-night forecasts after scanning, expanding to discovered zones at tier II, with compact multi-zone cooldown labels in the action bar. A chalkboard planning station inside the scanner turns the same deterministic forecasts into concise preparation advice without requiring extra save state.
+- Epilogue Ark restoration projects: the medbay permanently raises maximum energy, hydroponics adds bounded morning crop production, the fabricator improves foundry smelting by one Circuit, the signal archive adds one Circuit to every sky scan plus a second-night scanner forecast and the shuttle bay reduces relay-guided travel to 30 minutes; restored medbay/fabricator/hydroponics/signal-archive/shuttle-bay spaces also become Nova’s, Kael’s, Ila’s, Lyra’s and Jax’s daytime work stations.
+- Optional completion reflection aboard the fully restored Ark: after every restoration project and decoration is complete, a non-required gangway scene acknowledges the finished ship and settlement, persists once witnessed and adds the “Home large enough” journal finale without ending post-game play.
+- Remappable movement, interaction, quick-use and menu bindings with collision-safe defaults.
+- English-only launch copy through a shared text pipeline, with recovery for older stored language settings.
+- Adjustable HUD scale, independent music/effects mixing, reduced-motion controls, stronger objective-marker contrast and a unified professional pixel-art floating interface.
+- Save versioning, migrations, backup recovery for interrupted writes and validated portable save-slot export/import with versioned filenames, progress confirmation and reversible overwrite backups.
+- Visible release version metadata in the pause menu and development/performance-debug runtime.
+
+### Performance
+
+- Rebuilt rendering around texture atlases, baked static vector art, batched lighting, exact sprite culling and a 60 FPS frame cap.
+- Reduced representative WebGL flush pressure from hundreds of flushes per frame to single digits in local profiling, guarded by an automated production renderer smoke budget.
+- Compressed generated effect sheets as lossless WebP and split Phaser into a cacheable bundle chunk.
+- Static pause/settings/archive overlays no longer repaint the full HUD texture every animation frame.
+
+### Fixed
+
+- Packaged desktop builds now serve generated effect assets instead of failing during startup.
+- HUD panels are compact, collapsible and scaled to keep the whole game visible.
+- Saves inside solid structures are relocated safely when restored.
+- Shelter preparation now describes the same next-morning weather that determines its protection bonus.
+- Re-reading station cooldowns now uses their station-specific positive feedback instead of denial feedback.
+
+## [0.1.0] - 2026-12-08
+
+### Added
+
+- Initial playable five-chapter Neonstead prototype with the Ark story, recruitable crew, farming, construction, expeditions, caches and epilogue freeroam.
+- Web build, Electron desktop shell, local save slots and compact canvas HUD.

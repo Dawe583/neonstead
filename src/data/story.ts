@@ -1,9 +1,12 @@
+import type { Cost } from './colony'
+
 export const CHAPTERS = {
   1: {
     number: '01',
     name: 'A Light in the Dust',
     title: 'Somebody heard us.',
     ending: 'The relay catches a voice beneath the storms: “Neonstead, we saw your light. Don’t let them put it out.” Then the ridge answers in lights of its own.',
+    unlocked: 'Unlocked: follow the maglev signal into Glassline Ruins and prepare shelter for the caravan.',
     next: 'Continue to Chapter 02',
   },
   2: {
@@ -11,6 +14,7 @@ export const CHAPTERS = {
     name: 'Ghosts on the Maglev',
     title: 'Leave the porch light on.',
     ending: 'At dusk the caravan rolls in on silent wheels. A child hands Kael an Ark blanket stitched with forty-seven names. On its tag, where a destination should be, someone has written: VERDANT VAULT.',
+    unlocked: 'Unlocked: the caravan camp in Ember Flats, where Mira, Tobin and Ila now wait.',
     next: 'Continue to Chapter 03',
   },
   3: {
@@ -18,6 +22,7 @@ export const CHAPTERS = {
     name: 'The Vault That Grew Back',
     title: 'One light for every name.',
     ending: 'Your roll call goes out one name at a time. The Ark’s main channel stays silent, but forty-seven cabin lights answer over the ridge. Then an unfamiliar beacon at Ion Coast flashes back: WE COUNTED THEM TOO.',
+    unlocked: 'Unlocked: follow the second signal to Ion Coast and trace its hand-set relay chain.',
     next: 'Continue to Chapter 04',
   },
   4: {
@@ -25,6 +30,7 @@ export const CHAPTERS = {
     name: 'The Second Signal',
     title: 'Silence was a shield.',
     ending: 'Kael fits the regulator to the shore link. “She didn’t leave the ship to die. She left us a way in.” Behind the last rank of beacons, a seam of emergency lights traces the Ark’s hull.',
+    unlocked: 'Unlocked: board the Ark on Ion Coast and restore power, manifest and gangway in order.',
     next: 'Continue to Chapter 05',
   },
   5: {
@@ -32,6 +38,7 @@ export const CHAPTERS = {
     name: 'The Ark Wakes',
     title: 'You are cleared to come home.',
     ending: 'The Ark answers in forty-seven voices, played back from the roll call you sent. Then its doors open. People on the beach hold up lanterns, and for the first time since landing, the ship’s lights are the ones guiding them home.',
+    unlocked: 'Unlocked: freeplay epilogue — colony upgrades, settler requests, caches and crew training remain available.',
     next: 'Keep playing',
   },
 } as const
@@ -74,3 +81,33 @@ export const ARK_STATIONS = {
 } as const
 
 export type ArkStation = keyof typeof ARK_STATIONS
+
+export const ARK_PROJECTS = {
+  medbay: {
+    x: 72, y: 52, label: 'Restore Ark medbay', cost: { emberRoot: 2, circuit: 1 } satisfies Cost,
+    response: 'The medbay lights cycle from amber to white. Emberroot resin seals the old filters, and the first clean oxygen metrics in years stabilize across the ward.',
+    effect: '+2 maximum energy',
+  },
+  hydroponics: {
+    x: 74, y: 52, label: 'Restart Ark hydroponics', cost: { crop: 2, seed: 1 } satisfies Cost,
+    response: 'You thread Lumenleaf cuttings into the Ark’s dormant growth lattice. By morning the first leaf rack is glowing again.',
+    effect: '+1 Lumenleaf each morning',
+  },
+  fabricator: {
+    x: 73, y: 51, label: 'Restore Ark fabricator', cost: { alloy: 2, circuit: 2 } satisfies Cost,
+    response: 'You reseat the Ark’s compact extrusion head and feed its calibration lattice through the colony relay. The first clean circuit traces click out of the press.',
+    effect: '+1 Circuit from each foundry smelting',
+  },
+  signalArchive: {
+    x: 72, y: 51, label: 'Restore Ark signal archive', cost: { alloy: 1, circuit: 2 } satisfies Cost,
+    response: 'You rebuild the Ark’s signal archive and Lyra threads the colony relay into its stored interference. Old static resolves into a usable cartographic memory.',
+    effect: '+1 Circuit from sky scans · two-night scanner forecasts',
+  },
+  shuttleBay: {
+    x: 75, y: 51, label: 'Restore Ark shuttle bay', cost: { alloy: 2, circuit: 1 } satisfies Cost,
+    response: 'You clear the Ark’s compact shuttle cradle and Jax reinspects its relay-guided launch rails. The old navigation cradle wakes with a clean route memory.',
+    effect: 'Relay-guided travel costs 30 minutes',
+  },
+} as const
+export type ArkProjectId = keyof typeof ARK_PROJECTS
+export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']

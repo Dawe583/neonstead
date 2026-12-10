@@ -42,19 +42,85 @@ describe('building interiors', () => {
     expect(reached.size).toBe(INTERIORS[id].stations.length)
   })
 
+
+  it('places a real canteen station inside the Water Condenser', () => {
+    expect(INTERIORS.condenser).toBeDefined()
+    expect(INTERIORS.condenser.name).toBe('Water Condenser')
+    expect(INTERIORS.condenser.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'condense' },
+    }))
+  })
+
+
+  it('places a real tuning station inside the Signal Relay', () => {
+    expect(INTERIORS.relay).toBeDefined()
+    expect(INTERIORS.relay.name).toBe('Signal Relay')
+    expect(INTERIORS.relay.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'tune' },
+    }))
+  })
+
+
+
+
+
+  it('places a shelter preparation station inside the Field Habitat', () => {
+    expect(INTERIORS.habitat.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'secure' },
+    }))
+  })
+
+  it('places the active conversion station inside the Scrap Foundry', () => {
+    expect(INTERIORS.refinery.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'smelt' },
+    }))
+  })
+
+  it('uses the Glowhouse nursery station for Emberroot', () => {
+    expect(INTERIORS.greenhouse.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'nursery' },
+    }))
+  })
+
+  it('places real scanning and weather planning stations inside the Sky Scanner', () => {
+    expect(INTERIORS.observatory).toBeDefined()
+    expect(INTERIORS.observatory.name).toBe('Sky Scanner')
+    expect(INTERIORS.observatory.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'scan' },
+    }))
+    expect(INTERIORS.observatory.stations).toContainEqual(expect.objectContaining({
+      action: { type: 'forecast' },
+      label: 'Read weather planning board',
+    }))
+  })
+
   it('uses the existing rest, upgrade, hydroponics and depot discovery state', () => {
     const s = newState()
     s.story = 'triangulate'
-    s.structures.push('habitat', 'refinery', 'greenhouse')
+    s.structures.push('habitat', 'condenser', 'relay', 'refinery', 'observatory', 'greenhouse')
     s.energy = 0
     interact(s, INTERIORS.habitat.stations[0].action)
     expect(s.energy).toBeGreaterThan(0)
     expect(s.day).toBe(2)
     s.inventory.alloy = s.inventory.circuit = 10
+    s.inventory.alloy = 2
+    s.inventory.circuit = 0
     interact(s, INTERIORS.refinery.stations[0].action)
-    expect(s.upgrades.refinery).toBe(2)
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 1 })
+    expect(s.smeltedDay).toBe(s.day)
     interact(s, INTERIORS.greenhouse.stations[0].action)
-    expect(s.plot).toBe('tilled')
+    expect(s.nursery).toBe('tilled')
+    expect(s.plot).toBe('bare')
+    s.day = 8
+    s.energy = 4
+    interact(s, INTERIORS.condenser.stations[0].action)
+    expect(s.energy).toBe(6)
+    s.inventory.circuit = 0
+    interact(s, INTERIORS.relay.stations[0].action)
+    expect(s.inventory.circuit).toBe(1)
+    s.day++
+    interact(s, INTERIORS.observatory.stations[0].action)
+    expect(s.inventory.circuit).toBeGreaterThan(1)
     interact(s, INTERIORS.lantern.stations[0].action)
     expect(s.sites.lantern).toBe('charted')
     interact(s, { type: 'site-cache', id: 'lantern' })

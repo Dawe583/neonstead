@@ -1,0 +1,202 @@
+# Implementation Plan: Neonstead complete-game roadmap
+
+Source spec: [`docs/ROADMAP.md`](../docs/ROADMAP.md)
+
+## Overview
+
+The main five-chapter quest spine is already playable. The immediate plan is to stabilize the current build, make persistent state safe to evolve, and then close the largest narrative/systemic gap: the promised caravan and the living colony around the finished story.
+
+## Architecture Decisions
+
+- Keep gameplay state serializable in `src/systems/state.ts`; all new persistent fields must pass through explicit migration/restore logic.
+- Keep world and NPC data declarative in `src/data`; scene code should render and synchronize state rather than own game rules.
+- Implement the caravan as a small bounded NPC layer, not a general-purpose simulation framework.
+- Preserve the performance budget: pooled sprites/graphics, exact culling, no unbounded per-frame allocations.
+- Use vertical slices. Each task must leave the game playable and testable.
+
+## Task List
+
+### Phase 1: Foundation and truthful baseline
+
+- [x] Task 1: Align design/tooling documentation with the implemented game
+- [x] Task 2: Add versioned save migrations with regression coverage
+- [x] Task 3: Add caravan state, data model and persistence foundation
+
+### Checkpoint: Foundation
+
+- [x] `npm test` passes
+- [x] `npm run build` passes
+- [x] Existing saves still load
+- [x] New save fields survive save/load round-trips
+
+### Phase 2: Visible caravan slice
+
+- [x] Task 4: Render the caravan camp and settler NPCs after Chapter 2
+- [x] Task 5: Add settler dialogue, interaction targeting and chapter-aware presence
+- [x] Task 6: Add a small settler request or colony-comfort interaction
+
+### Checkpoint: Living colony slice
+
+- [x] Caravan appears only when story state says it arrived
+- [x] At least three settlers persist and have distinct dialogue/interactions
+- [x] Settler interactions do not break existing story objectives
+- [x] `npm run ci` passes locally
+
+### Phase 3: Story-complete polish
+
+- [x] Task 7: Improve chapter completion messaging and epilogue guidance
+- [x] Task 8: Add lightweight crew/settler schedule movement
+- [x] Task 9: Expand interiors where they reinforce the living-colony loop
+
+### Phase 4: Living colony depth
+
+- [x] Task 10: Give recruited crew lightweight daily routines
+- [x] Task 11: Make habitat capacity and colony comfort visible
+- [x] Task 12: Add the Signal Relay interior
+
+### Phase 5: Weather, resilience and economy depth
+
+- [x] Task 13: Add the Sky Scanner interior and weather-charged scanning
+- [x] Task 14: Harden saves against interrupted writes
+- [x] Task 15: Add a second crop with a distinct colony use
+
+### Phase 6: Economy and preparation depth
+
+- [x] Task 16: Add a foundry conversion station for surplus alloy
+- [x] Task 17: Add weather preparation choices with meaningful tradeoffs
+- [x] Task 18: Add visible construction stages for colony projects
+
+### Phase 7: Presentation and accessibility depth
+
+- [x] Task 19: Add separate music and effects mixing controls
+- [x] Task 20: Add scalable HUD text and colorblind-safe objective markers
+
+### Phase 8: Living colony completion
+
+- [x] Task 21: Complete all caravan settler request chains
+- [x] Task 22: Add settler job and comfort renewable bonuses
+
+### Phase 9: Epilogue restoration and access
+
+- [x] Task 23: Add epilogue Ark restoration projects
+- [x] Task 24: Add remappable core input bindings
+
+### Phase 10: English copy and release readiness
+
+- [x] Task 25: Add an English-ready text pipeline for the UI shell
+- [x] Task 26: Move core gameplay guidance and feedback into the text pipeline
+- [x] Task 27: Add release versioning, changelog and launch verification docs
+
+
+### Checkpoint: Story-complete polish
+
+- [x] Ending a chapter clearly states what changed in the colony
+- [x] The epilogue suggests meaningful continuing activities
+- [x] NPC movement is bounded and preserves 60 FPS
+- [x] Full local CI and a manual gameplay pass complete
+
+### Phase 11: Onboarding, launch hardening and regression confidence
+
+- [x] Task 28: Reproduce and fix the desktop packaging matrix
+- [x] Task 29: Replace static controls documentation with contextual onboarding hints
+- [x] Task 30: Add chapter completion cards with colony unlock summaries
+- [x] Task 31: Polish settler and crew English dialogue for the main loop
+- [x] Task 32: Add an automated renderer performance smoke budget
+- [x] Task 33: Add portable save export and import recovery
+- [x] Task 34: Complete launch dependency and release automation hardening
+
+### Phase 12: Weather readability and post-launch foundation
+
+- [x] Task 35: Surface Sky Scanner weather forecasts
+- [x] Task 36: Add multi-zone scanner forecasts at tier II
+- [x] Task 37: Complete character reactions for ember dust
+- [x] Task 38: Add relay-guided fast travel between discovered sectors
+
+### Phase 13: Expedition knowledge and travel readability
+
+- [x] Task 39: Add an expedition journal archive
+- [x] Task 40: Add direct fast-travel destination selection
+- [x] Task 41: Add ambient settler camp activity details
+
+### Phase 14: Post-launch customization and replayability
+
+- [x] Task 42: Add placeable colony decorations
+- [x] Task 43: Archive living-colony milestones in the expedition journal
+- [x] Task 44: Preserve completed chapter endings in the expedition journal
+- [x] Task 45: Surface colony decoration progress in the epilogue objective
+- [x] Task 46: Add contextual decoration placement guidance
+- [x] Task 47: Add the Ark fabricator restoration project
+- [x] Task 48: Add expedition journal entry filters
+- [x] Task 49: Archive completed Ark restoration projects
+- [x] Task 50: Give decoration placement distinct feedback
+- [x] Task 51: Show journal filter entry counts
+- [x] Task 52: Expand placeable colony decorations
+- [x] Task 53: Archive a completed decoration square
+- [x] Task 54: Let settlers react to meaningful decorations
+- [x] Task 55: Make placed decorations inspectable memory objects
+- [x] Task 56: Move crew work into restored Ark spaces
+- [x] Task 57: Let Ila tend restored Ark hydroponics
+- [x] Task 58: Archive a completed Ark restoration
+- [x] Task 59: Let settlers react to Ark restoration
+
+### Phase 15: Expanded frontier depth
+
+- [x] Task 60: Expand the world map to the performance-safe frontier maximum
+- [x] Task 61: Populate the new frontier with expedition sites and road loops
+- [x] Task 62: Add light 3D depth to terrain, buildings and props
+- [x] Task 63: Restore the Ark signal archive for Lyra
+- [x] Task 64: Restore the Ark shuttle bay for Jax
+- [x] Task 65: Add renewable settler supply requests
+- [x] Task 66: Unlock decoration color variants through colony comfort
+- [x] Task 67: Add a completion reflection aboard the restored Ark
+
+### Phase 16: Epilogue mastery and colony expression
+
+- [x] Task 68: Add a Sky Scanner weather planning board
+- [x] Task 69: Give shelter preparation clear next-day consequences
+- [x] Task 70: Add rare hybrid stormglass weather
+- [x] Task 71: Add a compact colony photo mode
+- [x] Task 72: Add a second wave of expressive colony decorations
+
+### Phase 17: Frontier stewardship and shared stories
+
+- [x] Task 73: Add scanner expedition routing advice
+- [x] Task 74: Show secured shelter shutters in the colony
+- [x] Task 75: Add settler campfire story evenings
+- [x] Task 76: Add renewable frontier care opportunities
+- [x] Task 77: Add photo-mode composition controls
+
+### Phase 18: Route mastery and living frontier polish
+
+- [x] Task 78: Add relay route weather previews
+- [x] Task 79: Add frontier care commendations
+- [x] Task 80: Rotate settler night-watch positions
+- [x] Task 81: Make decoration lighting weather-reactive
+- [x] Task 82: Add bounded photo-mode framing pan controls
+
+### Checkpoint: Launch confidence
+
+- [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
+- [x] New players can learn controls without the removed static instruction panel
+- [x] Chapter completions explain unlocks and colony consequences
+- [x] Renderer performance regressions fail locally before reaching GitHub
+- [x] Saves can be moved between web/desktop installs without corrupting existing slots
+
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| Save format grows before migration discipline exists | High | Implement Task 2 before persisting settler state. |
+| NPC routines hurt performance | Medium | Bounded NPC count, pooled sprites, schedule updates at low frequency. |
+| Caravan scope expands into a full colony sim too early | Medium | First slice is visual presence plus dialogue plus one request only. |
+| GitHub CI logs remain unavailable | Medium | Continue exact local reproduction; separate packaging diagnosis from gameplay PRs. |
+| Roadmap docs drift again | Low | Update `docs/ROADMAP.md` whenever a milestone scope changes. |
+
+## Open Questions
+
+- Should the caravan settlers remain permanent colonists, or should some later join the Ark restoration crew?
+
+## Language Decision
+
+The first complete release is English-only. The runtime enforces English UI text and the settings no longer expose a language switch. Localization can return post-launch after the English copy stabilizes, but it is not a launch blocker.

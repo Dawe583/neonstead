@@ -1,7 +1,7 @@
 {
   "name": "neonstead",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A pixel-art frontier colony RPG",
   "desktopName": "Neonstead.desktop",
   "type": "module",
@@ -10,7 +10,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=15000",
+    "ci": "bash tools/ci-local.sh",
+    "ci:desktop": "bash tools/ci-local.sh --desktop",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env NEONSTEAD_DEV_URL=http://127.0.0.1:5173/ electron .\"",
     "desktop:package": "npm run build && electron-builder",
     "desktop": "npm run build && electron .",
@@ -18,14 +20,14 @@
     "assets:atlas": "node tools/pack-atlas.mjs",
     "assets:sfx": "node tools/render-sfx.mjs",
     "tools:desktop": "bash tools/install-desktop-tools.sh",
-    "tools:skills": "bash tools/install-agent-skills.sh"
+    "tools:skills": "bash tools/install-agent-skills.sh",
+    "perf:smoke": "node tools/perf-smoke.mjs",
+    "audit:prod": "npm audit --omit=dev"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "5.3.1",
     "easystarjs": "^0.4.4",
-    "phaser": "^3.90.0",
-    "phaser3-rex-plugins": "^1.80.20",
-    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
-    "rot-js": "^2.2.1"
+    "phaser": "^3.90.0"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
@@ -35,6 +37,7 @@
     "free-tex-packer-core": "^0.5.0",
     "jsfxr": "^1.4.1",
     "phaser-plugin-inspector": "^2.6.0",
+    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",
     "tweakpane": "^3.1.10",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
@@ -55,12 +58,17 @@
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "syncDesktopName": true
+      "syncDesktopName": true,
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "artifactName": "${productName}-${version}-windows-${arch}-setup.${ext}"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "mac": {
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    }
   },
   "overrides": {
     "i18next": "^27.2.11",
