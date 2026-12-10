@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierTriadSiteIds } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierSynergySiteIds, frontierTriadSiteIds } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -122,6 +122,27 @@ export function journalEntries(s: State): JournalEntry[] {
         const network = triadDay ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
         return `${names[id]}: ${status}; ${progress}${network}.`
       }).join(' '),
+    })
+  }
+
+  const sameDaySigns = frontierSynergySiteIds.filter(id => s.frontierSynergy[id] === s.day).length
+  if (!s.grandPatternDay && sameDaySigns) {
+    entries.push({
+      id: 'clue-grand-pattern-progress',
+      kind: 'clue',
+      title: 'Grand frontier pattern',
+      meta: 'Scanner casebook',
+      body: `${sameDaySigns}/6 signs recorded today. The grand frontier pattern only aligns when all six correct signs are read inside the same day.`,
+    })
+  }
+
+  if (s.grandPatternDay) {
+    entries.push({
+      id: 'clue-grand-pattern',
+      kind: 'clue',
+      title: 'Grand frontier complete',
+      meta: 'Scanner casebook',
+      body: 'All six signs were read correctly inside one day. First light, repeater phase, irrigation memory, rain threads, charged lens and green flashes now form a single frontier grammar instead of isolated puzzles.',
     })
   }
 
