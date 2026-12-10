@@ -747,7 +747,7 @@ export class ColonyScene extends Phaser.Scene {
     if (this.room) return
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
-      const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined))
+      const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined, this.s.arkProjects))
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2

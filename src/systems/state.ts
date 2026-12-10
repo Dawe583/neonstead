@@ -286,7 +286,7 @@ export const readyToBuild = (s: State, id: Structure) => built(s, id)
   && (id !== 'relay' || hasCrew(s, 'jax'))
 
 export const chapter = (s: State) => STORY_CHAPTER[s.story]
-const crewTarget = (s: State, id: CrewId): Action & Point => ({ type: 'crew', id, ...crewPosition(id, s.time, s.day, hasCrew(s, id)) })
+const crewTarget = (s: State, id: CrewId): Action & Point => ({ type: 'crew', id, ...crewPosition(id, s.time, s.day, hasCrew(s, id), s.arkProjects) })
 const archiveTarget = (id: keyof typeof ARCHIVES): Action & Point => ({ type: 'archive', id, ...ARCHIVES[id] })
 const relayTarget = (): Action & Point => ({ type: 'activate', ...STRUCTURES.relay })
 const shelterCost = { alloy: 1 }

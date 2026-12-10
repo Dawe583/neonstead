@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, crewOrder } from '../data/colony'
+import { ARK_PROJECTS } from '../data/story'
 import { weatherAt } from './weather'
 import { crewPosition, settlerPosition } from './schedules'
 
@@ -58,6 +59,20 @@ describe('crew schedules', () => {
       expect(crewPosition(id, 23 * 60, clearDay, true)).toEqual(CREW[id].rest)
       expect(crewPosition(id, 12 * 60, clearDay, true)).toEqual(crewPosition(id, 12 * 60, clearDay, true))
     }
+  })
+
+
+  it('moves restored Ark specialists into their project workspaces without breaking shelter routines', () => {
+    const clearDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
+    const rainyDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind === 'neon-rain')!
+    expect(crewPosition('nova', 12 * 60, clearDay, true)).toEqual(CREW.nova.work)
+    expect(crewPosition('nova', 12 * 60, clearDay, true, ['medbay'])).toEqual({ x: ARK_PROJECTS.medbay.x, y: ARK_PROJECTS.medbay.y })
+    expect(crewPosition('kael', 12 * 60, clearDay, true, ['fabricator'])).toEqual({ x: ARK_PROJECTS.fabricator.x, y: ARK_PROJECTS.fabricator.y })
+    expect(crewPosition('nova', 23 * 60, clearDay, true, ['medbay'])).toEqual(CREW.nova.rest)
+    expect(crewPosition('nova', 12 * 60, rainyDay, true, ['medbay'])).toEqual(CREW.nova.rest)
+    expect(crewPosition('nova', 12 * 60, clearDay, false, ['medbay'])).toEqual({ x: CREW.nova.x, y: CREW.nova.y })
   })
 
   it('shelters recruited crew during neon rain', () => {

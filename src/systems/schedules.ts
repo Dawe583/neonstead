@@ -1,7 +1,9 @@
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { CREW } from '../data/colony'
+import { ARK_PROJECTS } from '../data/story'
 import type { SettlerId } from '../data/caravan'
 import type { CrewId } from '../data/colony'
+import type { ArkProjectId } from '../data/story'
 import { weatherAt } from './weather'
 
 export type SchedulePoint = { x: number; y: number }
@@ -30,9 +32,15 @@ export function settlerPosition(id: SettlerId, time: number, day: number): Sched
   return commute({ x: settler.x, y: settler.y }, settler.work, time, day)
 }
 
+function crewWork(id: CrewId, arkProjects: readonly ArkProjectId[]): SchedulePoint {
+  if (id === 'nova' && arkProjects.includes('medbay')) return { x: ARK_PROJECTS.medbay.x, y: ARK_PROJECTS.medbay.y }
+  if (id === 'kael' && arkProjects.includes('fabricator')) return { x: ARK_PROJECTS.fabricator.x, y: ARK_PROJECTS.fabricator.y }
+  return CREW[id].work
+}
+
 /** Recruited crew follow their routines; stranded crew wait exactly where the player finds them. */
-export function crewPosition(id: CrewId, time: number, day: number, recruited: boolean): SchedulePoint {
+export function crewPosition(id: CrewId, time: number, day: number, recruited: boolean, arkProjects: readonly ArkProjectId[] = []): SchedulePoint {
   const crew = CREW[id]
   if (!recruited) return { x: crew.x, y: crew.y }
-  return commute(crew.rest, crew.work, time, day)
+  return commute(crew.rest, crewWork(id, arkProjects), time, day)
 }
