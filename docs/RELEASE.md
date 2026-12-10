@@ -76,7 +76,7 @@ Verified locally in this repository state:
 
 Not yet verified for this release:
 
-- Windows NSIS installer startup.
+- Windows NSIS installer startup. Local cross-packaging on macOS reaches the NSIS toolchain boundary and fails before installer creation with `mac/makensis: Unknown system error -86`, so the Windows installer still requires a native Windows runner/package check.
 - Linux AppImage startup.
 - A complete fresh-machine install using only the published instructions.
 
