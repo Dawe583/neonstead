@@ -812,3 +812,24 @@
 **Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/systems/state.test.ts`
 
 **Estimated scope:** Small: 2–3 files
+
+---
+
+## Task 36: Add multi-zone scanner forecasts at tier II
+
+**Description:** Make Sky Scanner tier II meaningfully better by expanding its deterministic next-night forecast from Ember Flats to the zones the player has discovered, without changing resource rewards or requiring new save fields.
+
+**Acceptance criteria:**
+- [ ] Tier I scan feedback keeps the compact Ember Flats forecast.
+- [ ] Tier II scan feedback names each discovered zone and its next-night weather.
+- [ ] Scan cooldown recalls the same zone forecast without granting resources again.
+- [ ] The action label remains compact rather than overflowing the interaction prompt.
+- [ ] Regression tests cover one-zone and multi-zone forecasts.
+
+**Verification:** focused state tests pass, `npm test` passes, production build passes.
+
+**Dependencies:** Task 35
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small: 1–2 files

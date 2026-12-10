@@ -108,6 +108,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 12: Weather readability and post-launch foundation
 
 - [x] Task 35: Surface Sky Scanner weather forecasts
+- [ ] Task 36: Add multi-zone scanner forecasts at tier II
 
 ### Checkpoint: Launch confidence
 
