@@ -674,14 +674,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
-    if (s.scannedDay === s.day) return report('Today’s sky currents are already mapped.')
+    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label
+    if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`)
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
     const circuits = scanCircuits(s)
     s.scannedDay = s.day
     s.inventory.circuit += circuits
     reward(s, 10)
     practice(s, 'lyra', 5)
-    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label
     const scanReport = aurora
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
       : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
