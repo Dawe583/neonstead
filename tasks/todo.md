@@ -1390,97 +1390,22 @@ R15 documentation, changelog and task records now match the implemented stewards
 
 ## Phase 24 backlog briefs
 
-### Task 108: Create unique Signal Hive pixel art
+### Task 108: Create unique Signal Hive pixel art — completed
 
-Replace reused station art at Glassline Signal Hive with a unique repeater-mast and violet-crystal silhouette that remains legible at map scale.
+Glassline Signal Hive now uses a unique hard-edged pixel-art silhouette with a tall repeater mast, stepped crossbars, violet crystal contacts, maintenance platform, control hut and local accent lighting instead of reused station art. The work remains inside the static expedition bake.
 
-**Acceptance criteria:**
-- [ ] Signal Hive no longer uses the same silhouette as Last Light Station.
-- [ ] Repeater mast, crystal contacts and maintenance platform are recognizable.
-- [ ] Art remains deterministic hard-edged pixel art.
-- [ ] No runtime objects or per-frame drawing are added.
-- [ ] Production screenshot verifies the result.
+### Task 109: Create unique Sporeloom pixel art — completed
 
-**Verification:** typecheck, production browser screenshot, renderer smoke.
+Sporeloom Terraces now uses a unique hard-edged pixel-art silhouette with stepped growing terraces, hanging luminous spore threads, mushroom clusters, moss baskets and green accent lighting instead of reused greenhouse art. The work remains inside the static expedition bake.
 
-**Dependencies:** Task 98
+### Task 110: Create unique Tidewell pixel art — completed
 
-**Files likely touched:** `src/scenes/expeditionArt.ts`
+Tidewell Receiver now uses a unique hard-edged pixel-art silhouette with a stepped prismatic lens, receiver cradle, support pylons, tide-line glints, buoys and cyan accent lighting instead of reused listening-post art. The work remains inside the static expedition bake.
 
-**Estimated scope:** Small: 1 file
+### Task 111: Verify expedition art and renderer budget — completed
 
-### Task 109: Create unique Sporeloom pixel art
+Production-browser screenshots verified all three new expedition silhouettes and their cache targeting. The renderer smoke budget remained unchanged at 4.00 WebGL flushes per frame with the existing object and HUD limits.
 
-Replace reused greenhouse art at Sporeloom Terraces with terraced luminous growth and hanging spore threads.
+### Task 112: Complete expedition-identity docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Sporeloom no longer uses the same silhouette as Fernwake/Rootvault greenhouse sites.
-- [ ] Terraces, glowing threads and moss baskets are recognizable.
-- [ ] Art remains deterministic hard-edged pixel art.
-- [ ] No runtime objects or per-frame drawing are added.
-- [ ] Production screenshot verifies the result.
-
-**Verification:** typecheck, production browser screenshot, renderer smoke.
-
-**Dependencies:** Task 99
-
-**Files likely touched:** `src/scenes/expeditionArt.ts`
-
-**Estimated scope:** Small: 1 file
-
-### Task 110: Create unique Tidewell pixel art
-
-Replace reused listening-post art at Tidewell Receiver with a prismatic lens, receiver cradle and tide-line silhouette.
-
-**Acceptance criteria:**
-- [ ] Tidewell no longer uses the same silhouette as Tidemark/Reeflight posts.
-- [ ] Receiver lens, cradle and waterline details are recognizable.
-- [ ] Art remains deterministic hard-edged pixel art.
-- [ ] No runtime objects or per-frame drawing are added.
-- [ ] Production screenshot verifies the result.
-
-**Verification:** typecheck, production browser screenshot, renderer smoke.
-
-**Dependencies:** Task 100
-
-**Files likely touched:** `src/scenes/expeditionArt.ts`
-
-**Estimated scope:** Small: 1 file
-
-### Task 111: Verify expedition art and renderer budget
-
-Verify all three new expedition silhouettes in production-browser screenshots and confirm the renderer smoke budget remains unchanged.
-
-**Acceptance criteria:**
-- [ ] Production screenshots exist for Signal Hive, Sporeloom and Tidewell.
-- [ ] Sites remain reachable and cache/care targeting is unaffected.
-- [ ] Renderer smoke stays at or below the existing flush/object budget.
-- [ ] Full build/typecheck passes.
-- [ ] Evidence is attached to the PR.
-
-**Verification:** production browser checks, renderer smoke, typecheck/build.
-
-**Dependencies:** Tasks 108–110
-
-**Files likely touched:** verification artifacts only unless defects are found
-
-**Estimated scope:** Small: verification
-
-### Task 112: Complete expedition-identity docs and CI verification
-
-Update task records, roadmap and changelog for R16 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R16 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 108–111
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R16 documentation, changelog and task records now match the implemented visual identity pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

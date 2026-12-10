@@ -365,17 +365,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Incorrect timing and cooldown behavior remain non-punitive.
 - Full local cloud CI and production-browser verification pass before merge.
 
-### R16 · Expedition visual identity — active expansion
+### R16 · Expedition visual identity — completed
 
 **Goal:** give the three newest logic expeditions distinct pixel-art silhouettes and readable material language while preserving the static-baked renderer budget.
 
 **Planned scope**
 
-- Replace reused station art at Glassline Signal Hive with a unique repeater-mast/crystal silhouette.
-- Replace reused greenhouse art at Sporeloom Terraces with terraced luminous growth.
-- Replace reused listening-post art at Tidewell Receiver with a prismatic receiver/lens silhouette.
-- Verify expedition art in production-browser screenshots and keep the renderer smoke budget unchanged.
-- Document the completed visual identity pass accurately.
+- Replaced reused station art at Glassline Signal Hive with a unique repeater-mast/crystal silhouette.
+- Replaced reused greenhouse art at Sporeloom Terraces with terraced luminous growth.
+- Replaced reused listening-post art at Tidewell Receiver with a prismatic receiver/lens silhouette.
+- Verified expedition art in production-browser screenshots and kept the renderer smoke budget unchanged.
+- Documented the completed visual identity pass accurately.
 
 **Exit criteria**
 

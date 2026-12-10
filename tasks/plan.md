@@ -216,11 +216,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 24: Expedition visual identity
 
-- [ ] Task 108: Create unique Signal Hive pixel art
-- [ ] Task 109: Create unique Sporeloom pixel art
-- [ ] Task 110: Create unique Tidewell pixel art
-- [ ] Task 111: Verify expedition art and renderer budget
-- [ ] Task 112: Complete expedition-identity docs and CI verification
+- [x] Task 108: Create unique Signal Hive pixel art
+- [x] Task 109: Create unique Sporeloom pixel art
+- [x] Task 110: Create unique Tidewell pixel art
+- [x] Task 111: Verify expedition art and renderer budget
+- [x] Task 112: Complete expedition-identity docs and CI verification
 
 ### Checkpoint: Launch confidence
 
