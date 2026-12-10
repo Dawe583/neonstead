@@ -592,6 +592,71 @@ describe('Frontier care opportunities', () => {
     expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
   })
 
+  it('adds one bounded Sunspire alloy bonus only during first light', () => {
+    const afternoon = newState()
+    afternoon.day = 10
+    afternoon.time = 13 * 60
+    afternoon.sites.solarspur = 'charted'
+    afternoon.inventory.alloy = 0
+    const afternoonText = interact(afternoon, { type: 'site-care', id: 'solarspur' })
+    expect(cacheLockOpen(afternoon, 'solarspur')).toBe(false)
+    expect(afternoonText).not.toContain('first light')
+    expect(afternoon.inventory.alloy).toBe(0)
+
+    const morning = newState()
+    morning.day = 10
+    morning.time = 8 * 60
+    morning.sites.solarspur = 'charted'
+    morning.inventory.alloy = 0
+    const morningText = interact(morning, { type: 'site-care', id: 'solarspur' })
+    expect(cacheLockOpen(morning, 'solarspur')).toBe(true)
+    expect(morningText).toContain('first light')
+    expect(morningText).toContain('+1 bonus alloy')
+    expect(morning.inventory.alloy).toBe(1)
+  })
+
+  it('adds one bounded Rootvault seed bonus only after cache-sequence mastery', () => {
+    const charted = newState()
+    charted.day = 10
+    charted.sites.rootvault = 'charted'
+    charted.inventory.seed = 0
+    const chartedText = interact(charted, { type: 'site-care', id: 'rootvault' })
+    expect(chartedText).not.toContain('irrigation sequence')
+    expect(charted.inventory.seed).toBe(0)
+
+    const recovered = newState()
+    recovered.day = 10
+    recovered.sites.rootvault = 'recovered'
+    recovered.inventory.seed = 0
+    const recoveredText = interact(recovered, { type: 'site-care', id: 'rootvault' })
+    expect(recoveredText).toContain('irrigation sequence')
+    expect(recoveredText).toContain('+1 bonus seed')
+    expect(recovered.inventory.seed).toBe(1)
+  })
+
+  it('adds one bounded Reeflight circuit bonus only during nighttime tide flashes', () => {
+    const daylight = newState()
+    daylight.day = 10
+    daylight.time = 12 * 60
+    daylight.sites.reefpost = 'charted'
+    daylight.inventory.circuit = 0
+    const daylightText = interact(daylight, { type: 'site-care', id: 'reefpost' })
+    expect(cacheLockOpen(daylight, 'reefpost')).toBe(false)
+    expect(daylightText).not.toContain('green flashes')
+    expect(daylight.inventory.circuit).toBe(0)
+
+    const night = newState()
+    night.day = 10
+    night.time = 21 * 60
+    night.sites.reefpost = 'charted'
+    night.inventory.circuit = 0
+    const nightText = interact(night, { type: 'site-care', id: 'reefpost' })
+    expect(cacheLockOpen(night, 'reefpost')).toBe(true)
+    expect(nightText).toContain('green flashes')
+    expect(nightText).toContain('+1 bonus circuit')
+    expect(night.inventory.circuit).toBe(1)
+  })
+
   it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
     const s = newState()
     s.day = 20
@@ -758,11 +823,44 @@ describe('Frontier care opportunities', () => {
     expect(s.xp).toBe(65)
   })
 
+  it('records outer stewardship signs and completes the outer triad exactly once', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 8 * 60
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'recovered'
+    s.sites.reefpost = 'charted'
+
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.frontierSynergy.solarspur).toBe(10)
+    expect(s.outerTriadDay).toBe(0)
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.frontierSynergy.rootvault).toBe(10)
+    expect(s.outerTriadDay).toBe(0)
+    expect(s.xp).toBe(20)
+
+    s.time = 21 * 60
+    const complete = interact(s, { type: 'site-care', id: 'reefpost' })
+    expect(s.frontierSynergy.reefpost).toBe(10)
+    expect(complete).toContain('outer triad')
+    expect(complete).toContain('+25 XP')
+    expect(s.outerTriadDay).toBe(10)
+    expect(s.xp).toBe(55)
+
+    s.day = 13
+    s.time = 21 * 60
+    const repeat = interact(s, { type: 'site-care', id: 'reefpost' })
+    expect(repeat).not.toContain('outer triad')
+    expect(s.outerTriadDay).toBe(10)
+    expect(s.xp).toBe(65)
+  })
+
   it('rejects malformed frontier triad progress records', () => {
     for (const invalid of [
       { ...newState(), frontierSynergy: { signalhive: 'incorrect' } },
-      { ...newState(), frontierSynergy: { solarspur: 2 } },
+      { ...newState(), frontierSynergy: { lantern: 2 } },
       { ...newState(), frontierTriadDay: -1 },
+      { ...newState(), outerTriadDay: -1 },
     ]) {
       vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
       try {
@@ -1897,6 +1995,19 @@ describe('Lumenleaf rain pairing', () => {
     }
   })
 
+  it('migrates version 22 saves with empty outer triad progress', () => {
+    const legacy = { ...newState(), saveVersion: 22 } as Partial<State>
+    delete legacy.outerTriadDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.outerTriadDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('migrates version 20 saves with unpaired Lumenleaf state', () => {
     const legacy = { ...newState(), saveVersion: 20 } as Partial<State>
     delete legacy.plotPaired
@@ -2694,6 +2805,15 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   expect(kaelLine(2)).toContain('outer pattern')
   expect(kaelLine(0)).not.toContain('clue-locked cache')
   expect(kaelLine(0)).not.toContain('outer pattern')
+
+  const outerKael = newState()
+  outerKael.story = 'epilogue'
+  outerKael.crew.kael = 0
+  outerKael.time = 12 * 60
+  outerKael.sites.solarspur = 'recovered'
+  outerKael.outerTriadDay = clearDay
+  outerKael.day = clearDays.find(day => day % 3 === 2)!
+  expect(interact(outerKael, { type: 'crew', id: 'kael' })).toContain('First light')
 
   const rainy = newState()
   rainy.story = 'epilogue'

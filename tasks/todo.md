@@ -1541,3 +1541,25 @@ Production-browser verification captured dim, maintained and strong Signal Hive 
 ### Task 142: Complete network-lighting docs and CI verification — completed
 
 R22 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 31 backlog briefs
+
+### Task 143: Add first-light Sunspire care synergy — completed
+
+Sunspire care now grants one bounded bonus Alloy during the existing first-light cache window. Ordinary care remains unchanged outside the window, and the shared synergy logic supplies the compact active-bonus label.
+
+### Task 144: Add sequence Rootvault care synergy — completed
+
+Rootvault care now grants one bounded bonus Glowseed after the cache has been recovered, representing mastery of the irrigation-arch sequence. Ordinary care remains unchanged before recovery.
+
+### Task 145: Add night Reeflight care synergy — completed
+
+Reeflight care now grants one bounded bonus Circuit during the existing nighttime green-flash cache window. Ordinary care remains unchanged in daylight.
+
+### Task 146: Record and complete outer triad signs — completed
+
+Correct care at Sunspire, Rootvault and Reeflight now records migration-safe signs in the expanded synergy record without disturbing the existing frontier triad. Completing all three in any order sets `outerTriadDay`, grants one bounded +25 XP completion reward and is covered by save v23 migration and validation tests.
+
+### Task 147: Surface outer triad progress and complete CI verification — completed
+
+The scanner casebook now summarizes all six stewardship signs without confusing outer signs with frontier-network links, adds a permanent outer-triad completion clue, and Kael can react to the completed border-patrol pattern. Production-browser verification showed the outer-triad casebook entries without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.

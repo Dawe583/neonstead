@@ -498,6 +498,26 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Inactive or incomplete-triad sites retain the dim R20 baseline.
 - Full local cloud CI passes before merge.
 
+### R23 · Outer triad mastery — completed
+
+**Goal:** bring the original three outer expeditions into the same light logic-mastery structure as Signal Hive, Sporeloom and Tidewell.
+
+**Planned scope**
+
+- Sunspire care gains a bounded bonus when performed during its first-light sign window.
+- Rootvault care gains a bounded bonus after the player has mastered its cache sequence by recovering the cache.
+- Reeflight care gains a bounded bonus during its nighttime green-flash sign window.
+- Correct care at all three records migration-safe signs and completes a separate outer triad once per save.
+- Casebook and dialogue surfaced progress without replacing the existing frontier triad.
+- Documentation and regression coverage were aligned with implementation.
+
+**Exit criteria**
+
+- Ordinary care loot, cooldowns, cache locks and the existing frontier triad remain unchanged.
+- The outer triad can be completed in any order and only once per save.
+- Save version increases with migration and validation coverage.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
