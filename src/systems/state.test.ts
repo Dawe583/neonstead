@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -3393,6 +3393,25 @@ describe('Relay road fast travel', () => {
     expect(coast.careReady).toBe(1)
     expect(coast.careActive).toBe(1)
     expect(zoneCarePatrol(s, 'coast').ready).toEqual(['reefpost'])
+  })
+
+  it('projects patrol previews to arrival time rather than departure time', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1).find(value => grandPatternNight(value))!
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'dunes', 'coast']
+    s.day = day
+    s.time = 18.8 * 60
+    s.sites.reefpost = 'charted'
+    const coast = travelRoutePreview(s, 'coast')!
+    expect(coast.careActive).toBe(1)
+
+    s.time = 11.5 * 60
+    s.sites.solarspur = 'charted'
+    expect(careSynergyKind(s, 'solarspur')).toBe('dawn')
+    const dunes = travelRoutePreview(s, 'dunes')!
+    expect(dunes.careReady).toBe(1)
+    expect(dunes.careActive).toBe(0)
   })
 
   it('reports active or ready patrol care after travel time advances', () => {
