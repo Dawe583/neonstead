@@ -1,7 +1,10 @@
+import type { DecorationId } from './colony'
+
 export const CARAVAN_SETTLERS = {
   mira: {
     name: 'Mira Sen', role: 'Caravan quartermaster', color: '#f2a66d', x: 37, y: 32, work: { x: 41, y: 30 },
     request: { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for the wagon brakes', complete: 'The brake shoes bite cleanly for the first time since the cold car. Mira presses a caravan token into your hand and immediately pretends it was nothing.' },
+    decorationReaction: { id: 'waylights' as DecorationId, text: 'The waylights make the square feel like a caravan rest stop that finally decided to stay.' },
     rain: 'The rain makes every rivet glow. For once, the wagons sound like roofs instead of drums.',
     aurora: 'The aurora turns the whole caravan green. Even the spare rope looks ceremonial tonight.',
     dust: 'The dust gets into every ledger line. I count the crates twice and the sky once.',
@@ -16,6 +19,7 @@ export const CARAVAN_SETTLERS = {
   tobin: {
     name: 'Tobin Vale', role: 'Wheelwright', color: '#c98768', x: 35, y: 34, work: { x: 40, y: 29 },
     request: { item: 'circuit' as const, amount: 1, label: 'one Circuit for the cold-box charger', complete: 'The cold-box hums without its usual cough. Tobin grins like the wagon itself just thanked him.' },
+    decorationReaction: { id: 'memoryBench' as DecorationId, text: 'That bench is good joinery. Sitting down long enough to remember somebody is its own kind of repair.' },
     rain: 'Rain in the wheel grease, light in the seams. Ugly weather, beautiful color.',
     aurora: 'Aurora nights make me want to grease every axle twice. Nobody knows why. I stopped asking.',
     dust: 'Dust is dry enough for the axles and mean enough for everything else.',
@@ -30,6 +34,7 @@ export const CARAVAN_SETTLERS = {
   ila: {
     name: 'Ila Ren', role: 'Blanket keeper', color: '#a9d984', x: 39, y: 34, work: { x: 48, y: 33 },
     request: { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for the seed pocket', complete: 'Ila folds the leaf into the blanket pocket. The green threads brighten, then settle like they recognize home.' },
+    decorationReaction: { id: 'memorialPlanter' as DecorationId, text: 'The flowers opened toward the blanket this morning. I am choosing to believe that means they know.' },
     rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
     aurora: 'The blanket loves the aurora. It hums so softly I have to hold my breath to hear it.',
     dust: 'The blanket goes quiet in the dust, like it is listening for feet on the road.',

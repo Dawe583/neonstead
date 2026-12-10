@@ -1684,6 +1684,40 @@ it('lets settled caravan members react to neon rain', () => {
   expect(interact(s, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.dialogue[chapter(s) - 1])
 })
 
+
+it('rotates settler decoration reactions into epilogue dialogue without replacing weather reactions', () => {
+  const cases = [
+    ['mira', 'waylights', 'caravan rest stop', 0],
+    ['tobin', 'memoryBench', 'good joinery', 1],
+    ['ila', 'memorialPlanter', 'flowers opened', 2],
+  ] as const
+  for (const [settler, decoration, phrase, index] of cases) {
+    const s = newState()
+    s.story = 'epilogue'
+    s.time = 8 * 60
+    s.caravan.arrived = true
+    s.caravan.requests[settler] = 'done'
+    const clearDays = Array.from({ length: 30 }, (_, i) => i + 1).filter(day => weatherAt('flats', day, 8 * 60).kind === 'clear')
+    const chapterDay = clearDays.find(day => (day + index) % 2 === 0)!
+    const reactionDay = clearDays.find(day => (day + index) % 2 === 1)!
+    s.day = reactionDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+    s.decorations.push(decoration)
+    expect(interact(s, { type: 'settler', id: settler })).toContain(phrase)
+    s.day = chapterDay
+    expect(interact(s, { type: 'settler', id: settler })).toBe(CARAVAN_SETTLERS[settler].dialogue[4])
+  }
+
+  const rainy = newState()
+  rainy.story = 'epilogue'
+  rainy.caravan.arrived = true
+  rainy.caravan.requests.mira = 'done'
+  rainy.decorations.push('waylights')
+  rainy.day = Array.from({ length: 30 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+  rainy.time = 8 * 60
+  expect(interact(rainy, { type: 'settler', id: 'mira' })).toBe(CARAVAN_SETTLERS.mira.rain)
+})
+
 it('lets recruited crew react to neon rain shelter routines', () => {
   const s = newState()
   s.crew.kael = 0
