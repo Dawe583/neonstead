@@ -851,6 +851,21 @@ describe('Sky scanner station', () => {
 
 
 
+  it('adds one bounded circuit when a calibrated relay steadies same-day scanning', () => {
+    const s = newState()
+    s.structures.push('observatory', 'relay')
+    s.inventory.circuit = 0
+    s.calibratedDay = s.day
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +2 Circuits')
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('calibrated relay phase')
+    expect(result).toContain('+1 extra circuit')
+    const after = interact(s, { type: 'scan' })
+    expect(after).toContain('already mapped')
+    expect(s.inventory.circuit).toBe(2)
+  })
+
   it('turns rare stormglass nights into bounded charged scanning opportunities', () => {
     const day = Array.from({ length: 240 }, (_, i) => i + 1)
       .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!

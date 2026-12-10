@@ -286,7 +286,9 @@ export function travelRoutePreview(s: State, zone: Zone) {
 }
 
 function scanCircuits(s: State) {
-  return (['aurora', 'stormglass'].includes(weatherAt('flats', s.day, s.time).kind) ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
+  return (['aurora', 'stormglass'].includes(weatherAt('flats', s.day, s.time).kind) ? 2 : 1)
+    + (s.arkProjects.includes('signalArchive') ? 1 : 0)
+    + Number(s.calibratedDay === s.day)
 }
 
 function smeltCircuits(s: State) {
@@ -980,7 +982,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       : weather === 'aurora'
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
       : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
-    return report(`${scanReport} Scanner forecast: ${forecast}.`, 'signal')
+    const calibration = s.calibratedDay === s.day ? ' The calibrated relay phase steadies the receiver for +1 extra circuit.' : ''
+    return report(`${scanReport}${calibration} Scanner forecast: ${forecast}.`, 'signal')
   }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
