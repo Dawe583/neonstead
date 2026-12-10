@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
-import { CAMP, CREW, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
 import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
@@ -370,7 +370,7 @@ export class ColonyScene extends Phaser.Scene {
     } else if (target.type === 'site-log' || target.type === 'site-cache') {
       this.ui.message(text, SITES[target.id].name)
     } else {
-      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : undefined
+      const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : target.type === 'decorate' ? DECORATIONS[target.id].name : undefined
       this.ui.message(text, source)
     }
     this.refresh()
