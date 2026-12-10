@@ -384,17 +384,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No additional runtime objects or per-frame drawing are introduced.
 - Full local cloud CI passes before merge.
 
-### R17 · Stewardship logic synergy — active expansion
+### R17 · Stewardship logic synergy — completed
 
 **Goal:** connect renewable frontier care back to the logic mechanisms players learned at each new expedition, making correct timing or calibration meaningfully rewarding without becoming required.
 
 **Planned scope**
 
-- Signal Hive care should yield one bounded extra Alloy when the relay is correctly calibrated that day.
-- Sporeloom care should yield one bounded extra Lumenleaf during local neon rain.
-- Tidewell care should yield one bounded extra Circuit beneath local aurora or stormglass skies.
-- Care labels and feedback should make active synergies legible without cluttering the compact HUD.
-- Documentation and regression coverage should remain aligned with implementation.
+- Signal Hive care yields one bounded extra Alloy when the relay is correctly calibrated that day.
+- Sporeloom care yields one bounded extra Lumenleaf during local neon rain.
+- Tidewell care yields one bounded extra Circuit beneath local aurora or stormglass skies.
+- Care labels and the live target prompt make active synergies legible without cluttering the compact HUD.
+- Documentation and regression coverage are aligned with implementation.
 
 **Exit criteria**
 

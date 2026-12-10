@@ -1412,97 +1412,22 @@ R16 documentation, changelog and task records now match the implemented visual i
 
 ## Phase 25 backlog briefs
 
-### Task 113: Add calibrated Signal Hive care synergy
+### Task 113: Add calibrated Signal Hive care synergy — completed
 
-Let Signal Hive care grant exactly one bonus Alloy when performed while the relay is correctly calibrated for the current day.
+Signal Hive care now grants exactly one bonus Alloy when performed while the relay is correctly calibrated for the current day. The ordinary reward, cooldown, XP and commendation behavior remain unchanged.
 
-**Acceptance criteria:**
-- [ ] Correct same-day calibration grants exactly +1 bonus Alloy on care.
-- [ ] Uncalibrated care keeps the existing single reward.
-- [ ] Cooldown, XP and commendation behavior remain unchanged.
-- [ ] Feedback explicitly credits the calibrated relay.
-- [ ] Tests cover calibrated and uncalibrated care.
+### Task 114: Add neon-rain Sporeloom care synergy — completed
 
-**Verification:** state tests, typecheck.
+Sporeloom care now grants exactly one bonus Lumenleaf when performed during local neon rain. The ordinary reward, cooldown, XP and cache-lock behavior remain unchanged outside that weather window.
 
-**Dependencies:** Tasks 88, 103
+### Task 115: Add charged-sky Tidewell care synergy — completed
 
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
+Tidewell care now grants exactly one bonus Circuit beneath local aurora or stormglass skies. The ordinary reward, cooldown, XP and cache-lock behavior remain unchanged outside charged weather.
 
-**Estimated scope:** Small: 2 files
+### Task 116: Clarify active stewardship synergy labels — completed
 
-### Task 114: Add neon-rain Sporeloom care synergy
+Ready care labels now gain a compact `· +1 bonus` suffix while their relevant synergy condition is active. The live target prompt also surfaces the current action label and remapped interaction key, so the synergy is visible in the compact HUD without opening a panel. Production-browser verification showed the active Signal Hive label without overflow.
 
-Let Sporeloom care grant exactly one bonus Lumenleaf when performed during local neon rain.
+### Task 117: Complete stewardship-synergy docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Local neon-rain care grants exactly +1 bonus crop.
-- [ ] Dry-weather care keeps the existing single reward.
-- [ ] Cache lock state and crop pairing state remain unchanged.
-- [ ] Feedback explicitly credits the rain.
-- [ ] Tests cover rain and dry care.
-
-**Verification:** state tests, typecheck.
-
-**Dependencies:** Tasks 99, 104
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 115: Add charged-sky Tidewell care synergy
-
-Let Tidewell care grant exactly one bonus Circuit when performed beneath local aurora or stormglass skies.
-
-**Acceptance criteria:**
-- [ ] Aurora or stormglass care grants exactly +1 bonus Circuit.
-- [ ] Clear or uncharged care keeps the existing single reward.
-- [ ] Cache lock state remains unchanged.
-- [ ] Feedback explicitly credits the charged sky.
-- [ ] Tests cover clear, aurora and stormglass care.
-
-**Verification:** state tests, typecheck.
-
-**Dependencies:** Tasks 100, 105
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 116: Clarify active stewardship synergy labels
-
-Make ready care labels concisely show active synergy conditions without exposing clutter or misleading unavailable states.
-
-**Acceptance criteria:**
-- [ ] Active synergy adds a compact marker or suffix to the relevant care label.
-- [ ] Inactive and cooldown labels remain unchanged.
-- [ ] Labels stay concise enough for compact HUD cards.
-- [ ] Tests cover active, inactive and cooldown labels.
-- [ ] Production browser check verifies no HUD overflow.
-
-**Verification:** state tests, typecheck, production browser check.
-
-**Dependencies:** Tasks 113–115
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 117: Complete stewardship-synergy docs and CI verification
-
-Update task records, roadmap and changelog for R17 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R17 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 113–116
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R17 documentation, changelog and task records now match the implemented synergy pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

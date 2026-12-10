@@ -224,11 +224,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 25: Stewardship logic synergy
 
-- [ ] Task 113: Add calibrated Signal Hive care synergy
-- [ ] Task 114: Add neon-rain Sporeloom care synergy
-- [ ] Task 115: Add charged-sky Tidewell care synergy
-- [ ] Task 116: Clarify active stewardship synergy labels
-- [ ] Task 117: Complete stewardship-synergy docs and CI verification
+- [x] Task 113: Add calibrated Signal Hive care synergy
+- [x] Task 114: Add neon-rain Sporeloom care synergy
+- [x] Task 115: Add charged-sky Tidewell care synergy
+- [x] Task 116: Clarify active stewardship synergy labels
+- [x] Task 117: Complete stewardship-synergy docs and CI verification
 
 ### Checkpoint: Launch confidence
 
