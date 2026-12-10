@@ -551,6 +551,10 @@ function puzzleAttempt(s: State, key: string) {
   return next
 }
 
+export function frontierTriadComplete(s: State) {
+  return Boolean(s.frontierTriadDay)
+}
+
 export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   const last = s.frontierCare[id]
   if (!last) return 0
@@ -960,7 +964,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       transfer(s.inventory, { circuit: 1 }, 1)
       synergy = ' The charged sky brightens the lens pattern: +1 bonus circuit.'
     }
-    if (synergyKind) s.frontierSynergy[a.id as FrontierSynergySiteId] ??= s.day
+    let triad = ''
+    if (synergyKind) {
+      s.frontierSynergy[a.id as FrontierSynergySiteId] ??= s.day
+      if (!s.frontierTriadDay && frontierSynergySiteIds.every(id => s.frontierSynergy[id])) {
+        s.frontierTriadDay = s.day
+        reward(s, 25)
+        triad = ' The frontier triad answers together: repeater, rain threads and charged lens now form one readable pattern. +25 XP.'
+      }
+    }
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++
@@ -971,7 +983,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     s.frontierCareStats[a.id] = stats
     reward(s, 10)
-    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}.${synergy} +10 XP.${commendation}`, 'tend')
+    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}.${synergy} +10 XP.${commendation}${triad}`, 'tend')
   }
   if (a.type === 'campfire') {
     if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')

@@ -702,6 +702,36 @@ describe('Frontier care opportunities', () => {
     expect(dry.frontierSynergy.sporeloom).toBeUndefined()
   })
 
+  it('recognizes the completed frontier triad exactly once in any order', () => {
+    const s = newState()
+    s.day = 2
+    s.time = 12 * 60
+    s.calibratedDay = 2
+    s.sites.signalhive = 'charted'
+    s.sites.sporeloom = 'charted'
+    s.sites.tidewell = 'charted'
+    interact(s, { type: 'site-care', id: 'sporeloom' })
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierTriadDay).toBe(0)
+    expect(s.xp).toBe(20)
+
+    s.day = 4
+    s.time = 22 * 60
+    const complete = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(complete).toContain('frontier triad')
+    expect(complete).toContain('+25 XP')
+    expect(s.frontierTriadDay).toBe(4)
+    expect(s.xp).toBe(55)
+    expect(journalEntries(s).some(entry => entry.id === 'clue-frontier-triad')).toBe(true)
+
+    s.day = 10
+    s.time = 22 * 60
+    const repeat = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(repeat).not.toContain('frontier triad')
+    expect(s.frontierTriadDay).toBe(4)
+    expect(s.xp).toBe(65)
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')

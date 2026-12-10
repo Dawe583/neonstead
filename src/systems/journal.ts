@@ -122,6 +122,16 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+  if (s.frontierTriadDay) {
+    entries.push({
+      id: 'clue-frontier-triad',
+      kind: 'clue',
+      title: 'Frontier triad complete',
+      meta: 'Scanner casebook',
+      body: 'Repeater phase, rain-thread timing and charged-lens care have all been read correctly. The outer frontier is not a riddle to brute force; it is a pattern the Warden now knows how to follow.',
+    })
+  }
+
   if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
     && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const).every(id => s.sites[id])) {
     entries.push({
