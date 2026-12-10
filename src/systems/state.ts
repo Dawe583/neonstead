@@ -436,7 +436,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
-  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown', { forecast: weatherAt('flats', s.day + 1, 8 * 60).label }) : text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
+  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown', { forecast: weatherAt('flats', s.day + 1, 22 * 60).label }) : text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
@@ -649,7 +649,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!s.inventory.alloy) return report('You need 1 Alloy for braces, seals and shutter pins.')
     s.inventory.alloy--
     s.securedDay = s.day
-    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
+    const forecast = weatherAt('flats', s.day + 1, 22 * 60).label.toLowerCase()
     return report(`Shelters secured against tomorrow’s ${forecast}.`, 'build')
   }
   if (a.type === 'smelt') {
@@ -674,7 +674,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
-    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label
+    const forecast = weatherAt('flats', s.day + 1, 22 * 60).label
     if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`)
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
     const circuits = scanCircuits(s)

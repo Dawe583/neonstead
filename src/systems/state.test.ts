@@ -600,7 +600,7 @@ describe('Sky scanner station', () => {
     const s = newState()
     s.structures.push('observatory')
     s.scannedDay = s.day
-    const tomorrow = weatherAt('flats', s.day + 1, 8 * 60).label
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60).label
     expect(actionLabel(s, { type: 'scan' })).toBe(`Sky scan mapped · ${tomorrow} tomorrow`)
   })
 
@@ -609,7 +609,7 @@ describe('Sky scanner station', () => {
     s.structures.push('observatory')
     s.inventory.circuit = 0
     const result = interact(s, { type: 'scan' })
-    const tomorrow = weatherAt('flats', s.day + 1, 8 * 60).label
+    const tomorrow = weatherAt('flats', s.day + 1, 22 * 60).label
     expect(result).toContain(`Scanner forecast: ${tomorrow} tomorrow.`)
     expect(s.inventory.circuit).toBe(1)
     expect(s.scannedDay).toBe(s.day)
