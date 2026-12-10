@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { SITES, siteIds } from './expedition'
+import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
+
+describe('frontier expedition sites', () => {
+  it('adds three reachable expedition sites beyond the legacy map edge', () => {
+    expect(siteIds).toEqual(['lantern', 'station', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'reefpost'])
+    expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 145, y: 13, name: 'Sunspire Array' })
+    expect(SITES.rootvault).toMatchObject({ zone: 'canopy', x: 30, y: 94, name: 'Rootvault Greenhouse' })
+    expect(SITES.reefpost).toMatchObject({ zone: 'coast', x: 126, y: 96, name: 'Reeflight Mooring' })
+    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+      const site = SITES[id]
+      expect(site.x).toBeGreaterThanOrEqual(0)
+      expect(site.y).toBeGreaterThanOrEqual(0)
+      expect(site.x).toBeLessThan(WIDTH)
+      expect(site.y).toBeLessThan(HEIGHT)
+      expect(zoneAt(site.x, site.y)).toBe(site.zone)
+      expect(zoneAt(site.log.x, site.log.y)).toBe(site.zone)
+      expect(zoneAt(site.cache.x, site.cache.y)).toBe(site.zone)
+      expect(terrain(site.log.x, site.log.y)).not.toBe('water')
+      expect(terrain(site.cache.x, site.cache.y)).not.toBe('water')
+      expect(walkable(site.log.x, site.log.y), `${id} log`).toBe(true)
+      expect(walkable(site.cache.x, site.cache.y), `${id} cache`).toBe(true)
+      expect(site.log.text.length).toBeGreaterThan(80)
+      expect(site.cache.text.length).toBeGreaterThan(40)
+    }
+  })
+})
