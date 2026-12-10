@@ -117,8 +117,19 @@ export function journalEntries(s: State): JournalEntry[] {
       body: chartedCareSites.map(id => {
         const readyIn = frontierCareReadyIn(s, id)
         const status = readyIn ? `ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : careSynergyKind(s, id) ? 'bonus active' : 'ready, no bonus'
-        return `${names[id]}: ${status}.`
+        const progress = s.frontierSynergy[id] ? 'sign recorded' : 'sign unrecorded'
+        return `${names[id]}: ${status}; ${progress}.`
       }).join(' '),
+    })
+  }
+
+  if (s.frontierTriadDay) {
+    entries.push({
+      id: 'clue-frontier-triad',
+      kind: 'clue',
+      title: 'Frontier triad complete',
+      meta: 'Scanner casebook',
+      body: 'Repeater phase, rain-thread timing and charged-lens care have all been read correctly. The outer frontier is not a riddle to brute force; it is a pattern the Warden now knows how to follow.',
     })
   }
 

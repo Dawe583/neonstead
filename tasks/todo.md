@@ -1453,3 +1453,25 @@ Journal regression tests confirm all live-sign entries remain in the `clue` kind
 ### Task 122: Complete casebook-live-signs docs and CI verification — completed
 
 R18 documentation, changelog and task records now match the implemented live casebook pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 27 backlog briefs
+
+### Task 123: Record correct stewardship signs — completed
+
+Signal Hive, Sporeloom and Tidewell now independently record the first day their care action is performed under the correct synergy condition. Ordinary care records nothing, repeated correct care preserves the first day, and save version 22 migrates and validates the new records.
+
+### Task 124: Recognize completed frontier triad — completed
+
+Recording all three correct stewardship signs in any order now completes the frontier triad once per save. Completion adds a modest one-time +25 XP reward and a permanent scanner-casebook recognition entry without changing ordinary care loot or cooldowns.
+
+### Task 125: Surface triad progress in casebook and dialogue — completed
+
+The stewardship casebook now distinguishes recorded and unrecorded signs alongside availability and cooldown state. Kael can also recognize the completed outer pattern in epilogue dialogue rotation without replacing existing logic reactions.
+
+### Task 126: Verify triad migration and gameplay flow — completed
+
+Version 21 saves migrate with empty triad progress, malformed sign records are rejected, cooldowns preserve recorded signs, and a production-browser path verified correct calibrated Signal Hive care recording its sign with the expected feedback. Renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 127: Complete frontier-triad docs and CI verification — completed
+
+R19 documentation, changelog and task records now match the implemented triad pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

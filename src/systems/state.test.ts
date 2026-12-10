@@ -681,6 +681,72 @@ describe('Frontier care opportunities', () => {
     expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
+  it('records the first correct stewardship sign without overwriting it', () => {
+    const s = newState()
+    s.day = 20
+    s.calibratedDay = 20
+    s.sites.signalhive = 'charted'
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierSynergy.signalhive).toBe(20)
+
+    s.day = 23
+    s.calibratedDay = 23
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierSynergy.signalhive).toBe(20)
+
+    const dry = newState()
+    dry.day = 5
+    dry.time = 12 * 60
+    dry.sites.sporeloom = 'charted'
+    interact(dry, { type: 'site-care', id: 'sporeloom' })
+    expect(dry.frontierSynergy.sporeloom).toBeUndefined()
+  })
+
+  it('recognizes the completed frontier triad exactly once in any order', () => {
+    const s = newState()
+    s.day = 2
+    s.time = 12 * 60
+    s.calibratedDay = 2
+    s.sites.signalhive = 'charted'
+    s.sites.sporeloom = 'charted'
+    s.sites.tidewell = 'charted'
+    interact(s, { type: 'site-care', id: 'sporeloom' })
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierTriadDay).toBe(0)
+    expect(s.xp).toBe(20)
+
+    s.day = 4
+    s.time = 22 * 60
+    const complete = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(complete).toContain('frontier triad')
+    expect(complete).toContain('+25 XP')
+    expect(s.frontierTriadDay).toBe(4)
+    expect(s.xp).toBe(55)
+    expect(journalEntries(s).some(entry => entry.id === 'clue-frontier-triad')).toBe(true)
+
+    s.day = 10
+    s.time = 22 * 60
+    const repeat = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(repeat).not.toContain('frontier triad')
+    expect(s.frontierTriadDay).toBe(4)
+    expect(s.xp).toBe(65)
+  })
+
+  it('rejects malformed frontier triad progress records', () => {
+    for (const invalid of [
+      { ...newState(), frontierSynergy: { signalhive: 'incorrect' } },
+      { ...newState(), frontierSynergy: { solarspur: 2 } },
+      { ...newState(), frontierTriadDay: -1 },
+    ]) {
+      vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
+      try {
+        expect(load()).toBeNull()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
@@ -1790,6 +1856,21 @@ describe('Lumenleaf rain pairing', () => {
     }
   })
 
+  it('migrates version 21 saves with empty frontier triad progress', () => {
+    const legacy = { ...newState(), saveVersion: 21 } as Partial<State>
+    delete legacy.frontierSynergy
+    delete legacy.frontierTriadDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierSynergy).toEqual({})
+      expect(restored.frontierTriadDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('migrates version 20 saves with unpaired Lumenleaf state', () => {
     const legacy = { ...newState(), saveVersion: 20 } as Partial<State>
     delete legacy.plotPaired
@@ -2579,9 +2660,14 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   kael.day = clearDay
   kael.time = 12 * 60
   kael.sites.tidewell = 'recovered'
-  const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
-  expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
-  expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)
+  kael.frontierTriadDay = clearDay
+  const clearDays = Array.from({ length: 40 }, (_, i) => i + 1)
+    .filter(day => weatherAt('flats', day, 12 * 60).kind === 'clear')
+  const kaelLine = (remainder: number) => interact({ ...kael, day: clearDays.find(day => day % 3 === remainder)! }, { type: 'crew', id: 'kael' })
+  expect(kaelLine(1)).toContain('clue-locked cache')
+  expect(kaelLine(2)).toContain('outer pattern')
+  expect(kaelLine(0)).not.toContain('clue-locked cache')
+  expect(kaelLine(0)).not.toContain('outer pattern')
 
   const rainy = newState()
   rainy.story = 'epilogue'
