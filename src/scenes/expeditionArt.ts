@@ -336,9 +336,15 @@ export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {
       project(restored ? 0xb8df8f : 0x6f7565, -4, -8, 3, 3)
       project(restored ? 0xb8df8f : 0x6f7565, 1, -8, 3, 3)
       project(0x43594d, -1, -7, 2, 5)
-    } else {
+    } else if (id === 'fabricator') {
       project(restored ? 0xf0b86d : 0x8d6f70, -5, -8, 10, 3)
       project(restored ? ivory : 0x747783, -1, -11, 2, 5)
+      project(0x43515d, -3, -5, 6, 2)
+    } else {
+      project(restored ? 0x9fdcff : 0x747783, -5, -8, 10, 2)
+      project(restored ? teal : 0x8d6f70, -1, -14, 2, 8)
+      project(restored ? ivory : 0x59636e, -4, -13, 3, 1)
+      project(restored ? ivory : 0x59636e, 2, -11, 3, 1)
       project(0x43515d, -3, -5, 6, 2)
     }
   }

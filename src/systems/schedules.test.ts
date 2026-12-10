@@ -83,6 +83,7 @@ describe('crew schedules', () => {
     expect(crewPosition('nova', 12 * 60, clearDay, true)).toEqual(CREW.nova.work)
     expect(crewPosition('nova', 12 * 60, clearDay, true, ['medbay'])).toEqual({ x: ARK_PROJECTS.medbay.x, y: ARK_PROJECTS.medbay.y })
     expect(crewPosition('kael', 12 * 60, clearDay, true, ['fabricator'])).toEqual({ x: ARK_PROJECTS.fabricator.x, y: ARK_PROJECTS.fabricator.y })
+    expect(crewPosition('lyra', 12 * 60, clearDay, true, ['signalArchive'])).toEqual({ x: ARK_PROJECTS.signalArchive.x, y: ARK_PROJECTS.signalArchive.y })
     expect(crewPosition('nova', 23 * 60, clearDay, true, ['medbay'])).toEqual(CREW.nova.rest)
     expect(crewPosition('nova', 12 * 60, rainyDay, true, ['medbay'])).toEqual(CREW.nova.rest)
     expect(crewPosition('nova', 12 * 60, clearDay, false, ['medbay'])).toEqual({ x: CREW.nova.x, y: CREW.nova.y })

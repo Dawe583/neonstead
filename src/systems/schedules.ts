@@ -40,6 +40,7 @@ export function settlerPosition(id: SettlerId, time: number, day: number, arkPro
 function crewWork(id: CrewId, arkProjects: readonly ArkProjectId[]): SchedulePoint {
   if (id === 'nova' && arkProjects.includes('medbay')) return { x: ARK_PROJECTS.medbay.x, y: ARK_PROJECTS.medbay.y }
   if (id === 'kael' && arkProjects.includes('fabricator')) return { x: ARK_PROJECTS.fabricator.x, y: ARK_PROJECTS.fabricator.y }
+  if (id === 'lyra' && arkProjects.includes('signalArchive')) return { x: ARK_PROJECTS.signalArchive.x, y: ARK_PROJECTS.signalArchive.y }
   return CREW[id].work
 }
 

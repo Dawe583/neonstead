@@ -105,7 +105,7 @@ ${project.effect}.`,
       kind: 'colony',
       title: 'The Ark breathes again',
       meta: 'All restoration projects complete',
-      body: 'The medbay hums, the hydroponic racks glow and the fabricator clicks through clean circuit traces. The Ark is no longer a monument at the edge of camp; people move through it as a place being carefully returned to life.',
+      body: 'The medbay hums, the hydroponic racks glow, the fabricator clicks through clean circuit traces and the signal archive turns old static into maps. The Ark is no longer a monument at the edge of camp; people move through it as a place being carefully returned to life.',
     })
   }
 
