@@ -74,6 +74,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private renderScale = 1
   private collapsedPanels = new Set<string>()
   private hudHidden = false
+  private photoMode = false
   private lastHudKey?: string
   private capturingBinding?: InputAction
 
@@ -104,6 +105,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private toggleHud() {
     this.hudHidden = !this.hudHidden
     this.storePanels()
+    this.paint()
+  }
+
+  private togglePhoto(open = !this.photoMode) {
+    if (this.photoMode === open) return
+    this.photoMode = open
+    this.colony.photo(open)
     this.paint()
   }
 
@@ -245,6 +253,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
+    } else if (this.photoMode && (key === 'Escape' || key === 'F8') && !event.repeat) {
+      this.togglePhoto(false)
+    } else if (key === 'F8' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
+      this.togglePhoto()
     } else if ((normalizeKeyEvent(event) === loadSettings().bindings.menu || key === 'Escape') && !event.repeat) {
       const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
       if (action === 'dismiss') this.dismissMessage()
@@ -264,6 +276,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private show(overlay?: Overlay) {
+    if (overlay) this.togglePhoto(false)
     this.overlay = overlay
     if (overlay === 'journal') {
       this.journalPage = 0
@@ -566,6 +579,21 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private hud(s: State) {
     const { w, h, mission, vitals, map, crew, pack } = this.layout
+    if (this.photoMode) {
+      const ctx = this.ctx
+      ctx.strokeStyle = 'rgba(245, 233, 221, .34)'
+      ctx.lineWidth = 2
+      for (const [x, y, sx, sy] of [[24, 24, 1, 1], [w - 24, 24, -1, 1], [24, h - 24, 1, -1], [w - 24, h - 24, -1, -1]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(x, y + sy * 28)
+        ctx.lineTo(x, y)
+        ctx.lineTo(x + sx * 28, y)
+        ctx.stroke()
+      }
+      this.panel({ x: w - 214, y: h - 58, w: 190, h: 36 }, gold)
+      this.button({ x: w - 206, y: h - 51, w: 174, h: 24 }, 'F8 / Esc · Exit photo', () => this.togglePhoto(false), false, true)
+      return
+    }
     const zoneId = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
     const zone = ZONES[zoneId]
     const weather = weatherAt(zoneId, s.day, s.time)
@@ -579,9 +607,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
     this.panel({ x: w - 432, y: 20, w: 412, h: 44 })
     this.text(clock, w - 418, 34, 13, ink, 650)
-    this.button({ x: w - 296, y: 28, w: 104, h: 28 }, `M · Music ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
-    this.button({ x: w - 185, y: 28, w: 80, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
-    this.button({ x: w - 98, y: 28, w: 74, h: 28 }, this.fieldMessage ? 'Menu' : 'Esc Menu', () => this.show('pause'))
+    this.button({ x: w - 312, y: 28, w: 70, h: 28 }, `M · ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
+    this.button({ x: w - 238, y: 28, w: 62, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
+    this.button({ x: w - 172, y: 28, w: 76, h: 28 }, 'F8 · Photo', () => this.togglePhoto())
+    this.button({ x: w - 92, y: 28, w: 56, h: 28 }, 'Menu', () => this.show('pause'))
 
     if (!this.hudHidden) {
     const expanded = colonyUnlocked(s)

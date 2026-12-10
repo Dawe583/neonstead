@@ -18,6 +18,7 @@ import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leav
 import { crewPosition, settlerPosition } from '../systems/schedules'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
+import { playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
@@ -124,6 +125,7 @@ export class ColonyScene extends Phaser.Scene {
   private activePlay = false
   private started = false
   private panelOpen = false
+  private photoMode = false
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
@@ -341,7 +343,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   perform() {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     if (this.room) {
       const { id, point } = this.room
       if (this.nearRoomExit()) return this.changeRoom()
@@ -390,7 +392,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   eat() {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     const energy = this.s.energy
     this.ui.message(eatCrop(this.s))
     this.feedback(this.s.energy > energy ? 'eat' : 'denied')
@@ -399,7 +401,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   shareMeal() {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     const roots = this.s.inventory.emberRoot
     this.ui.message(interact(this.s, { type: 'meal' }))
     this.feedback(this.s.inventory.emberRoot < roots ? 'rest' : 'denied')
@@ -408,7 +410,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   travel(zone?: Zone) {
-    if (!this.activePlay || this.panelOpen || this.transitioning) return
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
     if (this.room) {
       this.ui.message('Step outside before using the road beacon.', 'Road beacon')
       this.audio.play('denied')
@@ -437,6 +439,13 @@ export class ColonyScene extends Phaser.Scene {
 
   panel(open: boolean) {
     this.panelOpen = open
+    this.input.keyboard!.resetKeys()
+  }
+
+  photo(open: boolean) {
+    this.photoMode = open
+    this.target = undefined
+    this.moving = false
     this.input.keyboard!.resetKeys()
   }
 
@@ -517,7 +526,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncTarget() {
     this.target = undefined
-    if (!this.activePlay || this.transitioning || this.room || nearbyInterior(this.s)) return
+    if (!this.activePlay || this.transitioning || this.photoMode || this.room || nearbyInterior(this.s)) return
     this.target = currentTarget(this.s)
   }
 
@@ -660,13 +669,14 @@ export class ColonyScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     const dt = Math.min(delta, 50) / 1000
-    if (this.activePlay && !this.panelOpen && !this.transitioning) {
+    if (worldSimulationActive(this.activePlay, this.panelOpen, this.transitioning)) {
+      const inputBlocked = playerInputBlocked(this.panelOpen, this.photoMode)
       const held = (low: GameKey, high: GameKey) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
       const y = held('down', 'arrowDown') - held('up', 'arrowUp')
       let moving = false
-      if (x || y) {
+      if (!inputBlocked && (x || y)) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
         const len = Math.hypot(x, y)
         this.leadX = x / len * 15
@@ -724,12 +734,12 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
 
-    if (!this.activePlay || this.panelOpen) this.moving = false
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode)) this.moving = false
     this.updateFloaters(time)
     this.animateActors(time)
     this.audio.update()
     if (this.room) {
-      const station = !this.panelOpen && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
+      const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
       this.room.art.update(time, station, this.motionReduced())
     } else {
       this.cull()
