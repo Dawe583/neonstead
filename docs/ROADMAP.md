@@ -645,6 +645,23 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Compact UI remains readable at the current card size.
 - Full local cloud CI passes before merge.
 
+### R31 · Triad network resonance — active expansion
+
+**Goal:** reward maintaining complete frontier or outer network sets at the same time, turning individual care cooldowns into a legible patrol-planning puzzle.
+
+**Planned scope**
+
+- Add pure resonance helpers for the frontier and outer triads using existing network activation rules.
+- When all three links in a triad are simultaneously active, dawn production gains one bounded thematic resource: Circuit for frontier resonance and Glowseed for outer resonance.
+- Scanner-casebook stewardship copy should summarize whether each resonance is active or dormant.
+- No save state, cooldown, sign, network activation or Grand Pattern behavior changes.
+
+**Exit criteria**
+
+- Resonance requires the relevant triad completion plus all three links active at once.
+- Partial networks remain on their existing per-link production only.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

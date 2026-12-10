@@ -331,6 +331,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 178: Report patrol opportunities after travel
 - [x] Task 179: Verify patrol routing and complete docs/CI
 
+### Phase 39: Triad network resonance
+
+- [ ] Task 180: Derive frontier and outer network resonance
+- [ ] Task 181: Add bounded resonance dawn production
+- [ ] Task 182: Surface resonance states in the scanner casebook
+- [ ] Task 183: Verify network resonance and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

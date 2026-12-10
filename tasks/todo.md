@@ -1705,3 +1705,21 @@ After travel advances time and moves the player, feedback should name active cor
 ### Task 179: Verify patrol routing and complete docs/CI — completed
 
 Cover preview counts, marker priority, post-travel feedback, cooldown silence and uncharted-site silence. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
+
+## Phase 39 backlog briefs
+
+### Task 180: Derive frontier and outer network resonance
+
+Add pure helpers that return true only when the relevant triad is complete and all three of its network links are currently active under the existing sign freshness rules.
+
+### Task 181: Add bounded resonance dawn production
+
+Frontier resonance adds one Circuit at dawn; outer resonance adds one Glowseed at dawn. Production report lines must be explicit and partial networks must not trigger resonance.
+
+### Task 182: Surface resonance states in the scanner casebook
+
+Stewardship casebook copy should summarize frontier and outer resonance as active or dormant without obscuring per-site sign and cooldown details.
+
+### Task 183: Verify network resonance and complete docs/CI
+
+Cover dormant pre-completion networks, partial networks, frontier resonance, outer resonance, simultaneous resonance, production copy and casebook copy. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
