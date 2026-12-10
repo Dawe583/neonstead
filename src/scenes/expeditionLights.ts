@@ -13,6 +13,7 @@ export function expeditionSignalKey(s: State) {
   const hours = s.time / 60
   return [
     Number(hours >= 5.5 && hours < 12),
+    Number(hours < 5.5 || hours >= 19.5),
     Number(s.calibratedDay === s.day),
     weatherAt('canopy', s.day, s.time).kind,
     weatherAt('coast', s.day, s.time).kind,
@@ -22,12 +23,14 @@ export function expeditionSignalKey(s: State) {
     Number(frontierNetworkActive(s, 'solarspur')),
     Number(s.sites.rootvault === 'recovered'),
     Number(frontierNetworkActive(s, 'rootvault')),
+    Number(frontierNetworkActive(s, 'reefpost')),
   ].join('|')
 }
 
 export function expeditionSignalLights(s: State) {
   const hours = s.time / 60
   const sunActive = hours >= 5.5 && hours < 12
+  const reefActive = hours < 5.5 || hours >= 19.5
   const signalActive = s.calibratedDay === s.day
   const sporeActive = weatherAt('canopy', s.day, s.time).kind === 'neon-rain'
   const tideActive = ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)
@@ -37,9 +40,11 @@ export function expeditionSignalLights(s: State) {
   const sunNetwork = !sunActive && frontierNetworkActive(s, 'solarspur')
   const rootActive = s.sites.rootvault === 'recovered'
   const rootNetwork = !rootActive && frontierNetworkActive(s, 'rootvault')
+  const reefNetwork = !reefActive && frontierNetworkActive(s, 'reefpost')
   return {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
     rootvault: siteLight('rootvault', 0, -30, rootActive ? 51 : rootNetwork ? 38 : 30, 0x8ed0a2, rootActive ? .86 : rootNetwork ? .49 : .22, rootActive ? 5 : undefined),
+    reefpost: siteLight('reefpost', 0, -32, reefActive ? 54 : reefNetwork ? 38 : 30, 0x7fd6dc, reefActive ? .9 : reefNetwork ? .5 : .22, reefActive ? 6 : undefined),
     signalhive: siteLight('signalhive', 0, -42, signalActive ? 54 : signalNetwork ? 38 : 30, 0xa9a8ef, signalActive ? .92 : signalNetwork ? .52 : .24, signalActive ? 1 : undefined),
     sporeloom: siteLight('sporeloom', 0, -28, sporeActive ? 56 : sporeNetwork ? 40 : 32, 0xa9dfa5, sporeActive ? .9 : sporeNetwork ? .5 : .22, sporeActive ? 2 : undefined),
     tidewell: siteLight('tidewell', 0, -35, tideActive ? 58 : tideNetwork ? 41 : 32, 0x91c8ef, tideActive ? .94 : tideNetwork ? .52 : .22, tideActive ? 3 : undefined),

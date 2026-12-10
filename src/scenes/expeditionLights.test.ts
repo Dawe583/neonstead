@@ -158,6 +158,39 @@ describe('expedition signal lights', () => {
     }
   })
 
+  it('lights Reeflight strongly only during nighttime green flashes', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 12 * 60
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
+
+    s.time = 21 * 60
+    const active = expeditionSignalLights(s).reefpost
+    expect(active.intensity).toBeGreaterThan(.8)
+    expect(active.radius).toBeGreaterThan(45)
+    expect(active.color).toBe(0x7fd6dc)
+  })
+
+  it('uses a medium Reeflight glow for maintained outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 12 * 60
+    s.outerTriadDay = 8
+    s.frontierSynergy.reefpost = 10
+    const maintained = expeditionSignalLights(s).reefpost
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(32)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.time = 21 * 60
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeGreaterThan(.8)
+
+    s.time = 12 * 60
+    s.frontierSynergy.reefpost = 7
+    expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
+  })
+
   it('uses a medium Tidewell glow for maintained network links', () => {
     const s = newState()
     s.day = 13
