@@ -1268,24 +1268,9 @@ Sector-map road beacon destinations now include concise deterministic coming-nig
 
 Repeated care at each outer expedition site now increments migration-safe site-specific `frontierCareStats`. The second completed care awards a once-only stewardship commendation in concise field feedback and adds a permanent thematic expedition-journal entry without extra resources or required progression. Counts keep incrementing for feedback but commendations never duplicate, and malformed stats are rejected by save validation.
 
-### Task 80: Rotate settler night-watch positions
+### Task 80: Rotate settler night-watch positions — completed
 
-Give Mira, Tobin and Ila subtle deterministic evening positions around the caravan campfire and tents. The rotation should make night scenes feel inhabited without pathfinding, extra simulation state or performance cost.
-
-**Acceptance criteria:**
-- [ ] Settlers use deterministic evening/night positions distinct from daytime routines.
-- [ ] Positions remain walkable and visually clear around the camp.
-- [ ] Interaction targets continue to match the correct settler.
-- [ ] No persistent state or save migration is required.
-- [ ] Renderer object/flush budgets remain unchanged.
-
-**Verification:** focused camp/state tests, renderer smoke, production browser screenshot.
-
-**Dependencies:** Tasks 2, 7–10, 75
-
-**Files likely touched:** `src/systems/camp.ts`, `src/scenes/art.ts`, tests
-
-**Estimated scope:** Medium: 3–4 files
+Mira, Tobin and Ila now rotate through deterministic walkable night-watch positions around the caravan tents during evening and deep-night hours. Daytime work/commute behavior is unchanged, neon-rain sheltering still takes precedence, no persistent state was added and settler interaction targets derive from the same `settlerPosition` positions as the rendered sprites.
 
 ### Task 81: Make decoration lighting weather-reactive
 
