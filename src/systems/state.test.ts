@@ -546,6 +546,26 @@ describe('Weather preparation', () => {
   })
 })
 
+it('uses station feedback rather than denial for informational cooldown interactions', () => {
+  const s = newState()
+  s.structures.push('condenser', 'relay', 'habitat', 'refinery')
+  s.inventory.alloy = 4
+  s.condensedDay = s.day
+  s.tunedDay = s.day
+  s.securedDay = s.day
+  s.smeltedDay = s.day
+  const effects = new Map<string, string>()
+  for (const type of ['condense', 'tune', 'secure', 'smelt'] as const) {
+    interact(s, { type }, effect => { effects.set(type, effect) })
+  }
+  expect(Object.fromEntries(effects)).toEqual({
+    condense: 'water',
+    tune: 'signal',
+    secure: 'build',
+    smelt: 'build',
+  })
+})
+
 describe('Foundry conversion station', () => {
   it('requires the Scrap Foundry before converting alloy', () => {
     const s = newState()

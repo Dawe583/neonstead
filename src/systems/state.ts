@@ -640,7 +640,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'condense') {
     const tier = structureTier(s, 'condenser')
     if (!tier) return report('The Water Condenser is not online.')
-    if (s.condensedDay === s.day) return report('The condenser reservoir is still recharging.')
+    if (s.condensedDay === s.day) return report('The condenser reservoir is still recharging.', 'water')
     if (s.energy === maxEnergy(s)) return report('You are already fully rested.')
     const rain = weatherAt('flats', s.day, s.time).kind === 'neon-rain'
     const amount = condenseEnergy(s)
@@ -653,7 +653,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'tune') {
     if (!built(s, 'relay')) return report('The Signal Relay is not online.')
-    if (s.tunedDay === s.day) return report('The relay is already tuned for today.')
+    if (s.tunedDay === s.day) return report('The relay is already tuned for today.', 'signal')
     s.tunedDay = s.day
     s.inventory.circuit++
     reward(s, 10)
@@ -662,7 +662,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'secure') {
     if (!built(s, 'habitat')) return report('The Field Habitat is not online.')
-    if (s.securedDay === s.day) return report('The shelters are already secured for tonight.')
+    if (s.securedDay === s.day) return report('The shelters are already secured for tonight.', 'build')
     if (!s.inventory.alloy) return report('You need 1 Alloy for braces, seals and shutter pins.')
     s.inventory.alloy--
     s.securedDay = s.day
@@ -672,7 +672,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'smelt') {
     const tier = structureTier(s, 'refinery')
     if (!tier) return report('The Scrap Foundry is not online.')
-    if (s.smeltedDay === s.day) return report('The foundry crucible is still cooling.')
+    if (s.smeltedDay === s.day) return report('The foundry crucible is still cooling.', 'build')
     if (s.inventory.alloy < 2) return report('You need 2 spare Alloy for the crucible.')
     if (!s.energy) return report('Too tired. Rest at the lantern camp.')
     s.energy--
