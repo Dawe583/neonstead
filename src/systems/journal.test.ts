@@ -66,6 +66,29 @@ describe('expedition journal', () => {
     expect(journalEntries(newState()).some(entry => entry.id.startsWith('ark-'))).toBe(false)
   })
 
+
+  it('adds one colony milestone only after every decoration is placed', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench']
+    expect(journalEntries(s).some(entry => entry.id === 'colony-decorations-complete')).toBe(false)
+    s.decorations.push('beaconWindchime')
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(colony.map(entry => entry.id)).toEqual([
+      'colony-caravan',
+      'decoration-waylights',
+      'decoration-memorialPlanter',
+      'decoration-signalBanner',
+      'decoration-memoryBench',
+      'decoration-beaconWindchime',
+      'colony-decorations-complete',
+    ])
+    const milestone = colony.at(-1)!
+    expect(milestone.title).toBe('The colony square glows')
+    expect(milestone.meta).toBe('All decorations placed')
+    expect(milestone.body).toContain('not a requirement')
+  })
+
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
     expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
 

@@ -109,6 +109,16 @@ ${project.effect}.`,
     })
   }
 
+  if (decorationOrder.every(id => s.decorations.includes(id))) {
+    entries.push({
+      id: 'colony-decorations-complete',
+      kind: 'colony',
+      title: 'The colony square glows',
+      meta: 'All decorations placed',
+      body: 'Every fixed decoration plot in Neonstead is filled. The square glows because people chose to make it beautiful, not a requirement because the frontier demanded it.',
+    })
+  }
+
   return entries
 }
 
