@@ -120,7 +120,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 14: Post-launch customization and replayability
 
-- [ ] Task 42: Add placeable colony decorations
+- [x] Task 42: Add placeable colony decorations
 
 ### Checkpoint: Launch confidence
 
