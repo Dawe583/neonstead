@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CARAVAN_SETTLERS, caravanOrder } from './caravan'
+import { DECORATIONS } from './colony'
 import { walkable } from './world'
 
 describe('caravan settlers', () => {
@@ -21,4 +22,13 @@ describe('caravan settlers', () => {
     })
     expect(new Set(positions).size).toBe(positions.length)
   })
+
+  it('links every settler decoration reaction to a defined decoration', () => {
+    for (const id of caravanOrder) {
+      const reaction = CARAVAN_SETTLERS[id].decorationReaction
+      expect(DECORATIONS[reaction.id], `${id} reacts to ${reaction.id}`).toBeDefined()
+      expect(reaction.text.length).toBeGreaterThan(30)
+    }
+  })
+
 })
