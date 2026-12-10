@@ -307,17 +307,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Persistent state reuse is preferred; any new field requires migration and validation coverage.
 - Local cloud CI continues to enforce tests, production build, audit and renderer smoke budgets.
 
-### R13 · Weather-logic depth — active expansion
+### R13 · Weather-logic depth — completed
 
 **Goal:** deepen the light logic loop so weather knowledge changes moment-to-moment farming, relay travel and expedition readability while staying optional and bounded.
 
 **Planned scope**
 
-- Lumenleaf watering should gain a neon-rain pairing parallel to Emberroot’s ember-dust logic.
-- Correct relay calibration should lightly improve same-day route guidance rather than only scan reception.
-- Cache target rings should visually distinguish locked clue states from openable recovery targets.
-- The scanner casebook should recognize complete clue coverage with a compact milestone entry.
-- Documentation and regression checks should remain aligned with the implemented systems.
+- Lumenleaf watering now has a neon-rain pairing parallel to Emberroot’s ember-dust logic.
+- Correct relay calibration now lightly improves same-day route guidance as well as scan reception.
+- Cache target rings now visually distinguish locked clue states from openable recovery targets.
+- The scanner casebook now recognizes complete clue coverage with a compact milestone entry.
+- Documentation and regression checks stay aligned with the implemented systems.
 
 **Exit criteria**
 

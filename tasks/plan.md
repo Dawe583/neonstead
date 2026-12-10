@@ -192,11 +192,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 21: Weather-logic depth
 
-- [ ] Task 93: Add neon-rain Lumenleaf watering logic
-- [ ] Task 94: Reward calibrated relay route guidance
-- [ ] Task 95: Visualize cache lock readiness in target rings
-- [ ] Task 96: Add scanner casebook coverage milestone
-- [ ] Task 97: Complete weather-logic docs and CI verification
+- [x] Task 93: Add neon-rain Lumenleaf watering logic
+- [x] Task 94: Reward calibrated relay route guidance
+- [x] Task 95: Visualize cache lock readiness in target rings
+- [x] Task 96: Add scanner casebook coverage milestone
+- [x] Task 97: Complete weather-logic docs and CI verification
 
 ### Checkpoint: Launch confidence
 

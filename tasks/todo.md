@@ -1324,97 +1324,22 @@ R12 documentation, changelog and task records now match the implemented logic-fe
 
 ## Phase 21 backlog briefs
 
-### Task 93: Add neon-rain Lumenleaf watering logic
+### Task 93: Add neon-rain Lumenleaf watering logic — completed
 
-Let Lumenleaf watered during deterministic neon rain keep a migration-safe rain-charged pairing and yield one bounded bonus crop at harvest. Ordinary watering remains unchanged and never destroys seeds or crops.
+Lumenleaf watering during deterministic neon rain now records migration-safe `plotPaired` state and yields exactly one bounded bonus crop at harvest. Ordinary watering keeps existing yields, feedback explains whether a rain charge was kept, scanner-casebook copy covers both crop pairings and version 20 saves migrate to version 21.
 
-**Acceptance criteria:**
-- [ ] Watering during neon rain records migration-safe pairing state.
-- [ ] Correct pairing grants exactly one bonus Lumenleaf at harvest.
-- [ ] Ordinary watering keeps existing yields and behavior.
-- [ ] Feedback and scanner-casebook copy explain the weather logic.
-- [ ] Versioned saves migrate and validate the new state.
+### Task 94: Reward calibrated relay route guidance — completed
 
-**Verification:** state tests, typecheck, production browser check.
+Correct same-day relay phase calibration now shortens relay-guided travel by exactly five minutes. The bonus is reflected in action labels and sector-map route previews, combines predictably with the shuttle-bay improvement and disappears without penalty when the relay is not calibrated.
 
-**Dependencies:** Tasks 15, 86
+### Task 95: Visualize cache lock readiness in target rings — completed
 
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, `src/systems/journal.ts`
+Locked clue-driven cache targets now use a cyan interaction ring with small cyan glints, while openable or legacy cache targets retain the standard warm gold treatment. The state is derived at render time, adds no persistent data or world objects and was verified in a production-browser screenshot.
 
-**Estimated scope:** Medium: 3 files
+### Task 96: Add scanner casebook coverage milestone — completed
 
-### Task 94: Reward calibrated relay route guidance
+The scanner casebook now adds a deterministic “Casebook coverage complete” clue entry only after relay, crop-pairing and all three outer-cache clue families are unlocked. It is non-punitive, explicitly optional, adds no persistent state and disappears naturally when coverage is incomplete.
 
-Let correct same-day relay phase calibration reduce relay-guided travel time by five minutes, bounded by existing shuttle-bay improvements. Un calibrated travel keeps current timing and no penalty.
+### Task 97: Complete weather-logic docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Correct calibration reduces same-day travel time by exactly five minutes.
-- [ ] Shuttle-bay and calibration bonuses combine without breaking minimum sensible travel time.
-- [ ] Sector-map previews use the adjusted time.
-- [ ] Uncalibrated travel keeps existing 30/45-minute behavior.
-- [ ] Tests cover calibrated, uncalibrated and shuttle-bay combinations.
-
-**Verification:** state tests, typecheck.
-
-**Dependencies:** Tasks 64, 78, 83
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 95: Visualize cache lock readiness in target rings
-
-Use concise target-ring color treatment to distinguish locked clue-driven caches from ordinary openable interaction targets. This should aid readability without adding new world objects or renderer pressure.
-
-**Acceptance criteria:**
-- [ ] Locked outer-cache target rings are visually distinct.
-- [ ] Openable or legacy cache target rings keep the standard treatment.
-- [ ] No additional persistent state or animated world objects are added.
-- [ ] Renderer remains within the smoke budget.
-- [ ] Browser screenshot verifies the visual distinction.
-
-**Verification:** typecheck, production browser screenshot, renderer smoke.
-
-**Dependencies:** Tasks 84, 90
-
-**Files likely touched:** `src/scenes/ColonyScene.ts`
-
-**Estimated scope:** Small: 1 file
-
-### Task 96: Add scanner casebook coverage milestone
-
-Add a compact journal milestone when every current scanner-casebook clue family is unlocked. The milestone should celebrate coverage without implying required completion or adding save fields.
-
-**Acceptance criteria:**
-- [ ] Milestone appears only when relay, greenhouse and all outer-cache clues are unlocked.
-- [ ] Entry is deterministic and does not duplicate.
-- [ ] No persistent state is added.
-- [ ] Filter counts include the milestone naturally as a clue entry.
-- [ ] Tests cover incomplete and complete coverage.
-
-**Verification:** journal tests, typecheck, browser screenshot.
-
-**Dependencies:** Task 85
-
-**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 97: Complete weather-logic docs and CI verification
-
-Update task records, roadmap and changelog for R13 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R13 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 93–96
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R13 documentation, changelog and task records now match the implemented weather-logic systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
