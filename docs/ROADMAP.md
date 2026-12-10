@@ -221,7 +221,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - New visuals stay within the automated renderer smoke budget.
 - Runtime-only UI state cannot corrupt saves.
 
-### R9 · Frontier stewardship and shared stories — active expansion
+### R9 · Frontier stewardship and shared stories — completed
 
 **Goal:** connect the expanded outer frontier, deterministic weather preparation and settler life into low-pressure post-game stewardship rather than adding micromanagement.
 
@@ -231,7 +231,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Visible secured-shelter shutter states now make same-day weather preparation readable directly on built colony structures.
 - Settler campfire story evenings now rotate deterministic Mira/Tobin/Ila road stories with migration-safe once-per-day repetition.
 - Renewable frontier care opportunities now give the three outer expedition sites optional thematic three-day care interactions.
-- Photo-mode composition controls for screenshot framing without persisted UI state.
+- Photo-mode composition controls now provide clamped runtime-only screenshot framing without persisted UI state.
 
 **Exit criteria**
 
@@ -239,6 +239,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Repetition is bounded and never required for completion.
 - Save schema additions have migrations and validation tests.
 - Renderer and HUD budgets remain enforced by local cloud CI.
+
+### R10 · Route mastery and living frontier polish — active expansion
+
+**Goal:** make deterministic route planning, repeated stewardship and settler presence easier to read while preserving the low-pressure post-game loop.
+
+**Planned scope**
+
+- Relay route previews should surface destination night weather and correct shuttle-bay travel time before committing.
+- Repeated frontier care should earn bounded cosmetic commendations without creating a grind requirement.
+- Settler night presence should rotate around the caravan camp so evenings feel inhabited without extra simulation cost.
+- Decoration lighting should react subtly to deterministic weather while staying inside renderer budgets.
+- Photo mode should gain bounded framing pan controls that restore exactly after exit.
+
+**Exit criteria**
+
+- Previews and rotations are deterministic and tested.
+- Persistent additions have migrations and validation coverage.
+- New visuals remain optional, subtle and renderer-budget safe.
+- Runtime-only controls cannot affect saves.
 
 ### Post-launch expansion candidates
 
