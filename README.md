@@ -29,7 +29,7 @@ To play the browser build, run `npm run dev` and open the local Vite URL. Browse
 | **F11** or **Alt+Enter** | Toggle fullscreen and windowed mode |
 | **Tab**, **Enter** | Select and activate in-game buttons |
 
-Movement, interaction, quick-use and menu bindings can be remapped in **PC settings**. Settings also include English/Czech shell localization, HUD scale, reduced motion and independent music/effects mixing.
+Movement, interaction, quick-use and menu bindings can be remapped in **PC settings**. Settings include HUD scale, reduced motion and independent music/effects mixing. The launch interface is English-only.
 
 Follow the mission log and the gold objective marker. An arrow inside the clear play area points toward objectives outside it. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 
@@ -42,6 +42,7 @@ Look for the outlined squares on the sector map to find five frontier landmarks.
 ```sh
 npm test
 npm run build
+npm run perf:smoke
 npm run preview
 ```
 

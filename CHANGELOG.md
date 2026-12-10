@@ -12,15 +12,15 @@ All notable player-facing changes are documented here. This project uses semanti
 - Emberroot farming, shared meals, foundry alloy conversion, shelter weather preparation and visible construction staging.
 - Epilogue Ark restoration projects: the medbay permanently raises maximum energy and hydroponics adds bounded morning crop production.
 - Remappable movement, interaction, quick-use and menu bindings with collision-safe defaults.
-- Czech/English UI-shell localization with a persistent language setting.
-- Adjustable HUD scale, independent music/effects mixing, reduced-motion controls and stronger objective-marker contrast.
-- Save versioning, migrations and backup recovery for interrupted writes.
-- Visible release version metadata in the pause menu and development runtime.
+- English-only launch copy through a shared text pipeline, with recovery for older stored language settings.
+- Adjustable HUD scale, independent music/effects mixing, reduced-motion controls, stronger objective-marker contrast and a unified professional pixel-art floating interface.
+- Save versioning, migrations, backup recovery for interrupted writes and validated portable save-slot export/import.
+- Visible release version metadata in the pause menu and development/performance-debug runtime.
 
 ### Performance
 
 - Rebuilt rendering around texture atlases, baked static vector art, batched lighting, exact sprite culling and a 60 FPS frame cap.
-- Reduced representative WebGL flush pressure from hundreds of flushes per frame to single digits in local profiling.
+- Reduced representative WebGL flush pressure from hundreds of flushes per frame to single digits in local profiling, guarded by an automated production renderer smoke budget.
 - Compressed generated effect sheets as lossless WebP and split Phaser into a cacheable bundle chunk.
 
 ### Fixed
