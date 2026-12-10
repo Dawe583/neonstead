@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contains, escapeAction, escapeOverlay, hudLayout, initialCollapsedPanels, objectiveIndicator, patrolMarker } from './hudLayout'
+import { contains, escapeAction, escapeOverlay, hudLayout, initialCollapsedPanels, objectiveIndicator, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds } from './hudLayout'
 
 const overlap = (a: Bounds, b: Bounds) =>
@@ -105,6 +105,7 @@ describe('HUD scaling density', () => {
     expect(patrolMarker(0, 0, 1)).toBe('*')
     expect(patrolMarker(2, 0, 1)).toBe('+')
     expect(patrolMarker(2, 1, 1)).toBe('!')
+    expect(routeMarkerLegend()).toBe('!SIGN +CARE *CACHE')
   })
 
   it('still shrinks to fit small windows', () => {

@@ -24,7 +24,7 @@ import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEne
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import { actionLabel } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
-import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker } from './hudLayout'
+import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
 import { APP_VERSION } from '../version'
@@ -685,7 +685,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.drawMap(s, map.x + 25, map.y + 40)
     if (structureTier(s, 'relay') && !this.location) {
       const destinations = travelDestinations(s)
-      this.fitText(`ROAD BEACON · ${travelTimeMinutes(s)}M · WX/CARE`, map.x + 12, map.y + 197, map.w - 24, 6, muted, 400, 'left', pixelFont)
+      this.fitText(`ROAD · ${travelTimeMinutes(s)}M · ${routeMarkerLegend()}`, map.x + 12, map.y + 197, map.w - 24, 6, muted, 400, 'left', pixelFont)
       if (!destinations.length) {
         this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 24 }, 'Road beacon offline', () => undefined, true)
       } else {
