@@ -1659,3 +1659,10 @@ it('uses the wreck biome weather for dust salvage bonuses', () => {
   interact(s, { type: 'salvage', id })
   expect(s.inventory.alloy).toBe(WRECKS[id].alloy)
 })
+
+it('previews tomorrow’s weather in the camp rest action', () => {
+  const s = newState()
+  s.day = 8
+  const forecast = weatherAt('flats', 9, 8 * 60).label.toLowerCase()
+  expect(actionLabel(s, { type: 'camp' })).toBe(`Rest until morning · ${forecast} tomorrow`)
+})

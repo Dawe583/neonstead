@@ -424,7 +424,7 @@ export function actionLabel(s: State, a: Action): string {
     return text(tier === 1 ? 'action.build' : 'action.upgrade', { name: structureDisplayName(a.id), tier: tierLabel[tier], cost: formatCost(projectCost(s, a.id, tier)) })
   }
   if (a.type === 'salvage') return text(wreckInDust(s, a.id) ? 'action.salvageDust' : 'action.salvage')
-  if (a.type === 'camp') return text('action.camp')
+  if (a.type === 'camp') return text('action.camp', { forecast: text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind) })
   if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
   if (a.type === 'restore') {

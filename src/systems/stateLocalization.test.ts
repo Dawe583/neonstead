@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals())
 it('keeps gameplay text English even when an old save stored Czech', () => {
   czechStorage()
   const s = newState()
-  expect(actionLabel(s, { type: 'camp' })).toBe('Rest until morning')
+  expect(actionLabel(s, { type: 'camp' })).toMatch(/^Rest until morning · .+ tomorrow$/)
   expect(actionLabel(s, { type: 'supply' })).toBe('Open supply crate')
   expect(actionLabel(s, { type: 'crop' })).toBe('Till hydroponic bed')
   expect(itemDisplayName('seed')).toBe('Glowseed')

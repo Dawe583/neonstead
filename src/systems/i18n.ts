@@ -68,7 +68,7 @@ const en = {
   'structure.refinery': 'Scrap Foundry',
   'structure.observatory': 'Sky Scanner',
   'structure.greenhouse': 'Glowhouse',
-  'action.camp': 'Rest until morning',
+  'action.camp': 'Rest until morning · {forecast} tomorrow',
   'action.supply': 'Open supply crate',
   'crop.bare': 'Till hydroponic bed',
   'crop.tilled': 'Plant Glowseed',
