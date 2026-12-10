@@ -31,10 +31,27 @@ function settlerWork(id: SettlerId, arkProjects: readonly ArkProjectId[]): Sched
   return CARAVAN_SETTLERS[id].work
 }
 
+const NIGHT_WATCH: Record<SettlerId, SchedulePoint[]> = {
+  mira: [{ x: 37, y: 32 }, { x: 36, y: 32 }, { x: 38, y: 32 }],
+  tobin: [{ x: 35, y: 34 }, { x: 36, y: 34 }, { x: 35, y: 33 }],
+  ila: [{ x: 39, y: 34 }, { x: 40, y: 34 }, { x: 38, y: 35 }],
+}
+
+function settlerRest(id: SettlerId, time: number, day: number): SchedulePoint {
+  const settler = CARAVAN_SETTLERS[id]
+  const hours = time / 60
+  if (hours < 5.5 || hours >= 19.5) {
+    const watch = NIGHT_WATCH[id]
+    const index = Math.abs(day + Object.keys(NIGHT_WATCH).indexOf(id)) % watch.length
+    return watch[index]
+  }
+  return { x: settler.x, y: settler.y }
+}
+
 /** Deterministic caravan positions in tile coordinates; no hidden NPC simulation state is persisted. */
 export function settlerPosition(id: SettlerId, time: number, day: number, arkProjects: readonly ArkProjectId[] = []): SchedulePoint {
   const settler = CARAVAN_SETTLERS[id]
-  return commute({ x: settler.x, y: settler.y }, settlerWork(id, arkProjects), time, day)
+  return commute(settlerRest(id, time, day), settlerWork(id, arkProjects), time, day)
 }
 
 function crewWork(id: CrewId, arkProjects: readonly ArkProjectId[]): SchedulePoint {

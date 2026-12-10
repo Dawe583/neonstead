@@ -3,6 +3,7 @@ import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, crewOrder } from '../data/colony'
 import { ARK_PROJECTS } from '../data/story'
 import { weatherAt } from './weather'
+import { walkable } from '../data/world'
 import { crewPosition, settlerPosition } from './schedules'
 
 describe('settler schedules', () => {
@@ -12,8 +13,26 @@ describe('settler schedules', () => {
     for (const id of caravanOrder) {
       const settler = CARAVAN_SETTLERS[id]
       expect(settlerPosition(id, 12 * 60, clearDay)).toEqual(settler.work)
-      expect(settlerPosition(id, 23 * 60, clearDay)).toEqual({ x: settler.x, y: settler.y })
+      const night = settlerPosition(id, 23 * 60, clearDay)
+      expect(night.x).toBeGreaterThanOrEqual(35)
+      expect(night.x).toBeLessThanOrEqual(40)
+      expect(night.y).toBeGreaterThanOrEqual(32)
+      expect(night.y).toBeLessThanOrEqual(35)
       expect(settlerPosition(id, 12 * 60, clearDay)).toEqual(settlerPosition(id, 12 * 60, clearDay))
+    }
+  })
+
+  it('rotates settlers through deterministic walkable night-watch positions near the camp', () => {
+    for (const id of caravanOrder) {
+      const first = settlerPosition(id, 21 * 60, 4)
+      const second = settlerPosition(id, 21 * 60, 5)
+      expect(first).not.toEqual(second)
+      expect(settlerPosition(id, 21 * 60, 4)).toEqual(first)
+      expect(first.x).toBeGreaterThanOrEqual(35)
+      expect(first.x).toBeLessThanOrEqual(40)
+      expect(first.y).toBeGreaterThanOrEqual(32)
+      expect(first.y).toBeLessThanOrEqual(35)
+      expect(walkable(Math.round(first.x), Math.round(first.y))).toBe(true)
     }
   })
 
@@ -49,7 +68,7 @@ describe('settler schedules', () => {
       .find(day => weatherAt('flats', day, 12 * 60).kind === 'neon-rain')!
     expect(settlerPosition('ila', 12 * 60, clearDay)).toEqual(CARAVAN_SETTLERS.ila.work)
     expect(settlerPosition('ila', 12 * 60, clearDay, ['hydroponics'])).toEqual({ x: ARK_PROJECTS.hydroponics.x, y: ARK_PROJECTS.hydroponics.y })
-    expect(settlerPosition('ila', 23 * 60, clearDay, ['hydroponics'])).toEqual({ x: CARAVAN_SETTLERS.ila.x, y: CARAVAN_SETTLERS.ila.y })
+    expect(settlerPosition('ila', 23 * 60, clearDay, ['hydroponics'])).toEqual(settlerPosition('ila', 23 * 60, clearDay))
     expect(settlerPosition('ila', 12 * 60, rainyDay, ['hydroponics'])).toEqual({ x: CARAVAN_SETTLERS.ila.x, y: CARAVAN_SETTLERS.ila.y })
     expect(settlerPosition('mira', 12 * 60, clearDay, ['hydroponics'])).toEqual(CARAVAN_SETTLERS.mira.work)
   })
