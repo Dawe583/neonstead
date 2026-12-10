@@ -371,6 +371,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 200: Surface the bloomvault clue in the scanner casebook
 - [x] Task 201: Verify bloomvault production rendering and complete docs/CI
 
+### Phase 45: Dustglass window forecasting
+
+- [ ] Task 202: Derive deterministic Dustglass windows
+- [ ] Task 203: Surface Dustglass forecasts on the planning board
+- [ ] Task 204: Verify Dustglass forecasting and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
