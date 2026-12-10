@@ -4,6 +4,7 @@ import type { Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
+import { caravanCampVariant } from '../systems/camp'
 import { TILE, caravanArrived, colonyUnlocked, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
 import { blockLights, blockSprite } from './buildings'
@@ -927,7 +928,7 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
   return placed
 }
 
-function caravanCampArt(r: Ink) {
+function caravanCampArt(r: Ink, variant: 'day' | 'night' | 'weather') {
   // Covered wagon, its cold-box and a low campfire triangulated around two small tents.
   disk(r, 0x2a1c24, -22, -5, 5, 5)
   disk(r, 0x2a1c24, -7, -5, 5, 5)
@@ -959,6 +960,35 @@ function caravanCampArt(r: Ink) {
   r(0x3b2a2c, 0, -2, 5, 1)
   r(0x59413d, 24, -5, 8, 5)
   r(0x7d5a47, 25, -6, 6, 2)
+
+  r(0x2a1c24, 12, -25, 1, 15)
+  r(0x2a1c24, 34, -23, 1, 13)
+  r(0x4a3940, 12, -25, 23, 1)
+  if (variant === 'day') {
+    for (const [x, color] of [[15, 0x95e8df], [21, 0xd8b786], [28, 0xb990c9]] as const) {
+      r(0x2a1c24, x - 1, -24, 6, 1)
+      r(color, x, -23, 4, 6)
+      r(shade(color, -.28), x + 3, -23, 1, 6)
+    }
+    r(0xcde992, 25, -8, 2, 1)
+    r(0x95e8df, 28, -8, 2, 1)
+  } else if (variant === 'night') {
+    disk(r, 0xffc074, 13, -24, 5, 5, .18)
+    disk(r, 0xffc074, 34, -22, 5, 5, .16)
+    r(0x2a1c24, 12, -26, 3, 5)
+    r(0xffdf9a, 13, -25, 1, 2)
+    r(0x2a1c24, 33, -24, 3, 5)
+    r(0xffdf9a, 34, -23, 1, 2)
+    disk(r, 0xff9f6d, 2, -3, 6, 4, .2)
+    r(0xffdf9a, 1, -7, 2, 3)
+    r(0xff9f6d, 3, -6, 2, 2)
+  } else {
+    for (let row = 0; row < 6; row++) r(row < 2 ? 0x536171 : 0x303844, 21 - row, -11 + row, 12 + row * 2, 1)
+    r(0x95e8df, 22, -11, 9, 1, .55)
+    for (let i = 0; i < 8; i++) r(0x8ce9ff, -29 + i * 8, -30 + (i % 4) * 6, 1, 3, .42)
+    r(0x4a3940, 15, -24, 4, 2)
+    r(0x4a3940, 27, -24, 4, 2)
+  }
 }
 
 function constructionFrame(r: Ink) {
@@ -1027,8 +1057,10 @@ export class ObjectLayer {
     this.scaffolding = scaffolding
     const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
     this.image(...at(CAMP), campKey, 22 / 28)
-    const caravanKey = paint(scene, 'caravan-camp', 78, 42, 39, 36, caravanCampArt, { shadow: [0, 0, 31, 4] })
-    this.caravanCamp = this.image(...at({ x: 37, y: 33 }), caravanKey, 36 / 42).setVisible(false)
+    for (const variant of ['day', 'night', 'weather'] as const) {
+      paint(scene, `caravan-camp-${variant}`, 78, 42, 39, 36, r => caravanCampArt(r, variant), { shadow: [0, 0, 31, 4] })
+    }
+    this.caravanCamp = this.image(...at({ x: 37, y: 33 }), 'caravan-camp-day', 36 / 42).setVisible(false)
     for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
       paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
     }
@@ -1051,6 +1083,7 @@ export class ObjectLayer {
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
+    this.caravanCamp.setTexture(`caravan-camp-${caravanCampVariant(s)}`)
     this.caravanCamp.setVisible(caravanArrived(s))
   }
 }
