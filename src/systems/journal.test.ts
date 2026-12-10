@@ -52,4 +52,32 @@ describe('expedition journal', () => {
     expect(entries.some(entry => entry.kind === 'colony')).toBe(false)
   })
 
+
+  it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
+    expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
+
+    const mid = newState()
+    mid.story = 'triangulate'
+    const midChapters = journalEntries(mid).filter(entry => entry.kind === 'chapter')
+    expect(midChapters.map(entry => entry.id)).toEqual(['chapter-1'])
+    expect(midChapters[0].title).toBe('Chapter 01 · A Light in the Dust')
+    expect(midChapters[0].meta).toBe('Main story complete')
+    expect(midChapters[0].body).toContain('we saw your light')
+
+    const ark = newState()
+    ark.story = 'arkOpen'
+    expect(journalEntries(ark).filter(entry => entry.kind === 'chapter').map(entry => entry.id)).toEqual(['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4'])
+
+    const epilogue = newState()
+    epilogue.story = 'epilogue'
+    expect(journalEntries(epilogue).filter(entry => entry.kind === 'chapter').map(entry => entry.id)).toEqual(['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4', 'chapter-5'])
+  })
+
+  it('places chapter entries after the opening entry and before reference entries', () => {
+    const s = newState()
+    s.story = 'triangulate'
+    const entries = journalEntries(s)
+    expect(entries.map(entry => entry.id).slice(0, 3)).toEqual(['opening', 'chapter-1', 'sector-flats'])
+  })
+
 })

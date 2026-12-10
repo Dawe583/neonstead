@@ -1,15 +1,15 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { DECORATIONS, decorationOrder } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { FIRST_JOURNAL } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { caravanArrived } from './state'
+import { caravanArrived, chapter as storyChapter } from './state'
 import type { State } from './state'
 
 export type JournalEntry = {
   id: string
-  kind: 'journal' | 'sector' | 'site' | 'colony'
+  kind: 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
   title: string
   meta: string
   body: string
@@ -25,6 +25,18 @@ export function journalEntries(s: State): JournalEntry[] {
     meta: 'Day 1 · Ember Flats',
     body: FIRST_JOURNAL,
   }]
+
+  const completedThrough = s.story === 'epilogue' ? storyChapter(s) : storyChapter(s) - 1
+  for (const id of [1, 2, 3, 4, 5].filter(id => id <= completedThrough) as Array<keyof typeof CHAPTERS>) {
+    const chapter = CHAPTERS[id]
+    entries.push({
+      id: `chapter-${id}`,
+      kind: 'chapter',
+      title: `Chapter ${chapter.number} · ${chapter.name}`,
+      meta: 'Main story complete',
+      body: chapter.ending,
+    })
+  }
 
   for (const zone of sectorOrder.filter(zone => s.discovered.includes(zone))) {
     entries.push({
