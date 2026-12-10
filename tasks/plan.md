@@ -246,6 +246,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 126: Verify triad migration and gameplay flow
 - [x] Task 127: Complete frontier-triad docs and CI verification
 
+### Phase 28: Expedition signal lighting
+
+- [ ] Task 128: Add calibrated Signal Hive glow
+- [ ] Task 129: Add neon-rain Sporeloom glow
+- [ ] Task 130: Add charged-sky Tidewell glow
+- [ ] Task 131: Verify expedition lighting and renderer budget
+- [ ] Task 132: Complete expedition-lighting docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

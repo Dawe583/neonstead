@@ -441,6 +441,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Existing saves migrate without losing care progress.
 - Full local cloud CI passes before merge.
 
+### R20 · Expedition signal lighting — active expansion
+
+**Goal:** make the new outer-expedition logic readable directly in the world through restrained, performance-safe light feedback.
+
+**Planned scope**
+
+- Signal Hive should gain a stronger violet glow while the relay is correctly calibrated that day.
+- Sporeloom Terraces should gain a stronger green glow during local neon rain.
+- Tidewell Receiver should gain a stronger cyan glow beneath local aurora or stormglass skies.
+- Inactive conditions should keep only a dim mechanism glow, preserving mystery without noisy UI.
+- Dynamic-light caching and renderer budget should remain unchanged or explicitly verified.
+
+**Exit criteria**
+
+- Lighting is derived from the same state/weather logic as gameplay rather than duplicated conditions.
+- Effects remain within the existing batched lighting path and add no per-frame scene objects.
+- Production-browser screenshots verify active and inactive silhouettes.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
