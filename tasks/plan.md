@@ -132,7 +132,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 51: Show journal filter entry counts
 - [x] Task 52: Expand placeable colony decorations
 - [x] Task 53: Archive a completed decoration square
-- [ ] Task 54: Let settlers react to meaningful decorations
+- [x] Task 54: Let settlers react to meaningful decorations
 
 ### Checkpoint: Launch confidence
 
