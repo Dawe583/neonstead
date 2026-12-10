@@ -1478,97 +1478,22 @@ R19 documentation, changelog and task records now match the implemented triad pa
 
 ## Phase 28 backlog briefs
 
-### Task 128: Add calibrated Signal Hive glow
+### Task 128: Add calibrated Signal Hive glow — completed
 
-Add a restrained violet dynamic light at Glassline Signal Hive that is dim by default and strong while the relay is correctly calibrated that day.
+Glassline Signal Hive now keeps only a dim violet mechanism glow by default, while correct same-day relay calibration strengthens the light inside the existing batched dynamic-light path. The state key invalidates the cache when calibration validity changes.
 
-**Acceptance criteria:**
-- [ ] Correct same-day calibration produces the strong Signal Hive light state.
-- [ ] Missing or stale calibration produces only the dim mechanism glow.
-- [ ] The condition uses existing calibration state rather than duplicated phase logic.
-- [ ] Lights are emitted through the existing batched dynamic-light cache.
-- [ ] Tests cover active, stale and inactive calibration states.
+### Task 129: Add neon-rain Sporeloom glow — completed
 
-**Verification:** scene/system tests, typecheck.
+Sporeloom Terraces now keeps only a dim green growth glow by default, while local neon rain strengthens the light using the same `weatherAt` canopy condition as gameplay. The effect stays inside the existing batched dynamic-light path.
 
-**Dependencies:** Tasks 88, 108
+### Task 130: Add charged-sky Tidewell glow — completed
 
-**Files likely touched:** `src/scenes/ColonyScene.ts`, `src/scenes/expeditionLights.ts`, `src/scenes/expeditionLights.test.ts`
+Tidewell Receiver now keeps only a dim cyan receiver glow by default, while local aurora or stormglass skies strengthen the light using the same `weatherAt` coast condition as gameplay. The effect stays inside the existing batched dynamic-light path.
 
-**Estimated scope:** Small: 3 files
+### Task 131: Verify expedition lighting and renderer budget — completed
 
-### Task 129: Add neon-rain Sporeloom glow
+Production-browser screenshots verified dim versus active Signal Hive lighting plus active Sporeloom and Tidewell glow states. Dynamic-light cache state changed correctly across condition changes, and renderer smoke remained at 4.00 WebGL flushes per frame.
 
-Add a restrained green dynamic light at Sporeloom Terraces that is dim by default and strong during local neon rain.
+### Task 132: Complete expedition-lighting docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Local neon rain produces the strong Sporeloom light state.
-- [ ] Dry canopy weather produces only the dim growth glow.
-- [ ] The condition uses `weatherAt` for the canopy rather than duplicating weather tables.
-- [ ] Lights are emitted through the existing batched dynamic-light cache.
-- [ ] Tests cover rain and dry states.
-
-**Verification:** scene/system tests, typecheck.
-
-**Dependencies:** Tasks 99, 109
-
-**Files likely touched:** `src/scenes/ColonyScene.ts`, `src/scenes/expeditionLights.ts`, `src/scenes/expeditionLights.test.ts`
-
-**Estimated scope:** Small: 3 files
-
-### Task 130: Add charged-sky Tidewell glow
-
-Add a restrained cyan dynamic light at Tidewell Receiver that is dim by default and strong beneath local aurora or stormglass skies.
-
-**Acceptance criteria:**
-- [ ] Local aurora or stormglass produces the strong Tidewell light state.
-- [ ] Clear, rain or dust weather produces only the dim receiver glow.
-- [ ] The condition uses `weatherAt` for the coast rather than duplicating weather tables.
-- [ ] Lights are emitted through the existing batched dynamic-light cache.
-- [ ] Tests cover clear, aurora and stormglass states.
-
-**Verification:** scene/system tests, typecheck.
-
-**Dependencies:** Tasks 100, 110
-
-**Files likely touched:** `src/scenes/ColonyScene.ts`, `src/scenes/expeditionLights.ts`, `src/scenes/expeditionLights.test.ts`
-
-**Estimated scope:** Small: 3 files
-
-### Task 131: Verify expedition lighting and renderer budget
-
-Verify the visual difference in production-browser screenshots and ensure lighting remains batched within the renderer smoke budget.
-
-**Acceptance criteria:**
-- [ ] Active-condition screenshots visibly distinguish all three expedition glow states.
-- [ ] At least one inactive state remains visibly restrained.
-- [ ] Dynamic-light caching does not go stale when conditions change.
-- [ ] Renderer smoke remains within the existing 10-flush budget.
-- [ ] Build and typecheck pass.
-
-**Verification:** production browser screenshots, renderer smoke, build/typecheck.
-
-**Dependencies:** Tasks 128–130
-
-**Files likely touched:** verification evidence only unless defects are found
-
-**Estimated scope:** Medium: verification
-
-### Task 132: Complete expedition-lighting docs and CI verification
-
-Update task records, roadmap and changelog for R20 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R20 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 128–131
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R20 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

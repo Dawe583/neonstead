@@ -248,11 +248,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 28: Expedition signal lighting
 
-- [ ] Task 128: Add calibrated Signal Hive glow
-- [ ] Task 129: Add neon-rain Sporeloom glow
-- [ ] Task 130: Add charged-sky Tidewell glow
-- [ ] Task 131: Verify expedition lighting and renderer budget
-- [ ] Task 132: Complete expedition-lighting docs and CI verification
+- [x] Task 128: Add calibrated Signal Hive glow
+- [x] Task 129: Add neon-rain Sporeloom glow
+- [x] Task 130: Add charged-sky Tidewell glow
+- [x] Task 131: Verify expedition lighting and renderer budget
+- [x] Task 132: Complete expedition-lighting docs and CI verification
 
 ### Checkpoint: Launch confidence
 
