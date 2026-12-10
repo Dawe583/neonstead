@@ -315,7 +315,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 168: Design same-day six-sign checklist states
 - [x] Task 169: Surface the checklist in the scanner casebook
 - [x] Task 170: Verify alignment checklist in production UI
-- [ ] Task 171: Complete alignment checklist docs and CI
+- [x] Task 171: Complete alignment checklist docs and CI
 
 ### Checkpoint: Launch confidence
 

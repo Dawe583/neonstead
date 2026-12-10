@@ -1666,6 +1666,6 @@ Show a compact live six-sign checklist only on unlocked alignment days before Gr
 
 Cover hidden ordinary days, hidden locked days, mixed progress states, night-open states and post-completion hiding with focused tests. Verify the rendered journal card in production browser without overflow and keep renderer smoke within budget.
 
-### Task 171: Complete alignment checklist docs and CI
+### Task 171: Complete alignment checklist docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main`.
