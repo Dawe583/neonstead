@@ -20,7 +20,8 @@
     "assets:atlas": "node tools/pack-atlas.mjs",
     "assets:sfx": "node tools/render-sfx.mjs",
     "tools:desktop": "bash tools/install-desktop-tools.sh",
-    "tools:skills": "bash tools/install-agent-skills.sh"
+    "tools:skills": "bash tools/install-agent-skills.sh",
+    "audit:prod": "npm audit --omit=dev"
   },
   "dependencies": {
     "easystarjs": "^0.4.4",

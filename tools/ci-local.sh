@@ -16,6 +16,9 @@ npm ci --ignore-scripts
 printf 'Running tests...\n'
 npm test
 
+printf 'Auditing production dependencies...\n'
+npm run audit:prod
+
 printf 'Building production web assets...\n'
 npm run build
 

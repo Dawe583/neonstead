@@ -8,3 +8,7 @@ describe('desktop release artifact naming', () => {
     expect(packageConfig.build.mac.artifactName).toBe('${productName}-${version}-mac-${arch}.${ext}')
   })
 })
+
+it('keeps production dependency audit enforcement in local CI', () => {
+  expect(packageConfig.scripts['audit:prod']).toBe('npm audit --omit=dev')
+})
