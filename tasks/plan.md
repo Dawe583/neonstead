@@ -156,7 +156,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 69: Give shelter preparation clear next-day consequences
 - [x] Task 70: Add rare hybrid stormglass weather
 - [x] Task 71: Add a compact colony photo mode
-- [ ] Task 72: Add a second wave of expressive colony decorations
+- [x] Task 72: Add a second wave of expressive colony decorations
 
 ### Checkpoint: Launch confidence
 

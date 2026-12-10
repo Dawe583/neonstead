@@ -212,7 +212,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Shelter preparation now has clear next-day supply consequences during adverse weather.
 - Rare hybrid stormglass weather now adds deterministic cyan-amber nights, scanner recognition, crew/settler reactions and bounded scan opportunities.
 - Compact colony photo mode now hides floating HUD chrome for screenshot-friendly inspection while keeping the living world visible.
-- Second wave of expressive fixed-plot decorations using the persistent palette system.
+- Second wave of expressive fixed-plot decorations now adds the Ark memory arch, Seed tapestry and Tide-glass lantern through the persistent palette/journal system.
 
 **Exit criteria**
 
