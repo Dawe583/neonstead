@@ -232,14 +232,22 @@ describe('expedition journal', () => {
     s.sites.solarspur = 'charted'
     s.sites.rootvault = 'recovered'
     s.sites.reefpost = 'charted'
-    s.frontierSynergy = { solarspur: 10, rootvault: 10, reefpost: 10 }
+    s.frontierSynergy = { solarspur: 10, rootvault: 10, reefpost: 7 }
     s.outerTriadDay = 10
 
     const summary = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
-    expect(summary?.body).toContain('Sunspire care: bonus active; sign recorded')
-    expect(summary?.body).toContain('Rootvault care: bonus active; sign recorded')
-    expect(summary?.body).toContain('Reeflight care: ready, no bonus; sign recorded')
-    expect(summary?.body).not.toContain('network dormant')
+    expect(summary?.body).toContain('Sunspire care: bonus active; sign recorded; network active')
+    expect(summary?.body).toContain('Rootvault care: bonus active; sign recorded; network active')
+    expect(summary?.body).toContain('Reeflight care: ready, no bonus; sign recorded; network dormant')
+
+    const incomplete = newState()
+    incomplete.day = 10
+    incomplete.time = 8 * 60
+    incomplete.sites.solarspur = 'charted'
+    incomplete.frontierSynergy.solarspur = 10
+    const unlinked = journalEntries(incomplete).find(entry => entry.id === 'clue-care-synergy')
+    expect(unlinked?.body).toContain('Sunspire care: bonus active; sign recorded')
+    expect(unlinked?.body).not.toContain('network active')
 
     const complete = journalEntries(s).find(entry => entry.id === 'clue-outer-triad')
     expect(complete?.kind).toBe('clue')
