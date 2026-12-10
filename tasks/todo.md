@@ -1475,3 +1475,25 @@ Version 21 saves migrate with empty triad progress, malformed sign records are r
 ### Task 127: Complete frontier-triad docs and CI verification — completed
 
 R19 documentation, changelog and task records now match the implemented triad pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 28 backlog briefs
+
+### Task 128: Add calibrated Signal Hive glow — completed
+
+Glassline Signal Hive now keeps only a dim violet mechanism glow by default, while correct same-day relay calibration strengthens the light inside the existing batched dynamic-light path. The state key invalidates the cache when calibration validity changes.
+
+### Task 129: Add neon-rain Sporeloom glow — completed
+
+Sporeloom Terraces now keeps only a dim green growth glow by default, while local neon rain strengthens the light using the same `weatherAt` canopy condition as gameplay. The effect stays inside the existing batched dynamic-light path.
+
+### Task 130: Add charged-sky Tidewell glow — completed
+
+Tidewell Receiver now keeps only a dim cyan receiver glow by default, while local aurora or stormglass skies strengthen the light using the same `weatherAt` coast condition as gameplay. The effect stays inside the existing batched dynamic-light path.
+
+### Task 131: Verify expedition lighting and renderer budget — completed
+
+Production-browser screenshots verified dim versus active Signal Hive lighting plus active Sporeloom and Tidewell glow states. Dynamic-light cache state changed correctly across condition changes, and renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 132: Complete expedition-lighting docs and CI verification — completed
+
+R20 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

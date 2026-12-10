@@ -32,6 +32,7 @@ import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
+import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
 
 export const VIEW = { width: 1024, height: 648 }
@@ -840,7 +841,7 @@ export class ColonyScene extends Phaser.Scene {
   private dynamicLights(time: number) {
     const variantKey = decorationOrderKey(this.s)
     const decorationWeather = weatherAt('flats', this.s.day, this.s.time).kind
-    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather].join('|')
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather, expeditionSignalKey(this.s)].join('|')
     if (key !== this.dynamicLightKey) {
       this.dynamicLightKey = key
       this.dynamicLightCache = []
@@ -895,6 +896,7 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.decorations.includes('arkMemoryArch')) decorationAt(DECORATIONS.arkMemoryArch, 0, -18, 24, palette('arkMemoryArch').signal, .55)
     if (this.s.decorations.includes('seedTapestry')) decorationAt(DECORATIONS.seedTapestry, 0, -13, 18, palette('seedTapestry').accent, .35)
     if (this.s.decorations.includes('tideGlassLantern')) decorationAt(DECORATIONS.tideGlassLantern, 0, -17, 25, palette('tideGlassLantern').glow, .8)
+    for (const light of Object.values(expeditionSignalLights(this.s))) lights.push(light)
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })

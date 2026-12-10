@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { newState } from '../systems/state'
+import { weatherAt } from '../systems/weather'
+import { expeditionSignalLights } from './expeditionLights'
+
+describe('expedition signal lights', () => {
+  it('keeps Signal Hive dim unless the relay is calibrated for the current day', () => {
+    const s = newState()
+    s.day = 20
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
+    s.calibratedDay = 19
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
+    s.calibratedDay = 20
+    const active = expeditionSignalLights(s).signalhive
+    expect(active.intensity).toBeGreaterThan(.8)
+    expect(active.radius).toBeGreaterThan(45)
+    expect(active.color).toBe(0xa9a8ef)
+  })
+
+  it('keeps Sporeloom dim except during local neon rain', () => {
+    const dry = newState()
+    dry.day = 5
+    dry.time = 12 * 60
+    expect(expeditionSignalLights(dry).sporeloom.intensity).toBeLessThan(.35)
+
+    const rain = newState()
+    rain.day = 2
+    rain.time = 12 * 60
+    const active = expeditionSignalLights(rain).sporeloom
+    expect(active.intensity).toBeGreaterThan(.8)
+    expect(active.radius).toBeGreaterThan(45)
+    expect(active.color).toBe(0xa9dfa5)
+  })
+
+
+  it('keeps Tidewell dim except beneath charged coastal skies', () => {
+    const clear = newState()
+    clear.day = 13
+    clear.time = 22 * 60
+    expect(expeditionSignalLights(clear).tidewell.intensity).toBeLessThan(.35)
+
+    for (const [day, kind] of [[4, 'aurora'], [10, 'stormglass']] as const) {
+      const charged = newState()
+      charged.day = day
+      charged.time = 22 * 60
+      const active = expeditionSignalLights(charged).tidewell
+      expect(weatherAt('coast', charged.day, charged.time).kind).toBe(kind)
+      expect(active.intensity).toBeGreaterThan(.82)
+      expect(active.radius).toBeGreaterThan(46)
+      expect(active.color).toBe(0x91c8ef)
+    }
+  })
+
+})
