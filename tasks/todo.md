@@ -780,6 +780,33 @@ Steps:
 
 ---
 
+
+## Task 47: Add the Ark fabricator restoration project
+
+Goal: deepen the epilogue restoration loop with a third project that changes a recurring production action instead of only adding lore.
+
+Behavior:
+
+- Add a Restore Ark fabricator station to the epilogue Ark restoration project set.
+- Restoration charges 2 Alloy + 2 Circuits once, grants the existing restoration XP flow and persists through the existing `arkProjects` save collection.
+- Once restored, each Scrap Foundry smelt produces one additional Circuit.
+- Smelt labels and feedback accurately show the improved yield; duplicate restoration remains impossible.
+- The project has distinct pixel-art station/icon detail on the Ark exterior.
+
+Verification:
+
+- Unit tests cover restoration cost/persistence, objective counts, duplicate rejection, smelt yield before/after and validation of the expanded project set.
+- Production browser verification confirms target interaction and Ark art render.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend story project data and smelt yield logic.
+- Add Ark exterior project art.
+- Verify production interaction and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
