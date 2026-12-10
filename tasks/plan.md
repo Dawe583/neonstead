@@ -129,7 +129,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 48: Add expedition journal entry filters
 - [x] Task 49: Archive completed Ark restoration projects
 - [x] Task 50: Give decoration placement distinct feedback
-- [ ] Task 51: Show journal filter entry counts
+- [x] Task 51: Show journal filter entry counts
 
 ### Checkpoint: Launch confidence
 
