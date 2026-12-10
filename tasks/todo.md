@@ -1193,9 +1193,9 @@ Verification:
 
 ## Phase 15 backlog briefs
 
-### Task 63: Restore the Ark signal archive for Lyra
+### Task 63: Restore the Ark signal archive for Lyra — completed
 
-Add a fourth Ark restoration project themed around Lyra’s cartography work. It should create a visible work routine, improve or deepen scanner/signal utility, extend objective restoration counts and receive journal/art/test coverage.
+Added the fourth Ark restoration project at the Ark signal archive. Lyra now works there during clear daytime hours after restoration; sky scans yield one additional Circuit and report second-night forecasts, including multi-zone tier-II scanner output. Objective counts, journal completion, dedicated station art and regression coverage are included.
 
 ### Task 64: Restore the Ark shuttle bay for Jax
 

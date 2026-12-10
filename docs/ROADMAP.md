@@ -191,7 +191,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Candidate scope**
 
-- Complete the Ark restoration set with Lyra- and Jax-themed spaces.
+- Complete the Ark restoration set with crew-themed spaces; Lyra’s signal archive is complete and Jax’s shuttle bay remains.
 - Add renewable low-pressure settler supply requests.
 - Let colony comfort unlock cosmetic decoration variants.
 - Add a reflective completion moment that acknowledges a fully restored Ark and decorated colony while preserving post-game play.

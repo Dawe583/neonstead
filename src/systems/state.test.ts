@@ -664,6 +664,22 @@ describe('Sky scanner station', () => {
     expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-night forecast')
   })
 
+
+  it('combines scanner tier II zones with the archive’s second-night forecast', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.upgrades.observatory = 2
+    s.discovered = ['flats', 'coast']
+    s.arkProjects.push('signalArchive')
+    const result = interact(s, { type: 'scan' })
+    const flatsNext = weatherAt('flats', s.day + 2, 22 * 60).label
+    const coastNext = weatherAt('coast', s.day + 2, 22 * 60).label
+    expect(result).toContain(`Ember Flats: ${flatsNext}`)
+    expect(result).toContain(`Ion Coast: ${coastNext}`)
+    expect(result).toContain('the next night')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-zone, 2-night forecast')
+  })
+
   it('expands scan feedback to discovered zones at scanner tier II', () => {
     const s = newState()
     s.structures.push('observatory')
