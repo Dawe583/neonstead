@@ -1,7 +1,7 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { DECORATIONS, decorationOrder } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
+import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { caravanArrived, chapter as storyChapter } from './state'
@@ -84,6 +84,19 @@ export function journalEntries(s: State): JournalEntry[] {
         body: settler.request.complete,
       })
     }
+  }
+
+  for (const id of arkProjectOrder.filter(id => s.arkProjects.includes(id))) {
+    const project = ARK_PROJECTS[id]
+    entries.push({
+      id: `ark-${id}`,
+      kind: 'colony',
+      title: project.label,
+      meta: 'Ark restoration complete',
+      body: `${project.response}
+
+${project.effect}.`,
+    })
   }
 
   for (const id of decorationOrder.filter(id => s.decorations.includes(id))) {

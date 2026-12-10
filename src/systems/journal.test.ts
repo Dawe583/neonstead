@@ -53,6 +53,19 @@ describe('expedition journal', () => {
   })
 
 
+
+  it('archives completed Ark restoration projects in project order', () => {
+    const s = newState()
+    s.arkProjects = ['fabricator', 'medbay']
+    const entries = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(entries.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-fabricator'])
+    expect(entries[0].title).toBe('Restore Ark medbay')
+    expect(entries[0].meta).toBe('Ark restoration complete')
+    expect(entries[0].body).toContain('clean oxygen metrics')
+    expect(entries[0].body).toContain('+2 maximum energy')
+    expect(journalEntries(newState()).some(entry => entry.id.startsWith('ark-'))).toBe(false)
+  })
+
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
     expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
 
