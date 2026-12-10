@@ -164,7 +164,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 74: Show secured shelter shutters in the colony
 - [x] Task 75: Add settler campfire story evenings
 - [x] Task 76: Add renewable frontier care opportunities
-- [ ] Task 77: Add photo-mode composition controls
+- [x] Task 77: Add photo-mode composition controls
 
 ### Checkpoint: Launch confidence
 

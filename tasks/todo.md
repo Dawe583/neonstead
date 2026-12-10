@@ -1256,21 +1256,6 @@ After caravan arrival, evening and night now expose a walkable campfire story ta
 
 Sunspire Array, Rootvault Greenhouse and Reeflight Mooring now expose small care interactions after their field records are found. Each walkable site target has a thematic action, bounded +1 material and +10 XP reward, concise field feedback and an independent migration-safe three-day cooldown stored in `frontierCare`. Care remains optional and cannot replace primary exploration.
 
-### Task 77: Add photo-mode composition controls
+### Task 77: Add photo-mode composition controls — completed
 
-Extend photo mode with simple runtime-only zoom/framing controls so players can capture close colony portraits or wider frontier shots without changing gameplay camera state after exit.
-
-**Acceptance criteria:**
-- [ ] Photo mode exposes discoverable zoom in/out/reset controls.
-- [ ] Gameplay zoom/center restores exactly after exit.
-- [ ] Controls respect reduced motion and remain runtime-only.
-- [ ] Bounds prevent unusable extreme zoom values.
-- [ ] Browser verification captures default and adjusted compositions.
-
-**Verification:** HUD/photo tests where practical, typecheck, `npm run ci`, production browser screenshots.
-
-**Dependencies:** Task 71
-
-**Files likely touched:** `src/ui/HudScene.ts`, `src/scenes/ColonyScene.ts`, tests
-
-**Estimated scope:** Medium: 2–4 files
+Photo mode now exposes discoverable pixel-styled zoom in, zoom out and reset controls in its compact overlay, with matching +/−/0 keyboard controls. Composition zoom is runtime-only, clamped between 75% and 150%, uses no animation when reduced motion is enabled and restores the captured gameplay zoom and camera center exactly when photo mode exits.
