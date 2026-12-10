@@ -1808,11 +1808,11 @@ Cover missing, single-paired, dual-paired and recovery states with tests; inspec
 
 ## Phase 45 backlog briefs
 
-### Task 202: Derive deterministic Dustglass windows
+### Task 202: Derive deterministic Dustglass windows — completed
 
 Add pure helpers identifying whether a given day has ember dust in the dunes during first light and finding the next such morning inside a bounded 14-day horizon. Same-day windows count before noon and not afterward.
 
-### Task 203: Surface Dustglass forecasts on the planning board
+### Task 203: Surface Dustglass forecasts on the planning board — completed
 
 After a same-day scan, the weather planning board should concisely report the next Dustglass window while the heliograph cache is charted and unrecovered. Omit the line for uncharted or recovered states.
 
