@@ -1723,3 +1723,17 @@ Stewardship casebook copy should summarize frontier and outer resonance as activ
 ### Task 183: Verify network resonance and complete docs/CI — completed
 
 Cover dormant pre-completion networks, partial networks, frontier resonance, outer resonance, simultaneous resonance, production copy and casebook copy. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
+
+## Phase 40 backlog briefs
+
+### Task 184: Add synchronized resonance light modulation
+
+When frontier or outer resonance is active, modulate the three relevant expedition lights with a restrained synchronized pulse and small radius/intensity lift. Do not create additional light objects or alter dim unlinked sites.
+
+### Task 185: Verify resonance glow states and renderer budget
+
+Focused tests should compare inactive, partial, frontier-resonant and outer-resonant states; production browser screenshots should confirm readability; renderer smoke must remain at the existing flush budget without extra light objects.
+
+### Task 186: Complete resonance glow docs and CI
+
+Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main`.

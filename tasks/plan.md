@@ -338,6 +338,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 182: Surface resonance states in the scanner casebook
 - [x] Task 183: Verify network resonance and complete docs/CI
 
+### Phase 40: Resonance glow
+
+- [ ] Task 184: Add synchronized resonance light modulation
+- [ ] Task 185: Verify resonance glow states and renderer budget
+- [ ] Task 186: Complete resonance glow docs and CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
