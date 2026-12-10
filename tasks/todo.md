@@ -939,6 +939,32 @@ Steps:
 
 ---
 
+
+## Task 53: Archive a completed decoration square
+
+Goal: recognize full cosmetic completion in the journal without turning decorations into a progression requirement.
+
+Behavior:
+
+- When every decoration in `decorationOrder` is placed, the journal derives one additional colony milestone entry.
+- The milestone appears after individual decoration entries, uses English copy and requires no additional save fields.
+- Incomplete decoration sets do not show the milestone.
+- Existing colony entry ordering and filter counts remain deterministic.
+
+Verification:
+
+- Unit tests cover incomplete, complete and deterministic milestone ordering.
+- Production journal verification confirms the milestone in the colony filter.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Derive the completion entry from existing decoration state.
+- Verify colony-filter presentation.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
