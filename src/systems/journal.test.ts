@@ -150,6 +150,7 @@ describe('expedition journal', () => {
       'clue-cache-sporeloom',
       'clue-cache-reefpost',
       'clue-cache-tidewell',
+      'clue-care-synergy',
       'clue-casebook-complete',
     ])
     expect(clues[0].meta).toBe('Scanner casebook')
@@ -165,9 +166,10 @@ describe('expedition journal', () => {
     expect(clues[5].body).toContain('neon rain')
     expect(clues[6].body).toContain('green flashes')
     expect(clues[7].body).toContain('charged sky')
-    expect(clues[8].title).toBe('Casebook coverage complete')
-    expect(clues[8].meta).toBe('Scanner casebook')
-    expect(clues[8].body).toContain('not a requirement')
+    expect(clues[8].title).toBe('Stewardship weather synergies')
+    expect(clues[9].title).toBe('Casebook coverage complete')
+    expect(clues[9].meta).toBe('Scanner casebook')
+    expect(clues[9].body).toContain('not a requirement')
 
     s.nurseryPaired = true
     s.plotPaired = true
@@ -180,6 +182,32 @@ describe('expedition journal', () => {
 
     delete s.sites.reefpost
     expect(journalEntries(s).some(entry => entry.id === 'clue-casebook-complete')).toBe(false)
+  })
+
+  it('summarizes live stewardship synergies for charted outer sites', () => {
+    expect(journalEntries(newState()).some(entry => entry.id === 'clue-care-synergy')).toBe(false)
+
+    const s = newState()
+    s.day = 20
+    s.calibratedDay = 20
+    s.sites.signalhive = 'charted'
+    const active = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(active?.kind).toBe('clue')
+    expect(active?.meta).toBe('Scanner casebook')
+    expect(active?.body).toContain('Signal Hive care: bonus active')
+
+    s.frontierCare.signalhive = 20
+    const cooldown = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(cooldown?.body).toContain('Signal Hive care: ready in 3 days')
+
+    const weather = newState()
+    weather.day = 2
+    weather.time = 12 * 60
+    weather.sites.sporeloom = 'charted'
+    weather.sites.tidewell = 'charted'
+    const mixed = journalEntries(weather).find(entry => entry.id === 'clue-care-synergy')
+    expect(mixed?.body).toContain('Sporeloom care: bonus active')
+    expect(mixed?.body).toContain('Tidewell care: ready, no bonus')
   })
 
   it('adds exactly one stewardship entry for each commended outer site', () => {

@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, cacheLockOpen, caravanArrived, chapter as storyChapter } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -102,6 +102,23 @@ export function journalEntries(s: State): JournalEntry[] {
       title: `${SITES[id].name} cache sign`,
       meta: 'Scanner casebook',
       body: `${cacheClues[id]} Current sign: ${s.sites[id] === 'recovered' ? 'recovered' : cacheLockOpen(s, id) ? 'open' : 'closed'}.`,
+    })
+  }
+
+  const careClueIds = ['signalhive', 'sporeloom', 'tidewell'] as const
+  const chartedCareSites = careClueIds.filter(id => s.sites[id])
+  if (chartedCareSites.length) {
+    const names = { signalhive: 'Signal Hive care', sporeloom: 'Sporeloom care', tidewell: 'Tidewell care' } as const
+    entries.push({
+      id: 'clue-care-synergy',
+      kind: 'clue',
+      title: 'Stewardship weather synergies',
+      meta: 'Scanner casebook',
+      body: chartedCareSites.map(id => {
+        const readyIn = frontierCareReadyIn(s, id)
+        const status = readyIn ? `ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : careSynergyKind(s, id) ? 'bonus active' : 'ready, no bonus'
+        return `${names[id]}: ${status}.`
+      }).join(' '),
     })
   }
 

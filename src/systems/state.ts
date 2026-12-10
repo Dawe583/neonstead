@@ -553,7 +553,7 @@ export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   return Math.max(0, last + FRONTIER_CARE[id].cooldown - s.day)
 }
 
-function careSynergyKind(s: State, id: FrontierCareSiteId) {
+export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   if (id === 'signalhive' && s.calibratedDay === s.day) return 'signal'
   if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
   if (id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) return 'charged'
