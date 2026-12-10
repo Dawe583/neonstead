@@ -1708,15 +1708,15 @@ Cover preview counts, marker priority, post-travel feedback, cooldown silence an
 
 ## Phase 39 backlog briefs
 
-### Task 180: Derive frontier and outer network resonance
+### Task 180: Derive frontier and outer network resonance — completed
 
 Add pure helpers that return true only when the relevant triad is complete and all three of its network links are currently active under the existing sign freshness rules.
 
-### Task 181: Add bounded resonance dawn production
+### Task 181: Add bounded resonance dawn production — completed
 
 Frontier resonance adds one Circuit at dawn; outer resonance adds one Glowseed at dawn. Production report lines must be explicit and partial networks must not trigger resonance.
 
-### Task 182: Surface resonance states in the scanner casebook
+### Task 182: Surface resonance states in the scanner casebook — completed
 
 Stewardship casebook copy should summarize frontier and outer resonance as active or dormant without obscuring per-site sign and cooldown details.
 
