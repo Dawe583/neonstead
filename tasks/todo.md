@@ -1221,24 +1221,9 @@ After every Ark restoration project and colony decoration is complete, a golden 
 
 The Sky Scanner interior now has a second station at the chalkboard. Before the daily scan it asks the player to map today’s sky currents; after scanning it reports deterministic one-or-two-night forecasts using the same tier-II multi-zone/archive rules as the scanner and adds concise preparation advice for neon rain, ember dust, aurora or clear travel windows. It needs no new save fields and remains repeatable without duplicating scan-cooldown copy.
 
-### Task 69: Give shelter preparation clear next-day consequences
+### Task 69: Give shelter preparation clear next-day consequences — completed
 
-Make the existing Secure shelters action meaningfully protect the colony: when the next morning brings neon rain or ember dust, a secured colony should preserve or improve parts of the settler dawn bonus and produce specific morning feedback. Keep bonuses bounded, deterministic and friendly rather than punitive.
-
-**Acceptance criteria:**
-- [ ] Secured shelters alter at least one concrete next-morning production outcome during adverse weather.
-- [ ] Morning feedback explicitly credits the preparation.
-- [ ] Unprepared colonies never lose existing items; adverse weather only limits bonus upside.
-- [ ] Save migration and validation cover any added persistent field, or the design demonstrably needs none.
-- [ ] Regression tests cover rain, dust, clear weather and same-day repeat securing.
-
-**Verification:** focused state tests, `npm run ci`.
-
-**Dependencies:** Task 19
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, possibly `src/systems/i18n.ts`
-
-**Estimated scope:** Small/medium: 2–3 files
+Secure shelters now has bounded, deterministic supply consequences in addition to its existing +30 XP severe-weather reward. A prepared neon-rain morning preserves +1 Lumenleaf behind rain shutters; a prepared ember-dust morning recovers +1 Alloy from sealed dust filters. Morning feedback explicitly credits the preparation, unprepared colonies lose nothing and no new persistent fields were needed.
 
 ### Task 70: Add rare hybrid stormglass weather
 
