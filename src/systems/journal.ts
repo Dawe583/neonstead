@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, caravanArrived, chapter as storyChapter } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, caravanArrived, chapter as storyChapter } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -101,7 +101,7 @@ export function journalEntries(s: State): JournalEntry[] {
       kind: 'clue',
       title: `${SITES[id].name} cache sign`,
       meta: 'Scanner casebook',
-      body: cacheClues[id],
+      body: `${cacheClues[id]} Current sign: ${s.sites[id] === 'recovered' ? 'recovered' : cacheLockOpen(s, id) ? 'open' : 'closed'}.`,
     })
   }
 

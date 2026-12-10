@@ -157,13 +157,18 @@ describe('expedition journal', () => {
     expect(clues[0].body).toContain('amber')
     expect(clues[1].body).toContain('ember-dust static')
     expect(clues[2].body).toContain('first light')
+    expect(clues[2].body).toContain('Current sign: open')
     expect(clues[3].body).toContain('settlement relay')
+    expect(clues[3].body).toContain('Current sign: closed')
     expect(clues[5].body).toContain('neon rain')
     expect(clues[6].body).toContain('green flashes')
     expect(clues[7].body).toContain('charged sky')
     expect(clues[8].title).toBe('Casebook coverage complete')
     expect(clues[8].meta).toBe('Scanner casebook')
     expect(clues[8].body).toContain('not a requirement')
+
+    s.sites.solarspur = 'recovered'
+    expect(journalEntries(s).find(entry => entry.id === 'clue-cache-solarspur')?.body).toContain('Current sign: recovered')
 
     delete s.sites.reefpost
     expect(journalEntries(s).some(entry => entry.id === 'clue-casebook-complete')).toBe(false)
