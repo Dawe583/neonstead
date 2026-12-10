@@ -203,6 +203,38 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
   })
 
+  it('synchronizes maintained glows only when a complete triad resonates', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 12 * 60
+    s.frontierTriadDay = 9
+    s.frontierSynergy.signalhive = 10
+    s.frontierSynergy.sporeloom = 10
+    const before = expeditionSignalLights(s).signalhive
+    expect(before.pulse).toBeUndefined()
+
+    s.frontierSynergy.tidewell = 10
+    const lights = expeditionSignalLights(s)
+    expect(lights.signalhive.pulse).toBe(7)
+    expect(lights.sporeloom.pulse).toBe(7)
+    expect(lights.tidewell.pulse).toBe(7)
+    expect(lights.signalhive.radius).toBe(before.radius + 3)
+    expect(lights.signalhive.intensity).toBeCloseTo(before.intensity + .04)
+    expect(lights.signalhive.intensity).toBeLessThan(1)
+
+    s.frontierSynergy.tidewell = 7
+    expect(expeditionSignalLights(s).signalhive.pulse).toBeUndefined()
+
+    s.outerTriadDay = 9
+    s.frontierSynergy.solarspur = 10
+    s.frontierSynergy.rootvault = 10
+    s.frontierSynergy.reefpost = 10
+    const outer = expeditionSignalLights(s)
+    expect(outer.solarspur.pulse).toBe(7)
+    expect(outer.rootvault.pulse).toBe(7)
+    expect(outer.reefpost.pulse).toBe(7)
+  })
+
   it('uses a medium Tidewell glow for maintained network links', () => {
     const s = newState()
     s.day = 13

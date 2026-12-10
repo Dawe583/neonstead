@@ -662,6 +662,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Partial networks remain on their existing per-link production only.
 - Full local cloud CI passes before merge.
 
+### R32 · Resonance glow — completed
+
+**Goal:** make complete simultaneous triad networks readable directly in the world rather than only through production text and the casebook.
+
+**Implemented**
+
+- Frontier and outer resonance add a subtle synchronized pulse and restrained radius/intensity lift to their three maintained or strong expedition lights.
+- Dim unlinked sites remain dim, and immediate correct-sign strong states remain visually stronger than maintained resonance states.
+- Existing light-cache keys include every network state used to derive resonance, avoiding stale lighting without adding objects.
+- Renderer smoke remains inside the existing WebGL flush/object budget.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
