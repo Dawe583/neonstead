@@ -593,6 +593,23 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No cooldown, care, network or grand-pattern completion behavior changes.
 - Full local cloud CI passes before merge.
 
+### R28 · Alignment checklist — active expansion
+
+**Goal:** turn a forecast Grand Frontier Pattern night into a readable same-day logic checklist rather than forcing players to mentally track six separate conditions.
+
+**Planned scope**
+
+- On an unlocked alignment day, the scanner casebook should show a compact live six-sign checklist.
+- Checklist states should distinguish recorded, open, pending and missed morning steps using existing save state, time and deterministic weather only.
+- The checklist should disappear after Grand Pattern completion and stay hidden on ordinary or locked days.
+- Documentation and regression coverage are aligned with implementation.
+
+**Exit criteria**
+
+- No new save fields, cooldown changes, rewards or weather behavior.
+- Journal copy remains compact and does not duplicate the long completion lore.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
