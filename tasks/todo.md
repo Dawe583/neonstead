@@ -1702,6 +1702,6 @@ Use the existing destination button width and header copy to show a restrained p
 
 After travel advances time and moves the player, feedback should name active correct-sign opportunities first, otherwise ready care opportunities in the destination zone. Cooldown or uncharted sites stay silent.
 
-### Task 179: Verify patrol routing and complete docs/CI
+### Task 179: Verify patrol routing and complete docs/CI — completed
 
 Cover preview counts, marker priority, post-travel feedback, cooldown silence and uncharted-site silence. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.

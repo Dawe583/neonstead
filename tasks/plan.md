@@ -329,7 +329,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 176: Derive care states in route previews
 - [x] Task 177: Add compact care markers to sector destinations
 - [x] Task 178: Report patrol opportunities after travel
-- [ ] Task 179: Verify patrol routing and complete docs/CI
+- [x] Task 179: Verify patrol routing and complete docs/CI
 
 ### Checkpoint: Launch confidence
 
