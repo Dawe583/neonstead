@@ -728,6 +728,32 @@ Steps:
 
 ---
 
+
+## Task 45: Surface colony decoration progress in the epilogue objective
+
+Goal: make the new decoration system discoverable instead of hiding it behind unexplained ghost plots.
+
+Behavior:
+
+- While any decoration plot remains unplaced in the epilogue, the objective includes decoration progress as `placed/total`.
+- The progress hint disappears once all decorations are placed.
+- Existing settler, Ark, cache, upgrade and training priorities remain intact.
+- Objective copy stays English-only and compact enough for the mission card.
+
+Verification:
+
+- Unit tests cover no decorations, partial progress and complete placement.
+- Production browser check confirms the mission card fits the copy.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add the objective translation and progress selection logic.
+- Verify mission-card text fitting.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
