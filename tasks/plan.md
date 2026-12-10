@@ -222,6 +222,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 111: Verify expedition art and renderer budget
 - [x] Task 112: Complete expedition-identity docs and CI verification
 
+### Phase 25: Stewardship logic synergy
+
+- [ ] Task 113: Add calibrated Signal Hive care synergy
+- [ ] Task 114: Add neon-rain Sporeloom care synergy
+- [ ] Task 115: Add charged-sky Tidewell care synergy
+- [ ] Task 116: Clarify active stewardship synergy labels
+- [ ] Task 117: Complete stewardship-synergy docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
