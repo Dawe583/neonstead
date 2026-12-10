@@ -1197,9 +1197,9 @@ Verification:
 
 Added the fourth Ark restoration project at the Ark signal archive. Lyra now works there during clear daytime hours after restoration; sky scans yield one additional Circuit and report second-night forecasts, including multi-zone tier-II scanner output. Objective counts, journal completion, dedicated station art and regression coverage are included.
 
-### Task 64: Restore the Ark shuttle bay for Jax
+### Task 64: Restore the Ark shuttle bay for Jax — completed
 
-Add a fifth Ark restoration project themed around Jax’s rigging/pilot role. Candidate effects include cheaper relay-guided travel or expedition logistics. It needs the same objective, journal, art, positioning and regression coverage as the other projects.
+Added the fifth Ark restoration project at the shuttle bay. Jax now works there during clear daytime hours after restoration; relay-guided travel costs 30 minutes instead of 45. Objective counts, journal completion, dedicated station art, action labels and regression coverage are included.
 
 ### Task 65: Add renewable settler supply requests
 
