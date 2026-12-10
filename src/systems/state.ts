@@ -52,6 +52,7 @@ export type State = {
   frontierTriadDay: number
   outerTriadDay: number
   grandPatternDay: number
+  grandPatternRenewals: number
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -70,7 +71,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 24
+export const SAVE_VERSION = 25
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -80,7 +81,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -1031,10 +1032,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         reward(s, 25)
         triad += ' The outer triad answers in sequence: first light, irrigation memory and green tide flashes now form one border patrol pattern. +25 XP.'
       }
-      if (!s.grandPatternDay && frontierSynergySiteIds.every(id => s.frontierSynergy[id] === s.day)) {
-        s.grandPatternDay = s.day
-        reward(s, 50)
-        triad += ' The grand frontier pattern aligns: all six signs answer inside one day, linking border patrol and weather logic into a single frontier grammar. +50 XP.'
+      if (frontierSynergySiteIds.every(id => s.frontierSynergy[id] === s.day)) {
+        if (!s.grandPatternDay) {
+          s.grandPatternDay = s.day
+          reward(s, 50)
+          triad += ' The grand frontier pattern aligns: all six signs answer inside one day, linking border patrol and weather logic into a single frontier grammar. +50 XP.'
+        } else if (s.grandPatternDay !== s.day) {
+          s.grandPatternRenewals++
+          reward(s, 15)
+          triad += ' The grand frontier pattern renews: all six signs answer together again, keeping the border patrol grammar warm. +15 XP.'
+        }
       }
     }
     s.frontierCare[a.id] = s.day
@@ -1459,6 +1466,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   23: state => {
     state.grandPatternDay = Number.isInteger(state.grandPatternDay) ? state.grandPatternDay : 0
   },
+  24: state => {
+    state.grandPatternRenewals = Number.isInteger(state.grandPatternRenewals) ? state.grandPatternRenewals : 0
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1508,7 +1518,7 @@ function validProgressionRecords(state: MutableSave) {
     && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
   const constructionValid = construction && typeof construction === 'object'
     && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
-  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay', 'frontierTriadDay', 'outerTriadDay', 'grandPatternDay']
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay', 'frontierTriadDay', 'outerTriadDay', 'grandPatternDay', 'grandPatternRenewals']
     .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'

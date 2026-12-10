@@ -303,6 +303,9 @@ describe('expedition journal', () => {
     const complete = journalEntries(s).find(entry => entry.id === 'clue-grand-pattern')
     expect(complete?.title).toBe('Grand frontier complete')
     expect(complete?.body).toContain('six signs')
+    expect(complete?.body).toContain('not yet been renewed')
+    s.grandPatternRenewals = 2
+    expect(journalEntries(s).find(entry => entry.id === 'clue-grand-pattern')?.body).toContain('renewed 2 times')
     expect(journalEntries(s).some(entry => entry.id === 'clue-grand-pattern-progress')).toBe(false)
   })
 

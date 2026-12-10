@@ -879,6 +879,46 @@ describe('Frontier care opportunities', () => {
     expect(s.xp).toBe(120)
   })
 
+  it('renews the grand frontier pattern once on a later alignment day', () => {
+    const alignments = Array.from({ length: 120 }, (_, i) => i + 1).filter(value => grandPatternNight(value))
+    const first = alignments[0]
+    const second = alignments.find(value => value >= first + 3)!
+    const s = newState()
+    s.frontierTriadDay = first - 1
+    s.outerTriadDay = first - 1
+    for (const id of ['solarspur', 'signalhive', 'sporeloom', 'reefpost', 'tidewell'] as const) s.sites[id] = 'charted'
+    s.sites.rootvault = 'recovered'
+
+    const completePattern = (day: number) => {
+      s.day = day
+      s.time = 8 * 60
+      s.calibratedDay = day
+      interact(s, { type: 'site-care', id: 'solarspur' })
+      interact(s, { type: 'site-care', id: 'rootvault' })
+      interact(s, { type: 'site-care', id: 'signalhive' })
+      s.time = 22 * 60
+      interact(s, { type: 'site-care', id: 'reefpost' })
+      interact(s, { type: 'site-care', id: 'sporeloom' })
+      return interact(s, { type: 'site-care', id: 'tidewell' })
+    }
+
+    expect(completePattern(first)).toContain('+50 XP')
+    expect(s.grandPatternDay).toBe(first)
+    expect(s.grandPatternRenewals).toBe(0)
+
+    const renewal = completePattern(second)
+    expect(renewal).toContain('grand frontier pattern renews')
+    expect(renewal).toContain('+15 XP')
+    expect(s.grandPatternRenewals).toBe(1)
+    const xpAfterRenewal = s.xp
+
+    for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const) {
+      expect(interact(s, { type: 'site-care', id })).not.toContain('grand frontier pattern renews')
+    }
+    expect(s.grandPatternRenewals).toBe(1)
+    expect(s.xp).toBe(xpAfterRenewal)
+  })
+
   it('recognizes the completed frontier triad exactly once in any order', () => {
     const s = newState()
     s.day = 2
@@ -948,6 +988,7 @@ describe('Frontier care opportunities', () => {
       { ...newState(), frontierTriadDay: -1 },
       { ...newState(), outerTriadDay: -1 },
       { ...newState(), grandPatternDay: -1 },
+      { ...newState(), grandPatternRenewals: -1 },
     ]) {
       vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
       try {
@@ -2129,6 +2170,19 @@ describe('Lumenleaf rain pairing', () => {
       const restored = load()!
       expect(restored.saveVersion).toBe(SAVE_VERSION)
       expect(restored.grandPatternDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 24 saves with zero grand-pattern renewals', () => {
+    const legacy = { ...newState(), saveVersion: 24 } as Partial<State>
+    delete legacy.grandPatternRenewals
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.grandPatternRenewals).toBe(0)
     } finally {
       vi.unstubAllGlobals()
     }

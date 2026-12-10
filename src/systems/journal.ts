@@ -164,7 +164,7 @@ export function journalEntries(s: State): JournalEntry[] {
       kind: 'clue',
       title: 'Grand frontier complete',
       meta: 'Scanner casebook',
-      body: 'All six signs were read correctly inside one day. First light, repeater phase, irrigation memory, rain threads, charged lens and green flashes now form a single frontier grammar instead of isolated puzzles.',
+      body: `All six signs were read correctly inside one day. First light, repeater phase, irrigation memory, rain threads, charged lens and green flashes now form a single frontier grammar instead of isolated puzzles. ${s.grandPatternRenewals ? `It has been renewed ${s.grandPatternRenewals} time${s.grandPatternRenewals === 1 ? '' : 's'}.` : 'It has not yet been renewed.'}`,
     })
   }
 
