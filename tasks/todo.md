@@ -1018,6 +1018,32 @@ Steps:
 
 ---
 
+
+## Task 56: Move crew work into restored Ark spaces
+
+Goal: make Ark restoration visibly change daily colony life instead of only modifying numbers.
+
+Behavior:
+
+- Once the Ark medbay is restored, recruited Nova works at the medbay during clear work hours.
+- Once the Ark fabricator is restored, recruited Kael works at the fabricator during clear work hours.
+- Rain sheltering, night rest positions, unrecruited crew positions and the existing deterministic commute behavior remain unchanged.
+- Ark work positions derive from project data rather than duplicated coordinates.
+
+Verification:
+
+- Schedule unit tests cover restored/unrestored, unrecruited, rainy, day and night behavior.
+- Production browser verification confirms Nova visibly stands at the restored medbay during work hours.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend crew schedule evaluation with restored-project-aware work stations.
+- Add regression coverage for the new routines.
+- Verify production positioning and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
