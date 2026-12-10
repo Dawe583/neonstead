@@ -21,7 +21,8 @@
     "assets:sfx": "node tools/render-sfx.mjs",
     "tools:desktop": "bash tools/install-desktop-tools.sh",
     "tools:skills": "bash tools/install-agent-skills.sh",
-    "perf:smoke": "node tools/perf-smoke.mjs"
+    "perf:smoke": "node tools/perf-smoke.mjs",
+    "audit:prod": "npm audit --omit=dev"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "5.3.1",
