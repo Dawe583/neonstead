@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -2356,6 +2356,33 @@ describe('Relay road fast travel', () => {
     expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
     expect(canOccupy(s, s.x, s.y)).toBe(true)
     expect(s.time).toBe(time + 45)
+  })
+
+  it('previews deterministic destination night weather and correct travel time', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'coast']
+    s.day = 7
+    const preview = travelRoutePreview(s, 'coast')!
+    expect(preview).toMatchObject({
+      zone: 'coast',
+      minutes: 45,
+      weather: weatherAt('coast', 8, 22 * 60).kind,
+      label: weatherAt('coast', 8, 22 * 60).label,
+    })
+    expect(travelTimeMinutes(s)).toBe(45)
+    s.arkProjects.push('shuttleBay')
+    expect(travelRoutePreview(s, 'coast')!.minutes).toBe(30)
+    expect(travelTimeMinutes(s)).toBe(30)
+  })
+
+  it('withholds route previews for offline or unavailable destinations', () => {
+    const s = newState()
+    s.discovered = ['flats', 'coast']
+    expect(travelRoutePreview(s, 'coast')).toBeNull()
+    s.structures.push('relay')
+    expect(travelRoutePreview(s, 'flats')).toBeNull()
+    expect(travelRoutePreview(s, 'dunes')).toBeNull()
   })
 
   it('rejects direct routes to undiscovered or current zones without moving', () => {
