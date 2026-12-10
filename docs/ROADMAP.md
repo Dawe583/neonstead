@@ -727,6 +727,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Recovered or uncharted heliograph states add no noise; cache, weather, save and scanner-tier behavior remain unchanged.
 - Same-day windows count before noon and are excluded afterward; production board copy is verified.
 
+### R38 · Bloomvault paired-crop glow — completed
+
+**Goal:** make the Bloomvault Seed Cipher's correct paired-crop state readable directly in the world without weakening its deduction clue.
+
+**Implemented**
+
+- Added a restrained green expedition light to the bloomvault only while both charged crops remain alive and `cacheLockOpen` is true.
+- Missing, harvested or single-crop pairings remain dim; no crop, cache, save or reward behavior changed.
+- Both paired-crop booleans are included in the expedition light cache key, and renderer smoke remains within budget.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
