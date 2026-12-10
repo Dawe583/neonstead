@@ -457,10 +457,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.rect({ x: x + w - cut - 12, y: y + h - 4, w: 8, h: 2 }, 'rgba(255, 200, 144, .2)')
   }
 
-  private accentDiamond(x: number, y: number, color = gold) {
+  private accentDiamond(x: number, y: number, color = gold, scale = 1) {
     this.ctx.fillStyle = color
     const widths = [2, 6, 10, 6, 2]
-    widths.forEach((width, row) => this.ctx.fillRect(x - width / 2, y - 4 + row * 2, width, 2))
+    widths.forEach((width, row) => this.ctx.fillRect(x - width * scale / 2, y - 4 * scale + row * 2 * scale, width * scale, 2 * scale))
   }
 
   private pixelChevron(x: number, y: number, down: boolean, color = muted) {
@@ -598,8 +598,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(id)!, crew.x + 14, y, 24, 24)
       this.rect({ x: crew.x + 15, y: y + 23, w: 22, h: 2 }, member.color)
       this.fitText(member.name, crew.x + 47, y, crew.w - 106, 7, member.color, 400, 'left', pixelFont)
-      this.fitText(crewRole(id), crew.x + 47, y + 13, crew.w - 106, 11, muted)
-      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 7, muted, 400, 'right', pixelFont)
+      this.fitText(crewRole(id), crew.x + 47, y + 14, crew.w - 106, 6, muted, 400, 'left', pixelFont)
+      this.text(xp === undefined ? this.t('hud.away') : `LV ${crewLevel(xp)} · ${xp} XP`, crew.x + crew.w - 14, y + 5, 6, muted, 400, 'right', pixelFont)
     })
     const points = crewOrder.reduce((total, id) => total + crewSkillPoints(s, id), 0)
     this.button({ x: crew.x + 12, y: crew.y + 173, w: crew.w - 24, h: 29 },
@@ -731,15 +731,24 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     const goal = storyTarget(s)
     if (goal) box(goal.x, goal.y, 3, gold, '#503e56')
-    ctx.beginPath()
-    ctx.arc(x + s.x / TILE * scale, y + s.y / TILE * scale, 3.3, 0, Math.PI * 2)
-    ctx.fillStyle = '#dffef3'
-    ctx.strokeStyle = '#354249'
-    ctx.fill()
-    ctx.stroke()
-    this.fitText('● Warden   □ Landmark   ◆ Objective', x - 7, y + 138, 196, 10, ink, 600)
+    const playerX = Math.round(x + s.x / TILE * scale)
+    const playerY = Math.round(y + s.y / TILE * scale)
+    this.accentDiamond(playerX, playerY, '#354249', 1.35)
+    this.accentDiamond(playerX, playerY, '#dffef3', .72)
+    const legendY = y + 138
+    this.accentDiamond(x - 1, legendY + 6, '#dffef3', .55)
+    this.fitText('YOU', x + 8, legendY, 25, 6, ink, 400, 'left', pixelFont)
+    this.rect({ x: x + 39, y: legendY + 2, w: 7, h: 7 }, '#f2bde7')
+    this.rect({ x: x + 41, y: legendY + 4, w: 3, h: 3 }, '#302935')
+    this.fitText('SITE', x + 50, legendY, 31, 6, ink, 400, 'left', pixelFont)
+    this.accentDiamond(x + 88, legendY + 6, gold, .55)
+    this.fitText('GOAL', x + 97, legendY, 31, 6, ink, 400, 'left', pixelFont)
     const count = siteIds.filter(id => s.sites[id] === 'recovered').length
-    this.fitText(`Caches ${count}/${siteIds.length}` + (colonyUnlocked(s) ? '   ▪ Colony pad' : ''), x - 7, y + 154, 196, 11, muted)
+    this.fitText(`CACHES ${count}/${siteIds.length}`, x - 7, y + 154, 88, 6, muted, 400, 'left', pixelFont)
+    if (colonyUnlocked(s)) {
+      this.rect({ x: x + 91, y: y + 156, w: 6, h: 6 }, mint)
+      this.fitText('COLONY PAD', x + 101, y + 154, 88, 6, muted, 400, 'left', pixelFont)
+    }
   }
 
   private modal(s: State, overlay: Overlay) {
