@@ -800,7 +800,7 @@
 **Description:** Make the Sky Scanner useful for planning by exposing deterministic next-day weather through scan feedback, repeat cooldown interactions and compact action labels.
 
 **Acceptance criteria:**
-- [x] A successful scan reports tomorrow morning's Flat weather.
+- [x] A successful scan reports tomorrow night's Flat weather.
 - [x] Reusing a completed scan still recalls the forecast without granting resources again.
 - [x] The scan action label shows the forecast after the daily scan is complete.
 - [x] Forecast text is deterministic and covered by regression tests.
