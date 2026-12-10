@@ -296,11 +296,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 34: Grand frontier pattern
 
-- [ ] Task 158: Record grand-pattern completion state
-- [ ] Task 159: Reward same-day six-sign mastery
-- [ ] Task 160: Surface grand-pattern progress in casebook
-- [ ] Task 161: Add grand-pattern crew reaction
-- [ ] Task 162: Complete grand-pattern verification and docs
+- [x] Task 158: Record grand-pattern completion state
+- [x] Task 159: Reward same-day six-sign mastery
+- [x] Task 160: Surface grand-pattern progress in casebook
+- [x] Task 161: Add grand-pattern crew reaction
+- [x] Task 162: Complete grand-pattern verification and docs
 
 ### Checkpoint: Launch confidence
 

@@ -1610,22 +1610,22 @@ Changelog, roadmap, plan and task records were aligned with implementation. Full
 
 ## Phase 34 backlog briefs
 
-### Task 158: Record grand-pattern completion state
+### Task 158: Record grand-pattern completion state — completed
 
-Add a migration-safe one-time day field for Grand Frontier Pattern completion. Save validation should reject malformed values and versioned migration should initialize older saves without disturbing either triad day.
+`grandPatternDay` is now part of save schema v24 with versioned migration from v23 and validation coverage. Older saves initialize with no grand-pattern completion while preserving both triad days.
 
-### Task 159: Reward same-day six-sign mastery
+### Task 159: Reward same-day six-sign mastery — completed
 
-When correct care records the sixth distinct sign on the same in-game day, completion should trigger exactly once, grant a bounded +50 XP reward and explain the whole-map pattern in the care feedback. Repeating care on later days must not retrigger the completion.
+Recording the sixth distinct correct sign on the same in-game day now completes the Grand Frontier Pattern exactly once, grants a bounded +50 XP reward and explains the whole-map pattern in care feedback. Later repeated care does not retrigger it.
 
-### Task 160: Surface grand-pattern progress in casebook
+### Task 160: Surface grand-pattern progress in casebook — completed
 
-The scanner casebook should show how many of the six signs are recorded for the current day before completion and add a permanent completion clue afterward. It should remain distinct from the existing frontier-triad and outer-triad clues.
+The scanner casebook now shows current-day progress as `n/6 signs recorded today` once progress begins, using only same-day signs, and replaces that progress card with a permanent Grand frontier completion clue afterward.
 
-### Task 161: Add grand-pattern crew reaction
+### Task 161: Add grand-pattern crew reaction — completed
 
-At least one crew member should have an epilogue reaction that specifically recognizes the whole-map six-sign pattern rather than either triad alone.
+Lyra can now recognize the whole-map six-sign pattern in epilogue dialogue without replacing weather, calibration or triad reactions.
 
-### Task 162: Complete grand-pattern verification and docs
+### Task 162: Complete grand-pattern verification and docs — completed
 
-Verify exact-once completion, migration, validation, casebook progress and dialogue in focused tests plus production-browser or deterministic evaluation. Update changelog/roadmap/plans/tasks, run full local cloud CI including renderer smoke, push, open a PR and merge to `main`.
+Exact-once completion, migration, validation, casebook progress and dialogue were covered by focused tests. Production-browser verification showed the `3/6 signs recorded today` casebook card without overflow, renderer smoke stayed within budget, and documentation/changelog/tasks were aligned before full local cloud CI.

@@ -555,7 +555,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Outer lighting does not change gameplay logic, object counts or the renderer flush budget.
 - Full local cloud CI passes before merge.
 
-### R26 · Grand frontier pattern — active expansion
+### R26 · Grand frontier pattern — completed
 
 **Goal:** add one optional late-game logic mastery layer that rewards understanding all six frontier sign systems without adding micromanagement.
 
@@ -565,8 +565,8 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - The pattern requires both independent triad systems but does not replace their separate completion rewards or network utility.
 - Completion grants a bounded one-time XP reward and a permanent scanner-casebook clue.
 - Save versioning and migration preserve older games with no grand-pattern progress.
-- The casebook and at least one crew reaction distinguish this whole-map pattern from either triad alone.
-- Documentation and regression coverage are aligned with implementation.
+- The casebook and at least one crew reaction distinguished this whole-map pattern from either triad alone.
+- Documentation and regression coverage were aligned with implementation.
 
 **Exit criteria**
 
