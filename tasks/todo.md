@@ -860,6 +860,33 @@ Steps:
 
 ---
 
+
+## Task 50: Give decoration placement distinct feedback
+
+Goal: make cosmetic colony placement feel like a celebratory settlement action instead of a generic construction sound/effect.
+
+Behavior:
+
+- Successful decoration placement emits a dedicated decoration interaction cue rather than generic build feedback.
+- The cue has its own warm visual spark color and lightweight musical motif while preserving the existing success text/XP flow.
+- Denied or duplicate interactions still use the existing non-success cues.
+- Reduced-motion behavior remains unchanged.
+
+Verification:
+
+- Unit tests cover the decoration-specific interaction cue.
+- Audio state tests cover persistence/playback of the new cue.
+- Production browser verification confirms sparks and no runtime errors.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend the interaction cue union and decoration interaction.
+- Add audio motif and spark color.
+- Verify production feedback and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
