@@ -15,7 +15,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Remappable movement, interaction, quick-use and menu bindings with collision-safe defaults.
 - English-only launch copy through a shared text pipeline, with recovery for older stored language settings.
 - Adjustable HUD scale, independent music/effects mixing, reduced-motion controls, stronger objective-marker contrast and a unified professional pixel-art floating interface.
-- Save versioning, migrations, backup recovery for interrupted writes and validated portable save-slot export/import.
+- Save versioning, migrations, backup recovery for interrupted writes and validated portable save-slot export/import with versioned filenames and progress confirmation.
 - Visible release version metadata in the pause menu and development/performance-debug runtime.
 
 ### Performance
