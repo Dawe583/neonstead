@@ -1279,3 +1279,23 @@ Decoration lights now use deterministic `decorationLightScale` multipliers: auro
 ### Task 82: Add bounded photo-mode framing pan controls — completed
 
 Photo mode now includes discoverable directional pan buttons plus arrow-key controls alongside zoom and reset. Panning moves in 24-world-pixel steps clamped to 96 pixels from the captured composition, reset restores both zoom and pan, and exiting photo mode restores the exact captured gameplay zoom/center. The camera no longer re-centers on the player while photo composition is active, but all pan/zoom state remains runtime-only.
+
+### Task 83: Add relay phase calibration puzzles — completed
+
+The Signal Relay interior now has three reachable Amber/Cyan/Violet calibration stations. The correct phase derives deterministically from coming-night flats weather—cyan for neon rain, amber for ember dust and violet for clear or charged skies—and correct calibration grants a bounded once-per-day +5 XP reward through migration-safe `calibratedDay` state. Wrong attempts cost nothing and use non-punitive explanatory feedback; the original Tune relay station and behavior are unchanged.
+
+### Task 84: Add clue-driven expedition cache locks — completed
+
+Sunspire Array, Rootvault Greenhouse and Reeflight Mooring caches now require light in-world deduction rather than a single click: Sunspire opens with first light after the eastern panels wake, Rootvault opens only after the irrigation arch has been cared for and Reeflight opens after dark beside the green flashes. Failed attempts cost no loot or XP, preserve charted status and explain the mechanism; successful openings keep the existing loot tables, recovered state and legacy five-site cache behavior unchanged.
+
+### Task 85: Add a scanner deduction casebook — completed
+
+The expedition archive now has a compact CLUES filter and scanner-casebook entries for relay phase signs, greenhouse weather pairing and outer-cache mechanisms. Clues unlock only from relevant existing knowledge—scanning plus the relay/greenhouse or charting each outer site—so the archive stays deterministic, concise and free of repeated entries. Journal filtering, counts, compact pixel-styled filter buttons and cyan clue-card accents were updated without adding save state.
+
+### Task 86: Add greenhouse seed pairing logic — completed
+
+Emberseed planting now records migration-safe `nurseryPaired` state when planted during deterministic ember-dust weather. Correct dust pairing explains the warmed greenhouse glass, never destroys seeds and adds one bounded bonus Emberroot at harvest; planting in other weather keeps the normal loop and harvest. Version 18 saves migrate to unpaired nursery state, malformed values fail validation and scanner-casebook guidance explains the mechanism without requiring it for progression.
+
+### Task 87: Add layered puzzle hint feedback — completed
+
+Wrong relay calibration and outer-cache attempts now use bounded two-step hint escalation stored in migration-safe `puzzleAttempts`. First failures stay atmospheric and non-punitive; repeated failures point to the scanner casebook, field record or mechanism source with more explicit guidance. Attempt counts cap at two, wrong answers never consume resources and accessibility remains compatible because no puzzle uses timing pressure, motion-dependent input or irreversible failure.

@@ -2,8 +2,9 @@ import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUC
 import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, CAMPFIRE_STORIES, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
-import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
+import { CACHE_LOCKS, FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import type { FrontierCareSiteId, SiteId } from '../data/expedition'
+import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
@@ -24,6 +25,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
   | { type: 'site-care'; id: FrontierCareSiteId }
+  | { type: 'calibrate'; id: CalibrationPhase }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover' | 'decorate'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
@@ -43,9 +45,12 @@ export type State = {
   smeltedDay: number
   securedDay: number
   campfireStoryDay: number
+  calibratedDay: number
   frontierCare: Partial<Record<FrontierCareSiteId, number>>
   frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
   nursery: Plot
+  nurseryPaired: boolean
+  puzzleAttempts: Record<string, number>
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
   arkReflection: boolean
@@ -54,7 +59,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 17
+export const SAVE_VERSION = 20
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -64,7 +69,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -515,6 +520,27 @@ function chapterTarget(s: State): (Action & Point) | undefined {
   return { type: 'build', id: structure, ...STRUCTURES[structure] }
 }
 
+export function correctCalibrationPhase(s: State): CalibrationPhase {
+  const weather = weatherAt('flats', s.day, 22 * 60).kind
+  if (weather === 'neon-rain') return 'cyan'
+  if (weather === 'ember-dust') return 'amber'
+  return 'violet'
+}
+
+export function cacheLockOpen(s: State, id: SiteId) {
+  const hours = s.time / 60
+  if (id === 'solarspur') return hours >= 5.5 && hours < 12
+  if (id === 'rootvault') return Boolean(s.frontierCare.rootvault)
+  if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
+  return true
+}
+
+function puzzleAttempt(s: State, key: string) {
+  const next = Math.min(2, (s.puzzleAttempts[key] ?? 0) + 1)
+  s.puzzleAttempts[key] = next
+  return next
+}
+
 export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   const last = s.frontierCare[id]
   if (!last) return 0
@@ -578,6 +604,7 @@ export function actionLabel(s: State, a: Action): string {
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelTimeMinutes(s) }) : text('action.travelOffline')
   }
   if (a.type === 'campfire') return s.campfireStoryDay === s.day ? 'Campfire stories · tomorrow' : 'Listen to campfire story'
+  if (a.type === 'calibrate') return `Calibrate ${a.id} phase`
   if (a.type === 'site-care') {
     const care = FRONTIER_CARE[a.id]
     if (!s.sites[a.id]) return `${care.label} · field record needed`
@@ -617,6 +644,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
     if (s.sites[a.id] === 'recovered') return report('The cache is empty.')
+    if (!cacheLockOpen(s, a.id)) {
+      const lock = CACHE_LOCKS[a.id]
+      if (!lock) return report('The cache lock does not answer yet.')
+      const attempt = puzzleAttempt(s, `cache-${a.id}`)
+      return report(attempt >= 2 ? `${lock.closed} ${lock.hint}` : lock.closed)
+    }
     s.sites[a.id] = 'recovered'
     const { loot, text } = SITES[a.id].cache
     transfer(s.inventory, loot, 1)
@@ -852,6 +885,26 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 20)
     return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'decorate')
   }
+  if (a.type === 'calibrate') {
+    if (!built(s, 'relay')) return report('The Signal Relay is not online.')
+    if (s.calibratedDay === s.day) return report('The relay phase is already calibrated for today.', 'signal')
+    const correct = correctCalibrationPhase(s)
+    if (a.id !== correct) {
+      const attempt = puzzleAttempt(s, 'relay-phase')
+      const clue = attempt >= 2
+        ? correct === 'cyan'
+          ? 'Check the Scanner casebook: rain static belongs to cyan, dust drag to amber and clear or charged air to violet.'
+          : correct === 'amber'
+            ? 'Check the Scanner casebook: dust drag belongs to amber, rain static to cyan and clear or charged air to violet.'
+            : 'Check the Scanner casebook: clear or charged air belongs to violet, rain static to cyan and dust drag to amber.'
+        : 'Static gathers in weather-shaped beads around the cradle.'
+      return report(`The ${a.id} phase drifts out of tune. ${clue}`, 'denied')
+    }
+    s.calibratedDay = s.day
+    reward(s, 5)
+    return report(`The ${correct} phase locks into the relay cradle. The road beacon steadies for tonight. +5 XP.`, 'signal')
+  }
+
   if (a.type === 'site-care') {
     const care = FRONTIER_CARE[a.id]
     if (!s.sites[a.id]) return report(`Read the ${SITES[a.id].name} field record before caring for this frontier site.`)
@@ -984,7 +1037,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.nursery === 'tilled') {
       s.inventory.emberSeed--
       s.nursery = 'planted'
-      return report('Emberseed planted. Water it from the condenser.', 'tend')
+      s.nurseryPaired = weatherAt('flats', s.day, s.time).kind === 'ember-dust'
+      if (s.nurseryPaired) return report('Emberseed planted. dust-static warms the nursery glass and the seed settles deep. Water it from the condenser.', 'tend')
+      return report('Emberseed planted. The seed rests normally; the greenhouse glass is cool and clear instead of dust-warmed. Water it from the condenser.', 'tend')
     }
     if (s.nursery === 'planted') {
       if (structureTier(s, 'condenser') === 3) {
@@ -995,12 +1050,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       return report('Emberseed watered. Rest at camp to advance to morning.', 'water')
     }
     s.nursery = 'bare'
-    const root = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany'))
+    const paired = s.nurseryPaired
+    s.nurseryPaired = false
+    const root = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany')) + Number(paired)
     const seeds = 1 + Number(trained(s, 'seedBank'))
     transfer(s.inventory, { emberRoot: root, emberSeed: seeds }, 1)
     reward(s, 40)
     practice(s, 'nova', 15)
-    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed. +40 XP. Press 5 to share a meal.`, 'harvest')
+    const pairing = paired ? ' Dust-paired roots thickened under the warmed glass.' : ''
+    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed.${pairing} +40 XP. Press 5 to share a meal.`, 'harvest')
   }
   if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
   if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
@@ -1234,6 +1292,15 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   16: state => {
     state.frontierCareStats = typeof state.frontierCareStats === 'object' && state.frontierCareStats ? state.frontierCareStats : {}
   },
+  17: state => {
+    state.calibratedDay = Number.isInteger(state.calibratedDay) ? state.calibratedDay : 0
+  },
+  18: state => {
+    state.nurseryPaired = Boolean(state.nurseryPaired)
+  },
+  19: state => {
+    state.puzzleAttempts = typeof state.puzzleAttempts === 'object' && state.puzzleAttempts ? state.puzzleAttempts : {}
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1257,6 +1324,7 @@ function validCollections(state: MutableSave) {
     && state.wrecks.every(id => Number.isInteger(id) && id >= 0 && id < WRECKS.length)
     && plotValues.has(state.plot as Plot)
     && plotValues.has(state.nursery as Plot)
+    && typeof state.nurseryPaired === 'boolean'
     && typeof state.supply === 'boolean'
     && uniqueKeysIn(state.discovered, ZONES)
     && sitesValid
@@ -1281,7 +1349,7 @@ function validProgressionRecords(state: MutableSave) {
     && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
   const constructionValid = construction && typeof construction === 'object'
     && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
-  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay']
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay']
     .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'
@@ -1309,7 +1377,10 @@ function validProgressionRecords(state: MutableSave) {
   const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
     && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
       && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid
+  const puzzleAttempts = state.puzzleAttempts as Record<string, unknown> | undefined
+  const puzzleAttemptsValid = puzzleAttempts && typeof puzzleAttempts === 'object'
+    && Object.values(puzzleAttempts).every(value => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 2)
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid && puzzleAttemptsValid
 }
 
 function validCoreValues(state: MutableSave) {

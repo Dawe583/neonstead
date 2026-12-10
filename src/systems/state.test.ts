@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1527,6 +1527,71 @@ describe('Emberroot nursery', () => {
   })
 })
 
+describe('Emberroot weather pairing', () => {
+  const emberDustDay = () => Array.from({ length: 30 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'ember-dust')!
+
+  it('explains normal planting and improves harvest only when Emberseed is paired with ember dust', () => {
+    const normal = newState()
+    normal.structures.push('greenhouse', 'condenser')
+    normal.inventory.emberSeed = 1
+    interact(normal, { type: 'nursery' })
+    const normalPlanting = interact(normal, { type: 'nursery' })
+    expect(normalPlanting).toContain('cool and clear')
+    expect(normal.nurseryPaired).toBe(false)
+    interact(normal, { type: 'nursery' })
+    interact(normal, { type: 'camp' })
+    const rootsBefore = normal.inventory.emberRoot
+    interact(normal, { type: 'nursery' })
+    expect(normal.inventory.emberRoot).toBe(rootsBefore + 2)
+
+    const paired = newState()
+    paired.structures.push('greenhouse', 'condenser')
+    paired.inventory.emberSeed = 1
+    paired.day = emberDustDay()
+    paired.time = 12 * 60
+    interact(paired, { type: 'nursery' })
+    const pairing = interact(paired, { type: 'nursery' })
+    expect(pairing).toContain('dust-static')
+    expect(pairing).toContain('Emberseed planted')
+    expect(paired.inventory.emberSeed).toBe(0)
+    expect(paired.nurseryPaired).toBe(true)
+    interact(paired, { type: 'nursery' })
+    interact(paired, { type: 'camp' })
+    const harvest = interact(paired, { type: 'nursery' })
+    expect(harvest).toContain('Dust-paired roots')
+    expect(paired.inventory.emberRoot).toBe(3)
+    expect(paired.nurseryPaired).toBe(false)
+  })
+
+  it('migrates version 18 saves with unpaired nursery state', () => {
+    const legacy = { ...newState(), saveVersion: 18 } as Partial<State>
+    delete legacy.nurseryPaired
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.nurseryPaired).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+
+  it('migrates version 19 saves with bounded puzzle hint attempts', () => {
+    const legacy = { ...newState(), saveVersion: 19 } as Partial<State>
+    delete legacy.puzzleAttempts
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.puzzleAttempts).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Emberroot colony meals', () => {
   it('migrates version 5 saves with ember farming stock and nursery state', () => {
     const legacy = { ...newState(), saveVersion: 5 } as Partial<State>
@@ -1661,6 +1726,8 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('charted')
     expect(s.inventory).toEqual(before)
 
+    if (id === 'rootvault') s.frontierCare.rootvault = s.day
+    if (id === 'reefpost') s.time = 21 * 60
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
     expect(hatch).toMatchObject({ type: 'site-cache', id })
@@ -1677,6 +1744,37 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(30)
+  })
+
+  it('keeps outer caches clue-locked until their inferred opening condition is met', () => {
+    const s = newState()
+    s.sites.solarspur = 'charted'
+    s.time = 15 * 60
+    const xp = s.xp
+    const inventory = { ...s.inventory }
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain('eastern panels')
+    expect(s.puzzleAttempts['cache-solarspur']).toBe(1)
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain('maintenance plate')
+    expect(s.puzzleAttempts['cache-solarspur']).toBe(2)
+    expect(s.inventory).toEqual(inventory)
+    expect(s.xp).toBe(xp)
+    expect(s.sites.solarspur).toBe('charted')
+    s.time = 8 * 60
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain(SITES.solarspur.cache.text)
+
+    const vault = newState()
+    vault.sites.rootvault = 'charted'
+    expect(interact(vault, { type: 'site-cache', id: 'rootvault' })).toContain('irrigation arch')
+    expect(vault.sites.rootvault).toBe('charted')
+    vault.frontierCare.rootvault = vault.day
+    expect(interact(vault, { type: 'site-cache', id: 'rootvault' })).toContain(SITES.rootvault.cache.text)
+
+    const reef = newState()
+    reef.sites.reefpost = 'charted'
+    reef.time = 12 * 60
+    expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain('green flashes')
+    reef.time = 21 * 60
+    expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain(SITES.reefpost.cache.text)
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {
@@ -2343,6 +2441,64 @@ it('lets recruited crew react to ember dust', () => {
   s.day = Array.from({ length: 40 }, (_, i) => i + 1)
     .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
   expect(interact(s, { type: 'crew', id: 'jax' })).toMatch(/dust/i)
+})
+
+describe('Relay phase calibration', () => {
+  const dayForWeather = (kind: ReturnType<typeof weatherAt>['kind']) => Array.from({ length: 120 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === kind)!
+
+  it('maps deterministic coming-night weather to the inferable relay phase', () => {
+    const s = newState()
+    s.day = dayForWeather('neon-rain')
+    expect(correctCalibrationPhase(s)).toBe('cyan')
+    s.day = dayForWeather('ember-dust')
+    expect(correctCalibrationPhase(s)).toBe('amber')
+    s.day = dayForWeather('clear')
+    expect(correctCalibrationPhase(s)).toBe('violet')
+  })
+
+  it('explains wrong calibration without cost and rewards correct calibration once per day', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.day = dayForWeather('neon-rain')
+    const xp = s.xp
+    const wrong = interact(s, { type: 'calibrate', id: 'amber' })
+    expect(wrong).toContain('drifts')
+    expect(wrong).toContain('weather-shaped')
+    expect(wrong).not.toContain('Scanner casebook')
+    expect(s.xp).toBe(xp)
+    expect(s.calibratedDay).toBe(0)
+    expect(s.puzzleAttempts['relay-phase']).toBe(1)
+    const hinted = interact(s, { type: 'calibrate', id: 'amber' })
+    expect(hinted).toContain('Scanner casebook')
+    expect(hinted).toContain('rain static')
+    expect(s.puzzleAttempts['relay-phase']).toBe(2)
+    expect(interact(s, { type: 'calibrate', id: 'amber' })).toContain('Scanner casebook')
+    expect(s.puzzleAttempts['relay-phase']).toBe(2)
+
+    const right = interact(s, { type: 'calibrate', id: 'cyan' })
+    expect(right).toContain('cyan phase locks')
+    expect(s.xp).toBe(xp + 5)
+    expect(s.calibratedDay).toBe(s.day)
+    expect(interact(s, { type: 'calibrate', id: 'cyan' })).toContain('already calibrated')
+    expect(s.xp).toBe(xp + 5)
+  })
+
+  it('requires the relay and migrates version 17 saves', () => {
+    const s = newState()
+    expect(interact(s, { type: 'calibrate', id: 'cyan' })).toContain('Signal Relay')
+
+    const legacy = { ...newState(), saveVersion: 17 } as Partial<State>
+    delete legacy.calibratedDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.calibratedDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('Relay road fast travel', () => {

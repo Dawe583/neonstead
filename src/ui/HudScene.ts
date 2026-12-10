@@ -937,7 +937,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const start = this.journalPage * perPage
     const visible = entries.slice(start, start + perPage)
 
-    const filterWidths = [76, 105, 112, 96, 76, 105]
+    const filterWidths = [64, 88, 98, 82, 64, 88, 74]
     let filterX = x + 26
     journalFilters.forEach((filter, index) => {
       const width = filterWidths[index]
@@ -957,7 +957,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
     visible.forEach((entry, index) => {
       const card = { x: x + 26, y: y + 119 + index * 130, w: wide - 52, h: 122 }
-      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : entry.kind === 'chapter' ? '#f0b86d' : entry.kind === 'colony' ? '#b8df8f' : gold
+      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : entry.kind === 'chapter' ? '#f0b86d' : entry.kind === 'colony' ? '#b8df8f' : entry.kind === 'clue' ? '#9de6e2' : gold
       this.panel(card, accent)
       this.accentDiamond(card.x + 16, card.y + 17, accent)
       this.fitText(entry.title.toUpperCase(), card.x + 29, card.y + 12, card.w - 180, 8, ink, 400, 'left', pixelFont)

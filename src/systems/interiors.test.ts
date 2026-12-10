@@ -64,6 +64,12 @@ describe('building interiors', () => {
 
 
 
+  it('places three reachable phase calibration stations inside the Signal Relay', () => {
+    const calibration = INTERIORS.relay.stations.filter(station => station.action.type === 'calibrate')
+    expect(calibration).toHaveLength(3)
+    expect(new Set(calibration.map(station => station.action.id))).toEqual(new Set(['amber', 'cyan', 'violet']))
+  })
+
   it('places a shelter preparation station inside the Field Habitat', () => {
     expect(INTERIORS.habitat.stations).toContainEqual(expect.objectContaining({
       action: { type: 'secure' },

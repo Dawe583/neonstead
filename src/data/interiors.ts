@@ -93,7 +93,12 @@ export const INTERIORS = {
       { kind: 'counter', x: 170, y: 107, w: 60, h: 28 },
       { kind: 'plant', x: 218, y: 132, w: 13, h: 15 },
     ],
-    stations: [{ x: 128, y: 94, action: { type: 'tune' }, label: 'Tune relay' }],
+    stations: [
+      { x: 128, y: 94, action: { type: 'tune' }, label: 'Tune relay' },
+      { x: 75, y: 94, action: { type: 'calibrate', id: 'amber' }, label: 'Amber phase' },
+      { x: 181, y: 94, action: { type: 'calibrate', id: 'cyan' }, label: 'Cyan phase' },
+      { x: 215, y: 88, action: { type: 'calibrate', id: 'violet' }, label: 'Violet phase' },
+    ],
   },
   observatory: {
     name: STRUCTURES.observatory.name, exterior: STRUCTURES.observatory, doorX: 0,

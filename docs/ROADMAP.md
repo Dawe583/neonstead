@@ -259,6 +259,34 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - New visuals remain optional, subtle and renderer-budget safe.
 - Runtime-only controls cannot affect saves.
 
+### R11 · Light logic of the frontier — completed
+
+**Goal:** add gentle deduction and mechanism puzzles that reward reading weather, field records and colony feedback without turning Neonstead into a high-pressure puzzle game.
+
+**Design rules**
+
+- Puzzles use deterministic environmental clues already present in the world wherever possible.
+- Wrong answers explain the mechanism and never consume rare resources, kill progress or force repetitive punishment.
+- Logic systems remain optional or generously hinted; the main story never depends on trial-and-error.
+- Puzzle state is bounded, migration-safe and tested like other persistent progression.
+- Controls and feedback stay compact, keyboard-accessible and consistent with the pixel-art arcade UI.
+
+**Planned scope**
+
+- Relay phase calibration is now a small weather-deduction mechanism inside the Signal Relay.
+- Outer expedition caches now use clue-driven lock mechanisms rather than simple one-click rewards.
+- Scanner/journal systems now organize deduction clues in a compact casebook filter.
+- Greenhouse growing now has one light seed/weather pairing puzzle loop.
+- Puzzle hints now escalate through discoverable, bounded, non-punitive feedback.
+
+**Exit criteria**
+
+- Each puzzle can be solved from in-world information without external notes.
+- Wrong attempts are understandable, reversible and low-pressure.
+- Rewards are bounded and never required for main-story completion.
+- New persistent state has migrations and validation coverage.
+- Renderer/HUD budgets remain enforced by local cloud CI.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
