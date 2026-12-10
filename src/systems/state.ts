@@ -967,7 +967,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     let triad = ''
     if (synergyKind) {
-      s.frontierSynergy[a.id as FrontierSynergySiteId] ??= s.day
+      s.frontierSynergy[a.id as FrontierSynergySiteId] = s.day
       if (!s.frontierTriadDay && frontierSynergySiteIds.every(id => s.frontierSynergy[id])) {
         s.frontierTriadDay = s.day
         reward(s, 25)

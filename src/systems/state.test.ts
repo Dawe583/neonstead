@@ -681,7 +681,7 @@ describe('Frontier care opportunities', () => {
     expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
-  it('records the first correct stewardship sign without overwriting it', () => {
+  it('refreshes correct stewardship signs on repeat correct care', () => {
     const s = newState()
     s.day = 20
     s.calibratedDay = 20
@@ -692,7 +692,7 @@ describe('Frontier care opportunities', () => {
     s.day = 23
     s.calibratedDay = 23
     interact(s, { type: 'site-care', id: 'signalhive' })
-    expect(s.frontierSynergy.signalhive).toBe(20)
+    expect(s.frontierSynergy.signalhive).toBe(23)
 
     const dry = newState()
     dry.day = 5
