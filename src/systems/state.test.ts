@@ -1926,7 +1926,7 @@ describe('Colony decorations', () => {
     }
   })
 
-  it('places a decoration once, charges its cost and removes its plot target', () => {
+  it('places a decoration once, charges its cost and keeps it inspectable', () => {
     const s = newState()
     s.caravan.arrived = true
     s.inventory.alloy = 2
@@ -1940,9 +1940,21 @@ describe('Colony decorations', () => {
     expect(s.inventory.alloy).toBe(1)
     expect(s.inventory.circuit).toBe(1)
     expect(s.xp).toBe(xp + 20)
-    expect(targets(s).some(target => target.type === 'decorate' && target.id === 'waylights')).toBe(false)
-    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('already placed')
+    expect(targets(s)).toContainEqual({ type: 'decorate', id: 'waylights', x: DECORATIONS.waylights.x, y: DECORATIONS.waylights.y })
+    const beforeXp = s.xp
+    const memory = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(memory).toContain('caravan brakes cooled')
+    expect(memory).not.toContain('placed')
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toBe(memory)
+    expect(s.xp).toBe(beforeXp)
     expect(canOccupy(s, world(DECORATIONS.waylights).x, world(DECORATIONS.waylights).y)).toBe(true)
+  })
+
+
+  it('gives every decoration a distinct inspectable memory vignette', () => {
+    const memories = decorationOrder.map(id => DECORATIONS[id].memory)
+    expect(new Set(memories).size).toBe(decorationOrder.length)
+    for (const memory of memories) expect(memory.length).toBeGreaterThan(60)
   })
 
 

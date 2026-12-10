@@ -719,7 +719,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'decorate') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
     const decoration = DECORATIONS[a.id]
-    if (s.decorations.includes(a.id)) return report(`${decoration.name} is already placed.`, 'talk')
+    if (s.decorations.includes(a.id)) return report(`${decoration.name}. ${decoration.memory}`, 'discover')
     if (!canAfford(s.inventory, decoration.cost)) return report('Still needed: ' + formatCost(shortfall(s.inventory, decoration.cost)) + '.')
     transfer(s.inventory, decoration.cost, -1)
     s.decorations.push(a.id)
@@ -886,7 +886,7 @@ export function targets(s: State): Array<Action & Point> {
   return [
     ...crewOrder.map(id => crewTarget(s, id)),
     ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day) })) : []),
-    ...(caravanArrived(s) ? decorationOrder.filter(id => !s.decorations.includes(id)).map(id => ({ type: 'decorate' as const, id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })) : []),
+    ...(caravanArrived(s) ? decorationOrder.map(id => ({ type: 'decorate' as const, id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),

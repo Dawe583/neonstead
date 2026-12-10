@@ -87,22 +87,27 @@ export const DECORATIONS = {
   waylights: {
     name: 'Waylight string', x: 48, y: 26, cost: { alloy: 1, circuit: 1 },
     detail: 'Warm caravan lanterns trace the colony path.',
+    memory: 'Mira tied the first lantern here while the caravan brakes cooled. Every bulb after it marked somebody who chose to stay one more night.'
   },
   memorialPlanter: {
     name: 'Memorial planter', x: 49, y: 37, cost: { crop: 1, emberRoot: 1 },
     detail: 'Ark-grown flowers brighten the square.',
+    memory: 'Ila planted the first cutting beside a name the caravan could not carry any farther. The flowers opened when the colony stopped whispering it.'
   },
   signalBanner: {
     name: 'Signal banner', x: 53, y: 27, cost: { alloy: 1, circuit: 1 },
     detail: 'A relay pennant marks the settled frontier.',
+    memory: 'The banner cloth once marked the last safe ridge before the flats. Now it marks the road home instead of the edge of the map.'
   },
   memoryBench: {
     name: 'Memory bench', x: 44, y: 34, cost: { crop: 1, alloy: 1 },
     detail: 'A quiet bench faces the first campfire and the people who made it home.',
+    memory: 'Tobin cut the bench legs from a wagon rail that crossed the salt flats twice. He says tired wood makes the best place to rest.'
   },
   beaconWindchime: {
     name: 'Beacon windchime', x: 47, y: 28, cost: { alloy: 1, circuit: 1 },
     detail: 'Small relay chimes answer the wind with soft signal-light color.',
+    memory: 'The chimes use relay glass cracked in the first landing storm. When the wind moves them, Lyra says the colony sounds like a signal learning to breathe.'
   },
 } as const
 export type DecorationId = keyof typeof DECORATIONS
