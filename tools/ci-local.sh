@@ -19,6 +19,9 @@ npm test
 printf 'Building production web assets...\n'
 npm run build
 
+printf 'Running renderer performance smoke budget...\n'
+npm run perf:smoke
+
 if [[ "${1:-}" == '--desktop' ]]; then
   printf 'Packaging the desktop app locally...\n'
   npm run desktop:package -- --publish never

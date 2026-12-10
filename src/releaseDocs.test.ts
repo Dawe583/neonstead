@@ -12,7 +12,7 @@ it('keeps release documentation aligned with the package version', () => {
 
 it('documents the required launch verification surfaces', () => {
   const release = readFileSync('docs/RELEASE.md', 'utf8')
-  for (const surface of ['New game', 'Continue', 'Migration', 'Epilogue', 'Controls', 'Accessibility', 'Localization', 'Performance', 'Resize/fullscreen', 'Desktop package', 'Web build']) {
+  for (const surface of ['New game', 'Continue', 'Migration', 'Epilogue', 'Controls', 'Accessibility', 'English copy', 'Performance', 'Resize/fullscreen', 'Desktop package', 'Web build']) {
     expect(release).toContain(surface)
   }
   expect(release).toContain('window.__neonstead.version')

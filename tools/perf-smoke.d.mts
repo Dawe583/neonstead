@@ -1,0 +1,18 @@
+export interface RendererSmokeMetrics {
+  frames: number
+  flushes: number
+  visibleObjects: number
+  hudVisibleObjects?: number
+}
+
+export interface RendererSmokeBudget {
+  minFrames: number
+  maxFlushesPerFrame: number
+  maxVisibleObjects: number
+  maxHudVisibleObjects: number
+}
+
+export const BUDGET: RendererSmokeBudget
+export function evaluateBudget(metrics: RendererSmokeMetrics, budget?: RendererSmokeBudget): string[]
+export function findBrowser(env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform): string
+export function measureProduction(port?: number): Promise<RendererSmokeMetrics>

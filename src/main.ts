@@ -76,4 +76,4 @@ watchPixelRatio()
 fitToWindow()
 void document.fonts.ready.then(() => ui.refresh())
 
-if (import.meta.env.DEV) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }
+if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('perf')) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }

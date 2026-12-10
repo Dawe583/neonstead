@@ -5,7 +5,7 @@ This document is the launch checklist for Neonstead `0.2.0` and later pre-releas
 ## Versioning
 
 - The semantic version is stored in `package.json` and injected into the app as `APP_VERSION`.
-- The pause menu shows the running version; the development runtime exposes it as `window.__neonstead.version`.
+- The pause menu shows the running version; the development runtime, or a production page opened with `?perf=1`, exposes it as `window.__neonstead.version`.
 - Every player-facing release needs a `CHANGELOG.md` entry describing added, changed, fixed and performance work.
 - Bump patch for fixes, minor for backward-compatible gameplay/content, and treat save-format or control-breaking changes as requiring explicit migration/release notes.
 
@@ -17,6 +17,7 @@ Run these commands on a clean checkout before tagging a release:
 npm ci --ignore-scripts
 npm test
 npm run build
+npm run perf:smoke
 npm run ci
 ```
 
@@ -40,11 +41,26 @@ The local CI wrapper is `npm run ci`; use `npm run ci:desktop` when packaging is
 | Interiors | Enter and exit every unlocked interior without trapping the player; use one station per interior | Recording |
 | Controls | Rebind one key, restart or reload, confirm persistence and reset-to-defaults | Screenshot/state note |
 | Accessibility | Check HUD scale presets, reduced motion and objective contrast at a small and large window | Screenshots |
-| Localization | Switch English/Czech and verify the title, pause and settings shell | Screenshots |
-| Performance | Measure representative busy-scene FPS and WebGL flush count; compare against the current baseline in PR notes | Profiling output |
+| English copy | Verify the title, pause, settings, chapter card and feedback render in English, with no settings language switch | Screenshots |
+| Performance | Run `npm run perf:smoke`; investigate any regression in frames, WebGL flushes/frame or visible-object count before release | Smoke output |
 | Resize/fullscreen | Resize, enter and leave fullscreen, and confirm the full game remains visible | Recording or screenshots |
 | Desktop package | Launch the packaged app to the title screen and continue a save | Screenshot |
 | Web build | Serve `dist/` locally and verify the title screen plus gameplay start | Screenshot |
+
+## Renderer performance smoke budget
+
+`npm run perf:smoke` builds on the production `dist/` output, launches local Chrome/Chromium headlessly, starts a fresh expedition and measures stable renderer proxy metrics for about 1.5 seconds. It is a regression guard, not an FPS promise: machine speed and GPU availability still require manual playtesting.
+
+Current budgets:
+
+| Metric | Budget | Meaning |
+| --- | ---: | --- |
+| Frames | at least 5 | The renderer did not stall or crash in headless Chrome. |
+| WebGL flushes/frame | at most 10 | Catches severe batching regressions such as unbatched lighting or vector overlays. |
+| Visible world objects | at most 260 | Catches broken exact culling or runaway object creation. |
+| Visible HUD objects | at most 30 | Guards the compact HUD texture strategy. |
+
+Failure output names the metric that regressed. If Chrome is not on the default path, set `NEONSTEAD_BROWSER` to the executable. The production runtime exposes debug objects only when opened with `?perf=1`.
 
 ## Platform status for 0.2.0
 
