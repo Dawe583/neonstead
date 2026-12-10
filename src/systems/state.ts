@@ -934,6 +934,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const readyIn = frontierCareReadyIn(s, a.id)
     if (readyIn) return report(`${care.label} is already done. The site is ready in ${readyIn} day${readyIn === 1 ? '' : 's'}.`, 'talk')
     transfer(s.inventory, care.reward, 1)
+    let synergy = ''
+    if (a.id === 'signalhive' && s.calibratedDay === s.day) {
+      transfer(s.inventory, { alloy: 1 }, 1)
+      synergy = ' The calibrated relay sharpens the handshake: +1 bonus alloy.'
+    }
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++
@@ -944,7 +949,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     s.frontierCareStats[a.id] = stats
     reward(s, 10)
-    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}. +10 XP.${commendation}`, 'tend')
+    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}.${synergy} +10 XP.${commendation}`, 'tend')
   }
   if (a.type === 'campfire') {
     if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')

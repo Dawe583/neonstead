@@ -592,6 +592,22 @@ describe('Frontier care opportunities', () => {
     expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
   })
 
+  it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    s.inventory.alloy = 0
+    const uncalibrated = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(uncalibrated).not.toContain('calibrated relay')
+    expect(s.inventory.alloy).toBe(1)
+    s.day = 23
+    s.calibratedDay = 23
+    const calibrated = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(calibrated).toContain('calibrated relay')
+    expect(calibrated).toContain('+1 bonus alloy')
+    expect(s.inventory.alloy).toBe(3)
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
