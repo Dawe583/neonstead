@@ -1393,6 +1393,31 @@ describe('Sky scanner station', () => {
     expect(board).toBe(interact(s, { type: 'forecast' }))
   })
 
+  it('forecasts six-sign alignment nights only after both triads are complete', () => {
+    const alignment = Array.from({ length: 90 }, (_, i) => i + 2)
+      .find(value => grandPatternNight(value))!
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = alignment - 1
+    s.time = 8 * 60
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Six-sign alignment')
+
+    s.frontierTriadDay = 1
+    s.outerTriadDay = 1
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Six-sign alignment: tomorrow night')
+    expect(board).toContain('Sunspire first light')
+    expect(board).toContain('after dark')
+
+    s.day = alignment
+    s.scannedDay = alignment
+    expect(interact(s, { type: 'forecast' })).toContain('Six-sign alignment: tonight')
+
+    s.grandPatternDay = alignment
+    expect(interact(s, { type: 'forecast' })).toContain('Grand frontier pattern complete')
+  })
+
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
     const s = newState()
     s.structures.push('observatory')
