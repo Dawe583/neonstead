@@ -979,6 +979,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
           this.message(this.t('saves.importFailed'), 'Warden’s journal')
         }
         this.paint()
+      }).catch(() => {
+        this.message(this.t('saves.importFailed'), 'Warden’s journal')
+        this.paint()
       })
     }
     input.addEventListener('cancel', () => input.remove())
