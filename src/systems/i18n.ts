@@ -173,7 +173,7 @@ const en = {
   'saves.summary': 'SLOT {slot} · DAY {day} · CHAPTER {chapter}',
   'saves.savedAt': 'Saved at {time}',
   'saves.emptyCopy': 'No expedition archived here yet',
-  'saves.footer': 'Slots are manual archives — Backup swaps with the last overwritten save and the expedition also autosaves as you play.',
+  'saves.footer': 'Manual slots · Backup swaps the last overwrite · Autosave continues.',
   'comfort.exposed': 'EXPOSED',
   'comfort.strained': 'STRAINED',
   'comfort.settled': 'SETTLED',

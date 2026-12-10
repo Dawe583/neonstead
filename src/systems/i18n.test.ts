@@ -20,7 +20,7 @@ it('provides portable save transfer and archive copy', () => {
   expect(translate('en', 'saves.import')).toBe('Import')
   expect(translate('en', 'saves.kicker')).toBe('✦  EXPEDITION ARCHIVE')
   expect(translate('en', 'saves.summary')).toBe('SLOT {slot} · DAY {day} · CHAPTER {chapter}')
-  expect(translate('en', 'saves.footer')).toBe('Slots are manual archives — Backup swaps with the last overwritten save and the expedition also autosaves as you play.')
+  expect(translate('en', 'saves.footer')).toBe('Manual slots · Backup swaps the last overwrite · Autosave continues.')
 })
 
 it('reports imported save progress in English', () => {
