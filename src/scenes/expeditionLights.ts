@@ -1,5 +1,5 @@
 import { SITES } from '../data/expedition'
-import { frontierNetworkActive, frontierNetworkResonance, frontierTriadSiteIds, outerTriadSiteIds, world } from '../systems/state'
+import { cacheLockOpen, frontierNetworkActive, frontierNetworkResonance, frontierTriadSiteIds, outerTriadSiteIds, world } from '../systems/state'
 import type { State } from '../systems/state'
 import { weatherAt } from '../systems/weather'
 import type { Light } from './art'
@@ -17,6 +17,7 @@ export function expeditionSignalKey(s: State) {
     Number(s.calibratedDay === s.day),
     weatherAt('canopy', s.day, s.time).kind,
     weatherAt('coast', s.day, s.time).kind,
+    weatherAt('dunes', s.day, s.time).kind,
     Number(frontierNetworkActive(s, 'signalhive')),
     Number(frontierNetworkActive(s, 'sporeloom')),
     Number(frontierNetworkActive(s, 'tidewell')),
@@ -41,6 +42,7 @@ export function expeditionSignalLights(s: State) {
   const rootActive = s.sites.rootvault === 'recovered'
   const rootNetwork = !rootActive && frontierNetworkActive(s, 'rootvault')
   const reefNetwork = !reefActive && frontierNetworkActive(s, 'reefpost')
+  const heliographActive = cacheLockOpen(s, 'heliograph')
   const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
     rootvault: siteLight('rootvault', 0, -30, rootActive ? 51 : rootNetwork ? 38 : 30, 0x8ed0a2, rootActive ? .86 : rootNetwork ? .49 : .22, rootActive ? 5 : undefined),
@@ -48,6 +50,7 @@ export function expeditionSignalLights(s: State) {
     signalhive: siteLight('signalhive', 0, -42, signalActive ? 54 : signalNetwork ? 38 : 30, 0xa9a8ef, signalActive ? .92 : signalNetwork ? .52 : .24, signalActive ? 1 : undefined),
     sporeloom: siteLight('sporeloom', 0, -28, sporeActive ? 56 : sporeNetwork ? 40 : 32, 0xa9dfa5, sporeActive ? .9 : sporeNetwork ? .5 : .22, sporeActive ? 2 : undefined),
     tidewell: siteLight('tidewell', 0, -35, tideActive ? 58 : tideNetwork ? 41 : 32, 0x91c8ef, tideActive ? .94 : tideNetwork ? .52 : .22, tideActive ? 3 : undefined),
+    heliograph: siteLight('heliograph', 0, -38, heliographActive ? 52 : 30, 0xe9a66f, heliographActive ? .9 : .22, heliographActive ? 8 : undefined),
   }
   for (const [group, ids] of [['frontier', frontierTriadSiteIds], ['outer', outerTriadSiteIds]] as const) {
     if (!frontierNetworkResonance(s, group)) continue
