@@ -118,7 +118,8 @@ export function journalEntries(s: State): JournalEntry[] {
         const readyIn = frontierCareReadyIn(s, id)
         const status = readyIn ? `ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : careSynergyKind(s, id) ? 'bonus active' : 'ready, no bonus'
         const progress = s.frontierSynergy[id] ? 'sign recorded' : 'sign unrecorded'
-        const network = s.frontierTriadDay && frontierTriadSiteIds.includes(id as (typeof frontierTriadSiteIds)[number]) ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
+        const triadDay = frontierTriadSiteIds.includes(id as (typeof frontierTriadSiteIds)[number]) ? s.frontierTriadDay : s.outerTriadDay
+        const network = triadDay ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
         return `${names[id]}: ${status}; ${progress}${network}.`
       }).join(' '),
     })

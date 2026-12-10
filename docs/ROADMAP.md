@@ -518,6 +518,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Save version increases with migration and validation coverage.
 - Full local cloud CI passes before merge.
 
+### R24 · Outer network utility — completed
+
+**Goal:** give outer-triad mastery the same bounded colony utility as frontier-triad mastery while keeping the two logic networks distinct.
+
+**Planned scope**
+
+- Generalize network-link activation so frontier signs require frontier-triad completion and outer signs require outer-triad completion.
+- Recently maintained Sunspire, Rootvault and Reeflight links contribute small dawn resources: circuit, crop and seed respectively.
+- The scanner casebook reported outer network links only after outer-triad completion, without confusing them with frontier network links.
+- Production remained bounded by the existing three-day care cooldown and did not apply before the relevant triad completion.
+- Documentation and regression coverage were aligned with implementation.
+
+**Exit criteria**
+
+- Ordinary care loot, synergy bonuses, cooldowns and both triad completion rewards remain unchanged.
+- Network output is deterministic, capped and derived from existing sign records.
+- No new save fields or migrations are required beyond R23.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

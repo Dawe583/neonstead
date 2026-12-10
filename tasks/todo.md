@@ -1563,3 +1563,25 @@ Correct care at Sunspire, Rootvault and Reeflight now records migration-safe sig
 ### Task 147: Surface outer triad progress and complete CI verification — completed
 
 The scanner casebook now summarizes all six stewardship signs without confusing outer signs with frontier-network links, adds a permanent outer-triad completion clue, and Kael can react to the completed border-patrol pattern. Production-browser verification showed the outer-triad casebook entries without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.
+
+## Phase 32 backlog briefs
+
+### Task 148: Generalize triad network activation — completed
+
+`frontierNetworkActive` now requires `frontierTriadDay` for the three frontier sites and `outerTriadDay` for Sunspire, Rootvault and Reefpost. Existing frontier-network behavior remains unchanged, while outer signs no longer become network links merely because the frontier triad is complete.
+
+### Task 149: Add outer network dawn production — completed
+
+After outer-triad completion, active Sunspire, Rootvault and Reeflight links now add one bounded dawn Circuit, Lumenleaf and Glowseed respectively. Stale links and incomplete outer triads produce nothing.
+
+### Task 150: Surface outer network links in casebook — completed
+
+The stewardship casebook now reports network status for outer sites only after outer-triad completion. Frontier and outer links share the same freshness helper while requiring their own triad completion day.
+
+### Task 151: Verify outer network utility and renderer budget — completed
+
+Focused tests covered activation, dawn production, stale links, incomplete triads and casebook copy. Production-browser verification showed the outer network summary without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 152: Complete outer-network docs and CI verification — completed
+
+Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.
