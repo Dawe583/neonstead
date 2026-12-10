@@ -1201,9 +1201,9 @@ Added the fourth Ark restoration project at the Ark signal archive. Lyra now wor
 
 Added the fifth Ark restoration project at the shuttle bay. Jax now works there during clear daytime hours after restoration; relay-guided travel costs 30 minutes instead of 45. Objective counts, journal completion, dedicated station art, action labels and regression coverage are included.
 
-### Task 65: Add renewable settler supply requests
+### Task 65: Add renewable settler supply requests — completed
 
-After existing one-time requests complete, allow low-pressure recurring settler needs on a deterministic cadence. They should create optional resource choices without blocking the main story or becoming micromanagement.
+After each settler’s one-time request is complete, small rotating supply requests become available every three in-game days. They have no deadline, cost one thematic resource, reward +15 XP, persist through save migration and never block main-story progress.
 
 ### Task 66: Unlock decoration color variants through colony comfort
 

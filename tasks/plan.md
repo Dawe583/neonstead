@@ -146,7 +146,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 62: Add light 3D depth to terrain, buildings and props
 - [x] Task 63: Restore the Ark signal archive for Lyra
 - [x] Task 64: Restore the Ark shuttle bay for Jax
-- [ ] Task 65: Add renewable settler supply requests
+- [x] Task 65: Add renewable settler supply requests
 - [ ] Task 66: Unlock decoration color variants through colony comfort
 - [ ] Task 67: Add a completion reflection aboard the restored Ark
 

@@ -192,7 +192,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Candidate scope**
 
 - Ark restoration now covers the crew-themed medbay, hydroponics, fabricator, signal archive and shuttle bay spaces.
-- Add renewable low-pressure settler supply requests.
+- Renewable low-pressure settler supply requests now rotate on a deterministic three-day cadence.
 - Let colony comfort unlock cosmetic decoration variants.
 - Add a reflective completion moment that acknowledges a fully restored Ark and decorated colony while preserving post-game play.
 
