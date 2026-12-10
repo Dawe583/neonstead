@@ -347,7 +347,7 @@ function grandPatternAdvice(s: State) {
   if (!target) return 'No six-sign alignment appears in the next 14 nights.'
   const delta = target - s.day
   const when = delta === 0 ? 'tonight' : delta === 1 ? 'tomorrow night' : `in ${delta} nights`
-  return `Six-sign alignment: ${when}. Start at Sunspire first light, calibrate the relay, then finish Reeflight, Sporeloom and Tidewell after dark.`
+  return `Six-sign alignment: ${when}. Sunspire first light; relay, caches and night signs after dark.`
 }
 
 function wreckInDust(s: State, id: number) {
