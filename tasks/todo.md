@@ -1215,6 +1215,105 @@ After every Ark restoration project and colony decoration is complete, a golden 
 
 ---
 
+## Phase 16 backlog briefs
+
+### Task 68: Add a Sky Scanner weather planning board
+
+Turn the scanner interior into a practical planning surface: after scanning, players can inspect a compact English-only board with the next two nights, per-zone forecasts when tier II is available, and plain preparation advice tied to neon rain, aurora and ember dust. The board must derive entirely from deterministic state, remain readable at compact HUD scales and require no new save fields.
+
+**Acceptance criteria:**
+- [ ] Scanner interior exposes a forecast board interaction or panel after the daily scan.
+- [ ] Before scanning, the board clearly asks the player to map today’s sky currents.
+- [ ] Tier II/scanner-archive behavior matches existing scanForecast zone and night rules exactly.
+- [ ] Advice is deterministic and does not duplicate the action-bar cooldown text.
+- [ ] Focused HUD/state tests cover scanned, unscanned and multi-zone cases.
+
+**Verification:** focused tests, typecheck, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 22, 38, 63
+
+**Files likely touched:** `src/systems/state.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, tests
+
+**Estimated scope:** Medium: 4–5 files
+
+### Task 69: Give shelter preparation clear next-day consequences
+
+Make the existing Secure shelters action meaningfully protect the colony: when the next morning brings neon rain or ember dust, a secured colony should preserve or improve parts of the settler dawn bonus and produce specific morning feedback. Keep bonuses bounded, deterministic and friendly rather than punitive.
+
+**Acceptance criteria:**
+- [ ] Secured shelters alter at least one concrete next-morning production outcome during adverse weather.
+- [ ] Morning feedback explicitly credits the preparation.
+- [ ] Unprepared colonies never lose existing items; adverse weather only limits bonus upside.
+- [ ] Save migration and validation cover any added persistent field, or the design demonstrably needs none.
+- [ ] Regression tests cover rain, dust, clear weather and same-day repeat securing.
+
+**Verification:** focused state tests, `npm run ci`.
+
+**Dependencies:** Task 19
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, possibly `src/systems/i18n.ts`
+
+**Estimated scope:** Small/medium: 2–3 files
+
+### Task 70: Add rare hybrid stormglass weather
+
+Add a rare deterministic hybrid weather state where aurora charge catches ember dust, creating a distinctive cyan-amber “stormglass” night. It should have unique visual/lighting treatment, a small positive scan/salvage opportunity and scanner forecasting support without invalidating existing deterministic weather saves.
+
+**Acceptance criteria:**
+- [ ] Stormglass occurs rarely and deterministically from zone/day/night inputs.
+- [ ] It has distinct world lighting/weather visuals within the renderer budget.
+- [ ] Scanner labels, forecasts and relevant reactions recognize it.
+- [ ] Its gameplay bonus is bounded and does not replace aurora or ember-dust identity.
+- [ ] Tests cover determinism, labels and at least one gameplay consequence.
+
+**Verification:** focused weather/state tests, renderer smoke, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 22, 68
+
+**Files likely touched:** `src/systems/weather.ts`, `src/systems/state.ts`, `src/scenes/ColonyScene.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Medium: 4–6 files
+
+### Task 71: Add a compact colony photo mode
+
+Add an optional photo/pause mode that hides nonessential floating HUD cards, pauses player input without ending simulation visuals and frames the colony for screenshots. It must be easy to exit, respect reduced motion, never persist accidental UI state and keep critical interaction hinting minimal.
+
+**Acceptance criteria:**
+- [ ] Player can enter/exit photo mode through a discoverable compact control.
+- [ ] Nonessential HUD cards hide while the game world remains visible.
+- [ ] Movement/interactions are disabled while active and restore cleanly afterward.
+- [ ] State is runtime-only and reduced-motion mode avoids extra animation.
+- [ ] Browser verification captures the same scene before/after with HUD visibly reduced.
+
+**Verification:** HUD tests where practical, typecheck, `npm run ci`, production browser screenshots.
+
+**Dependencies:** Tasks 29–31
+
+**Files likely touched:** `src/ui/HudScene.ts`, `src/scenes/ColonyScene.ts`, `src/systems/settings.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+### Task 72: Add a second wave of expressive colony decorations
+
+Add three additional fixed-plot decorations that extend colony storytelling after the first wave: an Ark memory arch, a seed tapestry and a tide-glass lantern. They must use the existing cost/palette/memory/journal systems, receive variant rendering automatically and preserve accessible contrast and renderer budgets.
+
+**Acceptance criteria:**
+- [ ] Three new decorations have unique names, costs, fixed plots, memory vignettes and details.
+- [ ] They appear in epilogue decoration counts and journal completion only after placement.
+- [ ] Ember/Tide/Bloom palette variants render without bespoke lighting bugs.
+- [ ] Save migration/validation accept them while rejecting unknown decoration ids.
+- [ ] Renderer smoke remains within budget.
+
+**Verification:** data/state/journal tests, typecheck, `npm run ci`, production browser screenshot.
+
+**Dependencies:** Tasks 42, 54, 66
+
+**Files likely touched:** `src/data/colony.ts`, `src/systems/state.ts`, `src/scenes/art.ts`, `src/scenes/ColonyScene.ts`, tests
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.

@@ -202,16 +202,33 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Optional epilogue work is renewable but never required for the main story.
 - Cosmetic customization remains accessible, persistent and within the renderer budget.
 
+### R8 · Epilogue mastery and colony expression — active expansion
+
+**Goal:** deepen optional post-restoration play without adding pressure or turning the cozy colony loop into micromanagement.
+
+**Planned scope**
+
+- Sky Scanner weather planning board with deterministic multi-zone preparation advice.
+- Clear next-day consequences for shelter preparation during adverse weather.
+- Rare hybrid stormglass weather with distinct cyan-amber visuals and bounded opportunities.
+- Compact colony photo mode for screenshot-friendly inspection.
+- Second wave of expressive fixed-plot decorations using the persistent palette system.
+
+**Exit criteria**
+
+- Every addition remains optional and never blocks main-story or post-game completion.
+- Forecasting/preparation systems are deterministic, bounded and covered by regression tests.
+- New visuals stay within the automated renderer smoke budget.
+- Runtime-only UI state cannot corrupt saves.
+
 ### Post-launch expansion candidates
 
-These are deliberately outside the first complete-release commitment:
+These remain outside the current expansion commitment:
 
 - New sector maps connected by the maglev.
 - Vehicles or upgraded fast travel with meaningful repair cost.
 - Larger Ark interior restoration campaign.
-- Seasonal events and rare weather combinations.
-- Deeper multi-zone weather forecasting and preparation planning.
-- Photo/pause mode and colony decoration placement.
+- Freeform colony decoration placement.
 - Steam/cloud-save integration.
 
 ## Feature priority matrix

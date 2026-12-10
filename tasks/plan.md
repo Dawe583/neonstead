@@ -150,6 +150,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 66: Unlock decoration color variants through colony comfort
 - [x] Task 67: Add a completion reflection aboard the restored Ark
 
+### Phase 16: Epilogue mastery and colony expression
+
+- [ ] Task 68: Add a Sky Scanner weather planning board
+- [ ] Task 69: Give shelter preparation clear next-day consequences
+- [ ] Task 70: Add rare hybrid stormglass weather
+- [ ] Task 71: Add a compact colony photo mode
+- [ ] Task 72: Add a second wave of expressive colony decorations
 
 ### Checkpoint: Launch confidence
 
