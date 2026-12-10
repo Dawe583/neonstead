@@ -853,3 +853,25 @@
 **Files likely touched:** `src/data/colony.ts`, `src/data/caravan.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
 
 **Estimated scope:** Small: 3–4 files
+
+---
+
+## Task 38: Add relay-guided fast travel between discovered sectors
+
+**Description:** Reduce repetitive late-game walking by letting the Signal Relay guide the Warden between safe road stops in discovered zones. Travel should remain diegetic, compact in the HUD, unavailable inside building interiors, and cost in-game time rather than becoming a free teleport debug tool.
+
+**Acceptance criteria:**
+- [x] Fast travel unlocks only after the Signal Relay is built.
+- [x] Destinations are limited to discovered zones and use safe road stops.
+- [x] The sector map exposes the next destination in a compact English action label.
+- [x] Travel advances in-game time by 45 minutes and persists through the normal save flow.
+- [x] Interiors do not expose or execute outdoor fast travel.
+- [x] Regression tests cover offline gating, cycling, time cost, and safe occupancy.
+
+**Verification:** focused state tests pass, production build passes, and a production-browser smoke run confirms the sector-map action and the move from Ember Flats to Ion Coast.
+
+**Dependencies:** Task 13
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, `src/ui/hudLayout.ts`
+
+**Estimated scope:** Medium: 5–6 files
