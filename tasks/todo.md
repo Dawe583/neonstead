@@ -1684,6 +1684,6 @@ When all six correct signs are recorded inside a later day after first completio
 
 The permanent Grand Pattern completion clue should acknowledge how many times the pattern has been renewed while preserving the original lore and compact journal presentation.
 
-### Task 175: Verify renewal behavior and complete docs/CI
+### Task 175: Verify renewal behavior and complete docs/CI — completed
 
 Cover first completion, no same-day retrigger, later renewal, migration, validation and journal copy. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
