@@ -32,8 +32,8 @@ export function hudLayout(width: number, height: number, dpr = 1, interfaceScale
   }
 }
 
-export function patrolMarker(careReady: number, careActive: number) {
-  return careActive ? '!' : careReady ? '+' : ''
+export function patrolMarker(careReady: number, careActive: number, cacheOpen = 0) {
+  return careActive ? '!' : careReady ? '+' : cacheOpen ? '*' : ''
 }
 
 export function contains(box: Bounds, x: number, y: number) {

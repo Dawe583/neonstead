@@ -102,6 +102,9 @@ describe('HUD scaling density', () => {
     expect(patrolMarker(0, 0)).toBe('')
     expect(patrolMarker(2, 0)).toBe('+')
     expect(patrolMarker(2, 1)).toBe('!')
+    expect(patrolMarker(0, 0, 1)).toBe('*')
+    expect(patrolMarker(2, 0, 1)).toBe('+')
+    expect(patrolMarker(2, 1, 1)).toBe('!')
   })
 
   it('still shrinks to fit small windows', () => {

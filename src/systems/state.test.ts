@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, nextDustglassMorning, zoneCarePatrol, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, nextDustglassMorning, zoneCacheOpportunities, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -3588,6 +3588,42 @@ describe('Relay road fast travel', () => {
     expect(dunes.careActive).toBe(0)
   })
 
+  it('derives open clue-cache opportunities without base or recovered caches', () => {
+    const s = newState()
+    s.day = 2
+    s.time = 8 * 60
+    s.sites.heliograph = 'charted'
+    s.sites.lantern = 'charted'
+    expect(zoneCacheOpportunities(s, 'dunes')).toEqual(['heliograph'])
+    expect(zoneCacheOpportunities(s, 'flats')).toEqual([])
+
+    s.time = 13 * 60
+    expect(zoneCacheOpportunities(s, 'dunes')).toEqual([])
+    s.time = 8 * 60
+    s.sites.heliograph = 'recovered'
+    expect(zoneCacheOpportunities(s, 'dunes')).toEqual([])
+    delete s.sites.heliograph
+    expect(zoneCacheOpportunities(s, 'dunes')).toEqual([])
+  })
+
+  it('projects open clue-cache opportunities to route arrival time', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'dunes']
+    s.day = 2
+    s.time = 11.2 * 60
+    s.sites.heliograph = 'charted'
+    expect(travelRoutePreview(s, 'dunes')!.cacheOpen).toBe(1)
+
+    s.time = 11.3 * 60
+    expect(cacheLockOpen(s, 'heliograph')).toBe(true)
+    expect(travelRoutePreview(s, 'dunes')!.cacheOpen).toBe(0)
+
+    s.time = 11.2 * 60
+    s.sites.heliograph = 'recovered'
+    expect(travelRoutePreview(s, 'dunes')!.cacheOpen).toBe(0)
+  })
+
   it('reports active or ready patrol care after travel time advances', () => {
     const day = Array.from({ length: 90 }, (_, i) => i + 1).find(value => grandPatternNight(value))!
     const s = newState()
@@ -3599,6 +3635,14 @@ describe('Relay road fast travel', () => {
     s.sites.sporeloom = 'charted'
     const message = interact(s, { type: 'travel', zone: 'canopy' })
     expect(message).toContain('Active care signs: Rootvault Greenhouse and Sporeloom Terraces')
+
+    const cacheRoute = newState()
+    cacheRoute.structures.push('relay')
+    cacheRoute.discovered = ['flats', 'dunes']
+    cacheRoute.day = 2
+    cacheRoute.time = 11.2 * 60
+    cacheRoute.sites.heliograph = 'charted'
+    expect(interact(cacheRoute, { type: 'travel', zone: 'dunes' })).toContain('Open cache signs: Dustglass Heliograph')
 
     const quiet = newState()
     quiet.structures.push('relay')
