@@ -568,7 +568,8 @@ export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
 
 export function frontierNetworkActive(s: State, id: FrontierSynergySiteId) {
   const signDay = s.frontierSynergy[id]
-  return Boolean(s.frontierTriadDay && signDay && s.day >= signDay && s.day - signDay < FRONTIER_CARE[id].cooldown)
+  const triadDay = (frontierTriadSiteIds as string[]).includes(id) ? s.frontierTriadDay : s.outerTriadDay
+  return Boolean(triadDay && signDay && s.day >= signDay && s.day - signDay < FRONTIER_CARE[id].cooldown)
 }
 
 export function careSynergyKind(s: State, id: FrontierCareSiteId) {

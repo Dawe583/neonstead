@@ -791,6 +791,21 @@ describe('Frontier care opportunities', () => {
     expect(frontierNetworkActive(incomplete, 'signalhive')).toBe(false)
     interact(incomplete, { type: 'camp', ...CAMP })
     expect(incomplete.inventory.alloy).toBe(0)
+
+    const outer = newState()
+    outer.day = 10
+    outer.frontierTriadDay = 8
+    outer.outerTriadDay = 9
+    outer.frontierSynergy = { solarspur: 10, rootvault: 9, reefpost: 7 }
+    expect(frontierNetworkActive(outer, 'solarspur')).toBe(true)
+    expect(frontierNetworkActive(outer, 'rootvault')).toBe(true)
+    expect(frontierNetworkActive(outer, 'reefpost')).toBe(false)
+
+    const incompleteOuter = newState()
+    incompleteOuter.day = 10
+    incompleteOuter.frontierTriadDay = 8
+    incompleteOuter.frontierSynergy = { solarspur: 10 }
+    expect(frontierNetworkActive(incompleteOuter, 'solarspur')).toBe(false)
   })
 
   it('recognizes the completed frontier triad exactly once in any order', () => {
