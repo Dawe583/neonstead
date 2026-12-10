@@ -239,6 +239,26 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).heliograph.intensity).toBeLessThan(.35)
   })
 
+  it('lights the Bloomvault only while both charged crops remain alive', () => {
+    const s = newState()
+    expect(expeditionSignalLights(s).bloomvault.intensity).toBeLessThan(.35)
+    const inactiveKey = expeditionSignalKey(s)
+
+    s.nurseryPaired = true
+    expect(expeditionSignalLights(s).bloomvault.intensity).toBeLessThan(.35)
+    s.nurseryPaired = false
+    s.plotPaired = true
+    expect(expeditionSignalLights(s).bloomvault.intensity).toBeLessThan(.35)
+    expect(expeditionSignalKey(s)).not.toBe(inactiveKey)
+
+    s.nurseryPaired = true
+    const active = expeditionSignalLights(s).bloomvault
+    expect(active.intensity).toBeGreaterThan(.78)
+    expect(active.radius).toBeGreaterThan(43)
+    expect(active.color).toBe(0xa9dfa5)
+    expect(active.pulse).toBe(9)
+  })
+
   it('synchronizes maintained glows only when a complete triad resonates', () => {
     const s = newState()
     s.day = 10
