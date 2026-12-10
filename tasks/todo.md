@@ -1755,3 +1755,21 @@ Extend stewardship casebook copy with a compact full-resonance active or dormant
 ### Task 190: Verify full resonance and complete docs/CI — completed
 
 Cover dormant, one-triad, simultaneous-triad and production-report behavior with focused tests. Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 42 backlog briefs
+
+### Task 191: Add Dustglass Heliograph expedition content and art — completed
+
+Add the far-dunes site, field record, cache loot/copy, accent color and distinctive hard-edged pixel-art mirrorfield silhouette. Keep it consistent with existing expedition scale and renderer batching.
+
+### Task 192: Implement first-light ember-dust cache logic — completed
+
+The cache lock should open only when local dunes weather is ember dust during first light. Ordinary first light, ember-dust afternoons and other weather must stay closed; repeated wrong attempts should escalate the existing hint.
+
+### Task 193: Surface the heliograph clue in the scanner casebook — completed
+
+Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
+
+### Task 194: Verify heliograph production rendering and complete docs/CI — completed
+
+Cover deterministic lock states and cache recovery with tests, inspect the new site in a production browser screenshot, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

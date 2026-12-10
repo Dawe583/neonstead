@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -329,9 +329,45 @@ function tidewell(r: Ink) {
   lamps(r, -55, 11, 0x91c8ef)
 }
 
+function heliograph(r: Ink) {
+  r(dark, -62, 8, 124, 8, .42)
+  for (const y of [1, 7, 13]) {
+    for (let x = -58; x < 58; x += 14) {
+      r(dark, x, y - 5, 10, 8)
+      r(0x765f61, x + 1, y - 4, 8, 5)
+      r(0xdf9163, x + 2, y - 4, 6, 1)
+      r(0x9fd4d6, x + 2, y - 2, 5, 2)
+      r(0xffe2a6, x + 2, y - 2, 2, 1)
+    }
+  }
+  r(dark, -7, -48, 14, 58)
+  r(0x655b66, -5, -46, 10, 54)
+  r(0x9b7770, -4, -45, 8, 3)
+  for (let y = -39; y < 3; y += 8) r(0x3d3c4d, -4, y, 8, 2)
+  r(dark, -35, -45, 70, 18)
+  r(0x6a5d68, -33, -43, 66, 14)
+  for (const x of [-29, -15, -1, 13]) {
+    r(0xd88960, x, -41, 10, 10)
+    r(0x9fd4d6, x + 2, -39, 7, 6)
+    r(0xffe2a6, x + 2, -39, 3, 2)
+    r(dark, x + 8, -41, 2, 10)
+  }
+  r(0xe9a66f, -31, -44, 62, 1)
+  r(0x2f3142, -14, -25, 28, 15)
+  r(0x8b7071, -12, -23, 24, 11)
+  r(0xe9a66f, -10, -22, 20, 2)
+  r(dark, 17, -10, 15, 18)
+  r(0x76616a, 19, -8, 11, 14)
+  r(0x9fd4d6, 21, -5, 7, 3)
+  crates(r, -49, 10, 0xba7d62)
+  crates(r, 39, 11, 0xba7d62)
+  lamps(r, -55, 6, 0xe9a66f)
+  lamps(r, 55, 6, 0xe9a66f)
+}
+
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
@@ -346,7 +382,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(0xad86a7, -14, -11, 23, 2)
     r(dark, -15, -16, 4, 12)
     r(0x675972, -14, -15, 2, 9)
-  } else if (id === 'yard' || id === 'solarspur') {
+  } else if (id === 'yard' || id === 'solarspur' || id === 'heliograph') {
     r(dark, -12, -9, 24, 9)
     r(0xa47661, -11, -8, 22, 6)
     for (const x of [-8, -2, 4]) r(0xe8ad63, x, -7, 3, 2)

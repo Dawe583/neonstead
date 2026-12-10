@@ -2401,6 +2401,10 @@ describe('Landmark expeditions', () => {
     if (id === 'sporeloom') { s.day = 2; s.time = 12 * 60 }
     if (id === 'tidewell') { s.day = 4; s.time = 22 * 60 }
     if (id === 'reefpost') s.time = 21 * 60
+    if (id === 'heliograph') {
+      s.time = 8 * 60
+      while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust') s.day++
+    }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
     expect(hatch).toMatchObject({ type: 'site-cache', id })
@@ -2435,6 +2439,8 @@ describe('Landmark expeditions', () => {
     expect(actionLabel(s, { type: 'site-cache', id: 'signalhive' })).toBe('Signal Hive cache · phase handshake')
     expect(actionLabel(s, { type: 'site-cache', id: 'sporeloom' })).toBe('Sporeloom cache · rain valves')
     expect(actionLabel(s, { type: 'site-cache', id: 'tidewell' })).toBe('Tidewell cache · charged lens')
+    s.sites.heliograph = 'charted'
+    expect(actionLabel(s, { type: 'site-cache', id: 'heliograph' })).toBe('Heliograph cache · dusty first light')
     s.time = 8 * 60
     expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
     s.frontierCare.rootvault = s.day
@@ -2525,6 +2531,50 @@ describe('Landmark expeditions', () => {
     stormglass.time = 22 * 60
     expect(weatherAt('coast', stormglass.day, stormglass.time).kind).toBe('stormglass')
     expect(interact(stormglass, { type: 'site-cache', id: 'tidewell' })).toContain(SITES.tidewell.cache.text)
+  })
+
+  it('opens the Dustglass heliograph cache only when first light crosses ember dust', () => {
+    let dustyDay = 0
+    for (let day = 1; day <= 60; day++) {
+      if (weatherAt('dunes', day, 8 * 60).kind === 'ember-dust') {
+        dustyDay = day
+        break
+      }
+    }
+    expect(dustyDay).toBeGreaterThan(0)
+
+    const s = newState()
+    s.sites.heliograph = 'charted'
+    s.day = dustyDay
+    s.time = 8 * 60
+    expect(SITES.heliograph.zone).toBe('dunes')
+    expect(weatherAt('dunes', s.day, s.time).kind).toBe('ember-dust')
+    expect(cacheLockOpen(s, 'heliograph')).toBe(true)
+    expect(interact(s, { type: 'site-cache', id: 'heliograph' })).toContain(SITES.heliograph.cache.text)
+    expect(s.sites.heliograph).toBe('recovered')
+
+    const afternoon = newState()
+    afternoon.sites.heliograph = 'charted'
+    afternoon.day = dustyDay
+    afternoon.time = 13 * 60
+    expect(cacheLockOpen(afternoon, 'heliograph')).toBe(false)
+    expect(interact(afternoon, { type: 'site-cache', id: 'heliograph' })).toContain('first light')
+    expect(afternoon.sites.heliograph).toBe('charted')
+
+    let clearDay = 0
+    for (let day = 1; day <= 60; day++) {
+      if (weatherAt('dunes', day, 8 * 60).kind !== 'ember-dust') {
+        clearDay = day
+        break
+      }
+    }
+    const clearMorning = newState()
+    clearMorning.sites.heliograph = 'charted'
+    clearMorning.day = clearDay
+    clearMorning.time = 8 * 60
+    expect(weatherAt('dunes', clearMorning.day, clearMorning.time).kind).not.toBe('ember-dust')
+    expect(cacheLockOpen(clearMorning, 'heliograph')).toBe(false)
+    expect(interact(clearMorning, { type: 'site-cache', id: 'heliograph' })).toContain('ember dust')
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {

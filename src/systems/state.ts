@@ -574,6 +574,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'sporeloom') return weatherAt(SITES[id].zone, s.day, s.time).kind === 'neon-rain'
   if (id === 'tidewell') return ['aurora', 'stormglass'].includes(weatherAt(SITES[id].zone, s.day, s.time).kind)
   if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
+  if (id === 'heliograph') return hours >= 5.5 && hours < 12 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust'
   return true
 }
 
@@ -722,6 +723,7 @@ export function actionLabel(s: State, a: Action): string {
       if (a.id === 'sporeloom') return 'Sporeloom cache · rain valves'
       if (a.id === 'reefpost') return 'Reeflight cache · tide flashes'
       if (a.id === 'tidewell') return 'Tidewell cache · charged lens'
+      if (a.id === 'heliograph') return 'Heliograph cache · dusty first light'
     }
     return text('action.siteCache')
   }

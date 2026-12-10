@@ -351,6 +351,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 189: Surface full resonance in the scanner casebook
 - [x] Task 190: Verify full resonance and complete docs/CI
 
+### Phase 42: Dustglass Heliograph
+
+- [x] Task 191: Add Dustglass Heliograph expedition content and art
+- [x] Task 192: Implement first-light ember-dust cache logic
+- [x] Task 193: Surface the heliograph clue in the scanner casebook
+- [x] Task 194: Verify heliograph production rendering and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
