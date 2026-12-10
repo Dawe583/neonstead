@@ -258,6 +258,10 @@ function scanCircuits(s: State) {
   return weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1
 }
 
+function smeltCircuits(s: State) {
+  return Math.max(1, structureTier(s, 'refinery')) + (s.arkProjects.includes('fabricator') ? 1 : 0)
+}
+
 
 function scanForecast(s: State) {
   const zones = structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats' as const]
@@ -496,7 +500,7 @@ export function actionLabel(s: State, a: Action): string {
     const decoration = DECORATIONS[a.id]
     return s.decorations.includes(a.id) ? `${decoration.name} · placed` : `Place ${decoration.name} · ${formatCost(decoration.cost)}`
   }
-  if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: Math.max(1, structureTier(s, 'refinery')) })
+  if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: smeltCircuits(s) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') return text('action.siteCache')
@@ -733,11 +737,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!s.energy) return report('Too tired. Rest at the lantern camp.')
     s.energy--
     s.inventory.alloy -= 2
-    s.inventory.circuit += tier
+    const circuits = smeltCircuits(s)
+    s.inventory.circuit += circuits
     s.smeltedDay = s.day
     reward(s, 10)
     practice(s, 'jax', 5)
-    return report(`Converted 2 Alloy into ${tier} circuit${tier === 1 ? '' : 's'}. +10 XP.`, 'build')
+    return report(`Converted 2 Alloy into ${circuits} circuit${circuits === 1 ? '' : 's'}. +10 XP.`, 'build')
   }
   if (a.type === 'meal') {
     if (!s.inventory.emberRoot) return report('No Emberroot in your pack.')

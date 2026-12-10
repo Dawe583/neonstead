@@ -328,10 +328,14 @@ export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {
     if (id === 'medbay') {
       project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
       project(restored ? ivory : 0x8d6f70, -4, -12, 8, 2)
-    } else {
+    } else if (id === 'hydroponics') {
       project(restored ? 0xb8df8f : 0x6f7565, -4, -8, 3, 3)
       project(restored ? 0xb8df8f : 0x6f7565, 1, -8, 3, 3)
       project(0x43594d, -1, -7, 2, 5)
+    } else {
+      project(restored ? 0xf0b86d : 0x8d6f70, -5, -8, 10, 3)
+      project(restored ? ivory : 0x747783, -1, -11, 2, 5)
+      project(0x43515d, -3, -5, 6, 2)
     }
   }
 

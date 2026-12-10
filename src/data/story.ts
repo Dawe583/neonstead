@@ -93,6 +93,11 @@ export const ARK_PROJECTS = {
     response: 'You thread Lumenleaf cuttings into the Ark’s dormant growth lattice. By morning the first leaf rack is glowing again.',
     effect: '+1 Lumenleaf each morning',
   },
+  fabricator: {
+    x: 73, y: 51, label: 'Restore Ark fabricator', cost: { alloy: 2, circuit: 2 } satisfies Cost,
+    response: 'You reseat the Ark’s compact extrusion head and feed its calibration lattice through the colony relay. The first clean circuit traces click out of the press.',
+    effect: '+1 Circuit from each foundry smelting',
+  },
 } as const
 export type ArkProjectId = keyof typeof ARK_PROJECTS
-export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics']
+export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator']

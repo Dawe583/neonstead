@@ -788,7 +788,7 @@ describe('Epilogue guidance', () => {
     const text = objective(s)
     expect(text).toContain('repair caravan brakes')
     expect(text).toContain('place decorations (0/3)')
-    expect(text).toContain('restore Ark (0/2)')
+    expect(text).toContain('restore Ark (0/3)')
     expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
     s.caravan.requests.mira = 'done'
@@ -911,11 +911,31 @@ describe('Ark restoration projects', () => {
   it('guides epilogue players toward unfinished restoration projects', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('restore Ark (0/2)')
+    expect(objective(s)).toContain('restore Ark (0/3)')
     s.arkProjects.push('medbay')
-    expect(objective(s)).toContain('restore Ark (1/2)')
+    expect(objective(s)).toContain('restore Ark (1/3)')
     s.arkProjects.push('hydroponics')
+    expect(objective(s)).toContain('restore Ark (2/3)')
+    s.arkProjects.push('fabricator')
     expect(objective(s)).not.toContain('restore Ark (')
+  })
+
+  it('restores the Ark fabricator once and improves foundry smelting', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.structures.push('refinery')
+    s.inventory.alloy = 5
+    s.inventory.circuit = 3
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'fabricator' }))
+    expect(actionLabel(s, { type: 'restore', id: 'fabricator' })).toContain('Restore Ark fabricator')
+    const text = interact(s, { type: 'restore', id: 'fabricator' })
+    expect(text).toContain('foundry smelting')
+    expect(s.arkProjects).toEqual(['fabricator'])
+    expect(s.inventory).toMatchObject({ alloy: 3, circuit: 1 })
+    expect(interact(s, { type: 'restore', id: 'fabricator' })).toContain('already restored')
+
+    expect(interact(s, { type: 'smelt' })).toContain('Converted 2 Alloy into 2 circuits')
+    expect(s.inventory).toMatchObject({ alloy: 1, circuit: 3 })
   })
 
   it('keeps restoration stations unavailable before the epilogue', () => {
