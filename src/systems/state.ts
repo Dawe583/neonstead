@@ -566,7 +566,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const production = nextDay(s)
     s.time = 8 * 60
     s.energy = maxEnergy(s)
-    return report(text('feedback.morning') + (production ? ' ' + production : ''), 'rest')
+    return report(text('feedback.morning', { weather: text('weather.' + weatherAt('flats', s.day, 8 * 60).kind) }) + (production ? ' ' + production : ''), 'rest')
   }
   if (a.type === 'supply') {
     if (s.supply) return report(text('feedback.supplyEmpty'))

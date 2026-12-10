@@ -1666,3 +1666,9 @@ it('previews tomorrow’s weather in the camp rest action', () => {
   const forecast = weatherAt('flats', 9, 8 * 60).label.toLowerCase()
   expect(actionLabel(s, { type: 'camp' })).toBe(`Rest until morning · ${forecast} tomorrow`)
 })
+
+it('describes the weather after resting until morning', () => {
+  const s = newState()
+  s.day = 8
+  expect(interact(s, { type: 'camp' })).toContain('clear skies')
+})

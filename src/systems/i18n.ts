@@ -122,7 +122,7 @@ const en = {
   'objective.recruitLyra': 'Recruit Lyra Voss on the ridge.',
   'objective.recruitJax': 'Recruit Jax Calder by the southeast landing pad.',
   'objective.returnRelay': 'Return to the Signal Relay and answer the transmission.',
-  'feedback.morning': 'Morning breaks over Ember Flats. Energy restored.',
+  'feedback.morning': 'Morning breaks over Ember Flats under {weather}. Energy restored.',
   'feedback.supplyEmpty': 'The crate is empty.',
   'feedback.supplyFound': 'A sealed packet survived the landing. +2 Glowseed.',
   'feedback.salvageRecovered': 'Recovered {loot}. +25 XP.',
