@@ -200,11 +200,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 22: Outer frontier expedition logic
 
-- [ ] Task 98: Add Glassline signal-hive expedition
-- [ ] Task 99: Add Verdant sporeloom expedition
-- [ ] Task 100: Add Ion tidewell expedition
-- [ ] Task 101: Extend casebook clues and cache labels
-- [ ] Task 102: Complete outer-expedition docs and CI verification
+- [x] Task 98: Add Glassline signal-hive expedition
+- [x] Task 99: Add Verdant sporeloom expedition
+- [x] Task 100: Add Ion tidewell expedition
+- [x] Task 101: Extend casebook clues and cache labels
+- [x] Task 102: Complete outer-expedition docs and CI verification
 
 ### Checkpoint: Launch confidence
 
