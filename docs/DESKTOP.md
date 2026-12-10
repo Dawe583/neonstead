@@ -14,6 +14,10 @@ npx electron-builder --publish never
 
 For the full local gate, run `npm run ci` or `npm run ci -- --desktop` when the host can package the desired target.
 
+## Icons
+
+Generated `build/icon.png`, `build/icon.ico` and `build/icon.icns` resources are explicitly wired into the Linux, Windows and macOS package configuration so packaged builds do not fall back to the default Electron icon.
+
 ## Artifact names
 
 Electron Builder is configured to emit stable names:
