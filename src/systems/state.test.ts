@@ -818,7 +818,7 @@ describe('Epilogue guidance', () => {
     const text = objective(s)
     expect(text).toContain('repair caravan brakes')
     expect(text).toContain('place decorations (0/5)')
-    expect(text).toContain('restore Ark (0/4)')
+    expect(text).toContain('restore Ark (0/5)')
     expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
     s.caravan.requests.mira = 'done'
@@ -941,12 +941,12 @@ describe('Ark restoration projects', () => {
   it('guides epilogue players toward unfinished restoration projects', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('restore Ark (0/4)')
+    expect(objective(s)).toContain('restore Ark (0/5)')
     s.arkProjects.push('medbay')
-    expect(objective(s)).toContain('restore Ark (1/4)')
+    expect(objective(s)).toContain('restore Ark (1/5)')
     s.arkProjects.push('hydroponics')
-    expect(objective(s)).toContain('restore Ark (2/4)')
-    s.arkProjects.push('fabricator', 'signalArchive')
+    expect(objective(s)).toContain('restore Ark (2/5)')
+    s.arkProjects.push('fabricator', 'signalArchive', 'shuttleBay')
     expect(objective(s)).not.toContain('restore Ark (')
   })
 
@@ -982,6 +982,21 @@ describe('Ark restoration projects', () => {
     expect(s.arkProjects).toEqual(['signalArchive'])
     expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
     expect(interact(s, { type: 'restore', id: 'signalArchive' })).toContain('already restored')
+  })
+
+
+  it('restores the Ark shuttle bay for faster relay-guided travel', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'shuttleBay' }))
+    expect(actionLabel(s, { type: 'restore', id: 'shuttleBay' })).toContain('Restore Ark shuttle bay')
+    const text = interact(s, { type: 'restore', id: 'shuttleBay' })
+    expect(text).toContain('Relay-guided travel costs 30 minutes')
+    expect(s.arkProjects).toEqual(['shuttleBay'])
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
+    expect(interact(s, { type: 'restore', id: 'shuttleBay' })).toContain('already restored')
   })
 
   it('keeps restoration stations unavailable before the epilogue', () => {
@@ -1943,6 +1958,18 @@ describe('Relay road fast travel', () => {
     expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ember Flats · 45m')
     expect(interact(s, { type: 'travel' })).toContain('Ember Flats')
     expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('flats')
+  })
+
+
+  it('reduces relay-guided travel to thirty minutes after restoring the shuttle bay', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    s.arkProjects.push('shuttleBay')
+    const time = s.time
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 30m')
+    expect(interact(s, { type: 'travel' })).toContain('30 minutes pass')
+    expect(s.time).toBe(time + 30)
   })
 
   it('uses safe road stops in every sector', () => {

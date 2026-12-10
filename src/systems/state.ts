@@ -254,6 +254,10 @@ function nextTravelZone(s: State) {
   return destinations[(index + 1) % destinations.length]
 }
 
+function travelMinutes(s: State) {
+  return s.arkProjects.includes('shuttleBay') ? 30 : 45
+}
+
 function scanCircuits(s: State) {
   return (weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
 }
@@ -499,7 +503,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
-    return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name }) : text('action.travelOffline')
+    return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelMinutes(s) }) : text('action.travelOffline')
   }
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
@@ -723,9 +727,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const zone = a.zone ?? nextTravelZone(s)
     if (!zone) return report('The relay-guided road beacon is offline. Build the Signal Relay and chart another sector first.')
     if (!travelDestinations(s).includes(zone)) return report('The relay-guided road beacon cannot chart that route.')
-    advanceMinutes(s, 45)
+    const minutes = travelMinutes(s)
+    advanceMinutes(s, minutes)
     Object.assign(s, world(TRAVEL_STOPS[zone]))
-    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. 45 minutes pass.`, 'signal')
+    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. ${minutes} minutes pass.`, 'signal')
   }
   if (a.type === 'decorate') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')

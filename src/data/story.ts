@@ -103,6 +103,11 @@ export const ARK_PROJECTS = {
     response: 'You rebuild the Ark’s signal archive and Lyra threads the colony relay into its stored interference. Old static resolves into a usable cartographic memory.',
     effect: '+1 Circuit from sky scans · two-night scanner forecasts',
   },
+  shuttleBay: {
+    x: 75, y: 51, label: 'Restore Ark shuttle bay', cost: { alloy: 2, circuit: 1 } satisfies Cost,
+    response: 'You clear the Ark’s compact shuttle cradle and Jax reinspects its relay-guided launch rails. The old navigation cradle wakes with a clean route memory.',
+    effect: 'Relay-guided travel costs 30 minutes',
+  },
 } as const
 export type ArkProjectId = keyof typeof ARK_PROJECTS
-export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator', 'signalArchive']
+export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
