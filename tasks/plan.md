@@ -238,6 +238,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 121: Verify casebook journal presentation
 - [x] Task 122: Complete casebook-live-signs docs and CI verification
 
+### Phase 27: Frontier triad mastery
+
+- [ ] Task 123: Record correct stewardship signs
+- [ ] Task 124: Recognize completed frontier triad
+- [ ] Task 125: Surface triad progress in casebook and dialogue
+- [ ] Task 126: Verify triad migration and gameplay flow
+- [ ] Task 127: Complete frontier-triad docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
