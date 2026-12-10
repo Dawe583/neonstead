@@ -255,7 +255,7 @@ function nextTravelZone(s: State) {
 }
 
 function scanCircuits(s: State) {
-  return weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1
+  return (weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
 }
 
 function smeltCircuits(s: State) {
@@ -265,8 +265,13 @@ function smeltCircuits(s: State) {
 
 function scanForecast(s: State) {
   const zones = structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats' as const]
-  if (zones.length === 1) return weatherAt(zones[0], s.day + 1, 22 * 60).label
-  return zones.map(zone => `${ZONES[zone].name}: ${weatherAt(zone, s.day + 1, 22 * 60).label}`).join(' · ')
+  const describe = (offset: number) => {
+    if (zones.length === 1) return weatherAt(zones[0], s.day + offset, 22 * 60).label
+    return zones.map(zone => `${ZONES[zone].name}: ${weatherAt(zone, s.day + offset, 22 * 60).label}`).join(' · ')
+  }
+  const nights = [`${describe(1)} tomorrow`]
+  if (s.arkProjects.includes('signalArchive')) nights.push(`${describe(2)} the next night`)
+  return nights.join('; ')
 }
 
 function wreckInDust(s: State, id: number) {
@@ -480,6 +485,11 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'scan') {
     if (s.scannedDay === s.day) {
       const zones = structureTier(s, 'observatory') >= 2 ? s.discovered : ['flats' as const]
+      if (s.arkProjects.includes('signalArchive')) {
+        return zones.length > 1
+          ? text('action.scanArchiveZones', { count: zones.length })
+          : text('action.scanArchiveCooldown')
+      }
       return zones.length > 1
         ? text('action.scanZones', { count: zones.length })
         : text('action.scanCooldown', { forecast: weatherAt('flats', s.day + 1, 22 * 60).label })
@@ -760,7 +770,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     const forecast = scanForecast(s)
-    if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`, 'signal')
+    if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast}.`, 'signal')
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
     const circuits = scanCircuits(s)
     s.scannedDay = s.day
@@ -770,7 +780,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const scanReport = aurora
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
       : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
-    return report(`${scanReport} Scanner forecast: ${forecast} tomorrow.`, 'signal')
+    return report(`${scanReport} Scanner forecast: ${forecast}.`, 'signal')
   }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')

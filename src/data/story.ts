@@ -98,6 +98,11 @@ export const ARK_PROJECTS = {
     response: 'You reseat the Ark’s compact extrusion head and feed its calibration lattice through the colony relay. The first clean circuit traces click out of the press.',
     effect: '+1 Circuit from each foundry smelting',
   },
+  signalArchive: {
+    x: 72, y: 51, label: 'Restore Ark signal archive', cost: { alloy: 1, circuit: 2 } satisfies Cost,
+    response: 'You rebuild the Ark’s signal archive and Lyra threads the colony relay into its stored interference. Old static resolves into a usable cartographic memory.',
+    effect: '+1 Circuit from sky scans · two-night scanner forecasts',
+  },
 } as const
 export type ArkProjectId = keyof typeof ARK_PROJECTS
-export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator']
+export const arkProjectOrder: ArkProjectId[] = ['medbay', 'hydroponics', 'fabricator', 'signalArchive']

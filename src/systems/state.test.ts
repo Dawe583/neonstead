@@ -650,6 +650,20 @@ describe('Sky scanner station', () => {
   })
 
 
+
+  it('uses the restored signal archive for extra circuits and two-night forecasts', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.arkProjects.push('signalArchive')
+    s.inventory.circuit = 0
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +2 Circuits')
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('tomorrow')
+    expect(result).toContain('the next night')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Sky scan mapped · 2-night forecast')
+  })
+
   it('expands scan feedback to discovered zones at scanner tier II', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -788,7 +802,7 @@ describe('Epilogue guidance', () => {
     const text = objective(s)
     expect(text).toContain('repair caravan brakes')
     expect(text).toContain('place decorations (0/5)')
-    expect(text).toContain('restore Ark (0/3)')
+    expect(text).toContain('restore Ark (0/4)')
     expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
     s.caravan.requests.mira = 'done'
@@ -911,12 +925,12 @@ describe('Ark restoration projects', () => {
   it('guides epilogue players toward unfinished restoration projects', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('restore Ark (0/3)')
+    expect(objective(s)).toContain('restore Ark (0/4)')
     s.arkProjects.push('medbay')
-    expect(objective(s)).toContain('restore Ark (1/3)')
+    expect(objective(s)).toContain('restore Ark (1/4)')
     s.arkProjects.push('hydroponics')
-    expect(objective(s)).toContain('restore Ark (2/3)')
-    s.arkProjects.push('fabricator')
+    expect(objective(s)).toContain('restore Ark (2/4)')
+    s.arkProjects.push('fabricator', 'signalArchive')
     expect(objective(s)).not.toContain('restore Ark (')
   })
 
@@ -936,6 +950,22 @@ describe('Ark restoration projects', () => {
 
     expect(interact(s, { type: 'smelt' })).toContain('Converted 2 Alloy into 2 circuits')
     expect(s.inventory).toMatchObject({ alloy: 1, circuit: 3 })
+  })
+
+
+  it('restores the Ark signal archive for deeper sky scans', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.inventory.alloy = 1
+    s.inventory.circuit = 2
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'restore', id: 'signalArchive' }))
+    expect(actionLabel(s, { type: 'restore', id: 'signalArchive' })).toContain('Restore Ark signal archive')
+    const text = interact(s, { type: 'restore', id: 'signalArchive' })
+    expect(text).toContain('+1 Circuit from sky scans')
+    expect(text).toContain('two-night scanner forecasts')
+    expect(s.arkProjects).toEqual(['signalArchive'])
+    expect(s.inventory).toMatchObject({ alloy: 0, circuit: 0 })
+    expect(interact(s, { type: 'restore', id: 'signalArchive' })).toContain('already restored')
   })
 
   it('keeps restoration stations unavailable before the epilogue', () => {

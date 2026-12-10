@@ -218,6 +218,8 @@ const en = {
   'action.scanReady': 'Scan sky currents · +{reward}',
   'action.scanCooldown': 'Sky scan mapped · {forecast} tomorrow',
     'action.scanZones': 'Sky scan mapped · {count}-zone forecast',
+  'action.scanArchiveCooldown': 'Sky scan mapped · 2-night forecast',
+  'action.scanArchiveZones': 'Sky scan mapped · {count}-zone, 2-night forecast',
   'action.mealReady': 'Share Emberroot meal',
   'action.mealMissing': 'No Emberroot meal',
   'action.travelReady': 'Travel to {zone} · 45m',
