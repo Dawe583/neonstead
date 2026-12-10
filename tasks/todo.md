@@ -887,6 +887,32 @@ Steps:
 
 ---
 
+
+## Task 51: Show journal filter entry counts
+
+Goal: make journal filters communicate archive breadth before the player opens each category.
+
+Behavior:
+
+- Each journal filter label includes the current count for that kind, while All shows the total archive count.
+- Counts derive live from save-derived journal entries and update as chapters, sites and colony milestones are unlocked.
+- Filtering behavior, ordering and pagination remain unchanged.
+- Count labels stay compact enough for the pixel filter row.
+
+Verification:
+
+- Unit tests cover counts for a mixed archive, empty kinds and live derivation.
+- Production browser verification confirms the row still fits and counts update after filtering.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add a pure journal filter-count helper.
+- Render compact counts in filter buttons.
+- Verify production layout and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
