@@ -12,7 +12,7 @@ const dark = 0x292736
 const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
-  lantern: 0xf3a675, station: 0xd0a0dd, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
+  lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
   solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, reefpost: 0x7fd6dc,
 }
 
@@ -193,7 +193,7 @@ function listeningPost(r: Ink) {
 }
 
 const paint: Record<SiteId, (r: Ink) => void> = {
-  lantern: depot, station, yard: salvageYard, nursery, tide: listeningPost,
+  lantern: depot, station, signalhive: station, yard: salvageYard, nursery, tide: listeningPost,
   solarspur: salvageYard, rootvault: nursery, reefpost: listeningPost,
 }
 
@@ -204,7 +204,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(dark, -14, -15, 9, 4)
     r(0xbd8b78, -13, -14, 6, 1)
     r(0x9e746c, -6, -5, 2, 3)
-  } else if (id === 'station') {
+  } else if (id === 'station' || id === 'signalhive') {
     r(dark, -15, -10, 30, 6)
     r(0xad86a7, -14, -11, 23, 2)
     r(dark, -15, -16, 4, 12)

@@ -21,6 +21,11 @@ export const SITES = {
     log: { x: 13, y: 8, name: 'Power the departure board', text: 'LAST TRAIN 04:12 — Held for the families coming up from Tunnel B. No further departures. “Platform key and spares are behind the fallen ticket gate to the west.”' },
     cache: { x: 8, y: 9, loot: { alloy: 1, circuit: 2 }, text: 'The stationmaster’s key is rusted through; the spares are still good.' },
   },
+  signalhive: {
+    zone: 'ruins', x: 38, y: 14, name: 'Glassline Signal Hive',
+    log: { x: 38, y: 15, name: 'Read the cracked repeater plaque', text: 'SIGNAL HIVE: civilian repeaters were never meant to carry the evacuation net alone. “The parts cache answers only while a living settlement relay holds today’s phase. No steady phase, no handshake.”' },
+    cache: { x: 42, y: 17, loot: { alloy: 1, circuit: 2 }, text: 'Vacuum-sealed repeater contacts and two clean coils are nested beneath a violet insulating cloth.' },
+  },
   yard: {
     zone: 'dunes', x: 99, y: 13, name: 'Sunspoke Salvage Yard',
     log: { x: 99, y: 14, name: 'Read the crane manifest', text: 'Recovery order: solar frames before sundown; no more pulling wrecks with people still inside. “Good stock’s under the striped pallet southeast of the crane. Leave the other pile for the dust.”' },
@@ -59,6 +64,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   solarspur: {
     closed: 'The service pallet stays magnetically shut. Its latch angles toward the eastern panels; the maintenance plate says they wake with first light.',
     hint: 'Hint: the maintenance plate is the clue source; first light means morning.',
+  },
+  signalhive: {
+    closed: 'The repeater cache keeps its violet handshake shuttered. The cracked plaque says it answers only while the settlement relay phase is correctly calibrated today.',
+    hint: 'Hint: the repeater plaque is the clue source; calibrate the relay to the correct phase today, then return.',
   },
   rootvault: {
     closed: 'The buried cache will not lift while the irrigation arch is dry. The rootvault ledger points back to the old arch before it mentions the cache.',

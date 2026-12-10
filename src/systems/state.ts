@@ -533,6 +533,7 @@ export function correctCalibrationPhase(s: State): CalibrationPhase {
 export function cacheLockOpen(s: State, id: SiteId) {
   const hours = s.time / 60
   if (id === 'solarspur') return hours >= 5.5 && hours < 12
+  if (id === 'signalhive') return s.calibratedDay === s.day
   if (id === 'rootvault') return Boolean(s.frontierCare.rootvault)
   if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
   return true

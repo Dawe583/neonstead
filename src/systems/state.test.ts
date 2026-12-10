@@ -1781,6 +1781,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('charted')
     expect(s.inventory).toEqual(before)
 
+    if (id === 'signalhive') s.calibratedDay = s.day
     if (id === 'rootvault') s.frontierCare.rootvault = s.day
     if (id === 'reefpost') s.time = 21 * 60
     Object.assign(s, world(cache))
@@ -1848,6 +1849,17 @@ describe('Landmark expeditions', () => {
     expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain('green flashes')
     reef.time = 21 * 60
     expect(interact(reef, { type: 'site-cache', id: 'reefpost' })).toContain(SITES.reefpost.cache.text)
+  })
+
+  it('opens the Glassline signal-hive cache only with same-day relay calibration', () => {
+    const s = newState()
+    s.sites.signalhive = 'charted'
+    expect(SITES.signalhive.zone).toBe('ruins')
+    expect(interact(s, { type: 'site-cache', id: 'signalhive' })).toContain('relay phase')
+    expect(s.sites.signalhive).toBe('charted')
+    s.calibratedDay = s.day
+    expect(interact(s, { type: 'site-cache', id: 'signalhive' })).toContain(SITES.signalhive.cache.text)
+    expect(s.sites.signalhive).toBe('recovered')
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {
