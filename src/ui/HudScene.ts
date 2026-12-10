@@ -534,6 +534,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (primary) for (let i = 0; i < 3; i++) this.rect({ x: x + 5, y: y + 5 + i * 7, w: 2, h: 4 }, mint)
     const displayFont = label.length <= 28 ? pixelFont : bodyFont
     this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, displayFont === pixelFont ? 9 : 12, disabled ? '#a59aac' : ink, displayFont === pixelFont ? 400 : 650, 'center', displayFont)
+    if (disabled) {
+      this.ctx.save()
+      this.chamferPath(box, cut)
+      this.ctx.clip()
+      this.ctx.fillStyle = 'rgba(8, 6, 13, .32)'
+      this.ctx.fillRect(x, y, w, h)
+      this.ctx.fillStyle = 'rgba(197, 186, 201, .18)'
+      for (let stripe = -h; stripe < w; stripe += 8) {
+        this.ctx.fillRect(x + stripe, y + h - 2, 2, 2)
+        this.ctx.fillRect(x + stripe + 3, y + h - 5, 2, 2)
+      }
+      this.ctx.restore()
+    }
     if (!disabled) this.controls.push({
       box,
       run: () => {
