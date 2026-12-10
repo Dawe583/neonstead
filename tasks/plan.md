@@ -232,11 +232,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 26: Casebook live signs
 
-- [ ] Task 118: Add live outer-cache sign states
-- [ ] Task 119: Add live crop-pairing states
-- [ ] Task 120: Add live stewardship synergy summary
-- [ ] Task 121: Verify casebook journal presentation
-- [ ] Task 122: Complete casebook-live-signs docs and CI verification
+- [x] Task 118: Add live outer-cache sign states
+- [x] Task 119: Add live crop-pairing states
+- [x] Task 120: Add live stewardship synergy summary
+- [x] Task 121: Verify casebook journal presentation
+- [x] Task 122: Complete casebook-live-signs docs and CI verification
 
 ### Checkpoint: Launch confidence
 

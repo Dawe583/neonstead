@@ -403,17 +403,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No persistent state is added.
 - Full local cloud CI passes before merge.
 
-### R18 · Casebook live signs — active expansion
+### R18 · Casebook live signs — completed
 
 **Goal:** turn the scanner casebook from static lore into a compact live reference for the frontier's light logic systems.
 
 **Planned scope**
 
-- Outer-cache clues should report whether their sign is currently open, closed or already recovered.
-- Crop-pairing clues should report whether Emberroot or Lumenleaf currently carries a weather pairing.
-- A stewardship clue should summarize active care synergies and cooldowns once relevant sites are charted.
-- Existing journal filtering, ordering and English-only copy should remain stable.
-- Documentation and regression coverage should remain aligned with implementation.
+- Outer-cache clues report whether their sign is currently open, closed or already recovered.
+- Crop-pairing clues report whether Emberroot or Lumenleaf currently carries a weather pairing.
+- A stewardship clue summarizes active care synergies and cooldowns once relevant sites are charted.
+- Existing journal filtering, ordering and English-only copy remain stable.
+- Documentation and regression coverage are aligned with implementation.
 
 **Exit criteria**
 
