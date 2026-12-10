@@ -377,6 +377,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 203: Surface Dustglass forecasts on the planning board
 - [x] Task 204: Verify Dustglass forecasting and complete docs/CI
 
+### Phase 46: Bloomvault paired-crop glow
+
+- [ ] Task 205: Add conditional bloomvault expedition glow
+- [ ] Task 206: Verify bloomvault glow states and renderer budget
+- [ ] Task 207: Complete bloomvault glow docs and CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
