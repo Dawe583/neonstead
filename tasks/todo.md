@@ -1368,97 +1368,22 @@ R14 documentation, changelog and task records now match the implemented expediti
 
 ## Phase 23 backlog briefs
 
-### Task 103: Add Signal Hive repeater care
+### Task 103: Add Signal Hive repeater care — completed
 
-Add a renewable care action at Glassline Signal Hive for aligning repeater crystals, with bounded rewards, cooldowns and a deterministic stewardship commendation.
+Glassline Signal Hive now offers repeatable “Align repeater crystals” care after its field record is charted. Care grants one bounded Alloy, uses the existing three-day cooldown and repeated stewardship adds exactly one journal commendation through existing frontier-care state.
 
-**Acceptance criteria:**
-- [ ] Charting Signal Hive reveals a care target.
-- [ ] Care consumes the existing cooldown cadence and grants a bounded thematic reward.
-- [ ] Repeated care can unlock exactly one journal commendation.
-- [ ] No new persistent fields beyond existing frontier-care records are required.
-- [ ] Tests cover reward, cooldown and commendation behavior.
+### Task 104: Add Sporeloom growth care — completed
 
-**Verification:** state/journal tests, typecheck, production browser check.
+Sporeloom Terraces now offers repeatable “Thin sporeloom threads” care after charting. Care grants one bounded Lumenleaf, follows the existing cooldown and commendation rules and explicitly leaves the neon-rain cache lock unchanged.
 
-**Dependencies:** Tasks 75, 98
+### Task 105: Add Tidewell lens care — completed
 
-**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.test.ts`, `src/systems/journal.test.ts`
+Tidewell Receiver now offers repeatable “Clean receiver lens” care after charting. Care grants one bounded Circuit, follows the existing cooldown and commendation rules and explicitly leaves aurora/stormglass charged-sky cache logic unchanged.
 
-**Estimated scope:** Small: 3 files
+### Task 106: Extend stewardship reactions and coverage — completed
 
-### Task 104: Add Sporeloom growth care
+Coverage now verifies walkable care targets for all six stewardship sites, exactly one journal commendation per commended site and Kael’s clue-locked-cache reaction using one of the new expedition caches. Existing reaction selection required no new persistent state or behavior changes.
 
-Add a renewable care action at Sporeloom Terraces for maintaining luminous growth without forcing the cache mechanism.
+### Task 107: Complete outer-stewardship docs and CI verification — completed
 
-**Acceptance criteria:**
-- [ ] Charting Sporeloom reveals a care target.
-- [ ] Care grants a bounded thematic crop/seed reward.
-- [ ] Care does not alter cache lock state or crop pairing state.
-- [ ] Repeated care can unlock exactly one journal commendation.
-- [ ] Tests cover reward, cooldown and unchanged lock behavior.
-
-**Verification:** state/journal tests, typecheck, production browser check.
-
-**Dependencies:** Tasks 75, 99
-
-**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.test.ts`, `src/systems/journal.test.ts`
-
-**Estimated scope:** Small: 3 files
-
-### Task 105: Add Tidewell lens care
-
-Add a renewable care action at Tidewell Receiver for cleaning the prismatic lens and checking tide lines.
-
-**Acceptance criteria:**
-- [ ] Charting Tidewell reveals a care target.
-- [ ] Care grants a bounded thematic reward.
-- [ ] Care does not alter charged-sky cache logic.
-- [ ] Repeated care can unlock exactly one journal commendation.
-- [ ] Tests cover reward, cooldown and unchanged lock behavior.
-
-**Verification:** state/journal tests, typecheck, production browser check.
-
-**Dependencies:** Tasks 75, 100
-
-**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.test.ts`, `src/systems/journal.test.ts`
-
-**Estimated scope:** Small: 3 files
-
-### Task 106: Extend stewardship reactions and coverage
-
-Ensure colony/journal coverage remains accurate for the expanded stewardship set and add or adjust concise reactions if selection logic does not naturally cover them.
-
-**Acceptance criteria:**
-- [ ] Stewardship entries appear once per new site and do not duplicate.
-- [ ] Existing settler/crew reactions remain deterministic and non-blocking.
-- [ ] Filter counts and journal tests cover the expanded set.
-- [ ] No persistent state is added.
-- [ ] Regression coverage passes.
-
-**Verification:** state/journal tests, typecheck.
-
-**Dependencies:** Tasks 91, 103–105
-
-**Files likely touched:** `src/systems/journal.test.ts`, `src/systems/state.test.ts`
-
-**Estimated scope:** Small: 2 files
-
-### Task 107: Complete outer-stewardship docs and CI verification
-
-Update task records, roadmap and changelog for R15 after implementation, then verify the full local cloud CI suite before merge.
-
-**Acceptance criteria:**
-- [ ] R15 records accurately describe implemented behavior.
-- [ ] No unverified behavior is claimed.
-- [ ] Full `npm run ci` passes.
-- [ ] Renderer smoke remains within budget.
-- [ ] Work is merged to main after verification.
-
-**Verification:** full local cloud CI.
-
-**Dependencies:** Tasks 103–106
-
-**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
-
-**Estimated scope:** Small: documentation files
+R15 documentation, changelog and task records now match the implemented stewardship systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

@@ -346,17 +346,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No new persistent save fields are required.
 - Full local cloud CI and production-browser verification pass before merge.
 
-### R15 · Outer frontier stewardship — active expansion
+### R15 · Outer frontier stewardship — completed
 
 **Goal:** make the three new logic expeditions part of the renewable frontier-care loop so revisiting them supports the colony without turning into grind or punishment.
 
 **Planned scope**
 
-- Add repeatable care for Glassline Signal Hive centered on repeater alignment.
-- Add repeatable care for Sporeloom Terraces centered on careful growth maintenance.
-- Add repeatable care for Tidewell Receiver centered on lens and tide-line maintenance.
-- Extend stewardship journal commendations and colony reactions where appropriate.
-- Keep care cooldowns, bounded rewards, migration-free stats and renderer budgets intact.
+- Added repeatable care for Glassline Signal Hive centered on repeater alignment.
+- Added repeatable care for Sporeloom Terraces centered on careful growth maintenance.
+- Added repeatable care for Tidewell Receiver centered on lens and tide-line maintenance.
+- Extended stewardship journal coverage and regression checks across the full outer-site set.
+- Kept care cooldowns, bounded rewards, migration-free stats and renderer budgets intact.
 
 **Exit criteria**
 

@@ -208,11 +208,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 23: Outer frontier stewardship
 
-- [ ] Task 103: Add Signal Hive repeater care
-- [ ] Task 104: Add Sporeloom growth care
-- [ ] Task 105: Add Tidewell lens care
-- [ ] Task 106: Extend stewardship reactions and coverage
-- [ ] Task 107: Complete outer-stewardship docs and CI verification
+- [x] Task 103: Add Signal Hive repeater care
+- [x] Task 104: Add Sporeloom growth care
+- [x] Task 105: Add Tidewell lens care
+- [x] Task 106: Extend stewardship reactions and coverage
+- [x] Task 107: Complete outer-stewardship docs and CI verification
 
 ### Checkpoint: Launch confidence
 
