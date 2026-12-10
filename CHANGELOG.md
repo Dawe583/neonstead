@@ -31,6 +31,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - HUD panels are compact, collapsible and scaled to keep the whole game visible.
 - Saves inside solid structures are relocated safely when restored.
 - Shelter preparation now describes the same next-morning weather that determines its protection bonus.
+- Re-reading station cooldowns now uses their station-specific positive feedback instead of denial feedback.
 
 ## [0.1.0] - 2026-12-08
 
