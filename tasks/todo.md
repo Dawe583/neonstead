@@ -754,6 +754,32 @@ Steps:
 
 ---
 
+
+## Task 46: Add contextual decoration placement guidance
+
+Goal: teach decoration placement through the existing dismissible field-guidance system rather than static documentation.
+
+Behavior:
+
+- Standing near an unplaced decoration plot can show a decoration-specific interaction hint.
+- The hint uses the player’s remapped interaction binding and is dismissible like other onboarding hints.
+- The decoration hint takes priority over the generic interaction hint only for decoration targets.
+- No hint appears after the decoration is placed because the target disappears.
+
+Verification:
+
+- Unit tests cover priority, dismissal, remapped binding text and post-placement disappearance.
+- Production browser check confirms the compact field guidance card fits.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend hint detection and translation copy.
+- Verify field guidance presentation.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
