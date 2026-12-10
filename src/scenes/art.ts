@@ -1067,6 +1067,40 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
       r(color, x, -10 - h, 1, 3, alpha)
       if (placed) r(0xfff4e0, x, -9 - h, 1, 1)
     }
+  } else if (id === 'memoryBench') {
+    for (const x of [-11, 8]) {
+      r(0x2a2433, x, -11, 4, 11, alpha)
+      r(wood, x + 1, -10, 2, 10, alpha)
+    }
+    r(0x2a2433, -13, -13, 26, 4, alpha)
+    r(wood, -12, -12, 24, 2, alpha)
+    r(shade(wood, .2), -12, -12, 24, 1, alpha)
+    r(0x2a2433, -13, -20, 4, 10, alpha)
+    r(wood, -12, -19, 2, 9, alpha)
+    for (let row = 0; row < 3; row++) {
+      r(row === 1 ? shade(wood, .18) : wood, -10, -19 + row * 4, 20, 2, alpha)
+    }
+    if (placed) {
+      r(0xff9fbc, -5, -15, 8, 2)
+      r(0xd7a8ff, -4, -16, 5, 1)
+      r(0xcde992, 6, -14, 2, 2)
+    }
+  } else if (id === 'beaconWindchime') {
+    r(0x2a2433, -1, -28, 4, 29, alpha)
+    r(wood, 0, -28, 2, 28, alpha)
+    r(0x2a2433, -10, -29, 22, 3, alpha)
+    r(trim, -9, -28, 20, 1, alpha)
+    const chimes = placed ? [0x79e6dc, 0xffd071, 0xd7a8ff] : [0x625a80, 0x625a80, 0x625a80]
+    for (const [index, x] of [-7, 0, 7].entries()) {
+      r(0x2a2433, x, -27, 1, 5 + index, alpha)
+      r(chimes[index], x - 1, -22 + index, 3, 8 - index, alpha)
+      r(shade(chimes[index], -.25), x + 1, -22 + index, 1, 8 - index, alpha)
+      if (placed) r(0xfff1bb, x, -20 + index, 1, 2)
+    }
+    if (placed) {
+      r(0x79e6dc, -5, -12, 3, 1, .5)
+      r(0xd7a8ff, 4, -13, 3, 1, .45)
+    }
   } else {
     r(0x2a2433, -1, -27, 4, 28, alpha)
     r(wood, 0, -27, 2, 27, alpha)

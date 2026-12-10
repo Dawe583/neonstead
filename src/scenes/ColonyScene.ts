@@ -829,6 +829,10 @@ export class ColonyScene extends Phaser.Scene {
     }
     if (this.s.decorations.includes('memorialPlanter')) at(DECORATIONS.memorialPlanter, 0, -12, 22, 0xff9fbc, .45)
     if (this.s.decorations.includes('signalBanner')) at(DECORATIONS.signalBanner, 5, -20, 24, 0x79e6dc, .65)
+    if (this.s.decorations.includes('beaconWindchime')) {
+      at(DECORATIONS.beaconWindchime, -6, -18, 18, 0x79e6dc, .5)
+      at(DECORATIONS.beaconWindchime, 7, -17, 18, 0xd7a8ff, .45)
+    }
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
