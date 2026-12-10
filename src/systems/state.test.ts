@@ -546,7 +546,7 @@ describe('Frontier care opportunities', () => {
 
   it('adds renewable Sporeloom growth care without changing its rain lock', () => {
     const s = newState()
-    s.day = 5
+    s.day = 6
     s.time = 12 * 60
     s.sites.sporeloom = 'charted'
     s.inventory.crop = 0
@@ -558,10 +558,10 @@ describe('Frontier care opportunities', () => {
     expect(first).toContain('Sporeloom Terraces')
     expect(first).toContain('+1 crop')
     expect(s.inventory.crop).toBe(1)
-    expect(s.frontierCare.sporeloom).toBe(5)
+    expect(s.frontierCare.sporeloom).toBe(6)
     expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
     expect(interact(s, { type: 'site-care', id: 'sporeloom' })).toContain('ready in 3 days')
-    s.day = 8
+    s.day = 9
     interact(s, { type: 'site-care', id: 'sporeloom' })
     expect(s.inventory.crop).toBe(2)
     expect(s.frontierCareStats.sporeloom).toMatchObject({ count: 2, commended: true })
@@ -656,6 +656,29 @@ describe('Frontier care opportunities', () => {
       expect(charged.inventory.circuit).toBe(2)
       expect(cacheLockOpen(charged, 'tidewell')).toBe(true)
     }
+  })
+
+  it('marks active stewardship synergies in care labels without changing cooldown labels', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals')
+    s.calibratedDay = 20
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals · +1 bonus')
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals · ready in 3 days')
+
+    const rain = newState()
+    rain.day = 2
+    rain.time = 12 * 60
+    rain.sites.sporeloom = 'charted'
+    expect(actionLabel(rain, { type: 'site-care', id: 'sporeloom' })).toBe('Thin sporeloom threads · +1 bonus')
+
+    const charged = newState()
+    charged.day = 4
+    charged.time = 22 * 60
+    charged.sites.tidewell = 'charted'
+    expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
   it('requires the field record before care and migrates version 15 saves', () => {

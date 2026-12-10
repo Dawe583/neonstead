@@ -77,7 +77,7 @@ const PIXEL_EFFECTS = [
 type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
-  updateHud(s: State, location?: string): void
+  updateHud(s: State, location?: string, target?: Action & Point): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -556,7 +556,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private updateHud() {
-    this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name)
+    this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name, this.target)
   }
 
   private nearRoomExit() {
