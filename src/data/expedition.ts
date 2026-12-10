@@ -54,6 +54,23 @@ export const SITES = {
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
+
+export const FRONTIER_CARE = {
+  solarspur: {
+    label: 'Reset array panels', cooldown: 3, reward: { circuit: 1 }, rewardText: '+1 circuit',
+    text: 'You clear dust from the tracking teeth and reset the eastern panels before their charge can scatter.',
+  },
+  rootvault: {
+    label: 'Clear irrigation arch', cooldown: 3, reward: { crop: 1 }, rewardText: '+1 crop',
+    text: 'You open the mossed irrigation arch and harvest one leaf bundle the dome releases in thanks.',
+  },
+  reefpost: {
+    label: 'Check mooring lines', cooldown: 3, reward: { seed: 1 }, rewardText: '+1 seed',
+    text: 'You tighten the beacon chain and recover a waxed seed packet tucked above the tide line.',
+  },
+} satisfies Record<string, { label: string; cooldown: number; reward: Cost; rewardText: string; text: string }>
+export type FrontierCareSiteId = keyof typeof FRONTIER_CARE
+export const frontierCareSiteIds = Object.keys(FRONTIER_CARE) as FrontierCareSiteId[]
 export const siteIds = Object.keys(SITES) as SiteId[]
 
 export function siteGround(x: number, y: number) {

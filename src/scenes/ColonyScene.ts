@@ -373,7 +373,7 @@ export class ColonyScene extends Phaser.Scene {
       this.ui.message(text, CREW[target.id].name, target.id)
     } else if (target.type === 'settler') {
       this.ui.message(text, CARAVAN_SETTLERS[target.id].name)
-    } else if (target.type === 'site-log' || target.type === 'site-cache') {
+    } else if (target.type === 'site-log' || target.type === 'site-cache' || target.type === 'site-care') {
       this.ui.message(text, SITES[target.id].name)
     } else {
       const source = target.type === 'archive' ? ARCHIVES[target.id].name : target.type === 'ark' ? 'Ark shore link' : target.type === 'decorate' ? DECORATIONS[target.id].name : undefined

@@ -481,6 +481,62 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Frontier care opportunities', () => {
+  it('offers walkable care targets at outer sites only after their records are found', () => {
+    const s = newState()
+    expect(targets(s).some(target => target.type === 'site-care')).toBe(false)
+    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+      s.sites[id] = 'charted'
+      const target = targets(s).find(target => target.type === 'site-care' && target.id === id)!
+      expect(target).toBeDefined()
+      expect(walkable(target.x, target.y)).toBe(true)
+    }
+  })
+
+  it('gives bounded thematic rewards and a three-day site-specific cooldown', () => {
+    const s = newState()
+    s.day = 10
+    s.sites.solarspur = 'charted'
+    s.inventory.circuit = 0
+    const xp = s.xp
+    const first = interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(first).toContain('Sunspire Array')
+    expect(first).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.frontierCare.solarspur).toBe(10)
+    expect(interact(s, { type: 'site-care', id: 'solarspur' })).toContain('ready in 3 days')
+
+    s.day = 12
+    expect(interact(s, { type: 'site-care', id: 'solarspur' })).toContain('ready in 1 day')
+    s.day = 13
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.inventory.circuit).toBe(2)
+
+    s.sites.rootvault = 'charted'
+    s.inventory.crop = 0
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.inventory.crop).toBe(1)
+    expect(s.frontierCare.rootvault).toBe(13)
+  })
+
+  it('requires the field record before care and migrates version 15 saves', () => {
+    const s = newState()
+    expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
+
+    const legacy = { ...newState(), saveVersion: 15 } as Partial<State>
+    delete legacy.frontierCare
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierCare).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Campfire story evenings', () => {
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
     const s = newState()

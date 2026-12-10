@@ -2,8 +2,8 @@ import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUC
 import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, CAMPFIRE_STORIES, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
-import { SITES, siteIds } from '../data/expedition'
-import type { SiteId } from '../data/expedition'
+import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
+import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
@@ -23,6 +23,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'travel'; zone?: Zone }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
+  | { type: 'site-care'; id: FrontierCareSiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover' | 'decorate'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
@@ -42,6 +43,7 @@ export type State = {
   smeltedDay: number
   securedDay: number
   campfireStoryDay: number
+  frontierCare: Partial<Record<FrontierCareSiteId, number>>
   nursery: Plot
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
@@ -51,7 +53,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 15
+export const SAVE_VERSION = 16
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -61,7 +63,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, frontierCare: {}, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -506,6 +508,12 @@ function chapterTarget(s: State): (Action & Point) | undefined {
   return { type: 'build', id: structure, ...STRUCTURES[structure] }
 }
 
+export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
+  const last = s.frontierCare[id]
+  if (!last) return 0
+  return Math.max(0, last + FRONTIER_CARE[id].cooldown - s.day)
+}
+
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
@@ -563,6 +571,12 @@ export function actionLabel(s: State, a: Action): string {
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelMinutes(s) }) : text('action.travelOffline')
   }
   if (a.type === 'campfire') return s.campfireStoryDay === s.day ? 'Campfire stories · tomorrow' : 'Listen to campfire story'
+  if (a.type === 'site-care') {
+    const care = FRONTIER_CARE[a.id]
+    if (!s.sites[a.id]) return `${care.label} · field record needed`
+    const readyIn = frontierCareReadyIn(s, a.id)
+    return readyIn ? `${care.label} · ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : care.label
+  }
   if (a.type === 'secure') {
     if (sheltersSecured(s)) return text('action.secureCooldown')
     const forecast = text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind)
@@ -831,6 +845,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 20)
     return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'decorate')
   }
+  if (a.type === 'site-care') {
+    const care = FRONTIER_CARE[a.id]
+    if (!s.sites[a.id]) return report(`Read the ${SITES[a.id].name} field record before caring for this frontier site.`)
+    const readyIn = frontierCareReadyIn(s, a.id)
+    if (readyIn) return report(`${care.label} is already done. The site is ready in ${readyIn} day${readyIn === 1 ? '' : 's'}.`, 'talk')
+    transfer(s.inventory, care.reward, 1)
+    s.frontierCare[a.id] = s.day
+    reward(s, 10)
+    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}. +10 XP.`, 'tend')
+  }
   if (a.type === 'campfire') {
     if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')
     if (!campfireStoryAvailable(s)) return report('The campfire circle is quiet until evening.')
@@ -1022,6 +1046,11 @@ export function targets(s: State): Array<Action & Point> {
     ...(campfireStoryAvailable(s) ? [{ type: 'campfire' as const, x: CAMP.x + 2, y: CAMP.y }] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
+    ...frontierCareSiteIds.flatMap((id): Array<Action & Point> => {
+      if (!s.sites[id]) return []
+      const site = SITES[id]
+      return [{ type: 'site-care' as const, id, x: site.x + 2, y: site.y + 2 }]
+    }),
     ...siteIds.flatMap((id): Array<Action & Point> => {
       const { log, cache } = SITES[id]
       const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
@@ -1184,6 +1213,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   14: state => {
     state.campfireStoryDay = Number.isInteger(state.campfireStoryDay) ? state.campfireStoryDay : 0
   },
+  15: state => {
+    state.frontierCare = typeof state.frontierCare === 'object' && state.frontierCare ? state.frontierCare : {}
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1244,10 +1276,14 @@ function validProgressionRecords(state: MutableSave) {
         && Number.isInteger(supply.readyDay) && (supply.readyDay as number) >= 1 && (supply.readyDay as number) <= 100000
         && typeof supply.accepted === 'boolean'
     })
+  const frontierCare = state.frontierCare as Record<string, unknown> | undefined
+  const frontierCareValid = frontierCare && typeof frontierCare === 'object'
+    && Object.entries(frontierCare).every(([id, day]) => frontierCareSiteIds.includes(id as FrontierCareSiteId)
+      && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
   const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
     && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
       && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid
 }
 
 function validCoreValues(state: MutableSave) {
