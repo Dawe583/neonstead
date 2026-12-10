@@ -2,8 +2,8 @@ import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES, siteBlocked, siteGround } from './expedition'
 import { ARCHIVES, ARK } from './story'
 
-export const WIDTH = 176
-export const HEIGHT = 120
+export const WIDTH = 256
+export const HEIGHT = 176
 
 export const ZONES = {
   flats: { name: 'Ember Flats', color: '#e4a27e', text: 'The warmth of the last campfire. Home starts here.' },
@@ -36,7 +36,10 @@ export const roads = [
   [59, 40, 63, 40], [59, 35, 59, 40],
   [107, 16, 160, 16], [120, 16, 120, 104], [160, 16, 160, 104],
   [73, 69, 160, 69], [18, 69, 18, 104], [73, 69, 73, 104],
-  [18, 90, 73, 90], [18, 104, 160, 104],
+  [18, 90, 73, 90], [18, 104, 208, 104],
+  [160, 16, 240, 16], [208, 16, 208, 132], [240, 16, 240, 160],
+  [120, 104, 120, 160], [18, 104, 18, 160], [73, 104, 73, 160],
+  [18, 132, 240, 132], [18, 150, 73, 150], [18, 160, 240, 160],
 ]
 
 function roadAt(x: number, y: number) {
@@ -82,7 +85,7 @@ function computeTerrain(x: number, y: number) {
   const z = zoneAt(x, y)
   if (z === 'coast') {
     const shore = 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55
-    if (x > shore && !(x >= 112 && x < shore + 50)) return 'water'
+    if (x > shore && !(x >= 112 && x < shore + 92)) return 'water'
   }
   return 'ground'
 }

@@ -28,8 +28,8 @@ function reachable() {
 describe('building blocks', () => {
 
   it('expands the world east and south while preserving legacy zone placement', () => {
-    expect(WIDTH).toBe(176)
-    expect(HEIGHT).toBe(120)
+    expect(WIDTH).toBe(256)
+    expect(HEIGHT).toBe(176)
     expect(zoneAt(21, 16)).toBe('ruins')
     expect(zoneAt(60, 25)).toBe('flats')
     expect(zoneAt(99, 13)).toBe('dunes')
@@ -41,14 +41,14 @@ describe('building blocks', () => {
   })
 
   it('connects the new frontier with walkable road and causeway loops', () => {
-    for (const [x, y] of [[150, 16], [160, 42], [150, 69], [30, 90], [100, 104], [160, 104]]) {
+    for (const [x, y] of [[150, 16], [160, 42], [150, 69], [30, 90], [100, 104], [160, 104], [200, 16], [208, 80], [200, 104], [120, 120], [100, 132], [208, 132], [232, 16], [240, 90], [232, 132], [30, 150], [120, 160], [240, 160]]) {
       expect(isRoad(x, y), `road ${x},${y}`).toBe(true)
       expect(walkable(x, y), `walkable ${x},${y}`).toBe(true)
     }
     expect(zoneAt(150, 20)).toBe('dunes')
     expect(zoneAt(30, 100)).toBe('canopy')
     expect(zoneAt(130, 90)).toBe('coast')
-    expect(terrain(170, 90)).toBe('water')
+    expect(terrain(220, 90)).toBe('water')
   })
 
   it('fills every zone with many structures', () => {

@@ -20,6 +20,6 @@ export function shoreEdge(px: number, py: number) {
   const tileX = px / 16
   const tileY = Math.floor(py / 16)
   const shore = 81 + Math.sin(tileY * .24) * 5 + Math.max(0, tileY - 57) * .55
-  const shelf = tileX >= 112 ? 50 : 0
+  const shelf = tileX >= 112 ? 92 : 0
   return shore + shelf + .6 + valueNoise(px / 9, py / 9, 12) * .35
 }
