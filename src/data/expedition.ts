@@ -103,6 +103,11 @@ export const FRONTIER_CARE = {
     text: 'You clear dust from the tracking teeth and reset the eastern panels before their charge can scatter.',
     commendation: 'The eastern panels now answer care with a steadier charge. The journal marks the Warden as a Sunspire steward, not an owner: someone who returns because the frontier is worth keeping alive.',
   },
+  signalhive: {
+    label: 'Align repeater crystals', cooldown: 3, reward: { alloy: 1 }, rewardText: '+1 alloy',
+    text: 'You realign the violet repeater crystals and recover one clean bracket released by the handshake frame.',
+    commendation: 'The repeater hive answers with a steadier violet handshake after repeated care. The journal marks the Warden as a Signal Hive steward: someone who keeps the old civilian network listening.',
+  },
   rootvault: {
     label: 'Clear irrigation arch', cooldown: 3, reward: { crop: 1 }, rewardText: '+1 crop',
     text: 'You open the mossed irrigation arch and harvest one leaf bundle the dome releases in thanks.',

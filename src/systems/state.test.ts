@@ -521,6 +521,29 @@ describe('Frontier care opportunities', () => {
     expect(s.frontierCare.rootvault).toBe(13)
   })
 
+  it('adds renewable Signal Hive repeater care with alloy rewards and cooldowns', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    s.inventory.alloy = 0
+    const xp = s.xp
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'signalhive')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(first).toContain('Glassline Signal Hive')
+    expect(first).toContain('+1 alloy')
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.frontierCare.signalhive).toBe(20)
+    expect(interact(s, { type: 'site-care', id: 'signalhive' })).toContain('ready in 3 days')
+    s.day = 23
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.inventory.alloy).toBe(2)
+    expect(s.frontierCareStats.signalhive).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-signalhive')).toHaveLength(1)
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
