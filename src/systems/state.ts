@@ -18,7 +18,8 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' | 'travel' }
+  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
+  | { type: 'travel'; zone?: Zone }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
@@ -236,6 +237,12 @@ const TRAVEL_STOPS: Record<Zone, Point> = {
 const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
 
 export const canFastTravel = (s: State) => built(s, 'relay') && s.discovered.length > 1
+
+export function travelDestinations(s: State) {
+  if (!canFastTravel(s)) return []
+  const current = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
+  return travelOrder.filter(zone => s.discovered.includes(zone) && zone !== current)
+}
 
 function nextTravelZone(s: State) {
   if (!canFastTravel(s)) return undefined
@@ -473,8 +480,8 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'travel') {
-    const zone = nextTravelZone(s)
-    return zone ? text('action.travelReady', { zone: ZONES[zone].name }) : text('action.travelOffline')
+    const zone = a.zone ?? nextTravelZone(s)
+    return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name }) : text('action.travelOffline')
   }
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
@@ -684,8 +691,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
   }
   if (a.type === 'travel') {
-    const zone = nextTravelZone(s)
+    const zone = a.zone ?? nextTravelZone(s)
     if (!zone) return report('The relay-guided road beacon is offline. Build the Signal Relay and chart another sector first.')
+    if (!travelDestinations(s).includes(zone)) return report('The relay-guided road beacon cannot chart that route.')
     advanceMinutes(s, 45)
     Object.assign(s, world(TRAVEL_STOPS[zone]))
     return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. 45 minutes pass.`, 'signal')

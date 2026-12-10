@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1808,5 +1808,35 @@ describe('Relay road fast travel', () => {
       expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe(zone)
       expect(canOccupy(s, s.x, s.y)).toBe(true)
     }
+  })
+
+  it('lists direct destinations in sector order without the current zone', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['coast', 'flats', 'ruins']
+    expect(travelDestinations(s)).toEqual(['ruins', 'coast'])
+    Object.assign(s, world({ x: 73, y: 48 }))
+    expect(travelDestinations(s)).toEqual(['flats', 'ruins'])
+  })
+
+  it('travels directly to a chosen discovered destination', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins', 'coast']
+    const time = s.time
+    expect(interact(s, { type: 'travel', zone: 'coast' })).toContain('Ion Coast')
+    expect(zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))).toBe('coast')
+    expect(canOccupy(s, s.x, s.y)).toBe(true)
+    expect(s.time).toBe(time + 45)
+  })
+
+  it('rejects direct routes to undiscovered or current zones without moving', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'ruins']
+    const start = { x: s.x, y: s.y, time: s.time }
+    expect(interact(s, { type: 'travel', zone: 'coast' })).toContain('cannot chart that route')
+    expect(interact(s, { type: 'travel', zone: 'flats' })).toContain('cannot chart that route')
+    expect({ x: s.x, y: s.y, time: s.time }).toEqual(start)
   })
 })
