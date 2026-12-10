@@ -1123,25 +1123,87 @@ Steps:
 ---
 
 
+
+## Task 60: Expand the world map to the performance-safe frontier maximum
+
+Goal: substantially enlarge the playable world without moving existing colony/story coordinates or regressing the renderer budget.
+
+Behavior:
+
+- Existing colony, expedition, Ark, NPC and save coordinates remain valid at their current positions.
+- The world expands east and south with connected dunes, canopy, coast and water frontier regions.
+- New road/causeway loops make the expansion traversable on foot and compatible with zone discovery/fast travel logic.
+- World generation remains deterministic and the reachable-area/pathing regression tests continue to pass.
+- Ground rendering stays inside the renderer smoke budget; if the largest tested size misses budget, reduce only after measuring.
+
+Verification:
+
+- World tests cover expanded dimensions, zone continuity, road connectivity, walkability and existing interaction reachability.
+- Renderer smoke measures the expanded production map.
+- Production browser verification shows previously unreachable frontier terrain and the minimap/camera bounds correctly.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Expand dimensions/zone continuation/road network in thin commits.
+- Measure generation/runtime and adjust only based on evidence.
+- Verify production browser/minimap and update roadmap/changelog.
+
+## Task 61: Populate the new frontier with expedition sites and road loops
+
+Goal: make the expanded frontier playable content rather than empty scenery.
+
+Behavior:
+
+- Add new deterministic landmarks/decor density across the expansion.
+- Add new expedition sites in the new dunes/canopy/coast frontier, each with a field record, hidden cache, journal entry and zone-correct placement.
+- Reuse or extend the expedition art system deliberately so new sites remain visually distinct but performant.
+- Existing five sites and saves remain unchanged.
+
+Verification:
+
+- Unit tests cover site count/zone coverage/reachability/cache interactions/journal derivation.
+- Production browser verification reaches at least one new frontier site and shows its art/prompt.
+- Local `npm run ci` passes.
+
+## Task 62: Add light 3D depth to terrain, buildings and props
+
+Goal: make the pixel-art map feel slightly more dimensional while keeping its top-down readability and performance.
+
+Behavior:
+
+- Add consistent directional contact shadows and side-face shading to major blocks, landmarks, structures and large props.
+- Add subtle terrain relief/bevel cues around roads, water edges and elevation-like color bands without changing collision.
+- Preserve exact sprite depth ordering and avoid visual noise in the colony core.
+- Respect reduced-motion/accessibility settings; depth must not rely on animation.
+
+Verification:
+
+- Visual production screenshots compare colony, ruins/dunes frontier, canopy/coast frontier and water edges.
+- Renderer smoke remains within budget.
+- Local `npm run ci` passes.
+
+---
+
 ## Phase 15 backlog briefs
 
-### Task 60: Restore the Ark signal archive for Lyra
+### Task 63: Restore the Ark signal archive for Lyra
 
 Add a fourth Ark restoration project themed around Lyra’s cartography work. It should create a visible work routine, improve or deepen scanner/signal utility, extend objective restoration counts and receive journal/art/test coverage.
 
-### Task 61: Restore the Ark shuttle bay for Jax
+### Task 64: Restore the Ark shuttle bay for Jax
 
 Add a fifth Ark restoration project themed around Jax’s rigging/pilot role. Candidate effects include cheaper relay-guided travel or expedition logistics. It needs the same objective, journal, art, positioning and regression coverage as the other projects.
 
-### Task 62: Add renewable settler supply requests
+### Task 65: Add renewable settler supply requests
 
 After existing one-time requests complete, allow low-pressure recurring settler needs on a deterministic cadence. They should create optional resource choices without blocking the main story or becoming micromanagement.
 
-### Task 63: Unlock decoration color variants through colony comfort
+### Task 66: Unlock decoration color variants through colony comfort
 
 Answer the open comfort/cosmetic question by letting high-comfort colonies unlock alternate palettes for placed decorations. Variants need persistent migrated state, accessible contrast, inspection/preview UI and renderer budget verification.
 
-### Task 64: Add a completion reflection aboard the restored Ark
+### Task 67: Add a completion reflection aboard the restored Ark
 
 After all restoration projects and decorations are complete, offer one non-required reflective scene/journal finale that acknowledges the player’s completed colony without ending post-game play.
 

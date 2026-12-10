@@ -139,13 +139,17 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 58: Archive a completed Ark restoration
 - [x] Task 59: Let settlers react to Ark restoration
 
-### Phase 15: Post-restoration colony evolution
+### Phase 15: Expanded frontier depth
 
-- [ ] Task 60: Restore the Ark signal archive for Lyra
-- [ ] Task 61: Restore the Ark shuttle bay for Jax
-- [ ] Task 62: Add renewable settler supply requests
-- [ ] Task 63: Unlock decoration color variants through colony comfort
-- [ ] Task 64: Add a completion reflection aboard the restored Ark
+- [ ] Task 60: Expand the world map to the performance-safe frontier maximum
+- [ ] Task 61: Populate the new frontier with expedition sites and road loops
+- [ ] Task 62: Add light 3D depth to terrain, buildings and props
+- [ ] Task 63: Restore the Ark signal archive for Lyra
+- [ ] Task 64: Restore the Ark shuttle bay for Jax
+- [ ] Task 65: Add renewable settler supply requests
+- [ ] Task 66: Unlock decoration color variants through colony comfort
+- [ ] Task 67: Add a completion reflection aboard the restored Ark
+
 
 ### Checkpoint: Launch confidence
 
