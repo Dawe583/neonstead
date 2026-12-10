@@ -23,6 +23,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Rebuilt rendering around texture atlases, baked static vector art, batched lighting, exact sprite culling and a 60 FPS frame cap.
 - Reduced representative WebGL flush pressure from hundreds of flushes per frame to single digits in local profiling, guarded by an automated production renderer smoke budget.
 - Compressed generated effect sheets as lossless WebP and split Phaser into a cacheable bundle chunk.
+- Static pause/settings/archive overlays no longer repaint the full HUD texture every animation frame.
 
 ### Fixed
 
