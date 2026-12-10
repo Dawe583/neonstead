@@ -615,6 +615,25 @@ describe('Frontier care opportunities', () => {
     expect(morning.inventory.alloy).toBe(1)
   })
 
+  it('adds one bounded Rootvault seed bonus only after cache-sequence mastery', () => {
+    const charted = newState()
+    charted.day = 10
+    charted.sites.rootvault = 'charted'
+    charted.inventory.seed = 0
+    const chartedText = interact(charted, { type: 'site-care', id: 'rootvault' })
+    expect(chartedText).not.toContain('irrigation sequence')
+    expect(charted.inventory.seed).toBe(0)
+
+    const recovered = newState()
+    recovered.day = 10
+    recovered.sites.rootvault = 'recovered'
+    recovered.inventory.seed = 0
+    const recoveredText = interact(recovered, { type: 'site-care', id: 'rootvault' })
+    expect(recoveredText).toContain('irrigation sequence')
+    expect(recoveredText).toContain('+1 bonus seed')
+    expect(recovered.inventory.seed).toBe(1)
+  })
+
   it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
     const s = newState()
     s.day = 20
