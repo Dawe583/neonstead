@@ -1279,3 +1279,98 @@ Decoration lights now use deterministic `decorationLightScale` multipliers: auro
 ### Task 82: Add bounded photo-mode framing pan controls — completed
 
 Photo mode now includes discoverable directional pan buttons plus arrow-key controls alongside zoom and reset. Panning moves in 24-world-pixel steps clamped to 96 pixels from the captured composition, reset restores both zoom and pan, and exiting photo mode restores the exact captured gameplay zoom/center. The camera no longer re-centers on the player while photo composition is active, but all pan/zoom state remains runtime-only.
+
+### Task 83: Add relay phase calibration puzzles
+
+Add three relay phase calibration stations inside the Signal Relay. The correct phase is inferred from deterministic coming-night weather: cyan for neon rain, amber for ember dust and violet for clear or charged skies. Wrong attempts explain the mismatch without penalty; correct calibration grants a small once-per-day XP reward.
+
+**Acceptance criteria:**
+- [ ] Three calibration stations are reachable inside the Signal Relay interior.
+- [ ] Correct phase is deterministic and inferable from weather/forecast information.
+- [ ] Wrong attempts give useful feedback and cost no resources.
+- [ ] Correct calibration is bounded by a migration-safe once-per-day marker.
+- [ ] Existing relay tuning behavior is unchanged.
+
+**Verification:** state/interior tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 14, 68–70
+
+**Files likely touched:** `src/data/interiors.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`, `src/systems/interiors.test.ts`
+
+**Estimated scope:** Medium: 4 files
+
+### Task 84: Add clue-driven expedition cache locks
+
+Turn outer-site caches into light lock mechanisms whose correct opening clue is present in the field record. Incorrect attempts should explain the mechanism without loss; correct opening preserves existing loot and recovered-site state.
+
+**Acceptance criteria:**
+- [ ] Each outer cache has a deterministic clue or mechanism tied to its field record.
+- [ ] Incorrect attempts are low-pressure and explanatory.
+- [ ] Existing loot tables and recovered status remain unchanged.
+- [ ] Lock progress is migration-safe only if persistence is needed.
+- [ ] Tests cover clue, wrong attempt, success and migration behavior.
+
+**Verification:** state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 61, 83
+
+**Files likely touched:** `src/data/expedition.ts`, `src/systems/state.ts`, tests
+
+**Estimated scope:** Medium: 3–4 files
+
+### Task 85: Add a scanner deduction casebook
+
+Extend the journal or scanner board with a compact casebook that records unlocked weather/expedition clues and explains how they relate to mechanisms. The casebook should support deduction without becoming a quest log requirement.
+
+**Acceptance criteria:**
+- [ ] Clues unlock from scans, field records or mechanism discovery.
+- [ ] Casebook entries are concise, deterministic and English-only.
+- [ ] The feature does not duplicate the full journal or add pressure.
+- [ ] No unbounded clue spam or repeated entries occur.
+- [ ] Tests cover unlock and filtering behavior.
+
+**Verification:** journal/state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 68, 73, 83–84
+
+**Files likely touched:** `src/systems/journal.ts`, `src/ui/HudScene.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files
+
+### Task 86: Add greenhouse seed pairing logic
+
+Add a light greenhouse mechanism where Emberroot quality improves when the player pairs seed planting with the correct deterministic weather condition. Feedback should explain the pairing logic and never destroy seeds on incorrect timing.
+
+**Acceptance criteria:**
+- [ ] Seed pairing can be inferred from greenhouse/weather feedback.
+- [ ] Correct pairing provides a bounded bonus; incorrect timing keeps normal behavior.
+- [ ] No required progression depends on the bonus.
+- [ ] Persistent state is migration-safe if added.
+- [ ] Tests cover correct/incorrect pairing and bounded rewards.
+
+**Verification:** state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 15, 68–70, 83
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Medium: 3 files
+
+### Task 87: Add layered puzzle hint feedback
+
+Add a consistent hint escalation pattern for logic interactions: first attempt gives atmospheric feedback, repeated wrong attempts identify the relevant clue source, and accessibility settings avoid punitive timing or repetition.
+
+**Acceptance criteria:**
+- [ ] Wrong-attempt feedback escalates without mocking or punishing the player.
+- [ ] Hints point to the clue source rather than immediately revealing every answer.
+- [ ] Repeated attempts remain deterministic and bounded.
+- [ ] Reduced-motion/accessibility constraints are respected.
+- [ ] English copy fits compact message cards.
+
+**Verification:** state/i18n tests, typecheck, browser screenshot.
+
+**Dependencies:** Tasks 83–86
+
+**Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, tests
+
+**Estimated scope:** Small–medium: 3 files

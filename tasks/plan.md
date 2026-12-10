@@ -174,6 +174,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 81: Make decoration lighting weather-reactive
 - [x] Task 82: Add bounded photo-mode framing pan controls
 
+### Phase 19: Light logic of the frontier
+
+- [ ] Task 83: Add relay phase calibration puzzles
+- [ ] Task 84: Add clue-driven expedition cache locks
+- [ ] Task 85: Add a scanner deduction casebook
+- [ ] Task 86: Add greenhouse seed pairing logic
+- [ ] Task 87: Add layered puzzle hint feedback
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
