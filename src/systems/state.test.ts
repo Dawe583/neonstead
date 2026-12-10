@@ -1761,6 +1761,24 @@ describe('Landmark expeditions', () => {
     expect(s.xp).toBe(30)
   })
 
+  it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {
+    const s = newState()
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'charted'
+    s.sites.reefpost = 'charted'
+    s.time = 15 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Sunspire cache · panel sign')
+    expect(actionLabel(s, { type: 'site-cache', id: 'rootvault' })).toBe('Rootvault cache · arch sign')
+    expect(actionLabel(s, { type: 'site-cache', id: 'reefpost' })).toBe('Reeflight cache · tide flashes')
+    s.time = 8 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
+    s.frontierCare.rootvault = s.day
+    expect(actionLabel(s, { type: 'site-cache', id: 'rootvault' })).toBe('Recover hidden cache')
+    s.time = 21 * 60
+    expect(actionLabel(s, { type: 'site-cache', id: 'reefpost' })).toBe('Recover hidden cache')
+    expect(actionLabel(newState(), { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
+  })
+
   it('keeps outer caches clue-locked until their inferred opening condition is met', () => {
     const s = newState()
     s.sites.solarspur = 'charted'

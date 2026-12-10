@@ -629,7 +629,14 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: smeltCircuits(s) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
-  if (a.type === 'site-cache') return text('action.siteCache')
+  if (a.type === 'site-cache') {
+    if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
+      if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
+      if (a.id === 'rootvault') return 'Rootvault cache · arch sign'
+      if (a.id === 'reefpost') return 'Reeflight cache · tide flashes'
+    }
+    return text('action.siteCache')
+  }
   return text('crop.' + s.plot)
 }
 
