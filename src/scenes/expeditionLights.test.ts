@@ -17,6 +17,25 @@ describe('expedition signal lights', () => {
     expect(active.color).toBe(0xa9a8ef)
   })
 
+  it('uses a medium Signal Hive glow for maintained network links', () => {
+    const s = newState()
+    s.day = 20
+    s.frontierTriadDay = 18
+    s.frontierSynergy.signalhive = 20
+    const maintained = expeditionSignalLights(s).signalhive
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(32)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.calibratedDay = 20
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeGreaterThan(.8)
+
+    s.calibratedDay = 0
+    s.frontierSynergy.signalhive = 17
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
+  })
+
   it('keeps Sporeloom dim except during local neon rain', () => {
     const dry = newState()
     dry.day = 5
