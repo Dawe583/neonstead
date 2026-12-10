@@ -1833,3 +1833,21 @@ Focused tests should prove dual-paired crops glow while missing, harvested or si
 ### Task 207: Complete bloomvault glow docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 47 backlog briefs
+
+### Task 208: Derive open clue-cache opportunities by zone — completed
+
+Add a pure helper listing charted, unrecovered, clue-locked caches in a zone whose opening condition is true in the supplied state. Base always-open caches and recovered caches must be excluded.
+
+### Task 209: Project cache opportunities in route previews and travel feedback — completed
+
+Extend route previews and post-travel feedback with cache opportunities evaluated at arrival time, including day rollover, without changing travel cost or cache rules.
+
+### Task 210: Add compact cache markers to sector destinations — completed
+
+Extend compact destination markers with `*` for open cache signs when no active or ready care marker has higher priority. Keep the sector map compact and English-only.
+
+### Task 211: Verify cache-aware routing and complete docs/CI — completed
+
+Cover closed/open/recovered states, arrival projection across time boundaries, travel feedback and marker priority. Verify production UI, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

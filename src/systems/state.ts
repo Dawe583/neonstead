@@ -291,6 +291,10 @@ export function travelTimeMinutes(s: State) {
   return (s.arkProjects.includes('shuttleBay') ? 30 : 45) - Number(s.calibratedDay === s.day) * 5
 }
 
+export function zoneCacheOpportunities(s: State, zone: Zone) {
+  return siteIds.filter(id => SITES[id].zone === zone && s.sites[id] === 'charted' && CACHE_LOCKS[id] && cacheLockOpen(s, id))
+}
+
 export function zoneCarePatrol(s: State, zone: Zone) {
   const charted = frontierCareSiteIds.filter(id => SITES[id].zone === zone && s.sites[id])
   const ready = charted.filter(id => frontierCareReadyIn(s, id) === 0)
@@ -308,7 +312,8 @@ export function travelRoutePreview(s: State, zone: Zone) {
     arrival.day++
   }
   const patrol = zoneCarePatrol(arrival, zone)
-  return { zone, minutes, weather: report.kind, label: report.label, careReady: patrol.ready.length, careActive: patrol.active.length }
+  const cacheOpen = zoneCacheOpportunities(arrival, zone).length
+  return { zone, minutes, weather: report.kind, label: report.label, careReady: patrol.ready.length, careActive: patrol.active.length, cacheOpen }
 }
 
 function scanCircuits(s: State) {
@@ -999,13 +1004,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     advanceMinutes(s, minutes)
     Object.assign(s, world(TRAVEL_STOPS[zone]))
     const patrol = zoneCarePatrol(s, zone)
-    const names = (ids: FrontierCareSiteId[]) => ids.map(id => SITES[id].name).join(' and ')
+    const cacheOpen = zoneCacheOpportunities(s, zone)
+    const names = (ids: SiteId[]) => ids.map(id => SITES[id].name).join(' and ')
     const patrolReport = patrol.active.length
       ? ` Active care signs: ${names(patrol.active)}.`
       : patrol.ready.length
         ? ` Care ready: ${names(patrol.ready)}.`
         : ''
-    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. ${minutes} minutes pass.${patrolReport}`, 'signal')
+    const cacheReport = cacheOpen.length ? ` Open cache signs: ${names(cacheOpen)}.` : ''
+    return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. ${minutes} minutes pass.${patrolReport}${cacheReport}`, 'signal')
   }
   if (a.type === 'decorate') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')

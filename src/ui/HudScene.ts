@@ -696,7 +696,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
           const row = Math.floor(index / 2)
           const preview = travelRoutePreview(s, zone)
           this.button({ x: map.x + 12 + column * 107, y: map.y + 211 + row * 21, w: 101, h: 18 },
-            `${shortNames[zone]} · ${preview ? weatherShort[preview.weather] : '—'}${preview ? patrolMarker(preview.careReady, preview.careActive).padStart(2, ' ') : ''}`, () => this.colony.travel(zone), false, index === 0)
+            `${shortNames[zone]} · ${preview ? weatherShort[preview.weather] : '—'}${preview ? patrolMarker(preview.careReady, preview.careActive, preview.cacheOpen).padStart(2, ' ') : ''}`, () => this.colony.travel(zone), false, index === 0)
         })
       }
     }
