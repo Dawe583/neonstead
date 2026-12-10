@@ -1566,22 +1566,22 @@ The scanner casebook now summarizes all six stewardship signs without confusing 
 
 ## Phase 32 backlog briefs
 
-### Task 148: Generalize triad network activation
+### Task 148: Generalize triad network activation — completed
 
-`frontierNetworkActive` should require `frontierTriadDay` for Signal Hive, Sporeloom and Tidewell but `outerTriadDay` for Sunspire, Rootvault and Reefpost. Existing inner-network behavior must remain unchanged.
+`frontierNetworkActive` now requires `frontierTriadDay` for the three frontier sites and `outerTriadDay` for Sunspire, Rootvault and Reefpost. Existing frontier-network behavior remains unchanged, while outer signs no longer become network links merely because the frontier triad is complete.
 
-### Task 149: Add outer network dawn production
+### Task 149: Add outer network dawn production — completed
 
-After outer-triad completion, active Sunspire, Rootvault and Reeflight links should add one bounded dawn Circuit, Lumenleaf and Glowseed respectively through the existing rest production path. Stale links and incomplete outer triads produce nothing.
+After outer-triad completion, active Sunspire, Rootvault and Reeflight links now add one bounded dawn Circuit, Lumenleaf and Glowseed respectively. Stale links and incomplete outer triads produce nothing.
 
-### Task 150: Surface outer network links in casebook
+### Task 150: Surface outer network links in casebook — completed
 
-The stewardship casebook should report `network active` or `network dormant` for outer sites only after outer-triad completion. Inner and outer network copy must remain distinct and derived through shared helpers.
+The stewardship casebook now reports network status for outer sites only after outer-triad completion. Frontier and outer links share the same freshness helper while requiring their own triad completion day.
 
-### Task 151: Verify outer network utility and renderer budget
+### Task 151: Verify outer network utility and renderer budget — completed
 
-Verify correct outer care sign freshness, rest production, stale-link dormancy and casebook presentation in focused tests plus production-browser or deterministic evaluation. Renderer smoke must remain within the 10-flush budget.
+Focused tests covered activation, dawn production, stale links, incomplete triads and casebook copy. Production-browser verification showed the outer network summary without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.
 
-### Task 152: Complete outer-network docs and CI verification
+### Task 152: Complete outer-network docs and CI verification — completed
 
-Update the changelog, roadmap, plan and task records. Run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main` per the current workflow instruction.
+Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.

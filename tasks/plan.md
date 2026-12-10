@@ -280,11 +280,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 32: Outer network utility
 
-- [ ] Task 148: Generalize triad network activation
-- [ ] Task 149: Add outer network dawn production
-- [ ] Task 150: Surface outer network links in casebook
-- [ ] Task 151: Verify outer network utility and renderer budget
-- [ ] Task 152: Complete outer-network docs and CI verification
+- [x] Task 148: Generalize triad network activation
+- [x] Task 149: Add outer network dawn production
+- [x] Task 150: Surface outer network links in casebook
+- [x] Task 151: Verify outer network utility and renderer budget
+- [x] Task 152: Complete outer-network docs and CI verification
 
 ### Checkpoint: Launch confidence
 
