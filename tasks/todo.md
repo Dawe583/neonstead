@@ -1229,24 +1229,9 @@ Secure shelters now has bounded, deterministic supply consequences in addition t
 
 Stormglass is now a rare, deterministic night-only hybrid weather state derived from zone/day inputs without changing save schema or normal weather probabilities. It receives a distinct cyan-amber renderer treatment, HUD/weather labels, scanner forecasting and crew/settler reactions. Sky scans during stormglass yield a bounded +2 circuits like aurora, while scanner-board advice treats it as a rare charge opportunity rather than replacing rain, dust or aurora planning.
 
-### Task 71: Add a compact colony photo mode
+### Task 71: Add a compact colony photo mode — completed
 
-Add an optional photo/pause mode that hides nonessential floating HUD cards, pauses player input without ending simulation visuals and frames the colony for screenshots. It must be easy to exit, respect reduced motion, never persist accidental UI state and keep critical interaction hinting minimal.
-
-**Acceptance criteria:**
-- [ ] Player can enter/exit photo mode through a discoverable compact control.
-- [ ] Nonessential HUD cards hide while the game world remains visible.
-- [ ] Movement/interactions are disabled while active and restore cleanly afterward.
-- [ ] State is runtime-only and reduced-motion mode avoids extra animation.
-- [ ] Browser verification captures the same scene before/after with HUD visibly reduced.
-
-**Verification:** HUD tests where practical, typecheck, `npm run ci`, production browser screenshots.
-
-**Dependencies:** Tasks 29–31
-
-**Files likely touched:** `src/ui/HudScene.ts`, `src/scenes/ColonyScene.ts`, `src/systems/settings.ts`, tests
-
-**Estimated scope:** Medium: 3–5 files
+Photo mode is now available from the compact top HUD or F8. It hides nonessential floating HUD cards behind a minimal frame and one exit chip, blocks movement/interactions without stopping world animation or time simulation, exits through F8/Escape/button or any menu overlay, avoids extra animation in reduced-motion setups and remains strictly runtime-only rather than persisted UI state.
 
 ### Task 72: Add a second wave of expressive colony decorations
 
