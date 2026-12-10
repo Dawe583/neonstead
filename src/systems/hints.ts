@@ -17,7 +17,7 @@ export function movementComplete(s: State) {
 export function activeHint(s: State, dismissedHints: readonly string[]): HintId | undefined {
   if (!dismissedHints.includes('move') && !movementComplete(s)) return 'move'
   const target = currentTarget(s)
-  if (!dismissedHints.includes('decorate') && target?.type === 'decorate') return 'decorate'
+  if (!dismissedHints.includes('decorate') && target?.type === 'decorate' && !s.decorations.includes(target.id)) return 'decorate'
   if (!dismissedHints.includes('interact') && target) return 'interact'
   if (!dismissedHints.includes('quickUse') && s.energy < maxEnergy(s) && (s.inventory.crop > 0 || s.inventory.emberRoot > 0)) return 'quickUse'
   if (!dismissedHints.includes('menu') && movementComplete(s)) return 'menu'
