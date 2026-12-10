@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { APP_VERSION } from '../version'
-import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1678,4 +1678,27 @@ it('records the app version in portable save exports', () => {
   const s = newState()
   const exported = JSON.parse(exportPortableState(s))
   expect(exported.gameVersion).toBe(APP_VERSION)
+})
+
+it('restores the previous save slot backup as a reversible swap', () => {
+  const map = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => map.get(key),
+    setItem: (key: string, value: string) => map.set(key, value),
+  })
+  try {
+    const original = newState()
+    original.day = 3
+    saveSlot(original, 1)
+    const imported = newState()
+    imported.day = 11
+    saveSlot(imported, 1)
+    expect(hasSlotBackup(1)).toBe(true)
+    expect(restoreSlotBackup(1)?.day).toBe(3)
+    expect(loadSlot(1)?.day).toBe(3)
+    expect(restoreSlotBackup(1)?.day).toBe(11)
+    expect(loadSlot(1)?.day).toBe(11)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

@@ -32,3 +32,8 @@ it('names the exported save file in feedback', () => {
   expect(translate('en', 'saves.exported', { slot: 1, file: 'neonstead-expedition-v0.2.0-slot-1.json' }))
     .toBe('Slot 1 exported as neonstead-expedition-v0.2.0-slot-1.json.')
 })
+
+it('labels save backup restoration in English', () => {
+  expect(translate('en', 'saves.backup')).toBe('Backup')
+  expect(translate('en', 'saves.backupRestored', { slot: 2 })).toBe('Backup restored into slot 2.')
+})

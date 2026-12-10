@@ -20,7 +20,7 @@ import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
-import { PORTABLE_SAVE_MAX_BYTES, exportSlot, importSlot, listSlots, loadSlot, saveSlot } from '../systems/state'
+import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
@@ -1004,12 +1004,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       if (info) {
         const when = new Date(info.savedAt)
         const stamp = `${pad(when.getHours())}:${pad(when.getMinutes())}`
-        this.fitText(this.t('saves.summary', { slot: info.slot, day: pad(info.day), chapter: info.chapter }), rowX + 12, row + 8, rowW - 280, 13, ink, 700)
-        this.fitText(this.t('saves.savedAt', { time: stamp }), rowX + 12, row + 27, rowW - 280, 11, muted)
+        this.fitText(this.t('saves.summary', { slot: info.slot, day: pad(info.day), chapter: info.chapter }), rowX + 12, row + 8, rowW - 344, 13, ink, 700)
+        this.fitText(this.t('saves.savedAt', { time: stamp }), rowX + 12, row + 27, rowW - 344, 11, muted)
       } else {
         this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
-        this.fitText(this.t('saves.emptyCopy'), rowX + 12, row + 27, rowW - 280, 11, muted)
+        this.fitText(this.t('saves.emptyCopy'), rowX + 12, row + 27, rowW - 344, 11, muted)
       }
+      this.button({ x: rowX + rowW - 318, y: row + 9, w: 58, h: 30 }, this.t('saves.backup'), () => {
+        const restored = restoreSlotBackup(i + 1)
+        if (!restored) return
+        this.show()
+        this.colony.startPlay(restored)
+        this.message(this.t('saves.backupRestored', { slot: i + 1 }), 'Warden’s journal')
+      }, !hasSlotBackup(i + 1))
       this.button({ x: rowX + rowW - 254, y: row + 9, w: 48, h: 30 }, this.t('saves.save'), () => {
         saveSlot(s, i + 1)
         this.message(this.t('saves.saved', { slot: i + 1 }))

@@ -158,6 +158,8 @@ const en = {
   'hud.colonyVitals': 'COLONY {residents}/{capacity} · {label}',
   'saves.export': 'Export',
   'saves.import': 'Import',
+  'saves.backup': 'Backup',
+  'saves.backupRestored': 'Backup restored into slot {slot}.',
   'saves.exported': 'Slot {slot} exported as {file}.',
   'saves.imported': 'Expedition imported into slot {slot} · Day {day}, Chapter {chapter}.',
   'saves.importFailed': 'The expedition file could not be used.',

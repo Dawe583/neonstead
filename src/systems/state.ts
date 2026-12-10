@@ -1078,6 +1078,26 @@ export function loadSlot(slot: number): State | null {
   }
 }
 
+
+export function hasSlotBackup(slot: number) {
+  try {
+    return !!decodeSave(localStorage.getItem(backupKey(slotKey(slot))))
+  } catch {
+    return false
+  }
+}
+
+export function restoreSlotBackup(slot: number): State | null {
+  try {
+    const decoded = decodeSave(localStorage.getItem(backupKey(slotKey(slot))))
+    if (!decoded) return null
+    writeStored(slotKey(slot), JSON.stringify(decoded.data))
+    return decoded.state
+  } catch {
+    return null
+  }
+}
+
 export function slotSavedAt(slot: number): number {
   try {
     const data = readStored(slotKey(slot))?.data
