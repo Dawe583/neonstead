@@ -1790,15 +1790,15 @@ Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, 
 
 ## Phase 44 backlog briefs
 
-### Task 198: Add Bloomvault Seed Cipher expedition content and art
+### Task 198: Add Bloomvault Seed Cipher expedition content and art — completed
 
 Add the deep-canopy site, field record, cache loot/copy, accent color and distinctive hard-edged pixel-art seed-vault silhouette. Keep it consistent with existing expedition scale and renderer batching.
 
-### Task 199: Implement paired-crop cache logic
+### Task 199: Implement paired-crop cache logic — completed
 
 The cache lock should open only while `nurseryPaired` and `plotPaired` are both true, representing living unharvested charged crops. It must not consume, harvest or alter either crop; repeated wrong attempts should escalate the existing hint.
 
-### Task 200: Surface the bloomvault clue in the scanner casebook
+### Task 200: Surface the bloomvault clue in the scanner casebook — completed
 
 Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
 

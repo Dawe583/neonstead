@@ -366,9 +366,9 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 44: Bloomvault Seed Cipher
 
-- [ ] Task 198: Add Bloomvault Seed Cipher expedition content and art
-- [ ] Task 199: Implement paired-crop cache logic
-- [ ] Task 200: Surface the bloomvault clue in the scanner casebook
+- [x] Task 198: Add Bloomvault Seed Cipher expedition content and art
+- [x] Task 199: Implement paired-crop cache logic
+- [x] Task 200: Surface the bloomvault clue in the scanner casebook
 - [ ] Task 201: Verify bloomvault production rendering and complete docs/CI
 
 ### Checkpoint: Launch confidence
