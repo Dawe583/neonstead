@@ -84,7 +84,7 @@ Do not advertise Windows or Linux support until the corresponding manual matrix 
 
 ## Known release risks
 
-- GitHub-hosted `check` and Windows packaging failures have reproduced remotely while their exact commands pass locally; Azure log retrieval previously returned `BlobNotFound`, so the remote root cause remains unconfirmed.
+- GitHub-hosted `check` and Windows packaging failures have reproduced remotely while their exact commands pass locally; Azure log retrieval previously returned `BlobNotFound`, so the remote root cause remains unconfirmed. The `check` workflow now runs only on `main` pushes and pull requests to avoid duplicate branch/PR runs wasting hosted-runner quota.
 - `npm run audit:prod` currently passes with zero production vulnerabilities. Full `npm audit` reports 11 moderate development-chain vulnerabilities in the Electron packaging chain (`glob`, `minimatch`, `@electron/asar` and related packages) without a safe non-breaking upgrade path; the suggested downgrade to `electron-builder@24.13.3` is not accepted blindly because it can regress support for the current Electron runtime. This is an accepted dev-only pre-release risk, not a shipped-runtime dependency risk. Reassess before every public release and do not hide the result.
 - Large Phaser chunks trigger a bundler size warning. This is acceptable for the current pre-release but should be revisited if startup time becomes a player-facing issue.
 
