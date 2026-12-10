@@ -12,3 +12,9 @@ describe('desktop release artifact naming', () => {
 it('keeps production dependency audit enforcement in local CI', () => {
   expect(packageConfig.scripts['audit:prod']).toBe('npm audit --omit=dev')
 })
+
+it('uses the generated platform icons for desktop packages', () => {
+  expect(packageConfig.build.mac.icon).toBe('desktop/icon.icns')
+  expect(packageConfig.build.win.icon).toBe('desktop/icon.ico')
+  expect(packageConfig.build.linux.icon).toBe('desktop/icon.png')
+})
