@@ -105,11 +105,16 @@ describe('expedition journal', () => {
 
   it('adds the completion reflection only after it is witnessed in a finished colony', () => {
     const s = newState()
+    s.story = 'epilogue'
     s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
     s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
     expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
 
     s.arkReflection = true
+    s.arkProjects = []
+    expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
+
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
     const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
     const reflection = colony.at(-1)!
     expect(reflection.id).toBe('ark-completion-reflection')

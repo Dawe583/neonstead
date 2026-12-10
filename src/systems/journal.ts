@@ -4,7 +4,7 @@ import { SITES, siteIds } from '../data/expedition'
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { caravanArrived, chapter as storyChapter } from './state'
+import { arkReflectionUnlocked, caravanArrived, chapter as storyChapter } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
@@ -129,7 +129,7 @@ ${project.effect}.`,
     })
   }
 
-  if (s.arkReflection) {
+  if (s.arkReflection && arkReflectionUnlocked(s)) {
     entries.push({
       id: 'ark-completion-reflection',
       kind: 'colony',
