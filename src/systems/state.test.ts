@@ -2405,6 +2405,10 @@ describe('Landmark expeditions', () => {
       s.time = 8 * 60
       while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust') s.day++
     }
+    if (id === 'bloomvault') {
+      s.nurseryPaired = true
+      s.plotPaired = true
+    }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
     expect(hatch).toMatchObject({ type: 'site-cache', id })
@@ -2441,6 +2445,8 @@ describe('Landmark expeditions', () => {
     expect(actionLabel(s, { type: 'site-cache', id: 'tidewell' })).toBe('Tidewell cache · charged lens')
     s.sites.heliograph = 'charted'
     expect(actionLabel(s, { type: 'site-cache', id: 'heliograph' })).toBe('Heliograph cache · dusty first light')
+    s.sites.bloomvault = 'charted'
+    expect(actionLabel(s, { type: 'site-cache', id: 'bloomvault' })).toBe('Bloomvault cache · paired crops')
     s.time = 8 * 60
     expect(actionLabel(s, { type: 'site-cache', id: 'solarspur' })).toBe('Recover hidden cache')
     s.frontierCare.rootvault = s.day
@@ -2575,6 +2581,41 @@ describe('Landmark expeditions', () => {
     expect(weatherAt('dunes', clearMorning.day, clearMorning.time).kind).not.toBe('ember-dust')
     expect(cacheLockOpen(clearMorning, 'heliograph')).toBe(false)
     expect(interact(clearMorning, { type: 'site-cache', id: 'heliograph' })).toContain('ember dust')
+  })
+
+  it('opens the Bloomvault cipher only while both charged crops remain alive', () => {
+    const s = newState()
+    s.sites.bloomvault = 'charted'
+    expect(SITES.bloomvault.zone).toBe('canopy')
+    expect(cacheLockOpen(s, 'bloomvault')).toBe(false)
+    expect(interact(s, { type: 'site-cache', id: 'bloomvault' })).toContain('dust-paired Emberroot')
+    expect(s.sites.bloomvault).toBe('charted')
+
+    s.nurseryPaired = true
+    expect(cacheLockOpen(s, 'bloomvault')).toBe(false)
+    s.nurseryPaired = false
+    s.plotPaired = true
+    expect(cacheLockOpen(s, 'bloomvault')).toBe(false)
+
+    s.nurseryPaired = true
+    s.nursery = 'ripe'
+    s.plot = 'ripe'
+    expect(cacheLockOpen(s, 'bloomvault')).toBe(true)
+    const inventoryBefore = { ...s.inventory }
+    expect(interact(s, { type: 'site-cache', id: 'bloomvault' })).toContain(SITES.bloomvault.cache.text)
+    expect(s.sites.bloomvault).toBe('recovered')
+    expect(s.nurseryPaired).toBe(true)
+    expect(s.plotPaired).toBe(true)
+    expect(s.nursery).toBe('ripe')
+    expect(s.plot).toBe('ripe')
+    expect(s.inventory.crop).toBe(inventoryBefore.crop + 2)
+    expect(s.inventory.emberRoot).toBe(inventoryBefore.emberRoot + 1)
+
+    const harvested = newState()
+    harvested.sites.bloomvault = 'charted'
+    harvested.nurseryPaired = true
+    harvested.plotPaired = false
+    expect(cacheLockOpen(harvested, 'bloomvault')).toBe(false)
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {

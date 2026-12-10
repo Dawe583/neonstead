@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -329,6 +329,44 @@ function tidewell(r: Ink) {
   lamps(r, -55, 11, 0x91c8ef)
 }
 
+function bloomvault(r: Ink) {
+  r(dark, -56, 9, 112, 8, .42)
+  for (let i = 0; i < 9; i++) {
+    const w = 78 - i * 7
+    r(dark, -Math.floor(w / 2), -39 + i * 5, w, 5)
+    r(i % 2 ? 0x557363 : 0x66836c, -Math.floor(w / 2) + 2, -38 + i * 5, w - 4, 3)
+  }
+  r(0x9ed69b, -27, -40, 54, 2)
+  for (const x of [-31, -11, 9, 29]) {
+    r(dark, x - 2, -29, 5, 36)
+    r(0x617263, x - 1, -28, 3, 33)
+  }
+  r(dark, -24, -19, 48, 24)
+  r(0x5d7163, -22, -17, 44, 20)
+  r(0x88a77d, -20, -16, 40, 3)
+  for (const x of [-16, -4, 8]) {
+    r(0x315044, x, -12, 6, 12)
+    r(0xa9dfa5, x + 1, -11, 4, 4)
+    r(0xe6f4b0, x + 2, -10, 2, 1)
+  }
+  r(dark, -43, -10, 16, 19)
+  r(0x6a5d58, -41, -8, 12, 15)
+  r(0xe9a66f, -39, -6, 8, 3)
+  r(0xffe2a6, -37, -5, 4, 1)
+  r(dark, 28, -10, 16, 19)
+  r(0x526d66, 30, -8, 12, 15)
+  r(0x9de4c3, 32, -6, 8, 3)
+  r(0xe6f4b0, 34, -5, 4, 1)
+  for (const x of [-48, -37, 38, 49]) {
+    r(dark, x, -2, 3, 12)
+    r(0x547f68, x - 1, -8, 5, 8)
+    r(0xa8d690, x - 2, -7, 7, 2)
+  }
+  crates(r, -55, 11, 0x71906d)
+  lamps(r, 51, 7, 0xa9dfa5)
+  lamps(r, -51, 7, 0xe9a66f)
+}
+
 function heliograph(r: Ink) {
   r(dark, -62, 8, 124, 8, .42)
   for (const y of [1, 7, 13]) {
@@ -367,7 +405,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
@@ -386,7 +424,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(dark, -12, -9, 24, 9)
     r(0xa47661, -11, -8, 22, 6)
     for (const x of [-8, -2, 4]) r(0xe8ad63, x, -7, 3, 2)
-  } else if (id === 'nursery' || id === 'rootvault' || id === 'sporeloom') {
+  } else if (id === 'nursery' || id === 'rootvault' || id === 'sporeloom' || id === 'bloomvault') {
     r(dark, -13, -9, 26, 10)
     r(0x756961, -12, -8, 23, 6)
     for (const x of [-10, -4, 3, 8]) {

@@ -705,6 +705,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Ordinary mornings, afternoons and clear weather remain dim; no network, cache, save or reward behavior changed.
 - The dunes weather condition is included in the expedition light cache key, and renderer smoke remains within budget.
 
+### R36 · Bloomvault Seed Cipher — completed
+
+**Goal:** add a standalone logic expedition that connects frontier exploration to the colony's crop-pairing systems instead of relying only on destination weather.
+
+**Implemented**
+
+- Added the Bloomvault Seed Cipher landmark deep in the Verdant Vault with a field record, hidden cache, distinctive pixel-art seed-vault silhouette and scanner-casebook clue.
+- Its cache opens only while both a dust-paired Emberroot nursery and a rain-paired Lumenleaf bed remain alive and unharvested.
+- The site stays outside the existing triads/networks; crop yields, save fields and resonance behavior are unchanged.
+- Missing, single-paired, dual-paired and recovery states are covered, and production rendering/renderer budget are verified.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
