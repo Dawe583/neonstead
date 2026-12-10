@@ -126,7 +126,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 45: Surface colony decoration progress in the epilogue objective
 - [x] Task 46: Add contextual decoration placement guidance
 - [x] Task 47: Add the Ark fabricator restoration project
-- [ ] Task 48: Add expedition journal entry filters
+- [x] Task 48: Add expedition journal entry filters
 
 ### Checkpoint: Launch confidence
 
