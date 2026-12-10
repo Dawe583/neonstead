@@ -1544,22 +1544,22 @@ R22 documentation, changelog and task records now match the implemented lighting
 
 ## Phase 31 backlog briefs
 
-### Task 143: Add first-light Sunspire care synergy
+### Task 143: Add first-light Sunspire care synergy — completed
 
-Sunspire care should grant one bounded bonus Alloy when performed during the existing first-light cache window (05:30–12:00). Ordinary care remains unchanged outside the window, and the ready care label gains the existing compact bonus suffix through shared synergy logic.
+Sunspire care now grants one bounded bonus Alloy during the existing first-light cache window. Ordinary care remains unchanged outside the window, and the shared synergy logic supplies the compact active-bonus label.
 
-### Task 144: Add sequence Rootvault care synergy
+### Task 144: Add sequence Rootvault care synergy — completed
 
-Rootvault care should grant one bounded bonus Glowseed after the cache has been recovered, representing mastery of the irrigation-arch sequence. Ordinary care remains unchanged before recovery or when the cache is merely charted.
+Rootvault care now grants one bounded bonus Glowseed after the cache has been recovered, representing mastery of the irrigation-arch sequence. Ordinary care remains unchanged before recovery.
 
-### Task 145: Add night Reeflight care synergy
+### Task 145: Add night Reeflight care synergy — completed
 
-Reeflight care should grant one bounded bonus Circuit during the existing nighttime green-flash cache window. Ordinary care remains unchanged in daylight.
+Reeflight care now grants one bounded bonus Circuit during the existing nighttime green-flash cache window. Ordinary care remains unchanged in daylight.
 
-### Task 146: Record and complete outer triad signs
+### Task 146: Record and complete outer triad signs — completed
 
-Correct care at Sunspire, Rootvault and Reeflight should record migration-safe signs without disturbing the existing frontier triad. Completing all three in any order should set a new one-time outer-triad day, grant a modest XP reward and require save-version migration/validation coverage.
+Correct care at Sunspire, Rootvault and Reeflight now records migration-safe signs in the expanded synergy record without disturbing the existing frontier triad. Completing all three in any order sets `outerTriadDay`, grants one bounded +25 XP completion reward and is covered by save v23 migration and validation tests.
 
-### Task 147: Surface outer triad progress and complete CI verification
+### Task 147: Surface outer triad progress and complete CI verification — completed
 
-The scanner casebook and at least one crew reaction should distinguish outer-triad progress/completion from the existing frontier triad. Verify gameplay and migration paths, update documentation/changelog/tasks, run full local cloud CI including renderer smoke, push, open a PR and merge to `main`.
+The scanner casebook now summarizes all six stewardship signs without confusing outer signs with frontier-network links, adds a permanent outer-triad completion clue, and Kael can react to the completed border-patrol pattern. Production-browser verification showed the outer-triad casebook entries without overflow, and renderer smoke remained at 4.00 WebGL flushes per frame.
