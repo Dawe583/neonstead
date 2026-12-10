@@ -48,6 +48,8 @@ export type State = {
   calibratedDay: number
   frontierCare: Partial<Record<FrontierCareSiteId, number>>
   frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
+  frontierSynergy: Partial<Record<FrontierSynergySiteId, number>>
+  frontierTriadDay: number
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -57,10 +59,12 @@ export type State = {
   arkReflection: boolean
   saveVersion: number
 }
+export type FrontierSynergySiteId = 'signalhive' | 'sporeloom' | 'tidewell'
+export const frontierSynergySiteIds: FrontierSynergySiteId[] = ['signalhive', 'sporeloom', 'tidewell']
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 21
+export const SAVE_VERSION = 22
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -70,7 +74,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -956,6 +960,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       transfer(s.inventory, { circuit: 1 }, 1)
       synergy = ' The charged sky brightens the lens pattern: +1 bonus circuit.'
     }
+    if (synergyKind) s.frontierSynergy[a.id as FrontierSynergySiteId] ??= s.day
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++
@@ -1355,6 +1360,10 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   20: state => {
     state.plotPaired = Boolean(state.plotPaired)
   },
+  21: state => {
+    state.frontierSynergy = typeof state.frontierSynergy === 'object' && state.frontierSynergy ? state.frontierSynergy : {}
+    state.frontierTriadDay = Number.isInteger(state.frontierTriadDay) ? state.frontierTriadDay : 0
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1404,7 +1413,7 @@ function validProgressionRecords(state: MutableSave) {
     && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
   const constructionValid = construction && typeof construction === 'object'
     && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
-  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay']
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay', 'frontierTriadDay']
     .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'
@@ -1429,13 +1438,17 @@ function validProgressionRecords(state: MutableSave) {
       return Number.isInteger(stats.count) && (stats.count as number) >= 1 && (stats.count as number) <= 100000
         && typeof stats.commended === 'boolean'
     })
+  const frontierSynergy = state.frontierSynergy as Record<string, unknown> | undefined
+  const frontierSynergyValid = frontierSynergy && typeof frontierSynergy === 'object'
+    && Object.entries(frontierSynergy).every(([id, day]) => frontierSynergySiteIds.includes(id as FrontierSynergySiteId)
+      && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
   const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
     && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
       && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
   const puzzleAttempts = state.puzzleAttempts as Record<string, unknown> | undefined
   const puzzleAttemptsValid = puzzleAttempts && typeof puzzleAttempts === 'object'
     && Object.values(puzzleAttempts).every(value => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 2)
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid && puzzleAttemptsValid
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid && frontierSynergyValid && puzzleAttemptsValid
 }
 
 function validCoreValues(state: MutableSave) {

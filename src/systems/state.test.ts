@@ -681,6 +681,27 @@ describe('Frontier care opportunities', () => {
     expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
+  it('records the first correct stewardship sign without overwriting it', () => {
+    const s = newState()
+    s.day = 20
+    s.calibratedDay = 20
+    s.sites.signalhive = 'charted'
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierSynergy.signalhive).toBe(20)
+
+    s.day = 23
+    s.calibratedDay = 23
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.frontierSynergy.signalhive).toBe(20)
+
+    const dry = newState()
+    dry.day = 5
+    dry.time = 12 * 60
+    dry.sites.sporeloom = 'charted'
+    interact(dry, { type: 'site-care', id: 'sporeloom' })
+    expect(dry.frontierSynergy.sporeloom).toBeUndefined()
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')
@@ -1787,6 +1808,21 @@ describe('Lumenleaf rain pairing', () => {
       expect(s.inventory.crop).toBe(cropExpected)
       expect(s.plotPaired).toBe(false)
       if (pairedExpected) expect(harvest).toContain('Rain-paired leaves')
+    }
+  })
+
+  it('migrates version 21 saves with empty frontier triad progress', () => {
+    const legacy = { ...newState(), saveVersion: 21 } as Partial<State>
+    delete legacy.frontierSynergy
+    delete legacy.frontierTriadDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.frontierSynergy).toEqual({})
+      expect(restored.frontierTriadDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 
