@@ -102,6 +102,17 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+  if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
+    && (['solarspur', 'rootvault', 'reefpost'] as const).every(id => s.sites[id])) {
+    entries.push({
+      id: 'clue-casebook-complete',
+      kind: 'clue',
+      title: 'Casebook coverage complete',
+      meta: 'Scanner casebook',
+      body: 'Every current weather sign, crop pairing and outer-cache clue is indexed. The casebook is a reference for curiosity, not a requirement—the frontier still leaves room for unwritten signs.',
+    })
+  }
+
   for (const id of frontierCareSiteIds.filter(id => s.frontierCareStats[id]?.commended)) {
     entries.push({
       id: `care-${id}`,
