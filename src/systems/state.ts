@@ -220,6 +220,10 @@ export const constructionEnergy = (s: State) => trained(s, 'mobileForge') ? 0 : 
 function condenseEnergy(s: State) {
   return 1 + structureTier(s, 'condenser') + Number(weatherAt('flats', s.day, s.time).kind === 'neon-rain')
 }
+
+function scanCircuits(s: State) {
+  return weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1
+}
 const crewReady = (s: State, id: CrewId) => id === 'kael'
   || (id === 'nova' && built(s, 'habitat'))
   || ((id === 'lyra' || id === 'jax') && built(s, 'condenser'))
@@ -422,7 +426,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
-  if (a.type === 'scan') return text(s.scannedDay === s.day ? 'action.scanCooldown' : 'action.scanReady')
+  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown') : text('action.scanReady', { circuits: scanCircuits(s) })
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
@@ -654,7 +658,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     if (s.scannedDay === s.day) return report('Today’s sky currents are already mapped.')
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
-    const circuits = aurora ? 2 : 1
+    const circuits = scanCircuits(s)
     s.scannedDay = s.day
     s.inventory.circuit += circuits
     reward(s, 10)
