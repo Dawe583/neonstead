@@ -494,6 +494,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     const weather = weatherAt('flats', s.day, s.time).kind
     if (weather === 'neon-rain') return report(settler.rain, 'talk')
+    if (weather === 'ember-dust') return report(settler.dust, 'talk')
     if (weather === 'aurora') return report(settler.aurora, 'talk')
     return report(settler.dialogue[chapter(s) - 1], 'talk')
   }
@@ -539,6 +540,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (a.id === 'jax' && s.story === 'heartbeat') return report('Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.', 'talk')
       const weather = weatherAt('flats', s.day, s.time).kind
       if (weather === 'neon-rain') return report(c.rain, 'talk')
+      if (weather === 'ember-dust') return report(c.dust, 'talk')
       if (weather === 'aurora') return report(c.aurora, 'talk')
       return report(c.dialogue[chapter(s) - 1], 'talk')
     }

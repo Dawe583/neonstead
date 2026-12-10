@@ -4,6 +4,7 @@ export const CARAVAN_SETTLERS = {
     request: { item: 'alloy' as const, amount: 1, label: 'one Alloy strip for the wagon brakes', complete: 'The brake shoes bite cleanly for the first time since the cold car. Mira presses a caravan token into your hand and immediately pretends it was nothing.' },
     rain: 'The rain makes every rivet glow. For once, the wagons sound like roofs instead of drums.',
     aurora: 'The aurora turns the whole caravan green. Even the spare rope looks ceremonial tonight.',
+    dust: 'The dust gets into every ledger line. I count the crates twice and the sky once.',
     dialogue: [
       'We saw your beacon before we saw the buildings. That is the correct order on this frontier.',
       'Forty-seven beds, and not one of us asked for a palace. A dry corner is enough.',
@@ -17,6 +18,7 @@ export const CARAVAN_SETTLERS = {
     request: { item: 'circuit' as const, amount: 1, label: 'one Circuit for the cold-box charger', complete: 'The cold-box hums without its usual cough. Tobin grins like the wagon itself just thanked him.' },
     rain: 'Rain in the wheel grease, light in the seams. Ugly weather, beautiful color.',
     aurora: 'Aurora nights make me want to grease every axle twice. Nobody knows why. I stopped asking.',
+    dust: 'Dust is dry enough for the axles and mean enough for everything else.',
     dialogue: [
       'A wagon wheel is just a circle that agreed to carry everybody.',
       'Your engineer Kael welds like he is apologizing to the metal. Good hands.',
@@ -30,6 +32,7 @@ export const CARAVAN_SETTLERS = {
     request: { item: 'crop' as const, amount: 1, label: 'one Lumenleaf for the seed pocket', complete: 'Ila folds the leaf into the blanket pocket. The green threads brighten, then settle like they recognize home.' },
     rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
     aurora: 'The blanket loves the aurora. It hums so softly I have to hold my breath to hear it.',
+    dust: 'The blanket goes quiet in the dust, like it is listening for feet on the road.',
     dialogue: [
       'The blanket is not really mine. I am just the one who remembers where it goes.',
       'Nova says the green threads are alive. I told the blanket not to get a big head about it.',

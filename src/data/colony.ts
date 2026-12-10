@@ -6,6 +6,7 @@ export const CREW = {
     intro: 'A home that survives the night. That’s my kind of miracle. Put me to work, Warden.',
     rain: 'Rain finds every bad seam eventually. Better it finds them while I still have daylight and dry fingers.',
     aurora: 'The aurora makes the roof plates look green. If a night can hold that much light, a house can hold a little hope.',
+    dust: 'Dust shows every gap in a roofline. Annoying, useful, and cheaper than an inspection drone.',
     waiting: '',
     dialogue: [
       'A straight weld is a promise. The frontier remembers the ones you break.',
@@ -22,6 +23,7 @@ export const CREW = {
     intro: 'I was built to keep people alive. Nobody specified they had to be the people who built me.',
     rain: 'Neon rain is chemically dramatic and medically tedious. Stay under cover unless you enjoy glowing coughs.',
     aurora: 'Aurora exposure is harmless in short intervals. I am still counting your intervals, Warden.',
+    dust: 'Ember dust irritates the lungs and improves nobody\'s judgment. Masks are not optional decoration.',
     waiting: 'A habitat first. I can treat a dust cough, Warden. I cannot treat an entire atmosphere.',
     dialogue: [
       'Your pulse is elevated. That is not a criticism. Probably.',
@@ -38,6 +40,7 @@ export const CREW = {
     intro: 'There’s a voice under the static. I can map it, but I’ll need a relay that can hear past the ridge.',
     rain: 'The rain bends the static into ribbons. Somewhere under all that color, the real signal keeps its rhythm.',
     aurora: 'The aurora is loud if you know how to listen. Tonight the sky is practically drawing the map for me.',
+    dust: 'The dust scatters the signal sideways. I can still trace it, but the map comes out orange.',
     waiting: 'The ridge carries sound beautifully. Unfortunately it doesn’t carry water. Build a condenser; then I can stay and listen.',
     dialogue: [
       'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
@@ -54,6 +57,7 @@ export const CREW = {
     intro: 'Nobody wanted to fly into that storm. I’m Nobody. Give me a lift crew and I’ll raise your antenna.',
     rain: 'I have flown worse rain, but never prettier rain. Still not taking the rig up in it.',
     aurora: 'Flying through an aurora feels like steering through a campfire song. Beautiful, bright, and absolutely not tonight.',
+    dust: 'Dust storms are just sand trying to become weather. I respect the ambition and stay grounded.',
     waiting: 'I can land in a sandstorm, but I refuse to drink one. Get a condenser online and you’ve got a pilot.',
     dialogue: [
       'Rule one of frontier flying: if it rattles, it’s still attached.',

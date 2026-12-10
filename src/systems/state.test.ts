@@ -1729,3 +1729,21 @@ it('restores the previous save slot backup as a reversible swap', () => {
     vi.unstubAllGlobals()
   }
 })
+
+it('lets settled caravan members react to ember dust', () => {
+  const s = newState()
+  buildThroughRelay(s)
+  s.caravan.arrived = true
+  s.caravan.requests.mira = 'done'
+  s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(interact(s, { type: 'settler', id: 'mira' })).toMatch(/dust/i)
+})
+
+it('lets recruited crew react to ember dust', () => {
+  const s = newState()
+  buildThroughRelay(s)
+  s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(interact(s, { type: 'crew', id: 'jax' })).toMatch(/dust/i)
+})
