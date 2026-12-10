@@ -14,6 +14,7 @@ import { activeHint, hintMessage } from '../systems/hints'
 import type { HintId } from '../systems/hints'
 import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
+import { journalEntries } from '../systems/journal'
 import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
@@ -65,6 +66,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private endingChapter?: Chapter
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
+  private journalPage = 0
   private controls: Control[] = []
   private focus = -1
   private pressed = -1
@@ -262,6 +264,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private show(overlay?: Overlay) {
     this.overlay = overlay
+    if (overlay === 'journal') this.journalPage = 0
     this.focus = this.pressed = -1
     this.colony.panel(Boolean(overlay))
     this.paint()
@@ -771,9 +774,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private modal(s: State, overlay: Overlay) {
     const { w, h } = this.layout
-    const dossier = overlay === 'skills' || overlay === 'plans'
+    const dossier = overlay === 'skills' || overlay === 'plans' || overlay === 'journal'
     const wide = dossier ? 672 : overlay === 'saves' ? 640 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 424 : 368) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
+    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 470 : 424) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.fitText(value, x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
@@ -808,11 +811,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.fitText(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 58, wide - 56, 7, mint, 400, 'left', pixelFont)
       this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')
       button(this.t('pause.resume'), 94, () => this.show(), true)
-      button(this.hudHidden ? this.t('pause.panelsHidden') : this.t('pause.panelsVisible'), 139, () => this.toggleHud())
-      button(this.t('pause.settings'), 184, () => this.show('settings'))
-      button(this.t('pause.saves'), 229, () => this.show('saves'))
-      button(this.t('pause.fullscreen'), 274, () => this.fullscreen())
-      if (window.neonstead) button(this.t('pause.quit'), 319, () => {
+      button(this.t('pause.journal'), 137, () => this.show('journal'))
+      button(this.hudHidden ? this.t('pause.panelsHidden') : this.t('pause.panelsVisible'), 180, () => this.toggleHud())
+      button(this.t('pause.settings'), 223, () => this.show('settings'))
+      button(this.t('pause.saves'), 266, () => this.show('saves'))
+      button(this.t('pause.fullscreen'), 309, () => this.fullscreen())
+      if (window.neonstead) button(this.t('pause.quit'), 352, () => {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
@@ -834,6 +838,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.settingsModal(x, y, wide)
     } else if (overlay === 'saves') {
       this.savesModal(s, x, y, wide)
+    } else if (overlay === 'journal') {
+      this.journalModal(s, x, y, wide)
     } else {
       label(overlay === 'skills' ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE')
       title(overlay === 'skills' ? 'Crew skills' : 'Colony plans')
@@ -847,6 +853,46 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (window.neonstead) window.neonstead.fullscreen()
     else if (this.scale.isFullscreen) this.scale.stopFullscreen()
     else this.scale.startFullscreen()
+  }
+
+  private journalModal(s: State, x: number, y: number, wide: number) {
+    this.fitText(this.t('journal.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
+    this.text(this.t('journal.title'), x + 26, y + 52, 31, ink, 800)
+    this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+
+    const entries = journalEntries(s)
+    const perPage = 2
+    const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1)
+    this.journalPage = Math.max(0, Math.min(this.journalPage, lastPage))
+    const start = this.journalPage * perPage
+    const visible = entries.slice(start, start + perPage)
+
+    visible.forEach((entry, index) => {
+      const card = { x: x + 26, y: y + 101 + index * 134, w: wide - 52, h: 122 }
+      const accent = entry.kind === 'site' ? '#f2bde7' : entry.kind === 'sector' ? mint : gold
+      this.panel(card, accent)
+      this.accentDiamond(card.x + 16, card.y + 17, accent)
+      this.fitText(entry.title.toUpperCase(), card.x + 29, card.y + 12, card.w - 180, 8, ink, 400, 'left', pixelFont)
+      this.fitText(entry.meta.toUpperCase(), card.x + card.w - 150, card.y + 14, 135, 6, accent, 400, 'right', pixelFont)
+      this.rect({ x: card.x + 14, y: card.y + 34, w: card.w - 28, h: 1 }, 'rgba(103, 86, 107, .75)')
+      const rows = this.lines(entry.body, card.w - 30, 13)
+      const truncated = rows.length > 5
+      const shown = rows.slice(0, 5)
+      if (truncated) shown[4] = shown[4].replace(/\s?\S+$/, '…')
+      shown.forEach((row, rowIndex) => this.text(row, card.x + 15, card.y + 45 + rowIndex * 15, 13, rowIndex === 0 ? ink : muted, rowIndex === 0 ? 650 : 500))
+    })
+
+    const navY = y + 392
+    this.button({ x: x + 26, y: navY, w: 184, h: 30 }, this.t('journal.previous'), () => {
+      this.journalPage--
+      this.paint()
+    }, this.journalPage === 0)
+    this.fitText(this.t('journal.page', { from: start + 1, to: start + visible.length, total: entries.length }),
+      x + wide / 2, navY + 8, 160, 7, muted, 400, 'center', pixelFont)
+    this.button({ x: x + wide - 210, y: navY, w: 184, h: 30 }, this.t('journal.next'), () => {
+      this.journalPage++
+      this.paint()
+    }, this.journalPage >= lastPage)
   }
 
   private settingsModal(x: number, y: number, wide: number) {
