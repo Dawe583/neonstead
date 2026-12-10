@@ -6,6 +6,9 @@ All notable player-facing changes are documented here. This project uses semanti
 
 ### Added
 
+- Expanded frontier map from 112×80 to 256×176 tiles—about five times the original tile area—with east/south dunes, canopy and coast shelf regions, deterministic outer road and causeway loops, and a 4096-pixel-wide baked ground texture kept inside the renderer smoke budget.
+- Three outer expedition sites: Sunspire Array in the deep Copper Expanse, Rootvault Greenhouse in the southern Verdant Vault and Reeflight Mooring beside the expanded Ion Coast shelf, each with a field record, hidden cache and journal archive integration.
+- Light pixel-art depth across the world: low-frequency terrain relief shading, directional contact shadows, stronger building side-face lighting and a smoothed expanded-coast waterline.
 - Visible caravan camp with persistent settlers, schedules, chapter-aware dialogue, three completable settler requests and deterministic day/night/weather camp ambience.
 - Placeable cosmetic colony decorations: a Waylight string, Memorial planter, Signal banner, Memory bench and Beacon windchime with fixed ghost plots, thematic material costs, persistent save state, placed-object lighting, epilogue objective progress, contextual placement guidance, dedicated placement feedback, a derived full-completion journal milestone and settler reactions to meaningful decorations and restored Ark projects, plus inspectable memory vignettes.
 - Crew routines, colony capacity/comfort, settler dawn jobs and high-comfort bonuses.

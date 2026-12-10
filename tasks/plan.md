@@ -141,9 +141,9 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 15: Expanded frontier depth
 
-- [ ] Task 60: Expand the world map to the performance-safe frontier maximum
-- [ ] Task 61: Populate the new frontier with expedition sites and road loops
-- [ ] Task 62: Add light 3D depth to terrain, buildings and props
+- [x] Task 60: Expand the world map to the performance-safe frontier maximum
+- [x] Task 61: Populate the new frontier with expedition sites and road loops
+- [x] Task 62: Add light 3D depth to terrain, buildings and props
 - [ ] Task 63: Restore the Ark signal archive for Lyra
 - [ ] Task 64: Restore the Ark shuttle bay for Jax
 - [ ] Task 65: Add renewable settler supply requests

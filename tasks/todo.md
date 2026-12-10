@@ -1126,6 +1126,8 @@ Steps:
 
 ## Task 60: Expand the world map to the performance-safe frontier maximum
 
+Status: complete — world expanded to 256×176 tiles with outer road/causeway loops, deterministic reachability coverage, production screenshots and renderer smoke within budget.
+
 Goal: substantially enlarge the playable world without moving existing colony/story coordinates or regressing the renderer budget.
 
 Behavior:
@@ -1151,6 +1153,8 @@ Steps:
 
 ## Task 61: Populate the new frontier with expedition sites and road loops
 
+Status: complete — Sunspire Array, Rootvault Greenhouse and Reeflight Mooring occupy the outer dunes/canopy/coast frontier with records, caches, journal integration and production visual verification.
+
 Goal: make the expanded frontier playable content rather than empty scenery.
 
 Behavior:
@@ -1167,6 +1171,8 @@ Verification:
 - Local `npm run ci` passes.
 
 ## Task 62: Add light 3D depth to terrain, buildings and props
+
+Status: complete — terrain relief, directional sprite shadows, building side-face lighting and the expanded-coast waterline are implemented without changing collision or exceeding the renderer budget.
 
 Goal: make the pixel-art map feel slightly more dimensional while keeping its top-down readability and performance.
 

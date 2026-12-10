@@ -22,13 +22,14 @@ Already playable in the repository:
 - Four recruitable crew members with chapter-indexed dialogue, XP, perks and trainable branches.
 - Six upgradeable colony structures, finite salvage plus renewable foundry/scanner income.
 - Farming loop, energy loop, camp rest, autosaves and three save slots in the UI shell.
-- Five sector regions, weather variants, landmark field records and hidden caches.
+- Five sector regions across a 256×176-tile frontier—about five times the original tile area—with connected outer road/causeway loops, weather variants, landmark field records and hidden caches.
+- Eight expedition sites with field records and hidden caches, including the outer Sunspire Array, Rootvault Greenhouse and Reeflight Mooring.
 - Interior support with several enterable interiors.
 - Compact collapsible canvas HUD, objective marker, minimap, pause/settings/save menus.
 - Web build, Electron desktop shell and local reproducible CI checks.
-- Major renderer optimization: texture atlases, baked static vector art, batched lighting, exact culling and a 60 FPS frame cap.
+- Major renderer optimization: texture atlases, baked static vector art, batched lighting, exact culling and a 60 FPS frame cap, plus light terrain relief, directional contact shadows and side-face shading for dimensional pixel-art depth.
 
-The largest gap is no longer the main quest spine. The gap is **life around that spine**: the caravan is referenced but not embodied, most buildings remain exterior interaction points, colonists do not have routines, the epilogue has little systemic reward, and production hardening is incomplete.
+The largest gap is no longer the main quest spine or basic colony embodiment. The gap is **depth after restoration**: richer Ark projects, renewable settler goals, decoration mastery, completion reflection and production hardening beyond the now-expanded frontier.
 
 ## Release roadmap
 
