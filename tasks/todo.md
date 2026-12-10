@@ -1740,15 +1740,15 @@ Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, t
 
 ## Phase 41 backlog briefs
 
-### Task 187: Derive full network resonance
+### Task 187: Derive full network resonance — completed
 
 Add a pure helper that is true only when both frontier and outer network resonance are active. It must derive from the existing network freshness rules and must not introduce save state.
 
-### Task 188: Add bounded full-network dawn production
+### Task 188: Add bounded full-network dawn production — completed
 
 When full network resonance is active, dawn production adds +1 Lumenleaf crop in addition to the existing per-triad Circuit and Glowseed resonance rewards. Partial networks and single-triad resonance must not receive this crop.
 
-### Task 189: Surface full resonance in the scanner casebook
+### Task 189: Surface full resonance in the scanner casebook — completed
 
 Extend stewardship casebook copy with a compact full-resonance active or dormant summary beside the existing frontier and outer resonance summaries without hiding per-site cooldown/sign state.
 

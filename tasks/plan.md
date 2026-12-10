@@ -346,9 +346,9 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 41: Full network resonance
 
-- [ ] Task 187: Derive full network resonance
-- [ ] Task 188: Add bounded full-network dawn production
-- [ ] Task 189: Surface full resonance in the scanner casebook
+- [x] Task 187: Derive full network resonance
+- [x] Task 188: Add bounded full-network dawn production
+- [x] Task 189: Surface full resonance in the scanner casebook
 - [ ] Task 190: Verify full resonance and complete docs/CI
 
 ### Checkpoint: Launch confidence
