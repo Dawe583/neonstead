@@ -1044,6 +1044,32 @@ Steps:
 
 ---
 
+
+## Task 57: Let Ila tend restored Ark hydroponics
+
+Goal: make the hydroponics restoration visibly matter to the caravan settlers as well as the hero crew.
+
+Behavior:
+
+- Once Ark hydroponics is restored, Ila works at the hydroponics station during clear work hours.
+- Neon rain sheltering, night rest positions and the deterministic commute behavior remain unchanged.
+- Mira and Tobin keep their existing work anchors.
+- The work position derives from Ark project data rather than duplicated coordinates.
+
+Verification:
+
+- Schedule unit tests cover restored/unrestored, rainy, day and night behavior for Ila plus unchanged behavior for the other settlers.
+- Production browser verification confirms Ila visibly stands at restored hydroponics during work hours.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend settler schedule evaluation with restored hydroponics awareness.
+- Pass Ark restoration state through targeting and actor animation.
+- Verify production positioning and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
