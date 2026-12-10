@@ -103,15 +103,30 @@ export const FRONTIER_CARE = {
     text: 'You clear dust from the tracking teeth and reset the eastern panels before their charge can scatter.',
     commendation: 'The eastern panels now answer care with a steadier charge. The journal marks the Warden as a Sunspire steward, not an owner: someone who returns because the frontier is worth keeping alive.',
   },
+  signalhive: {
+    label: 'Align repeater crystals', cooldown: 3, reward: { alloy: 1 }, rewardText: '+1 alloy',
+    text: 'You realign the violet repeater crystals and recover one clean bracket released by the handshake frame.',
+    commendation: 'The repeater hive answers with a steadier violet handshake after repeated care. The journal marks the Warden as a Signal Hive steward: someone who keeps the old civilian network listening.',
+  },
   rootvault: {
     label: 'Clear irrigation arch', cooldown: 3, reward: { crop: 1 }, rewardText: '+1 crop',
     text: 'You open the mossed irrigation arch and harvest one leaf bundle the dome releases in thanks.',
     commendation: 'The greenhouse vents a clean green breath after repeated care. The journal marks the Warden as a Rootvault steward: someone the old irrigation arches begin to expect.',
   },
+  sporeloom: {
+    label: 'Thin sporeloom threads', cooldown: 3, reward: { crop: 1 }, rewardText: '+1 crop',
+    text: 'You thin the luminous threads without forcing the seed valves, and the terrace releases one tonic leaf bundle.',
+    commendation: 'The terraces keep their glow without overgrowth because somebody knows when not to force them. The journal marks the Warden as a Sporeloom steward of the vault.',
+  },
   reefpost: {
     label: 'Check mooring lines', cooldown: 3, reward: { seed: 1 }, rewardText: '+1 seed',
     text: 'You tighten the beacon chain and recover a waxed seed packet tucked above the tide line.',
     commendation: 'The mooring lights hold steady through another tide because somebody keeps checking them. The journal marks the Warden as a Reeflight steward of the coast road.',
+  },
+  tidewell: {
+    label: 'Clean receiver lens', cooldown: 3, reward: { circuit: 1 }, rewardText: '+1 circuit',
+    text: 'You clean salt from the prismatic receiver lens and recover one dry coil from the maintenance cradle.',
+    commendation: 'The receiver lens stays clear enough for charged skies to write their patterns. The journal marks the Warden as a Tidewell steward of the outer coast.',
   },
 } satisfies Record<string, { label: string; cooldown: number; reward: Cost; rewardText: string; text: string; commendation: string }>
 export type FrontierCareSiteId = keyof typeof FRONTIER_CARE

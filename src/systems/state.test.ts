@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
-import { SITES, siteIds } from '../data/expedition'
+import { SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -486,7 +486,7 @@ describe('Frontier care opportunities', () => {
   it('offers walkable care targets at outer sites only after their records are found', () => {
     const s = newState()
     expect(targets(s).some(target => target.type === 'site-care')).toBe(false)
-    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+    for (const id of frontierCareSiteIds) {
       s.sites[id] = 'charted'
       const target = targets(s).find(target => target.type === 'site-care' && target.id === id)!
       expect(target).toBeDefined()
@@ -519,6 +519,77 @@ describe('Frontier care opportunities', () => {
     interact(s, { type: 'site-care', id: 'rootvault' })
     expect(s.inventory.crop).toBe(1)
     expect(s.frontierCare.rootvault).toBe(13)
+  })
+
+  it('adds renewable Signal Hive repeater care with alloy rewards and cooldowns', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    s.inventory.alloy = 0
+    const xp = s.xp
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'signalhive')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(first).toContain('Glassline Signal Hive')
+    expect(first).toContain('+1 alloy')
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.xp).toBe(xp + 10)
+    expect(s.frontierCare.signalhive).toBe(20)
+    expect(interact(s, { type: 'site-care', id: 'signalhive' })).toContain('ready in 3 days')
+    s.day = 23
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(s.inventory.alloy).toBe(2)
+    expect(s.frontierCareStats.signalhive).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-signalhive')).toHaveLength(1)
+  })
+
+  it('adds renewable Sporeloom growth care without changing its rain lock', () => {
+    const s = newState()
+    s.day = 5
+    s.time = 12 * 60
+    s.sites.sporeloom = 'charted'
+    s.inventory.crop = 0
+    expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'sporeloom')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'sporeloom' })
+    expect(first).toContain('Sporeloom Terraces')
+    expect(first).toContain('+1 crop')
+    expect(s.inventory.crop).toBe(1)
+    expect(s.frontierCare.sporeloom).toBe(5)
+    expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
+    expect(interact(s, { type: 'site-care', id: 'sporeloom' })).toContain('ready in 3 days')
+    s.day = 8
+    interact(s, { type: 'site-care', id: 'sporeloom' })
+    expect(s.inventory.crop).toBe(2)
+    expect(s.frontierCareStats.sporeloom).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-sporeloom')).toHaveLength(1)
+  })
+
+  it('adds renewable Tidewell lens care without changing charged-sky logic', () => {
+    const s = newState()
+    s.day = 13
+    s.time = 22 * 60
+    s.sites.tidewell = 'charted'
+    s.inventory.circuit = 0
+    expect(cacheLockOpen(s, 'tidewell')).toBe(false)
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'tidewell')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(first).toContain('Tidewell Receiver')
+    expect(first).toContain('+1 circuit')
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.frontierCare.tidewell).toBe(13)
+    expect(cacheLockOpen(s, 'tidewell')).toBe(false)
+    expect(interact(s, { type: 'site-care', id: 'tidewell' })).toContain('ready in 3 days')
+    s.day = 16
+    interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(s.frontierCareStats.tidewell).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
   })
 
   it('requires the field record before care and migrates version 15 saves', () => {
@@ -2418,7 +2489,7 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   kael.crew.kael = 0
   kael.day = clearDay
   kael.time = 12 * 60
-  kael.sites.solarspur = 'recovered'
+  kael.sites.tidewell = 'recovered'
   const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
   expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
   expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)

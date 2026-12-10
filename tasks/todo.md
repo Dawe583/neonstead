@@ -1365,3 +1365,25 @@ Scanner-casebook cache clues now cover Signal Hive, Sporeloom and Tidewell along
 ### Task 102: Complete outer-expedition docs and CI verification — completed
 
 R14 documentation, changelog and task records now match the implemented expedition systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 23 backlog briefs
+
+### Task 103: Add Signal Hive repeater care — completed
+
+Glassline Signal Hive now offers repeatable “Align repeater crystals” care after its field record is charted. Care grants one bounded Alloy, uses the existing three-day cooldown and repeated stewardship adds exactly one journal commendation through existing frontier-care state.
+
+### Task 104: Add Sporeloom growth care — completed
+
+Sporeloom Terraces now offers repeatable “Thin sporeloom threads” care after charting. Care grants one bounded Lumenleaf, follows the existing cooldown and commendation rules and explicitly leaves the neon-rain cache lock unchanged.
+
+### Task 105: Add Tidewell lens care — completed
+
+Tidewell Receiver now offers repeatable “Clean receiver lens” care after charting. Care grants one bounded Circuit, follows the existing cooldown and commendation rules and explicitly leaves aurora/stormglass charged-sky cache logic unchanged.
+
+### Task 106: Extend stewardship reactions and coverage — completed
+
+Coverage now verifies walkable care targets for all six stewardship sites, exactly one journal commendation per commended site and Kael’s clue-locked-cache reaction using one of the new expedition caches. Existing reaction selection required no new persistent state or behavior changes.
+
+### Task 107: Complete outer-stewardship docs and CI verification — completed
+
+R15 documentation, changelog and task records now match the implemented stewardship systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
