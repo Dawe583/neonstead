@@ -12,3 +12,7 @@ describe('desktop release artifact naming', () => {
 it('keeps production dependency audit enforcement in local CI', () => {
   expect(packageConfig.scripts['audit:prod']).toBe('npm audit --omit=dev')
 })
+
+it('allows slow shared CI runners enough time for correctness tests', () => {
+  expect(packageConfig.scripts.test).toContain('--testTimeout=15000')
+})
