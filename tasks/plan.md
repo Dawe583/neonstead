@@ -344,6 +344,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 185: Verify resonance glow states and renderer budget
 - [x] Task 186: Complete resonance glow docs and CI
 
+### Phase 41: Full network resonance
+
+- [ ] Task 187: Derive full network resonance
+- [ ] Task 188: Add bounded full-network dawn production
+- [ ] Task 189: Surface full resonance in the scanner casebook
+- [ ] Task 190: Verify full resonance and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
