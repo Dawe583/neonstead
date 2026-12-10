@@ -85,15 +85,15 @@ export type Cost = Partial<Inventory>
 
 export const DECORATIONS = {
   waylights: {
-    name: 'Waylight string', x: 44, y: 29, cost: { alloy: 1, circuit: 1 },
+    name: 'Waylight string', x: 48, y: 26, cost: { alloy: 1, circuit: 1 },
     detail: 'Warm caravan lanterns trace the colony path.',
   },
   memorialPlanter: {
-    name: 'Memorial planter', x: 48, y: 34, cost: { crop: 1, emberRoot: 1 },
+    name: 'Memorial planter', x: 49, y: 37, cost: { crop: 1, emberRoot: 1 },
     detail: 'Ark-grown flowers brighten the square.',
   },
   signalBanner: {
-    name: 'Signal banner', x: 54, y: 28, cost: { alloy: 1, circuit: 1 },
+    name: 'Signal banner', x: 53, y: 27, cost: { alloy: 1, circuit: 1 },
     detail: 'A relay pennant marks the settled frontier.',
   },
 } as const

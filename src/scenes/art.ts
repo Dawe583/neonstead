@@ -1,6 +1,6 @@
 import type Phaser from 'phaser'
-import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
-import type { Structure, Tier } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
+import type { DecorationId, Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
@@ -1018,6 +1018,75 @@ function constructionFrame(r: Ink) {
   }
 }
 
+
+function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
+  const alpha = placed ? 1 : .5
+  const wood = placed ? 0x8f6a50 : 0x625a80
+  const trim = placed ? 0xe5ad62 : 0x7fe6d0
+  r(0x2a2433, -15, -1, 30, 2, alpha)
+  if (!placed) {
+    r(trim, -13, -2, 4, 1, .58)
+    r(trim, -2, -2, 4, 1, .58)
+    r(trim, 9, -2, 4, 1, .58)
+  }
+  if (id === 'waylights') {
+    for (const x of [-14, 14]) {
+      r(0x2a2433, x - 1, -23, 4, 24, alpha)
+      r(wood, x, -23, 2, 23, alpha)
+      r(trim, x - 2, -24, 6, 1, alpha)
+    }
+    for (let x = -12; x <= 12; x++) {
+      const sag = -20 + Math.round((12 - Math.abs(x)) / 4)
+      r(0x2a2433, x, sag, 1, 1, alpha)
+    }
+    for (const x of [-8, 0, 8]) {
+      const sag = -20 + Math.round((12 - Math.abs(x)) / 4)
+      r(0x2a2433, x, sag + 1, 1, 2, alpha)
+      r(0x2a2433, x - 2, sag + 2, 5, 1, alpha)
+      r(placed ? 0xffc674 : 0x625a80, x - 2, sag + 3, 5, 4, alpha)
+      r(placed ? 0xe58d52 : 0x4a4462, x - 1, sag + 6, 3, 1, alpha)
+      if (placed) {
+        r(0xfff1bb, x - 1, sag + 4, 3, 2)
+        r(0xffc674, x - 4, sag + 4, 9, 2, .16)
+      }
+    }
+  } else if (id === 'memorialPlanter') {
+    r(0x2a2433, -12, -9, 24, 9, alpha)
+    r(wood, -11, -8, 22, 7, alpha)
+    r(shade(wood, .22), -11, -8, 22, 1, alpha)
+    r(shade(wood, -.24), -11, -3, 22, 1, alpha)
+    r(0x392632, -9, -7, 18, 4, alpha)
+    const petals = placed ? [0xff9fbc, 0xffd071, 0x9ff6dc, 0xd7a8ff] : [0x625a80, 0x625a80, 0x625a80, 0x625a80]
+    for (let i = 0; i < 6; i++) {
+      const x = -8 + i * 3
+      const h = 4 + (i % 2)
+      r(0x4f8c62, x, -8 - h, 1, h, alpha)
+      r(0x6fb377, x + 1, -6 - h, 2, 1, alpha)
+      const color = petals[i % petals.length]
+      r(color, x - 1, -9 - h, 3, 1, alpha)
+      r(color, x, -10 - h, 1, 3, alpha)
+      if (placed) r(0xfff4e0, x, -9 - h, 1, 1)
+    }
+  } else {
+    r(0x2a2433, -1, -27, 4, 28, alpha)
+    r(wood, 0, -27, 2, 27, alpha)
+    r(trim, -2, -28, 6, 1, alpha)
+    const cloth = placed ? 0x79e6dc : 0x625a80
+    const shadeCloth = placed ? 0x3f9f9a : 0x4a4462
+    for (let row = 0; row < 9; row++) {
+      const width = 15 - row
+      r(row < 6 ? cloth : shadeCloth, 3, -26 + row, width, 1, alpha)
+    }
+    r(0xffd071, 4, -24, 4, 1, alpha)
+    r(0xffd071, 4, -21, 6, 1, alpha)
+    r(0xffd071, 4, -18, 4, 1, alpha)
+    if (placed) {
+      r(0xfff1bb, 3, -26, 1, 9, .35)
+      r(0x79e6dc, 7, -16, 3, 1, .45)
+    }
+  }
+}
+
 export class ObjectLayer {
 
   private supply: Phaser.GameObjects.Image
@@ -1028,6 +1097,7 @@ export class ObjectLayer {
   private buildings: Record<Structure, Phaser.GameObjects.Image>
   private scaffolding: Record<Structure, Phaser.GameObjects.Image>
   private plot: Phaser.GameObjects.Image
+  private decorations: Record<DecorationId, Phaser.GameObjects.Image>
 
   constructor(private scene: Phaser.Scene) {
     const at = (p: { x: number; y: number }, dy = 4) => {
@@ -1062,6 +1132,12 @@ export class ObjectLayer {
       paint(scene, `caravan-camp-${variant}`, 78, 42, 39, 36, r => caravanCampArt(r, variant), { shadow: [0, 0, 31, 4] })
     }
     this.caravanCamp = this.image(...at({ x: 37, y: 33 }), 'caravan-camp-day', 36 / 42).setVisible(false)
+    const decorations = {} as Record<DecorationId, Phaser.GameObjects.Image>
+    for (const id of decorationOrder) {
+      for (const placed of [false, true]) paint(scene, `decoration-${id}-${placed}`, 44, 34, 22, 28, r => decorationArt(r, id, placed), { shadow: [0, 0, 13, 2] })
+      decorations[id] = this.image(...at(DECORATIONS[id]), `decoration-${id}-false`, 28 / 34).setVisible(false)
+    }
+    this.decorations = decorations
     for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
       paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
     }
@@ -1091,6 +1167,11 @@ export class ObjectLayer {
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
+    const decorated = caravanArrived(s)
+    for (const id of decorationOrder) {
+      this.decorations[id].setTexture(`decoration-${id}-${s.decorations.includes(id)}`)
+      this.decorations[id].setVisible(decorated)
+    }
     this.syncCampAmbience(s)
     this.caravanCamp.setVisible(caravanArrived(s))
   }
