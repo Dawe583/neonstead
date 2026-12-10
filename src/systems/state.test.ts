@@ -2287,6 +2287,50 @@ it('lets settled caravan members react to neon rain', () => {
 })
 
 
+it('rotates crew logic reactions into epilogue dialogue without replacing weather reactions', () => {
+  const clearDay = Array.from({ length: 29 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'clear' && weatherAt('flats', day + 1, 12 * 60).kind === 'clear')!
+
+  const lyra = newState()
+  lyra.story = 'epilogue'
+  lyra.crew.lyra = 0
+  lyra.day = clearDay
+  lyra.time = 12 * 60
+  lyra.calibratedDay = clearDay
+  const lyraLines = Array.from({ length: 2 }, (_, day) => interact({ ...lyra, day: clearDay + day, calibratedDay: clearDay + day }, { type: 'crew', id: 'lyra' }))
+  expect(lyraLines.some(line => line.includes('relay phase'))).toBe(true)
+  expect(lyraLines.some(line => !line.includes('relay phase'))).toBe(true)
+
+  const nova = newState()
+  nova.story = 'epilogue'
+  nova.crew.nova = 0
+  nova.day = clearDay
+  nova.time = 12 * 60
+  nova.nurseryPaired = true
+  const novaLines = Array.from({ length: 2 }, (_, day) => interact({ ...nova, day: clearDay + day }, { type: 'crew', id: 'nova' }))
+  expect(novaLines.some(line => line.includes('Emberroot'))).toBe(true)
+  expect(novaLines.some(line => !line.includes('Emberroot'))).toBe(true)
+
+  const kael = newState()
+  kael.story = 'epilogue'
+  kael.crew.kael = 0
+  kael.day = clearDay
+  kael.time = 12 * 60
+  kael.sites.solarspur = 'recovered'
+  const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
+  expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
+  expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)
+
+  const rainy = newState()
+  rainy.story = 'epilogue'
+  rainy.crew.lyra = 0
+  rainy.day = Array.from({ length: 30 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'neon-rain')!
+  rainy.time = 12 * 60
+  rainy.calibratedDay = rainy.day
+  expect(interact(rainy, { type: 'crew', id: 'lyra' })).toBe(CREW.lyra.rain)
+})
+
 it('rotates settler decoration reactions into epilogue dialogue without replacing weather reactions', () => {
   const cases = [
     ['mira', 'waylights', 'caravan rest stop', 0],

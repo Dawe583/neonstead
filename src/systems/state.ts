@@ -757,6 +757,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (weather === 'ember-dust') return report(c.dust, 'talk')
       if (weather === 'aurora') return report(c.aurora, 'talk')
       if (weather === 'stormglass') return report(c.stormglass, 'talk')
+      if (s.story === 'epilogue') {
+        const lines: string[] = [c.dialogue[chapter(s) - 1]]
+        if (a.id === 'lyra' && s.calibratedDay === s.day) lines.push('The relay phase you calibrated is holding the scan carrier steady. Weather is not noise when you know how to read it.')
+        if (a.id === 'nova' && s.nurseryPaired) lines.push('That Emberroot pairing is sound practice. Warm dust-static before watering, stronger roots after morning.')
+        if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
+        return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
+      }
       return report(c.dialogue[chapter(s) - 1], 'talk')
     }
     if (!crewReady(s, a.id)) return report(c.waiting)
