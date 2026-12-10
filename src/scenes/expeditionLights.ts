@@ -1,5 +1,5 @@
 import { SITES } from '../data/expedition'
-import { frontierNetworkActive, world } from '../systems/state'
+import { frontierNetworkActive, frontierNetworkResonance, frontierTriadSiteIds, outerTriadSiteIds, world } from '../systems/state'
 import type { State } from '../systems/state'
 import { weatherAt } from '../systems/weather'
 import type { Light } from './art'
@@ -41,7 +41,7 @@ export function expeditionSignalLights(s: State) {
   const rootActive = s.sites.rootvault === 'recovered'
   const rootNetwork = !rootActive && frontierNetworkActive(s, 'rootvault')
   const reefNetwork = !reefActive && frontierNetworkActive(s, 'reefpost')
-  return {
+  const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
     rootvault: siteLight('rootvault', 0, -30, rootActive ? 51 : rootNetwork ? 38 : 30, 0x8ed0a2, rootActive ? .86 : rootNetwork ? .49 : .22, rootActive ? 5 : undefined),
     reefpost: siteLight('reefpost', 0, -32, reefActive ? 54 : reefNetwork ? 38 : 30, 0x7fd6dc, reefActive ? .9 : reefNetwork ? .5 : .22, reefActive ? 6 : undefined),
@@ -49,4 +49,15 @@ export function expeditionSignalLights(s: State) {
     sporeloom: siteLight('sporeloom', 0, -28, sporeActive ? 56 : sporeNetwork ? 40 : 32, 0xa9dfa5, sporeActive ? .9 : sporeNetwork ? .5 : .22, sporeActive ? 2 : undefined),
     tidewell: siteLight('tidewell', 0, -35, tideActive ? 58 : tideNetwork ? 41 : 32, 0x91c8ef, tideActive ? .94 : tideNetwork ? .52 : .22, tideActive ? 3 : undefined),
   }
+  for (const [group, ids] of [['frontier', frontierTriadSiteIds], ['outer', outerTriadSiteIds]] as const) {
+    if (!frontierNetworkResonance(s, group)) continue
+    for (const id of ids) {
+      const light = lights[id]
+      if (light.intensity < .45) continue
+      light.radius += 3
+      light.intensity = Math.min(.96, light.intensity + .04)
+      light.pulse = 7
+    }
+  }
+  return lights
 }
