@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -542,6 +542,30 @@ describe('Frontier care opportunities', () => {
     expect(s.inventory.alloy).toBe(2)
     expect(s.frontierCareStats.signalhive).toMatchObject({ count: 2, commended: true })
     expect(journalEntries(s).filter(entry => entry.id === 'care-signalhive')).toHaveLength(1)
+  })
+
+  it('adds renewable Sporeloom growth care without changing its rain lock', () => {
+    const s = newState()
+    s.day = 5
+    s.time = 12 * 60
+    s.sites.sporeloom = 'charted'
+    s.inventory.crop = 0
+    expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
+    const target = targets(s).find(target => target.type === 'site-care' && target.id === 'sporeloom')!
+    expect(target).toBeDefined()
+    expect(walkable(target.x, target.y)).toBe(true)
+    const first = interact(s, { type: 'site-care', id: 'sporeloom' })
+    expect(first).toContain('Sporeloom Terraces')
+    expect(first).toContain('+1 crop')
+    expect(s.inventory.crop).toBe(1)
+    expect(s.frontierCare.sporeloom).toBe(5)
+    expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
+    expect(interact(s, { type: 'site-care', id: 'sporeloom' })).toContain('ready in 3 days')
+    s.day = 8
+    interact(s, { type: 'site-care', id: 'sporeloom' })
+    expect(s.inventory.crop).toBe(2)
+    expect(s.frontierCareStats.sporeloom).toMatchObject({ count: 2, commended: true })
+    expect(journalEntries(s).filter(entry => entry.id === 'care-sporeloom')).toHaveLength(1)
   })
 
   it('requires the field record before care and migrates version 15 saves', () => {
