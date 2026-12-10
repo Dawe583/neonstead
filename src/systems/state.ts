@@ -1,5 +1,5 @@
-import { CAMP, CREW, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
-import type { Cost, CrewId, Inventory, Structure, Tier } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, decorationOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
+import type { Cost, CrewId, DecorationId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
@@ -19,6 +19,7 @@ import type { Zone } from '../data/world'
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
+  | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
@@ -41,12 +42,13 @@ export type State = {
   smeltedDay: number
   securedDay: number
   nursery: Plot
+  decorations: DecorationId[]
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 10
+export const SAVE_VERSION = 11
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -56,7 +58,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], saveVersion: SAVE_VERSION,
   }
 }
 
@@ -488,6 +490,10 @@ export function actionLabel(s: State, a: Action): string {
     const forecast = text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind)
     return text('action.secureReady', { forecast })
   }
+  if (a.type === 'decorate') {
+    const decoration = DECORATIONS[a.id]
+    return s.decorations.includes(a.id) ? `${decoration.name} · placed` : `Place ${decoration.name} · ${formatCost(decoration.cost)}`
+  }
   if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: Math.max(1, structureTier(s, 'refinery')) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
@@ -698,6 +704,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     Object.assign(s, world(TRAVEL_STOPS[zone]))
     return report(`The relay-guided road beacon carries you to ${ZONES[zone].name}. 45 minutes pass.`, 'signal')
   }
+  if (a.type === 'decorate') {
+    if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
+    const decoration = DECORATIONS[a.id]
+    if (s.decorations.includes(a.id)) return report(`${decoration.name} is already placed.`, 'talk')
+    if (!canAfford(s.inventory, decoration.cost)) return report('Still needed: ' + formatCost(shortfall(s.inventory, decoration.cost)) + '.')
+    transfer(s.inventory, decoration.cost, -1)
+    s.decorations.push(a.id)
+    reward(s, 20)
+    return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'build')
+  }
   if (a.type === 'secure') {
     if (!built(s, 'habitat')) return report('The Field Habitat is not online.')
     if (s.securedDay === s.day) return report('The shelters are already secured for tonight.', 'build')
@@ -857,6 +873,7 @@ export function targets(s: State): Array<Action & Point> {
   return [
     ...crewOrder.map(id => crewTarget(s, id)),
     ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day) })) : []),
+    ...(caravanArrived(s) ? decorationOrder.filter(id => !s.decorations.includes(id)).map(id => ({ type: 'decorate' as const, id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
@@ -993,6 +1010,11 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
       ? state.arkProjects.filter(id => typeof id === 'string' && id in ARK_PROJECTS)
       : []
   },
+  10: state => {
+    state.decorations = Array.isArray(state.decorations)
+      ? state.decorations.filter(id => typeof id === 'string' && id in DECORATIONS)
+      : []
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1023,6 +1045,7 @@ function validCollections(state: MutableSave) {
     && new Set(state.crewSkills).size === state.crewSkills.length
     && state.crewSkills.every(id => typeof id === 'string' && allSkillIds.has(id as SkillId))
     && uniqueKeysIn(state.arkProjects, ARK_PROJECTS)
+    && uniqueKeysIn(state.decorations, DECORATIONS)
 }
 
 function validProgressionRecords(state: MutableSave) {

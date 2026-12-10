@@ -83,6 +83,23 @@ export type Item = keyof typeof ITEMS
 export type Inventory = Record<Item, number>
 export type Cost = Partial<Inventory>
 
+export const DECORATIONS = {
+  waylights: {
+    name: 'Waylight string', x: 44, y: 29, cost: { alloy: 1, circuit: 1 },
+    detail: 'Warm caravan lanterns trace the colony path.',
+  },
+  memorialPlanter: {
+    name: 'Memorial planter', x: 48, y: 34, cost: { crop: 1, emberRoot: 1 },
+    detail: 'Ark-grown flowers brighten the square.',
+  },
+  signalBanner: {
+    name: 'Signal banner', x: 54, y: 28, cost: { alloy: 1, circuit: 1 },
+    detail: 'A relay pennant marks the settled frontier.',
+  },
+} as const
+export type DecorationId = keyof typeof DECORATIONS
+export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner']
+
 export const STRUCTURES = {
   habitat: { name: 'Field Habitat', x: 42, y: 25, cost: { alloy: 3, circuit: 1 } },
   condenser: { name: 'Water Condenser', x: 51, y: 25, cost: { alloy: 3, circuit: 2 } },

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS, facilityOrder, structureOrder } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
@@ -1838,5 +1838,67 @@ describe('Relay road fast travel', () => {
     expect(interact(s, { type: 'travel', zone: 'coast' })).toContain('cannot chart that route')
     expect(interact(s, { type: 'travel', zone: 'flats' })).toContain('cannot chart that route')
     expect({ x: s.x, y: s.y, time: s.time }).toEqual(start)
+  })
+})
+
+
+describe('Colony decorations', () => {
+  it('keeps decoration plots unavailable before the caravan arrives', () => {
+    const s = newState()
+    expect(targets(s).some(target => target.type === 'decorate')).toBe(false)
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('caravan has not reached')
+  })
+
+  it('offers walkable decoration plots once the caravan arrives', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    for (const id of decorationOrder) {
+      expect(targets(s)).toContainEqual({ type: 'decorate', id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })
+      const point = world(DECORATIONS[id])
+      expect(walkable(DECORATIONS[id].x, DECORATIONS[id].y)).toBe(true)
+      expect(canOccupy(s, point.x, point.y)).toBe(true)
+    }
+  })
+
+  it('places a decoration once, charges its cost and removes its plot target', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.inventory.alloy = 2
+    s.inventory.circuit = 2
+    const xp = s.xp
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Place Waylight string · 1 Alloy + 1 Circuit')
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('Waylight string placed')
+    expect(s.decorations).toEqual(['waylights'])
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.xp).toBe(xp + 20)
+    expect(targets(s).some(target => target.type === 'decorate' && target.id === 'waylights')).toBe(false)
+    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('already placed')
+    expect(canOccupy(s, world(DECORATIONS.waylights).x, world(DECORATIONS.waylights).y)).toBe(true)
+  })
+
+  it('rejects decoration placement without materials', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    expect(interact(s, { type: 'decorate', id: 'signalBanner' })).toContain('Still needed')
+    expect(s.decorations).toEqual([])
+  })
+
+  it('migrates legacy saves with an empty decoration collection', () => {
+    const legacy = { ...newState(), saveVersion: 10 } as Partial<State>
+    delete legacy.decorations
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key),
+      setItem: (key: string, value: string) => map.set(key, value),
+    })
+    map.set(SAVE_KEY, JSON.stringify(legacy))
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.decorations).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
