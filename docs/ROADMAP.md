@@ -537,6 +537,24 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No new save fields or migrations are required beyond R23.
 - Full local cloud CI passes before merge.
 
+### R25 · Outer network lighting — active expansion
+
+**Goal:** make outer expedition logic readable directly in the world with the same restrained three-state lighting language as the frontier triad.
+
+**Planned scope**
+
+- Sunspire glows strongly during first light, Rootvault after its irrigation sequence is mastered, and Reeflight during nighttime green flashes.
+- Recently maintained outer network links use a medium glow when their immediate condition is not active.
+- Inactive or unmastered sites remain dim rather than disappearing, preserving location readability without confusing network state.
+- Lighting cache keys account for outer immediate conditions and outer network freshness so the correct sprites refresh exactly when state changes.
+- Documentation and regression coverage are aligned with implementation.
+
+**Exit criteria**
+
+- Strong, maintained and dim states are visually distinct while respecting the existing pixel-art palette.
+- Outer lighting does not change gameplay logic, object counts or the renderer flush budget.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
