@@ -92,4 +92,26 @@ describe('expedition signal lights', () => {
     }
   })
 
+  it('uses a medium Tidewell glow for maintained network links', () => {
+    const s = newState()
+    s.day = 13
+    s.time = 22 * 60
+    s.frontierTriadDay = 11
+    s.frontierSynergy.tidewell = 13
+    const maintained = expeditionSignalLights(s).tidewell
+    expect(weatherAt('coast', s.day, s.time).kind).toBe('clear')
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.46)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(34)
+    expect(maintained.radius).toBeLessThan(46)
+
+    s.day = 4
+    s.frontierSynergy.tidewell = 4
+    expect(expeditionSignalLights(s).tidewell.intensity).toBeGreaterThan(.82)
+
+    s.day = 13
+    s.frontierSynergy.tidewell = 10
+    expect(expeditionSignalLights(s).tidewell.intensity).toBeLessThan(.35)
+  })
+
 })
