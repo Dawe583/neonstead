@@ -702,6 +702,32 @@ Steps:
 
 ---
 
+
+## Task 44: Preserve completed chapter endings in the expedition journal
+
+Goal: keep the main story rereadable after its one-time chapter completion cards disappear.
+
+Behavior:
+
+- Add deterministic journal entries for every completed main-story chapter.
+- Chapter entries use the existing English chapter name, number and ending prose; no duplicated copy or new save fields.
+- The current unfinished chapter is not archived early; the epilogue counts Chapter 05 as complete.
+- Chapter entries appear after the opening entry and before sector/site/colony reference entries.
+
+Verification:
+
+- Unit tests cover a new game, mid-story progression and epilogue completion.
+- Production browser check confirms chapter entries paginate cleanly.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend journal derivation from story state.
+- Verify pagination and archive ordering.
+- Update roadmap and changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
