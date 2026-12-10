@@ -965,6 +965,32 @@ Steps:
 
 ---
 
+
+## Task 54: Let settlers react to meaningful decorations
+
+Goal: make cosmetic placement visibly matter to the people living in Neonstead without adding save state or progression pressure.
+
+Behavior:
+
+- Mira can react to the Waylight string, Tobin to the Memory bench and Ila to the Memorial planter after those decorations are placed.
+- Decoration reactions rotate deterministically with the settler’s normal epilogue dialogue by day, so they enrich rather than permanently replace existing dialogue.
+- Weather-specific dialogue still takes priority.
+- No additional save fields are introduced; reactions derive from persistent decoration state.
+
+Verification:
+
+- Unit tests cover pre/post placement dialogue, deterministic rotation and weather priority for all relevant settlers.
+- Production browser verification confirms a settler reaction renders in the dialogue card.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add settler-specific decoration reaction copy.
+- Rotate reactions in epilogue settler dialogue.
+- Verify production dialogue and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
