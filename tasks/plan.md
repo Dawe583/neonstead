@@ -278,6 +278,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 146: Record and complete outer triad signs
 - [x] Task 147: Surface outer triad progress and complete CI verification
 
+### Phase 32: Outer network utility
+
+- [ ] Task 148: Generalize triad network activation
+- [ ] Task 149: Add outer network dawn production
+- [ ] Task 150: Surface outer network links in casebook
+- [ ] Task 151: Verify outer network utility and renderer budget
+- [ ] Task 152: Complete outer-network docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
