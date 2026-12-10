@@ -875,3 +875,66 @@
 **Files likely touched:** `src/systems/state.ts`, `src/systems/i18n.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, `src/ui/hudLayout.ts`
 
 **Estimated scope:** Medium: 5–6 files
+
+
+---
+
+## Task 39: Add an expedition journal archive
+
+**Description:** Turn the Warden's journal into a readable archive that collects the opening entry, discovered sector knowledge, landmark field records and cache recovery state without adding new save fields.
+
+**Acceptance criteria:**
+- [ ] Journal entries are derived deterministically from existing save state.
+- [ ] The opening journal entry is always available.
+- [ ] Each discovered sector contributes its name and field description.
+- [ ] Charted and recovered expedition sites appear with accurate status and lore.
+- [ ] The journal opens from the pause menu and closes through the existing Escape/focus conventions.
+- [ ] All player-facing copy is English.
+
+**Verification:** journal derivation tests pass, HUD overlay tests pass, `npm run ci` passes, manual gameplay check.
+
+**Dependencies:** Task 33
+
+**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`, `src/ui/HudScene.ts`, `src/ui/hudLayout.ts`, `src/systems/i18n.ts`
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 40: Add direct fast-travel destination selection
+
+**Description:** Improve relay travel from a single cycling button into a compact destination chooser that still uses only discovered sectors, safe road stops and the existing 45-minute cost.
+
+**Acceptance criteria:**
+- [ ] The player can choose any discovered destination instead of only cycling to the next zone.
+- [ ] The current zone is excluded or clearly disabled.
+- [ ] Offline states, interiors, time cost and safe occupancy remain unchanged.
+- [ ] The UI remains compact inside the sector-map card.
+
+**Verification:** state tests pass, HUD tests pass where practical, `npm run ci` passes, production browser smoke check.
+
+**Dependencies:** Task 38
+
+**Files likely touched:** `src/systems/state.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, tests
+
+**Estimated scope:** Medium: 4–6 files
+
+---
+
+## Task 41: Add ambient settler camp activity details
+
+**Description:** Add small deterministic visual activity details around the caravan camp—such as a cooking fire, drying line, crates and lantern glow—so the settlers feel physically embedded in the colony without increasing the NPC simulation or rendering budget.
+
+**Acceptance criteria:**
+- [ ] Camp details appear only after caravan arrival.
+- [ ] Details use cached or atlas-friendly pixel art and do not create per-frame vector redraw pressure.
+- [ ] At least one detail changes by day/night or weather in a deterministic way.
+- [ ] Collision, targeting and existing schedules remain unchanged.
+
+**Verification:** scene/state tests pass where practical, renderer smoke remains within budget, `npm run ci` passes, manual visual check.
+
+**Dependencies:** Task 8
+
+**Files likely touched:** `src/scenes/ColonyScene.ts`, `src/scenes/art.ts`, tests
+
+**Estimated scope:** Medium: 3–5 files

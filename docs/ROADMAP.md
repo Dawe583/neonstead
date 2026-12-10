@@ -153,6 +153,7 @@ The largest gap is no longer the main quest spine. The gap is **life around that
 - Audio mixing controls for music, ambience and interaction cues.
 - Accessibility pass: remappable keys, scalable text, colorblind-safe objective markers, reduced flashing.
 - English-only launch text extraction and dialogue consistency, keeping the copy pipeline ready for possible post-launch localization.
+- An expedition journal that turns discovered sectors, field records and recovered caches into a readable player-owned archive.
 
 **Technical work**
 

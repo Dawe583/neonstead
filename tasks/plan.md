@@ -112,6 +112,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 37: Complete character reactions for ember dust
 - [x] Task 38: Add relay-guided fast travel between discovered sectors
 
+### Phase 13: Expedition knowledge and travel readability
+
+- [ ] Task 39: Add an expedition journal archive
+- [ ] Task 40: Add direct fast-travel destination selection
+- [ ] Task 41: Add ambient settler camp activity details
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
