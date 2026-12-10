@@ -737,22 +737,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Missing, harvested or single-crop pairings remain dim; no crop, cache, save or reward behavior changed.
 - Both paired-crop booleans are included in the expedition light cache key, and renderer smoke remains within budget.
 
-### R39 · Cache-aware patrol routing — active expansion
+### R39 · Cache-aware patrol routing — completed
 
 **Goal:** make fast-travel route planning surface open clue-cache opportunities with the same arrival-time projection already used for stewardship care.
 
-**Planned scope**
+**Implemented**
 
-- Add a pure zone-cache opportunity helper for charted, unrecovered, clue-locked caches whose opening condition is true in a given state.
-- Project cache opportunities to fast-travel arrival time in route previews, including day rollover.
-- Add a compact `*` sector-map marker below active/ready care priority and name open cache opportunities in post-travel feedback.
-- No cache, weather, care, save or travel-cost behavior changes.
-
-**Exit criteria**
-
-- Closed caches and already recovered caches never appear.
-- Arrival-time projection can differ correctly from departure state.
-- Focused tests, production UI verification and full local cloud CI pass before merge.
+- Added a pure zone-cache opportunity helper for charted, unrecovered, clue-locked caches whose opening condition is true in a given state.
+- Route previews project cache opportunities to fast-travel arrival time, including day rollover.
+- Sector destinations use a compact `*` marker below active/ready care priority, and post-travel feedback names open cache opportunities.
+- No cache, weather, care, save or travel-cost behavior changed.
 
 ### Post-launch expansion candidates
 

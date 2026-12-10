@@ -1836,15 +1836,15 @@ Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, 
 
 ## Phase 47 backlog briefs
 
-### Task 208: Derive open clue-cache opportunities by zone
+### Task 208: Derive open clue-cache opportunities by zone — completed
 
 Add a pure helper listing charted, unrecovered, clue-locked caches in a zone whose opening condition is true in the supplied state. Base always-open caches and recovered caches must be excluded.
 
-### Task 209: Project cache opportunities in route previews and travel feedback
+### Task 209: Project cache opportunities in route previews and travel feedback — completed
 
 Extend route previews and post-travel feedback with cache opportunities evaluated at arrival time, including day rollover, without changing travel cost or cache rules.
 
-### Task 210: Add compact cache markers to sector destinations
+### Task 210: Add compact cache markers to sector destinations — completed
 
 Extend compact destination markers with `*` for open cache signs when no active or ready care marker has higher priority. Keep the sector map compact and English-only.
 
