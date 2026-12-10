@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import { HEIGHT, WIDTH, decoration, landmarks, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE } from '../systems/state'
+import { applyRelief, shoreEdge } from './depth'
 import { bayer, canvasInk, hash, mix, valueNoise } from './pixels'
 import type { Ink } from './pixels'
 
@@ -130,12 +131,10 @@ export function drawGround(scene: Phaser.Scene) {
   const at = (x: number, y: number) => tiles[Math.max(0, Math.min(HEIGHT - 1, y)) * WIDTH + Math.max(0, Math.min(WIDTH - 1, x))]
   const water = new Uint8Array(W * H)
   for (let py = 0; py < H; py++) {
-    const sx = 81 + Math.sin((py / TILE - .5) * .24) * 5
     for (let px = 0; px < W; px++) {
       if (at(px >> 4, py >> 4) !== 'water') continue
-      const edge = sx + .6 + valueNoise(px / 9, py / 9, 12) * .35
       const top = 512 + Math.floor(valueNoise(px / 18, 3, 5) * 10)
-      if (px / TILE > edge && py >= top) water[py * W + px] = 1
+      if (px / TILE > shoreEdge(px, py) && py >= top) water[py * W + px] = 1
     }
   }
   waterMask = water
@@ -186,6 +185,7 @@ export function drawGround(scene: Phaser.Scene) {
       } else if (z === 'canopy') {
         if (valueNoise(px / 7, py / 7, 16) > .82) color = mix(color, 0x46805e, .5)
       }
+      color = applyRelief(color, p.light, p.dark, px, py, dither)
       const shore = toWater[i] / 2
       if (shore < 22) {
         const s = Math.max(0, Math.min(3, Math.floor((shore / 22) * 4 + dither - .5)))

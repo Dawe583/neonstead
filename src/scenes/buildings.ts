@@ -33,6 +33,8 @@ function roof(r: Ink, b: Block, st: Style, W: number, top: number, depth: number
   r(base, 1, top + 1, W - 2, depth - 2)
   r(light, 1, top + 1, W - 2, 1)
   r(shade(base, -.12), 1, top + depth - 3, W - 2, 2)
+  r(mix(base, light, .35), 1, top + 2, 2, depth - 4)
+  r(mix(base, dark, .55), W - 4, top + 1, 3, depth - 2)
   const seed = b.x * 7 + b.y
   if (b.zone === 'dunes') {
     for (let x = 4; x + 10 < W - 3; x += 13) for (let y = top + 3; y + 6 < top + depth - 3; y += 8) {
@@ -81,6 +83,8 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
   r(dark, 0, top, W, H)
   r(base, 1, top, W - 2, H - 1)
   r(light, 1, top, W - 2, 1)
+  r(mix(base, light, .28), 1, top + 1, 2, H - 2)
+  r(mix(base, dark, .48), W - 4, top + 1, 3, H - 1)
   r(shade(base, -.18), 1, top + H - 4, W - 2, 3)
   if (b.zone === 'flats' || b.zone === 'coast') {
     for (let x = 3; x < W - 2; x += 3) r(shade(base, b.zone === 'coast' ? -.08 : .06), x, top + 1, 1, H - 5)
