@@ -859,7 +859,7 @@ function nextDay(s: State) {
   return [
     alloy ? text('production.alloy', { count: alloy }) : '',
     hauling ? text('production.caravanAlloy') : '',
-    circuit ? text('production.circuits', { count: circuit }) : '',
+    circuit ? text('production.circuits', { reward: formatCost({ circuit }) }) : '',
     meal ? text('production.lumenleaf') : '',
     arkGrown ? text('production.arkLumenleaf') : '',
     preserved ? text('production.preservedLumenleaf') : '',

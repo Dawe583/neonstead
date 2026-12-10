@@ -889,7 +889,7 @@ describe('Settler colony jobs', () => {
     expect(s.inventory.alloy).toBe(1)
     expect(s.inventory.crop).toBe(1)
     expect(s.xp).toBe(5)
-    expect(first).toContain('caravan alloy')
+    expect(first).toContain('+1 Alloy hauled by the caravan')
     expect(first).toContain('comfortable colony')
 
     const second = interact(s, { type: 'camp' })
@@ -1187,7 +1187,7 @@ describe('Colony projects', () => {
     s.inventory = { ...s.inventory, alloy: 4, circuit: 2 }
     const feedback = vi.fn()
     interact(s, { type: 'build', id: 'refinery' }, feedback)
-    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 alloy')
+    expect(interact(s, { type: 'camp' }, feedback)).toContain('+1 Alloy from the foundry')
     interact(s, { type: 'build', id: 'refinery' }, feedback)
     expect(structureTier(s, 'refinery')).toBe(2)
     expect(feedback.mock.calls.flat()).toEqual(['build', 'rest', 'build'])
@@ -1200,7 +1200,7 @@ describe('Colony projects', () => {
     finishFirstContact(s)
     build('refinery')
     expect(s.inventory).toMatchObject({ alloy: 1, circuit: 0 })
-    expect(interact(s, { type: 'camp' })).toContain('+1 alloy')
+    expect(interact(s, { type: 'camp' })).toContain('+1 Alloy from the foundry')
     build('observatory')
     expect(s.inventory.alloy).toBe(0)
     tick(s, 160)
