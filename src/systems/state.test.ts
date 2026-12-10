@@ -546,7 +546,7 @@ describe('Frontier care opportunities', () => {
 
   it('adds renewable Sporeloom growth care without changing its rain lock', () => {
     const s = newState()
-    s.day = 5
+    s.day = 6
     s.time = 12 * 60
     s.sites.sporeloom = 'charted'
     s.inventory.crop = 0
@@ -558,10 +558,10 @@ describe('Frontier care opportunities', () => {
     expect(first).toContain('Sporeloom Terraces')
     expect(first).toContain('+1 crop')
     expect(s.inventory.crop).toBe(1)
-    expect(s.frontierCare.sporeloom).toBe(5)
+    expect(s.frontierCare.sporeloom).toBe(6)
     expect(cacheLockOpen(s, 'sporeloom')).toBe(false)
     expect(interact(s, { type: 'site-care', id: 'sporeloom' })).toContain('ready in 3 days')
-    s.day = 8
+    s.day = 9
     interact(s, { type: 'site-care', id: 'sporeloom' })
     expect(s.inventory.crop).toBe(2)
     expect(s.frontierCareStats.sporeloom).toMatchObject({ count: 2, commended: true })
@@ -590,6 +590,95 @@ describe('Frontier care opportunities', () => {
     expect(s.inventory.circuit).toBe(2)
     expect(s.frontierCareStats.tidewell).toMatchObject({ count: 2, commended: true })
     expect(journalEntries(s).filter(entry => entry.id === 'care-tidewell')).toHaveLength(1)
+  })
+
+  it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    s.inventory.alloy = 0
+    const uncalibrated = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(uncalibrated).not.toContain('calibrated relay')
+    expect(s.inventory.alloy).toBe(1)
+    s.day = 23
+    s.calibratedDay = 23
+    const calibrated = interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(calibrated).toContain('calibrated relay')
+    expect(calibrated).toContain('+1 bonus alloy')
+    expect(s.inventory.alloy).toBe(3)
+  })
+
+  it('adds one bounded Sporeloom crop bonus only during local neon rain', () => {
+    const dry = newState()
+    dry.day = 5
+    dry.time = 12 * 60
+    dry.sites.sporeloom = 'charted'
+    dry.inventory.crop = 0
+    const dryText = interact(dry, { type: 'site-care', id: 'sporeloom' })
+    expect(dryText).not.toContain('neon rain')
+    expect(dry.inventory.crop).toBe(1)
+
+    const rain = newState()
+    rain.day = 2
+    rain.time = 12 * 60
+    rain.sites.sporeloom = 'charted'
+    rain.inventory.crop = 0
+    const rainText = interact(rain, { type: 'site-care', id: 'sporeloom' })
+    expect(weatherAt('canopy', rain.day, rain.time).kind).toBe('neon-rain')
+    expect(rainText).toContain('neon rain')
+    expect(rainText).toContain('+1 bonus crop')
+    expect(rain.inventory.crop).toBe(2)
+    expect(cacheLockOpen(rain, 'sporeloom')).toBe(true)
+    expect(rain.plotPaired).toBe(false)
+  })
+
+  it('adds one bounded Tidewell circuit bonus only beneath charged skies', () => {
+    const clear = newState()
+    clear.day = 13
+    clear.time = 22 * 60
+    clear.sites.tidewell = 'charted'
+    clear.inventory.circuit = 0
+    const clearText = interact(clear, { type: 'site-care', id: 'tidewell' })
+    expect(weatherAt('coast', clear.day, clear.time).kind).toBe('clear')
+    expect(clearText).not.toContain('charged sky')
+    expect(clear.inventory.circuit).toBe(1)
+
+    for (const [day, kind] of [[4, 'aurora'], [10, 'stormglass']] as const) {
+      const charged = newState()
+      charged.day = day
+      charged.time = 22 * 60
+      charged.sites.tidewell = 'charted'
+      charged.inventory.circuit = 0
+      const text = interact(charged, { type: 'site-care', id: 'tidewell' })
+      expect(weatherAt('coast', charged.day, charged.time).kind).toBe(kind)
+      expect(text).toContain('charged sky')
+      expect(text).toContain('+1 bonus circuit')
+      expect(charged.inventory.circuit).toBe(2)
+      expect(cacheLockOpen(charged, 'tidewell')).toBe(true)
+    }
+  })
+
+  it('marks active stewardship synergies in care labels without changing cooldown labels', () => {
+    const s = newState()
+    s.day = 20
+    s.sites.signalhive = 'charted'
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals')
+    s.calibratedDay = 20
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals · +1 bonus')
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    expect(actionLabel(s, { type: 'site-care', id: 'signalhive' })).toBe('Align repeater crystals · ready in 3 days')
+
+    const rain = newState()
+    rain.day = 2
+    rain.time = 12 * 60
+    rain.sites.sporeloom = 'charted'
+    expect(actionLabel(rain, { type: 'site-care', id: 'sporeloom' })).toBe('Thin sporeloom threads · +1 bonus')
+
+    const charged = newState()
+    charged.day = 4
+    charged.time = 22 * 60
+    charged.sites.tidewell = 'charted'
+    expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
   it('requires the field record before care and migrates version 15 saves', () => {

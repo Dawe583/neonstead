@@ -1409,3 +1409,25 @@ Production-browser screenshots verified all three new expedition silhouettes and
 ### Task 112: Complete expedition-identity docs and CI verification — completed
 
 R16 documentation, changelog and task records now match the implemented visual identity pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 25 backlog briefs
+
+### Task 113: Add calibrated Signal Hive care synergy — completed
+
+Signal Hive care now grants exactly one bonus Alloy when performed while the relay is correctly calibrated for the current day. The ordinary reward, cooldown, XP and commendation behavior remain unchanged.
+
+### Task 114: Add neon-rain Sporeloom care synergy — completed
+
+Sporeloom care now grants exactly one bonus Lumenleaf when performed during local neon rain. The ordinary reward, cooldown, XP and cache-lock behavior remain unchanged outside that weather window.
+
+### Task 115: Add charged-sky Tidewell care synergy — completed
+
+Tidewell care now grants exactly one bonus Circuit beneath local aurora or stormglass skies. The ordinary reward, cooldown, XP and cache-lock behavior remain unchanged outside charged weather.
+
+### Task 116: Clarify active stewardship synergy labels — completed
+
+Ready care labels now gain a compact `· +1 bonus` suffix while their relevant synergy condition is active. The live target prompt also surfaces the current action label and remapped interaction key, so the synergy is visible in the compact HUD without opening a panel. Production-browser verification showed the active Signal Hive label without overflow.
+
+### Task 117: Complete stewardship-synergy docs and CI verification — completed
+
+R17 documentation, changelog and task records now match the implemented synergy pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

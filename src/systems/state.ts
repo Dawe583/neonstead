@@ -553,6 +553,13 @@ export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   return Math.max(0, last + FRONTIER_CARE[id].cooldown - s.day)
 }
 
+function careSynergyKind(s: State, id: FrontierCareSiteId) {
+  if (id === 'signalhive' && s.calibratedDay === s.day) return 'signal'
+  if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
+  if (id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) return 'charged'
+  return undefined
+}
+
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
@@ -615,7 +622,8 @@ export function actionLabel(s: State, a: Action): string {
     const care = FRONTIER_CARE[a.id]
     if (!s.sites[a.id]) return `${care.label} · field record needed`
     const readyIn = frontierCareReadyIn(s, a.id)
-    return readyIn ? `${care.label} · ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : care.label
+    if (readyIn) return `${care.label} · ready in ${readyIn} day${readyIn === 1 ? '' : 's'}`
+    return careSynergyKind(s, a.id) ? `${care.label} · +1 bonus` : care.label
   }
   if (a.type === 'secure') {
     if (sheltersSecured(s)) return text('action.secureCooldown')
@@ -934,6 +942,20 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const readyIn = frontierCareReadyIn(s, a.id)
     if (readyIn) return report(`${care.label} is already done. The site is ready in ${readyIn} day${readyIn === 1 ? '' : 's'}.`, 'talk')
     transfer(s.inventory, care.reward, 1)
+    const synergyKind = careSynergyKind(s, a.id)
+    let synergy = ''
+    if (synergyKind === 'signal') {
+      transfer(s.inventory, { alloy: 1 }, 1)
+      synergy = ' The calibrated relay sharpens the handshake: +1 bonus alloy.'
+    }
+    if (synergyKind === 'rain') {
+      transfer(s.inventory, { crop: 1 }, 1)
+      synergy = ' The neon rain opens extra growth threads: +1 bonus crop.'
+    }
+    if (synergyKind === 'charged') {
+      transfer(s.inventory, { circuit: 1 }, 1)
+      synergy = ' The charged sky brightens the lens pattern: +1 bonus circuit.'
+    }
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++
@@ -944,7 +966,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     s.frontierCareStats[a.id] = stats
     reward(s, 10)
-    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}. +10 XP.${commendation}`, 'tend')
+    return report(`${SITES[a.id].name}: ${care.text} ${care.rewardText}.${synergy} +10 XP.${commendation}`, 'tend')
   }
   if (a.type === 'campfire') {
     if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')

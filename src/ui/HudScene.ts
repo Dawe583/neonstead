@@ -22,7 +22,8 @@ import { loadSettings, reducedMotionActive, storeSettings } from '../systems/set
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
-import type { State } from '../systems/state'
+import { actionLabel } from '../systems/state'
+import type { Action, Point, State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
@@ -59,6 +60,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private reducedMotionMedia?: MediaQueryList
   private state?: State
   private location?: string
+  private targetText?: string
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
   private revealStart = 0
@@ -153,8 +155,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.key(event))
   }
 
-  updateHud(s: State, location?: string) {
-    const key = hudKey(s) + '|' + (location ?? '')
+  updateHud(s: State, location?: string, target?: Action & Point) {
+    this.targetText = target ? actionLabel(s, target) : undefined
+    const key = hudKey(s) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
     this.state = s
     this.location = location
     if (key === this.lastHudKey) return
@@ -721,9 +724,21 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
+    this.drawTargetPrompt(w)
     this.drawHint(s, w)
 
     if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
+  }
+
+  private drawTargetPrompt(width: number) {
+    if (this.overlay || this.hudHidden || !this.targetText) return
+    const key = bindingLabel(loadSettings().bindings.action)
+    const label = `${key} · ${this.targetText}`
+    const cardWidth = Math.min(430, width - 40)
+    const x = width / 2 - cardWidth / 2
+    const y = 76
+    this.panel({ x, y, w: cardWidth, h: 31 }, gold)
+    this.fitText(label.toUpperCase(), x + 13, y + 10, cardWidth - 26, 10, ink, 400, 'center', pixelFont)
   }
 
   private drawHint(s: State, width: number) {
@@ -734,7 +749,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const message = hintMessage(id, settings.language, settings.bindings)
     const cardWidth = Math.min(430, width - 40)
     const x = width / 2 - cardWidth / 2
-    const y = 76
+    const y = this.targetText ? 116 : 76
     this.panel({ x, y, w: cardWidth, h: 48 }, gold)
     this.text(this.t('hint.guide'), x + 13, y + 7, 9, gold, 800)
     this.text(message, x + 13, y + 22, 12, ink, 650)
