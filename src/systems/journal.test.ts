@@ -143,6 +143,7 @@ describe('expedition journal', () => {
       'clue-cache-solarspur',
       'clue-cache-rootvault',
       'clue-cache-reefpost',
+      'clue-casebook-complete',
     ])
     expect(clues[0].meta).toBe('Scanner casebook')
     expect(clues[0].body).toContain('cyan')
@@ -151,6 +152,12 @@ describe('expedition journal', () => {
     expect(clues[2].body).toContain('first light')
     expect(clues[3].body).toContain('irrigation arch')
     expect(clues[4].body).toContain('green flashes')
+    expect(clues[5].title).toBe('Casebook coverage complete')
+    expect(clues[5].meta).toBe('Scanner casebook')
+    expect(clues[5].body).toContain('not a requirement')
+
+    delete s.sites.reefpost
+    expect(journalEntries(s).some(entry => entry.id === 'clue-casebook-complete')).toBe(false)
   })
 
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {

@@ -80,9 +80,9 @@ export function journalEntries(s: State): JournalEntry[] {
     entries.push({
       id: 'clue-greenhouse-pairing',
       kind: 'clue',
-      title: 'Emberroot weather pairing',
+      title: 'Crop weather pairings',
       meta: 'Scanner casebook',
-      body: 'Emberseed answers ember-dust static. Planting while dust warms the greenhouse glass lets the roots thicken; other weather keeps the normal harvest.',
+      body: 'Emberseed answers ember-dust static when planted in warmed glass. Lumenleaf instead keeps a rain charge when watered during neon rain. Each correct pairing adds one bounded bonus; ordinary weather keeps the normal harvest.',
     })
   }
 
@@ -99,6 +99,17 @@ export function journalEntries(s: State): JournalEntry[] {
       title: `${SITES[id].name} cache sign`,
       meta: 'Scanner casebook',
       body: cacheClues[id],
+    })
+  }
+
+  if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
+    && (['solarspur', 'rootvault', 'reefpost'] as const).every(id => s.sites[id])) {
+    entries.push({
+      id: 'clue-casebook-complete',
+      kind: 'clue',
+      title: 'Casebook coverage complete',
+      meta: 'Scanner casebook',
+      body: 'Every current weather sign, crop pairing and outer-cache clue is indexed. The casebook is a reference for curiosity, not a requirement—the frontier still leaves room for unwritten signs.',
     })
   }
 

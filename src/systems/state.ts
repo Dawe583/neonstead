@@ -50,6 +50,7 @@ export type State = {
   frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
   nursery: Plot
   nurseryPaired: boolean
+  plotPaired: boolean
   puzzleAttempts: Record<string, number>
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
@@ -59,7 +60,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 20
+export const SAVE_VERSION = 21
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -69,7 +70,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -276,7 +277,7 @@ function nextTravelZone(s: State) {
 }
 
 export function travelTimeMinutes(s: State) {
-  return s.arkProjects.includes('shuttleBay') ? 30 : 45
+  return (s.arkProjects.includes('shuttleBay') ? 30 : 45) - Number(s.calibratedDay === s.day) * 5
 }
 
 export function travelRoutePreview(s: State, zone: Zone) {
@@ -1094,21 +1095,26 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     return report(text('feedback.cropPlanted'), 'tend')
   }
   if (s.plot === 'planted') {
+    s.plotPaired = weatherAt('flats', s.day, s.time).kind === 'neon-rain'
     if (structureTier(s, 'condenser') === 3) {
       s.plot = 'ripe'
-      return 'The advanced condenser ripened the Lumenleaf. Ready to harvest.'
+      return report(`The advanced condenser ripened the Lumenleaf.${s.plotPaired ? ' Rain-charged droplets stay folded into the leaves.' : ''} Ready to harvest.`, 'water')
     }
     s.plot = 'watered'
-    return report(text('feedback.cropWatered'), 'water')
+    const pairing = s.plotPaired ? ' rain-charged droplets glow faintly inside the leaf veins.' : ' The soil accepts it without keeping a rain charge.'
+    return report(`${text('feedback.cropWatered')}${pairing}`, 'water')
   }
   s.plot = 'bare'
-  const crop = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany'))
+  const paired = s.plotPaired
+  s.plotPaired = false
+  const crop = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany')) + Number(paired)
   const seed = 1 + Number(trained(s, 'seedBank'))
   transfer(s.inventory, { crop, seed }, 1)
   if (built(s, 'greenhouse')) s.inventory.emberSeed++
   reward(s, 40)
   practice(s, 'nova', 15)
-  return report(text('feedback.cropHarvested', { crop, seed }), 'harvest')
+  const pairing = paired ? ' Rain-paired leaves stayed bright after watering.' : ''
+  return report(`${text('feedback.cropHarvested', { crop, seed })}${pairing}`, 'harvest')
 }
 
 export function eatCrop(s: State) {
@@ -1318,6 +1324,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   19: state => {
     state.puzzleAttempts = typeof state.puzzleAttempts === 'object' && state.puzzleAttempts ? state.puzzleAttempts : {}
   },
+  20: state => {
+    state.plotPaired = Boolean(state.plotPaired)
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1342,6 +1351,7 @@ function validCollections(state: MutableSave) {
     && plotValues.has(state.plot as Plot)
     && plotValues.has(state.nursery as Plot)
     && typeof state.nurseryPaired === 'boolean'
+    && typeof state.plotPaired === 'boolean'
     && typeof state.supply === 'boolean'
     && uniqueKeysIn(state.discovered, ZONES)
     && sitesValid

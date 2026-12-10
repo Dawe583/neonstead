@@ -1321,3 +1321,25 @@ Lyra, Nova and Kael now rotate concise epilogue reactions to calibrated relay ph
 ### Task 92: Align logic feedback docs and regression checks — completed
 
 R12 documentation, changelog and task records now match the implemented logic-feedback systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 21 backlog briefs
+
+### Task 93: Add neon-rain Lumenleaf watering logic — completed
+
+Lumenleaf watering during deterministic neon rain now records migration-safe `plotPaired` state and yields exactly one bounded bonus crop at harvest. Ordinary watering keeps existing yields, feedback explains whether a rain charge was kept, scanner-casebook copy covers both crop pairings and version 20 saves migrate to version 21.
+
+### Task 94: Reward calibrated relay route guidance — completed
+
+Correct same-day relay phase calibration now shortens relay-guided travel by exactly five minutes. The bonus is reflected in action labels and sector-map route previews, combines predictably with the shuttle-bay improvement and disappears without penalty when the relay is not calibrated.
+
+### Task 95: Visualize cache lock readiness in target rings — completed
+
+Locked clue-driven cache targets now use a cyan interaction ring with small cyan glints, while openable or legacy cache targets retain the standard warm gold treatment. The state is derived at render time, adds no persistent data or world objects and was verified in a production-browser screenshot.
+
+### Task 96: Add scanner casebook coverage milestone — completed
+
+The scanner casebook now adds a deterministic “Casebook coverage complete” clue entry only after relay, crop-pairing and all three outer-cache clue families are unlocked. It is non-punitive, explicitly optional, adds no persistent state and disappears naturally when coverage is incomplete.
+
+### Task 97: Complete weather-logic docs and CI verification — completed
+
+R13 documentation, changelog and task records now match the implemented weather-logic systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
