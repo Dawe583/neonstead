@@ -570,6 +570,7 @@ export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   const hours = s.time / 60
   if (id === 'solarspur' && hours >= 5.5 && hours < 12) return 'dawn'
   if (id === 'rootvault' && s.sites.rootvault === 'recovered') return 'sequence'
+  if (id === 'reefpost' && (hours < 5.5 || hours >= 19.5)) return 'night'
   if (id === 'signalhive' && s.calibratedDay === s.day) return 'signal'
   if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
   if (id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) return 'charged'
@@ -968,6 +969,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (synergyKind === 'sequence') {
       transfer(s.inventory, { seed: 1 }, 1)
       synergy = ' The mastered irrigation sequence releases an extra cutting: +1 bonus seed.'
+    }
+    if (synergyKind === 'night') {
+      transfer(s.inventory, { circuit: 1 }, 1)
+      synergy = ' The green flashes answer along the beacon chain: +1 bonus circuit.'
     }
     if (synergyKind === 'signal') {
       transfer(s.inventory, { alloy: 1 }, 1)

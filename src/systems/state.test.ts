@@ -634,6 +634,29 @@ describe('Frontier care opportunities', () => {
     expect(recovered.inventory.seed).toBe(1)
   })
 
+  it('adds one bounded Reeflight circuit bonus only during nighttime tide flashes', () => {
+    const daylight = newState()
+    daylight.day = 10
+    daylight.time = 12 * 60
+    daylight.sites.reefpost = 'charted'
+    daylight.inventory.circuit = 0
+    const daylightText = interact(daylight, { type: 'site-care', id: 'reefpost' })
+    expect(cacheLockOpen(daylight, 'reefpost')).toBe(false)
+    expect(daylightText).not.toContain('green flashes')
+    expect(daylight.inventory.circuit).toBe(0)
+
+    const night = newState()
+    night.day = 10
+    night.time = 21 * 60
+    night.sites.reefpost = 'charted'
+    night.inventory.circuit = 0
+    const nightText = interact(night, { type: 'site-care', id: 'reefpost' })
+    expect(cacheLockOpen(night, 'reefpost')).toBe(true)
+    expect(nightText).toContain('green flashes')
+    expect(nightText).toContain('+1 bonus circuit')
+    expect(night.inventory.circuit).toBe(1)
+  })
+
   it('adds one bounded Signal Hive alloy bonus only during same-day relay calibration', () => {
     const s = newState()
     s.day = 20
