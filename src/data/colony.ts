@@ -113,9 +113,24 @@ export const DECORATIONS = {
     detail: 'Small relay chimes answer the wind with soft signal-light color.',
     memory: 'The chimes use relay glass cracked in the first landing storm. When the wind moves them, Lyra says the colony sounds like a signal learning to breathe.'
   },
+  arkMemoryArch: {
+    name: 'Ark memory arch', x: 45, y: 27, cost: { alloy: 1, circuit: 1 },
+    detail: 'A small alloy arch carries the Ark’s first colony lights into the square.',
+    memory: 'Nova shaped the arch from a hatch rib too scarred to fly again. Kael objected until she showed him how the old metal still caught every new lantern below it.'
+  },
+  seedTapestry: {
+    name: 'Seed tapestry', x: 52, y: 35, cost: { crop: 1, emberRoot: 1 },
+    detail: 'Dyed seed rows record what the colony learned to grow.',
+    memory: 'Ila stitched the first rows from seeds that failed, sprouted and finally fed somebody. She calls it a field ledger soft enough to hang in the wind.'
+  },
+  tideGlassLantern: {
+    name: 'Tide-glass lantern', x: 43, y: 31, cost: { alloy: 1, crop: 1 },
+    detail: 'Blue-green glass holds a small coastal light against the dust.',
+    memory: 'Tobin found the glass fused beside the ion coast and swore it still remembered the tide. Mira polished it until the whole settlement could borrow that memory.'
+  },
 } as const
 export type DecorationId = keyof typeof DECORATIONS
-export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
 
 export const DECORATION_VARIANTS = {
   ember: {

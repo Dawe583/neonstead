@@ -1086,6 +1086,64 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean, variant: Decor
       r(palette.violet, -4, -16, 5, 1)
       r(palette.leaf, 6, -14, 2, 2)
     }
+  } else if (id === 'arkMemoryArch') {
+    for (const x of [-13, 9]) {
+      r(0x2a2433, x, -24, 5, 25, alpha)
+      r(wood, x + 1, -23, 3, 24, alpha)
+      r(trim, x, -25, 5, 1, alpha)
+    }
+    for (let step = 0; step < 7; step++) {
+      const x = -11 + step * 3
+      const y = -26 + Math.abs(3 - step)
+      r(0x2a2433, x - 1, y - 1, 5, 2, alpha)
+      r(placed ? palette.signal : 0x625a80, x, y, 3, 1, alpha)
+    }
+    r(0x2a2433, -5, -19, 11, 5, alpha)
+    r(placed ? palette.violet : 0x4a4462, -4, -18, 9, 3, alpha)
+    if (placed) {
+      r(palette.highlight, -2, -17, 2, 1)
+      r(palette.highlight, 2, -17, 2, 1)
+      r(palette.glow, -8, -15, 17, 2, .14)
+      r(palette.secondary, -12, -10, 2, 2)
+      r(palette.secondary, 10, -10, 2, 2)
+    }
+  } else if (id === 'seedTapestry') {
+    for (const x of [-13, 11]) {
+      r(0x2a2433, x, -22, 4, 23, alpha)
+      r(wood, x + 1, -21, 2, 22, alpha)
+    }
+    r(0x2a2433, -14, -24, 30, 3, alpha)
+    r(trim, -13, -23, 28, 1, alpha)
+    const cloth = placed ? palette.accent : 0x625a80
+    r(0x2a2433, -10, -21, 22, 15, alpha)
+    r(cloth, -9, -20, 20, 13, alpha)
+    r(shade(cloth, -.28), -9, -8, 20, 1, alpha)
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5; col++) {
+        const x = -6 + col * 4
+        const y = -17 + row * 4
+        r(placed ? (row === 1 ? palette.leaf : palette.secondary) : 0x4a4462, x, y, 2, 1, alpha)
+        if (row !== 1) r(placed ? palette.highlight : 0x4a4462, x, y - 1, 1, 1, alpha)
+      }
+    }
+    if (placed) r(palette.leaf, 7, -19, 2, 10, .45)
+  } else if (id === 'tideGlassLantern') {
+    r(0x2a2433, -2, -25, 5, 26, alpha)
+    r(wood, -1, -25, 3, 25, alpha)
+    r(0x2a2433, -8, -27, 17, 3, alpha)
+    r(trim, -7, -26, 15, 1, alpha)
+    r(0x2a2433, -6, -24, 1, 4, alpha)
+    r(0x2a2433, 6, -24, 1, 4, alpha)
+    const glass = placed ? palette.signal : 0x625a80
+    r(0x2a2433, -5, -21, 11, 10, alpha)
+    r(glass, -4, -20, 9, 8, alpha)
+    r(shade(glass, -.3), 3, -20, 2, 8, alpha)
+    if (placed) {
+      r(palette.highlight, -2, -18, 3, 4)
+      r(palette.glow, -7, -17, 15, 3, .16)
+      r(palette.accent, -4, -11, 9, 1, .6)
+      r(palette.secondary, -2, -9, 5, 1, .5)
+    }
   } else if (id === 'beaconWindchime') {
     r(0x2a2433, -1, -28, 4, 29, alpha)
     r(wood, 0, -28, 2, 28, alpha)

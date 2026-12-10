@@ -84,9 +84,9 @@ describe('expedition journal', () => {
   it('adds one colony milestone only after every decoration is placed', () => {
     const s = newState()
     s.caravan.arrived = true
-    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry']
     expect(journalEntries(s).some(entry => entry.id === 'colony-decorations-complete')).toBe(false)
-    s.decorations.push('beaconWindchime')
+    s.decorations.push('tideGlassLantern')
     const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
     expect(colony.map(entry => entry.id)).toEqual([
       'colony-caravan',
@@ -95,6 +95,9 @@ describe('expedition journal', () => {
       'decoration-signalBanner',
       'decoration-memoryBench',
       'decoration-beaconWindchime',
+      'decoration-arkMemoryArch',
+      'decoration-seedTapestry',
+      'decoration-tideGlassLantern',
       'colony-decorations-complete',
     ])
     const milestone = colony.at(-1)!
@@ -107,7 +110,7 @@ describe('expedition journal', () => {
     const s = newState()
     s.story = 'epilogue'
     s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
-    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
     expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
 
     s.arkReflection = true

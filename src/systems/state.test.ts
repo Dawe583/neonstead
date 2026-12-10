@@ -919,7 +919,7 @@ describe('Epilogue guidance', () => {
     s.caravan.arrived = true
     const text = objective(s)
     expect(text).toContain('repair caravan brakes')
-    expect(text).toContain('place decorations (0/5)')
+    expect(text).toContain('place decorations (0/8)')
     expect(text).toContain('restore Ark (0/5)')
     expect(text).toContain('recover caches')
     expect(text).not.toBe('Story complete. Build, farm, train your crew, or explore the sector.')
@@ -1091,10 +1091,10 @@ describe('Ark restoration projects', () => {
   it('guides epilogue players toward unplaced colony decorations', () => {
     const s = newState()
     s.story = 'epilogue'
-    expect(objective(s)).toContain('place decorations (0/5)')
+    expect(objective(s)).toContain('place decorations (0/8)')
     s.decorations.push('waylights')
-    expect(objective(s)).toContain('place decorations (1/5)')
-    s.decorations.push('memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime')
+    expect(objective(s)).toContain('place decorations (1/8)')
+    s.decorations.push('memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern')
     expect(objective(s)).not.toContain('place decorations')
   })
 
@@ -1173,7 +1173,7 @@ describe('Ark restoration projects', () => {
     expect(targets(s).some(target => target.type === 'reflect')).toBe(false)
     expect(interact(s, { type: 'reflect' })).toContain('not ready')
 
-    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
     expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'reflect', x: 73, y: 53 }))
     expect(actionLabel(s, { type: 'reflect' })).toBe('Reflect aboard the Ark')
   })
@@ -1182,7 +1182,7 @@ describe('Ark restoration projects', () => {
     const s = newState()
     s.story = 'epilogue'
     s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
-    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern']
     const xp = s.xp
     const text = interact(s, { type: 'reflect' })
     expect(s.arkReflection).toBe(true)
@@ -2297,6 +2297,16 @@ describe('Colony decorations', () => {
     }
   })
 
+  it('cycles palette previews on second-wave decorations without bespoke state', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.decorations.push('tideGlassLantern')
+    expect(actionLabel(s, { type: 'decorate', id: 'tideGlassLantern' })).toBe('Restyle Tide-glass lantern · Tide')
+    interact(s, { type: 'decorate', id: 'tideGlassLantern' })
+    expect(s.decorationVariants.tideGlassLantern).toBe('tide')
+  })
+
   it('keeps placed decorations inspectable without palette controls below high comfort', () => {
     const s = newState()
     s.caravan.arrived = true
@@ -2330,11 +2340,39 @@ describe('Colony decorations', () => {
   })
 
 
-  it('defines two additional distinct cosmetic plots in the colony square', () => {
-    expect(decorationOrder).toEqual(['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime'])
+  it('defines the second wave of distinct cosmetic plots in the colony square', () => {
+    expect(decorationOrder).toEqual(['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime', 'arkMemoryArch', 'seedTapestry', 'tideGlassLantern'])
     expect(DECORATIONS.memoryBench).toMatchObject({ x: 44, y: 34, cost: { crop: 1, alloy: 1 } })
     expect(DECORATIONS.beaconWindchime).toMatchObject({ x: 47, y: 28, cost: { alloy: 1, circuit: 1 } })
     expect(DECORATIONS.memoryBench.name).not.toBe(DECORATIONS.beaconWindchime.name)
+    expect(DECORATIONS.arkMemoryArch).toMatchObject({ name: 'Ark memory arch', x: 45, y: 27, cost: { alloy: 1, circuit: 1 } })
+    expect(DECORATIONS.seedTapestry).toMatchObject({ name: 'Seed tapestry', x: 52, y: 35, cost: { crop: 1, emberRoot: 1 } })
+    expect(DECORATIONS.tideGlassLantern).toMatchObject({ name: 'Tide-glass lantern', x: 43, y: 31, cost: { alloy: 1, crop: 1 } })
+    expect(new Set(decorationOrder.map(id => DECORATIONS[id].name)).size).toBe(8)
+  })
+
+  it('accepts second-wave decorations in validated saves while rejecting unknown ids', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations.push('arkMemoryArch', 'seedTapestry', 'tideGlassLantern')
+    s.decorationVariants.arkMemoryArch = 'tide'
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      save(s)
+      const restored = load()!
+      expect(restored.decorations).toEqual(['arkMemoryArch', 'seedTapestry', 'tideGlassLantern'])
+      expect(restored.decorationVariants.arkMemoryArch).toBe('tide')
+      const corrupt = JSON.parse(storage.get(SAVE_KEY)!)
+      corrupt.decorations.push('not-a-decoration')
+      storage.set(SAVE_KEY, JSON.stringify(corrupt))
+      expect(load()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('rejects decoration placement without materials', () => {
