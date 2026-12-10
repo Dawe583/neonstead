@@ -1553,3 +1553,11 @@ it('explains the effect when a crew member learns a skill', () => {
   expect(crewTrainingText('kael', 'reclamation')).toBe('Kael Vance learned Reclamation. +1 circuit from each wreck.')
   expect(crewTrainingText('nova', 'reserveCell')).toBe('Nova 7 learned Reserve Cell. +4 maximum energy.')
 })
+
+it('explains the mechanical perk when recruiting crew', () => {
+  const s = newState()
+  s.structures.push('habitat')
+  const message = interact(s, { type: 'crew', id: 'kael' })
+  expect(message).toContain(CREW.kael.intro)
+  expect(message).toContain('Salvager · +1 alloy from wrecks at Lv. 2')
+})

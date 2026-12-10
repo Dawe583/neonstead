@@ -514,7 +514,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!crewReady(s, a.id)) return report(c.waiting)
     s.crew[a.id] = 0
     reward(s, 30)
-    return report(c.intro, 'recruit')
+    return report(`${c.intro} ${c.perk}.`, 'recruit')
   }
   if (a.type === 'archive') {
     if (a.id === 'glassline' && s.story === 'glassline') {
