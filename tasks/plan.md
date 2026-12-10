@@ -161,7 +161,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 17: Frontier stewardship and shared stories
 
 - [x] Task 73: Add scanner expedition routing advice
-- [ ] Task 74: Show secured shelter shutters in the colony
+- [x] Task 74: Show secured shelter shutters in the colony
 - [ ] Task 75: Add settler campfire story evenings
 - [ ] Task 76: Add renewable frontier care opportunities
 - [ ] Task 77: Add photo-mode composition controls

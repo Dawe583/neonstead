@@ -1244,24 +1244,9 @@ The colony square now has eight fixed-plot decorations. The new Ark memory arch,
 
 The weather planning board now appends deterministic outer-site routing advice when scanner coverage, discovered zones and unfinished frontier knowledge align. Charged aurora/stormglass dunes forecasts point toward Sunspire Array, neon-rain canopy forecasts point toward Rootvault Greenhouse and clear coast windows point toward Reeflight Mooring. Recovered sites drop out of the advice automatically and no save fields were added.
 
-### Task 74: Show secured shelter shutters in the colony
+### Task 74: Show secured shelter shutters in the colony — completed
 
-Add visible shutter/tarp states to colony structures after using Secure shelters, lasting through the protected night and clearing on the next day. The state already exists through `securedDay`; the work is renderer-only plus regression coverage.
-
-**Acceptance criteria:**
-- [ ] Securing shelters produces a visible art/state change without new save fields.
-- [ ] The visual clears automatically on later days.
-- [ ] Static vector art remains baked/cached within the renderer budget.
-- [ ] Browser verification captures secured and unsecured states.
-- [ ] Renderer smoke stays within budget.
-
-**Verification:** focused tests where practical, typecheck, `npm run ci`, production browser screenshots.
-
-**Dependencies:** Tasks 20, 69
-
-**Files likely touched:** `src/scenes/art.ts`, `src/scenes/ColonyScene.ts`, tests
-
-**Estimated scope:** Medium: 2–4 files
+Secure shelters now has an immediate readable colony visual: built structures gain braced shutter/tarp overlays for the protected day, derived entirely from the existing `securedDay` state. The overlays clear automatically after the protected night because the state is same-day only, require no migration or extra persistence and remain cached static sprites within the renderer budget.
 
 ### Task 75: Add settler campfire story evenings
 
