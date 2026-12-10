@@ -100,7 +100,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [ ] Task 28: Reproduce and fix the desktop packaging matrix
 - [x] Task 29: Replace static controls documentation with contextual onboarding hints
 - [x] Task 30: Add chapter completion cards with colony unlock summaries
-- [ ] Task 31: Polish settler and crew English dialogue for the main loop
+- [x] Task 31: Polish settler and crew English dialogue for the main loop
 - [x] Task 32: Add an automated renderer performance smoke budget
 - [x] Task 33: Add portable save export and import recovery
 - [ ] Task 34: Complete launch dependency and release automation hardening

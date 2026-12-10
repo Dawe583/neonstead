@@ -715,11 +715,11 @@
 **Description:** Polish high-frequency settler requests, crew branch prompts and common dialogue feedback in consistent launch English while preserving exact behavior.
 
 **Acceptance criteria:**
-- [ ] Settler request acceptance/completion feedback uses consistent English.
-- [ ] Crew recruitment/training prompts use consistent English.
-- [ ] Dynamic names, resources and quantities interpolate correctly.
-- [ ] Long prose dialogue stays readable in the compact message cards.
-- [ ] Tests cover representative English flows.
+- [x] Settler request acceptance/completion feedback uses consistent English.
+- [x] Crew recruitment/training prompts use consistent English.
+- [x] Dynamic names, resources and quantities interpolate correctly.
+- [x] Long prose dialogue stays readable in the compact message cards.
+- [x] Tests cover representative English flows.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual gameplay check.
 
