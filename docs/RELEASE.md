@@ -16,6 +16,7 @@ Run these commands on a clean checkout before tagging a release:
 ```sh
 npm ci --ignore-scripts
 npm test
+npm run audit:prod
 npm run build
 npm run perf:smoke
 npm run ci
@@ -62,12 +63,16 @@ Current budgets:
 
 Failure output names the metric that regressed. If Chrome is not on the default path, set `NEONSTEAD_BROWSER` to the executable. The production runtime exposes debug objects only when opened with `?perf=1`.
 
+## Artifact naming and publishing
+
+Desktop artifacts use consistent `Neonstead-<version>-<platform>-<arch>` names, for example `Neonstead-0.2.0-mac-arm64.dmg`, `Neonstead-0.2.0-mac-arm64.zip`, `Neonstead-0.2.0-linux-x64.AppImage` and `Neonstead-0.2.0-windows-x64-setup.exe`. CI may upload workflow artifacts for verification, but nothing is published as a GitHub release or public installer automatically. Release publication, tagging and artifact attachment require explicit human action after the checklist passes.
+
 ## Platform status for 0.2.0
 
 Verified locally in this repository state:
 
 - Web build and unit/build checks on the development machine.
-- macOS arm64 Electron DMG/ZIP packaging and startup in a previous packaging pass.
+- macOS arm64 Electron DMG/ZIP packaging and startup in a previous packaging pass. Current artifact naming was verified locally as `Neonstead-0.2.0-mac-arm64.dmg` and `Neonstead-0.2.0-mac-arm64.zip`.
 
 Not yet verified for this release:
 
@@ -80,7 +85,7 @@ Do not advertise Windows or Linux support until the corresponding manual matrix 
 ## Known release risks
 
 - GitHub-hosted `check` and Windows packaging failures have reproduced remotely while their exact commands pass locally; Azure log retrieval previously returned `BlobNotFound`, so the remote root cause remains unconfirmed.
-- `npm audit` reports development-chain vulnerabilities without a safe non-breaking upgrade path. Reassess before a public release and do not hide the result.
+- `npm run audit:prod` currently passes with zero production vulnerabilities. Full `npm audit` reports 11 moderate development-chain vulnerabilities in the Electron packaging chain (`glob`, `minimatch`, `@electron/asar` and related packages) without a safe non-breaking upgrade path; the suggested downgrade to `electron-builder@24.13.3` is not accepted blindly because it can regress support for the current Electron runtime. This is an accepted dev-only pre-release risk, not a shipped-runtime dependency risk. Reassess before every public release and do not hide the result.
 - Large Phaser chunks trigger a bundler size warning. This is acceptable for the current pre-release but should be revisited if startup time becomes a player-facing issue.
 
 ## Release tagging flow
@@ -91,3 +96,10 @@ Do not advertise Windows or Linux support until the corresponding manual matrix 
 4. Open a release PR; do not merge until review and required checks are green.
 5. Tag only the merged release commit, using `v<major>.<minor>.<patch>`.
 6. Attach verified desktop artifacts and the relevant changelog section to the release notes.
+
+## Packaging retry and rollback flow
+
+- If packaging fails, do not tag or publish. Save the full command output, remove `release/`, retry once on a clean checkout, then investigate the first failing packaging step rather than re-running blindly.
+- If a workflow artifact upload fails after a successful package build, retry only the workflow/job; the locally produced artifact remains the source of truth for manual verification.
+- If a bad release is discovered before publication, delete the draft/tag before announcing it. If it was already published, keep the artifacts immutable, publish a corrective patch release and link the rollback guidance in both changelogs.
+- Never attach or advertise artifacts that have not completed the manual startup row for their platform.
