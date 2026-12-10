@@ -29,6 +29,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Packaged desktop builds now serve generated effect assets instead of failing during startup.
 - HUD panels are compact, collapsible and scaled to keep the whole game visible.
 - Saves inside solid structures are relocated safely when restored.
+- Shelter preparation now describes the same next-morning weather that determines its protection bonus.
 
 ## [0.1.0] - 2026-12-08
 
