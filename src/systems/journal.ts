@@ -99,6 +99,16 @@ ${project.effect}.`,
     })
   }
 
+  if (arkProjectOrder.every(id => s.arkProjects.includes(id))) {
+    entries.push({
+      id: 'ark-restoration-complete',
+      kind: 'colony',
+      title: 'The Ark breathes again',
+      meta: 'All restoration projects complete',
+      body: 'The medbay hums, the hydroponic racks glow and the fabricator clicks through clean circuit traces. The Ark is no longer a monument at the edge of camp; people move through it as a place being carefully returned to life.',
+    })
+  }
+
   for (const id of decorationOrder.filter(id => s.decorations.includes(id))) {
     entries.push({
       id: `decoration-${id}`,

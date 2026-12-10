@@ -66,6 +66,20 @@ describe('expedition journal', () => {
     expect(journalEntries(newState()).some(entry => entry.id.startsWith('ark-'))).toBe(false)
   })
 
+  it('adds one colony milestone only after every Ark restoration project is complete', () => {
+    const s = newState()
+    s.arkProjects = ['medbay', 'hydroponics']
+    expect(journalEntries(s).some(entry => entry.id === 'ark-restoration-complete')).toBe(false)
+    s.arkProjects.push('fabricator')
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    expect(colony.map(entry => entry.id)).toEqual(['ark-medbay', 'ark-hydroponics', 'ark-fabricator', 'ark-restoration-complete'])
+    const milestone = colony.at(-1)!
+    expect(milestone.title).toBe('The Ark breathes again')
+    expect(milestone.meta).toBe('All restoration projects complete')
+    expect(milestone.body).toContain('people move through it')
+  })
+
+
 
   it('adds one colony milestone only after every decoration is placed', () => {
     const s = newState()
