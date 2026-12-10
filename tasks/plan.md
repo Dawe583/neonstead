@@ -319,9 +319,9 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 37: Grand-pattern renewal
 
-- [ ] Task 172: Record migration-safe grand-pattern renewals
-- [ ] Task 173: Reward later same-day pattern renewals
-- [ ] Task 174: Surface renewal progress in the scanner casebook
+- [x] Task 172: Record migration-safe grand-pattern renewals
+- [x] Task 173: Reward later same-day pattern renewals
+- [x] Task 174: Surface renewal progress in the scanner casebook
 - [ ] Task 175: Verify renewal behavior and complete docs/CI
 
 ### Checkpoint: Launch confidence

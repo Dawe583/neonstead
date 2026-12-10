@@ -1672,15 +1672,15 @@ Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, t
 
 ## Phase 37 backlog briefs
 
-### Task 172: Record migration-safe grand-pattern renewals
+### Task 172: Record migration-safe grand-pattern renewals — completed
 
 Add a nonnegative integer renewal count to state, initialize it to zero, migrate older saves and validate malformed values. Do not alter the original `grandPatternDay` completion record.
 
-### Task 173: Reward later same-day pattern renewals
+### Task 173: Reward later same-day pattern renewals — completed
 
 When all six correct signs are recorded inside a later day after first completion, increment the renewal count once and award a smaller bounded XP reward. The same day must never retrigger and first-completion behavior must stay unchanged.
 
-### Task 174: Surface renewal progress in the scanner casebook
+### Task 174: Surface renewal progress in the scanner casebook — completed
 
 The permanent Grand Pattern completion clue should acknowledge how many times the pattern has been renewed while preserving the original lore and compact journal presentation.
 
