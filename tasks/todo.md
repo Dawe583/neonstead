@@ -757,11 +757,11 @@
 **Description:** Let players export a save slot as a small portable file/text payload and import it into another browser or desktop install with validation, migration and backup preservation.
 
 **Acceptance criteria:**
-- [ ] Export contains no unrelated localStorage data.
-- [ ] Import validates shape/version before touching existing saves.
-- [ ] Imported saves pass through the normal migration path.
-- [ ] Existing slot backups are not overwritten before successful validation.
-- [ ] Errors are understandable in English.
+- [x] Export contains no unrelated localStorage data.
+- [x] Import validates shape/version before touching existing saves.
+- [x] Imported saves pass through the normal migration path.
+- [x] Existing slot backups are not overwritten before successful validation.
+- [x] Errors are understandable in English.
 
 **Verification:** save migration/import tests pass, `npm run ci` passes, manual export/import check.
 

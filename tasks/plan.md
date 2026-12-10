@@ -102,7 +102,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 30: Add chapter completion cards with colony unlock summaries
 - [ ] Task 31: Polish settler and crew English dialogue for the main loop
 - [x] Task 32: Add an automated renderer performance smoke budget
-- [ ] Task 33: Add portable save export and import recovery
+- [x] Task 33: Add portable save export and import recovery
 - [ ] Task 34: Complete launch dependency and release automation hardening
 
 ### Checkpoint: Launch confidence
@@ -111,7 +111,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [ ] New players can learn controls without the removed static instruction panel
 - [x] Chapter completions explain unlocks and colony consequences
 - [x] Renderer performance regressions fail locally before reaching GitHub
-- [ ] Saves can be moved between web/desktop installs without corrupting existing slots
+- [x] Saves can be moved between web/desktop installs without corrupting existing slots
 
 
 ## Risks and Mitigations
