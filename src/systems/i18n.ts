@@ -171,7 +171,7 @@ const en = {
   'saves.summary': 'SLOT {slot} · DAY {day} · CHAPTER {chapter}',
   'saves.savedAt': 'Saved at {time}',
   'saves.emptyCopy': 'No expedition archived here yet',
-  'saves.footer': 'Slots are manual archives — the expedition also autosaves as you play.',
+  'saves.footer': 'Slots are manual archives — imports keep the previous slot backup and the expedition also autosaves as you play.',
   'comfort.exposed': 'EXPOSED',
   'comfort.strained': 'STRAINED',
   'comfort.settled': 'SETTLED',
