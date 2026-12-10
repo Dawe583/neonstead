@@ -178,7 +178,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private lastAnimPaint = 0
 
   update(time: number) {
-    if (this.overlay && !this.motionReduced() && time - this.lastAnimPaint > 40) {
+    if (this.overlay === 'title' && !this.motionReduced() && time - this.lastAnimPaint > 40) {
       this.lastAnimPaint = time
       this.paint()
     }
