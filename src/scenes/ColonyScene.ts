@@ -10,6 +10,7 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
 import { FIRST_WATER_TILE_X, HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import type { Zone } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
@@ -402,14 +403,14 @@ export class ColonyScene extends Phaser.Scene {
     this.saveProgress()
   }
 
-  travel() {
+  travel(zone?: Zone) {
     if (!this.activePlay || this.panelOpen || this.transitioning) return
     if (this.room) {
       this.ui.message('Step outside before using the road beacon.', 'Road beacon')
       this.audio.play('denied')
       return
     }
-    this.ui.message(interact(this.s, { type: 'travel' }, cue => this.feedback(cue)), 'Road beacon')
+    this.ui.message(interact(this.s, { type: 'travel', zone }, cue => this.feedback(cue)), 'Road beacon')
     this.refresh()
     this.saveProgress()
   }

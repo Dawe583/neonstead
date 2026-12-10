@@ -20,7 +20,7 @@ import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, actionLabel, canAfford, canFastTravel, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels } from './hudLayout'
@@ -626,8 +626,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!this.collapse('map', map, this.t('hud.sectorMap'), pad(s.discovered.length) + ' / 05')) {
     this.drawMap(s, map.x + 25, map.y + 40)
     if (structureTier(s, 'relay') && !this.location) {
-      this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 28 },
-        actionLabel(s, { type: 'travel' }), () => this.colony.travel(), !canFastTravel(s))
+      const destinations = travelDestinations(s)
+      this.fitText('ROAD BEACON · 45M', map.x + 12, map.y + 197, map.w - 24, 6, muted, 400, 'left', pixelFont)
+      if (!destinations.length) {
+        this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 24 }, 'Road beacon offline', () => undefined, true)
+      } else {
+        const shortNames = { flats: 'EMBER', ruins: 'GLASS', dunes: 'COPPER', canopy: 'VERDANT', coast: 'ION' } as const
+        destinations.forEach((zone, index) => {
+          const column = index % 2
+          const row = Math.floor(index / 2)
+          this.button({ x: map.x + 12 + column * 107, y: map.y + 211 + row * 21, w: 101, h: 18 },
+            shortNames[zone], () => this.colony.travel(zone), false, index === 0)
+        })
+      }
     }
     }
 
@@ -765,10 +776,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.accentDiamond(x + 88, legendY + 6, gold, .55)
     this.fitText('GOAL', x + 97, legendY, 31, 6, ink, 400, 'left', pixelFont)
     const count = siteIds.filter(id => s.sites[id] === 'recovered').length
-    this.fitText(`CACHES ${count}/${siteIds.length}`, x - 7, y + 154, 88, 6, muted, 400, 'left', pixelFont)
+    this.fitText(`CACHES ${count}/${siteIds.length}`, x - 7, y + 150, 88, 6, muted, 400, 'left', pixelFont)
     if (colonyUnlocked(s)) {
-      this.rect({ x: x + 91, y: y + 156, w: 6, h: 6 }, mint)
-      this.fitText('COLONY PAD', x + 101, y + 154, 88, 6, muted, 400, 'left', pixelFont)
+      this.rect({ x: x + 91, y: y + 153, w: 6, h: 6 }, mint)
+      this.fitText('COLONY PAD', x + 101, y + 150, 88, 6, muted, 400, 'left', pixelFont)
     }
   }
 
