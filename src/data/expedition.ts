@@ -61,6 +61,11 @@ export const SITES = {
     log: { x: 210, y: 145, name: 'Read the mooring tide slate', text: 'REEFLIGHT MOORING: The beacon chain ends here, but the answering lights do not. Last keeper notes three green flashes beneath the southern shelf. “Emergency coil and seed wax are in the dry locker near the inner mooring.”' },
     cache: { x: 205, y: 147, loot: { circuit: 2, seed: 1 }, text: 'Two dry coils and a waxed seed packet survive under a tide-stained locker lid.' },
   },
+  tidewell: {
+    zone: 'coast', x: 132, y: 150, name: 'Tidewell Receiver',
+    log: { x: 132, y: 151, name: 'Read the tidewell lens card', text: 'TIDEWELL RECEIVER: salt blinded the lens by daylight, but charged skies write the combination across the water. Aurora green is enough; stormglass is better. “The dry cell is cached southeast of the receiver cradle.”' },
+    cache: { x: 137, y: 153, loot: { circuit: 2, crop: 1 }, text: 'Two salt-dry coils and a waxed leaf ration sit beneath a prismatic lens cloth.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
@@ -81,6 +86,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   sporeloom: {
     closed: 'The moss basket stays tightly furled. Its threads glisten only in theory; the growth chart says the seed valves open when neon rain reaches the canopy.',
     hint: 'Hint: the growth chart is the clue source; return while neon rain is falling over the Verdant Vault.',
+  },
+  tidewell: {
+    closed: 'The receiver cache stays dark behind its prismatic shutter. The lens card says only a charged sky can write the opening pattern across the water.',
+    hint: 'Hint: the lens card is the clue source; return beneath an aurora or stormglass night.',
   },
   reefpost: {
     closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',

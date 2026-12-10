@@ -536,6 +536,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'signalhive') return s.calibratedDay === s.day
   if (id === 'rootvault') return Boolean(s.frontierCare.rootvault)
   if (id === 'sporeloom') return weatherAt(SITES[id].zone, s.day, s.time).kind === 'neon-rain'
+  if (id === 'tidewell') return ['aurora', 'stormglass'].includes(weatherAt(SITES[id].zone, s.day, s.time).kind)
   if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
   return true
 }

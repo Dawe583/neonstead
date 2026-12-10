@@ -1784,6 +1784,7 @@ describe('Landmark expeditions', () => {
     if (id === 'signalhive') s.calibratedDay = s.day
     if (id === 'rootvault') s.frontierCare.rootvault = s.day
     if (id === 'sporeloom') { s.day = 2; s.time = 12 * 60 }
+    if (id === 'tidewell') { s.day = 4; s.time = 22 * 60 }
     if (id === 'reefpost') s.time = 21 * 60
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
@@ -1876,6 +1877,32 @@ describe('Landmark expeditions', () => {
     expect(weatherAt('canopy', s.day, s.time).kind).toBe('neon-rain')
     expect(interact(s, { type: 'site-cache', id: 'sporeloom' })).toContain(SITES.sporeloom.cache.text)
     expect(s.sites.sporeloom).toBe('recovered')
+  })
+
+  it('opens the Ion tidewell cache only beneath aurora or stormglass skies', () => {
+    const locked = newState()
+    locked.sites.tidewell = 'charted'
+    locked.day = 13
+    locked.time = 22 * 60
+    expect(SITES.tidewell.zone).toBe('coast')
+    expect(weatherAt('coast', locked.day, locked.time).kind).toBe('clear')
+    expect(interact(locked, { type: 'site-cache', id: 'tidewell' })).toContain('charged sky')
+    expect(locked.sites.tidewell).toBe('charted')
+
+    const aurora = newState()
+    aurora.sites.tidewell = 'charted'
+    aurora.day = 4
+    aurora.time = 22 * 60
+    expect(weatherAt('coast', aurora.day, aurora.time).kind).toBe('aurora')
+    expect(interact(aurora, { type: 'site-cache', id: 'tidewell' })).toContain(SITES.tidewell.cache.text)
+    expect(aurora.sites.tidewell).toBe('recovered')
+
+    const stormglass = newState()
+    stormglass.sites.tidewell = 'charted'
+    stormglass.day = 10
+    stormglass.time = 22 * 60
+    expect(weatherAt('coast', stormglass.day, stormglass.time).kind).toBe('stormglass')
+    expect(interact(stormglass, { type: 'site-cache', id: 'tidewell' })).toContain(SITES.tidewell.cache.text)
   })
 
   it('continues pre-expedition saves and persists recovered cache progress', () => {
