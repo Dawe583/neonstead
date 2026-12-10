@@ -200,7 +200,17 @@ describe('expedition journal', () => {
     s.frontierSynergy.signalhive = 20
     const recordedReady = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
     expect(recordedReady?.body).toContain('bonus active; sign recorded')
+    expect(recordedReady?.body).not.toContain('network active')
 
+    s.frontierTriadDay = 18
+    const linked = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(linked?.body).toContain('sign recorded; network active')
+
+    s.frontierSynergy.signalhive = 17
+    const dormant = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(dormant?.body).toContain('sign recorded; network dormant')
+
+    s.frontierSynergy.signalhive = 20
     s.frontierCare.signalhive = 20
     const cooldown = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
     expect(cooldown?.body).toContain('Signal Hive care: ready in 3 days')

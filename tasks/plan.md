@@ -254,6 +254,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 131: Verify expedition lighting and renderer budget
 - [x] Task 132: Complete expedition-lighting docs and CI verification
 
+### Phase 29: Frontier network utility
+
+- [x] Task 133: Refresh correct stewardship signs
+- [x] Task 134: Add triad network dawn production
+- [x] Task 135: Surface network links in casebook
+- [x] Task 136: Verify network utility and renderer budget
+- [x] Task 137: Complete frontier-network docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

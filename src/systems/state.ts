@@ -561,6 +561,11 @@ export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   return Math.max(0, last + FRONTIER_CARE[id].cooldown - s.day)
 }
 
+export function frontierNetworkActive(s: State, id: FrontierSynergySiteId) {
+  const signDay = s.frontierSynergy[id]
+  return Boolean(s.frontierTriadDay && signDay && s.day >= signDay && s.day - signDay < FRONTIER_CARE[id].cooldown)
+}
+
 export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   if (id === 'signalhive' && s.calibratedDay === s.day) return 'signal'
   if (id === 'sporeloom' && weatherAt('canopy', s.day, s.time).kind === 'neon-rain') return 'rain'
@@ -967,7 +972,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     let triad = ''
     if (synergyKind) {
-      s.frontierSynergy[a.id as FrontierSynergySiteId] ??= s.day
+      s.frontierSynergy[a.id as FrontierSynergySiteId] = s.day
       if (!s.frontierTriadDay && frontierSynergySiteIds.every(id => s.frontierSynergy[id])) {
         s.frontierTriadDay = s.day
         reward(s, 25)
@@ -1246,9 +1251,12 @@ function nextDay(s: State) {
   const preserved = s.caravan.requests.tobin === 'done' && s.day % 2 === 1 ? 1 : 0
   const propagated = s.caravan.requests.ila === 'done' && s.day % 3 === 0 ? 1 : 0
   const comfortXp = comfort >= 4 ? 5 : 0
-  s.inventory.alloy += alloy + hauling
-  s.inventory.circuit += circuit
-  s.inventory.crop += meal + preserved + arkGrown
+  const signalNetwork = frontierNetworkActive(s, 'signalhive') ? 1 : 0
+  const sporeNetwork = frontierNetworkActive(s, 'sporeloom') ? 1 : 0
+  const tideNetwork = frontierNetworkActive(s, 'tidewell') ? 1 : 0
+  s.inventory.alloy += alloy + hauling + signalNetwork
+  s.inventory.circuit += circuit + tideNetwork
+  s.inventory.crop += meal + preserved + arkGrown + sporeNetwork
   s.inventory.seed += propagated
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
@@ -1269,6 +1277,9 @@ function nextDay(s: State) {
     arkGrown ? text('production.arkLumenleaf') : '',
     preserved ? text('production.preservedLumenleaf') : '',
     propagated ? text('production.propagatedGlowseed') : '',
+    signalNetwork ? text('production.signalNetwork') : '',
+    sporeNetwork ? text('production.sporeNetwork') : '',
+    tideNetwork ? text('production.tideNetwork') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',

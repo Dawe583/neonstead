@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, frontierNetworkActive, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -681,7 +681,7 @@ describe('Frontier care opportunities', () => {
     expect(actionLabel(charged, { type: 'site-care', id: 'tidewell' })).toBe('Clean receiver lens · +1 bonus')
   })
 
-  it('records the first correct stewardship sign without overwriting it', () => {
+  it('refreshes correct stewardship signs on repeat correct care', () => {
     const s = newState()
     s.day = 20
     s.calibratedDay = 20
@@ -692,7 +692,7 @@ describe('Frontier care opportunities', () => {
     s.day = 23
     s.calibratedDay = 23
     interact(s, { type: 'site-care', id: 'signalhive' })
-    expect(s.frontierSynergy.signalhive).toBe(20)
+    expect(s.frontierSynergy.signalhive).toBe(23)
 
     const dry = newState()
     dry.day = 5
@@ -700,6 +700,32 @@ describe('Frontier care opportunities', () => {
     dry.sites.sporeloom = 'charted'
     interact(dry, { type: 'site-care', id: 'sporeloom' })
     expect(dry.frontierSynergy.sporeloom).toBeUndefined()
+  })
+
+  it('produces bounded dawn resources only from active triad network links', () => {
+    const s = newState()
+    s.day = 20
+    s.frontierTriadDay = 17
+    s.frontierSynergy = { signalhive: 20, sporeloom: 19, tidewell: 18 }
+    expect(frontierNetworkActive(s, 'signalhive')).toBe(true)
+    expect(frontierNetworkActive(s, 'sporeloom')).toBe(true)
+    expect(frontierNetworkActive(s, 'tidewell')).toBe(true)
+    const morning = interact(s, { type: 'camp', ...CAMP })
+    expect(s.day).toBe(21)
+    expect(s.inventory.alloy).toBe(1)
+    expect(s.inventory.crop).toBe(1)
+    expect(s.inventory.circuit).toBe(0)
+    expect(morning).toContain('+1 Alloy from the Signal Hive network')
+    expect(morning).toContain('+1 Lumenleaf from the Sporeloom network')
+    expect(morning).not.toContain('Tidewell network')
+    expect(frontierNetworkActive(s, 'tidewell')).toBe(false)
+
+    const incomplete = newState()
+    incomplete.day = 20
+    incomplete.frontierSynergy = { signalhive: 20 }
+    expect(frontierNetworkActive(incomplete, 'signalhive')).toBe(false)
+    interact(incomplete, { type: 'camp', ...CAMP })
+    expect(incomplete.inventory.alloy).toBe(0)
   })
 
   it('recognizes the completed frontier triad exactly once in any order', () => {

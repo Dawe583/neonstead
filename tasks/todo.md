@@ -1497,3 +1497,25 @@ Production-browser screenshots verified dim versus active Signal Hive lighting p
 ### Task 132: Complete expedition-lighting docs and CI verification — completed
 
 R20 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 29 backlog briefs
+
+### Task 133: Refresh correct stewardship signs — completed
+
+Correct care now refreshes the relevant `frontierSynergy` record to the latest correct-care day. The record still means “sign recorded” for triad progress, ordinary care records nothing, and no migration or save-version increase was needed.
+
+### Task 134: Add triad network dawn production — completed
+
+After frontier-triad completion, recently maintained sites now contribute one bounded dawn resource through the existing rest production path: Signal Hive alloy, Sporeloom crop and Tidewell circuit. Links older than the three-day care cycle go dormant and incomplete triads produce nothing.
+
+### Task 135: Surface network links in casebook — completed
+
+The stewardship casebook now reports `network active` or `network dormant` after triad completion. Status is derived through the shared `frontierNetworkActive` helper rather than duplicated date arithmetic.
+
+### Task 136: Verify network utility and renderer budget — completed
+
+Focused state/journal coverage passed, production-browser verification showed the active network link in the English journal UI, and renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 137: Complete frontier-network docs and CI verification — completed
+
+R21 documentation, changelog and task records now match the implemented network pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
