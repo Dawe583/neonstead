@@ -785,7 +785,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private dynamicLights(time: number) {
-    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(',')].join('|')
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(',')].join('|')
     if (key !== this.dynamicLightKey) {
       this.dynamicLightKey = key
       this.dynamicLightCache = []
@@ -822,6 +822,13 @@ export class ColonyScene extends Phaser.Scene {
       at(ARK, -43, -42, 41, 0xffd18e, .8)
       at(ARK, 43, -42, 41, 0xffd18e, .8)
     }
+    if (this.s.decorations.includes('waylights')) {
+      at(DECORATIONS.waylights, -8, -15, 20, 0xffc074, .75)
+      at(DECORATIONS.waylights, 0, -14, 22, 0xffc074, .8)
+      at(DECORATIONS.waylights, 8, -15, 20, 0xffc074, .75)
+    }
+    if (this.s.decorations.includes('memorialPlanter')) at(DECORATIONS.memorialPlanter, 0, -12, 22, 0xff9fbc, .45)
+    if (this.s.decorations.includes('signalBanner')) at(DECORATIONS.signalBanner, 5, -20, 24, 0x79e6dc, .65)
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
     lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
