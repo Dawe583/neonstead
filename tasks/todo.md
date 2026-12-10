@@ -1205,9 +1205,9 @@ Added the fifth Ark restoration project at the shuttle bay. Jax now works there 
 
 After each settler’s one-time request is complete, small rotating supply requests become available every three in-game days. They have no deadline, cost one thematic resource, reward +15 XP, persist through save migration and never block main-story progress.
 
-### Task 66: Unlock decoration color variants through colony comfort
+### Task 66: Unlock decoration color variants through colony comfort — completed
 
-Answer the open comfort/cosmetic question by letting high-comfort colonies unlock alternate palettes for placed decorations. Variants need persistent migrated state, accessible contrast, inspection/preview UI and renderer budget verification.
+Comfortable or Thriving colonies can restyle placed decorations through persistent Ember, Tide and Bloom palettes. Inspection copy explains the unlock, palette previews cycle in place, accent colors pass contrast checks against the dark pixel outline, saves migrate cleanly and the renderer smoke budget still passes.
 
 ### Task 67: Add a completion reflection aboard the restored Ark
 

@@ -147,7 +147,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 63: Restore the Ark signal archive for Lyra
 - [x] Task 64: Restore the Ark shuttle bay for Jax
 - [x] Task 65: Add renewable settler supply requests
-- [ ] Task 66: Unlock decoration color variants through colony comfort
+- [x] Task 66: Unlock decoration color variants through colony comfort
 - [ ] Task 67: Add a completion reflection aboard the restored Ark
 
 

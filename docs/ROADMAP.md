@@ -193,7 +193,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Ark restoration now covers the crew-themed medbay, hydroponics, fabricator, signal archive and shuttle bay spaces.
 - Renewable low-pressure settler supply requests now rotate on a deterministic three-day cadence.
-- Let colony comfort unlock cosmetic decoration variants.
+- Colony comfort now unlocks persistent cosmetic decoration palette variants.
 - Add a reflective completion moment that acknowledges a fully restored Ark and decorated colony while preserving post-game play.
 
 **Exit criteria**
