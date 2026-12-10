@@ -198,6 +198,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 96: Add scanner casebook coverage milestone
 - [x] Task 97: Complete weather-logic docs and CI verification
 
+### Phase 22: Outer frontier expedition logic
+
+- [ ] Task 98: Add Glassline signal-hive expedition
+- [ ] Task 99: Add Verdant sporeloom expedition
+- [ ] Task 100: Add Ion tidewell expedition
+- [ ] Task 101: Extend casebook clues and cache labels
+- [ ] Task 102: Complete outer-expedition docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

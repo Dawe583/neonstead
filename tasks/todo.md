@@ -1343,3 +1343,100 @@ The scanner casebook now adds a deterministic “Casebook coverage complete” c
 ### Task 97: Complete weather-logic docs and CI verification — completed
 
 R13 documentation, changelog and task records now match the implemented weather-logic systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 22 backlog briefs
+
+### Task 98: Add Glassline signal-hive expedition
+
+Add a new optional Glassline Ruins expedition site with field record, hidden cache and a clue-driven lock that opens only while the relay is correctly calibrated for the current day.
+
+**Acceptance criteria:**
+- [ ] Site appears in the expanded ruins frontier with deterministic art and collision.
+- [ ] Field record and cache use existing charted/recovered progression.
+- [ ] Cache opens only when `calibratedDay` equals the current day.
+- [ ] Incorrect attempts use bounded layered hints without penalties.
+- [ ] Tests cover locked, unlocked and recovered behavior.
+
+**Verification:** state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 83, 88
+
+**Files likely touched:** `src/data/expedition.ts`, `src/scenes/expeditionArt.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Medium: 4 files
+
+### Task 99: Add Verdant sporeloom expedition
+
+Add a new optional Verdant Vault expedition site whose cache opens during neon rain, reinforcing weather-reading logic without requiring crop state.
+
+**Acceptance criteria:**
+- [ ] Site appears in the outer Verdant frontier with deterministic art and collision.
+- [ ] Cache opens only while local weather is neon rain.
+- [ ] Clear, dust, aurora-only or stormglass-only conditions keep it locked.
+- [ ] Field-record clue explains the logic without exposing the answer before charting.
+- [ ] Tests cover locked and unlocked behavior.
+
+**Verification:** state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Tasks 70, 93
+
+**Files likely touched:** `src/data/expedition.ts`, `src/scenes/expeditionArt.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Medium: 4 files
+
+### Task 100: Add Ion tidewell expedition
+
+Add a new optional Ion Coast expedition site whose cache opens during aurora or stormglass charged-sky conditions.
+
+**Acceptance criteria:**
+- [ ] Site appears in the outer Ion frontier with deterministic art and collision.
+- [ ] Cache opens during aurora or stormglass conditions and remains locked otherwise.
+- [ ] Charged-sky logic is local to the site zone and deterministic.
+- [ ] Field-record clue explains the logic without exposing the answer before charting.
+- [ ] Tests cover locked, aurora and stormglass behavior.
+
+**Verification:** state tests, typecheck, production browser screenshot.
+
+**Dependencies:** Task 70
+
+**Files likely touched:** `src/data/expedition.ts`, `src/scenes/expeditionArt.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Medium: 4 files
+
+### Task 101: Extend casebook clues and cache labels
+
+Extend scanner-casebook cache clues and compact locked-cache labels to the new expedition sites while preserving concise HUD behavior and layered hint feedback.
+
+**Acceptance criteria:**
+- [ ] Each new site has a scanner-casebook clue after its field record is charted.
+- [ ] Locked interaction labels identify clue domains concisely.
+- [ ] Labels do not expose answers before field records are charted.
+- [ ] Existing solarspur, rootvault and reefpost behavior remains unchanged.
+- [ ] Tests cover clue ordering, labels and hint escalation.
+
+**Verification:** state/journal tests, typecheck.
+
+**Dependencies:** Tasks 85, 90, 98–100
+
+**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small: 4 files
+
+### Task 102: Complete outer-expedition docs and CI verification
+
+Update task records, roadmap and changelog for R14 after implementation, then verify the full local cloud CI suite before merge.
+
+**Acceptance criteria:**
+- [ ] R14 records accurately describe implemented behavior.
+- [ ] No unverified behavior is claimed.
+- [ ] Full `npm run ci` passes.
+- [ ] Renderer smoke remains within budget.
+- [ ] Work is merged to main after verification.
+
+**Verification:** full local cloud CI.
+
+**Dependencies:** Tasks 98–101
+
+**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
+
+**Estimated scope:** Small: documentation files

@@ -327,6 +327,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Any persistent additions include migrations and validation coverage.
 - Full local cloud CI passes before merge.
 
+### R14 · Outer frontier expedition logic — active expansion
+
+**Goal:** use the expanded map for three new optional expedition sites whose cache locks reward understanding relay calibration, crop weather and charged-sky conditions rather than adding combat or resource pressure.
+
+**Planned scope**
+
+- Add a Glassline signal-hive expedition whose cache answers same-day relay calibration.
+- Add a Verdant sporeloom expedition whose cache answers neon-rain weather knowledge.
+- Add an Ion tidewell expedition whose cache answers aurora or stormglass charged-sky conditions.
+- Extend scanner-casebook cache clues and concise locked-cache labels to the new sites.
+- Keep all new sites deterministic, optional, migration-free and within renderer budgets.
+
+**Exit criteria**
+
+- Each new site has a field record, hidden cache, unique clue lock and compact label state.
+- Incorrect interaction attempts use existing bounded layered hint behavior.
+- No new persistent save fields are required.
+- Full local cloud CI and production-browser verification pass before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
