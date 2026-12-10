@@ -4,7 +4,7 @@ import { CARAVAN_SETTLERS, caravanOrder, type CaravanState } from '../data/carav
 import type { SettlerId } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
-import { skillBranches } from '../data/skills'
+import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
@@ -195,6 +195,10 @@ export function chapterText(id: Chapter, field: 'name' | 'title' | 'ending' | 'u
 
 export function crewRole(id: CrewId) {
   return text(`crew.${id}.role`)
+}
+
+export function crewTrainingText(id: CrewId, skill: SkillId) {
+  return `${CREW[id].name} learned ${SKILLS[skill].name}. ${SKILLS[skill].effect}`
 }
 
 export function formatCost(cost: Cost) {

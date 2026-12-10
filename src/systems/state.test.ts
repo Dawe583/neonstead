@@ -6,7 +6,7 @@ import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
-import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
+import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1547,4 +1547,9 @@ it('rejects portable saves with malformed nested progression records', () => {
   expect(importPortableState(JSON.stringify(invalidCrew))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidUpgrade))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidCaravan))).toBeNull()
+})
+
+it('explains the effect when a crew member learns a skill', () => {
+  expect(crewTrainingText('kael', 'reclamation')).toBe('Kael Vance learned Reclamation. +1 circuit from each wreck.')
+  expect(crewTrainingText('nova', 'reserveCell')).toBe('Nova 7 learned Reserve Cell. +4 maximum energy.')
 })

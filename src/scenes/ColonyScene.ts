@@ -6,7 +6,6 @@ import type { CrewId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
-import { SKILLS } from '../data/skills'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
@@ -19,7 +18,7 @@ import { crewPosition, settlerPosition } from '../systems/schedules'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
-import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, world } from '../systems/state'
+import { TILE, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, weatherAt } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -413,7 +412,7 @@ export class ColonyScene extends Phaser.Scene {
 
   trainCompanion(crew: CrewId, skill: SkillId) {
     if (!this.activePlay || !trainCrew(this.s, crew, skill)) return
-    this.ui.message(`${CREW[crew].name} learned ${SKILLS[skill].name}.`, 'Crew training', crew)
+    this.ui.message(crewTrainingText(crew, skill), 'Crew training', crew)
     this.feedback('train')
     this.refresh()
     this.saveProgress()
