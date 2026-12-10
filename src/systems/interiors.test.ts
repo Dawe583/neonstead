@@ -107,6 +107,7 @@ describe('building interiors', () => {
     interact(s, INTERIORS.greenhouse.stations[0].action)
     expect(s.nursery).toBe('tilled')
     expect(s.plot).toBe('bare')
+    s.day = 8
     s.energy = 4
     interact(s, INTERIORS.condenser.stations[0].action)
     expect(s.energy).toBe(6)

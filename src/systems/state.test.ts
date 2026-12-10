@@ -587,7 +587,7 @@ describe('Sky scanner station', () => {
   it('shows the weather-dependent sky scan reward before interacting', () => {
     const s = newState()
     s.structures.push('observatory')
-    expect(actionLabel(s, { type: 'scan' })).toContain('+1 Circuits')
+    expect(actionLabel(s, { type: 'scan' })).toBe('Scan sky currents · +1 Circuit')
     s.day = Array.from({ length: 20 }, (_, i) => i + 1)
       .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
     s.time = 22 * 60

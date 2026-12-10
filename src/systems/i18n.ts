@@ -196,7 +196,7 @@ const en = {
   'action.condenseCooldown': 'Condenser reservoir recharging',
   'action.tuneReady': 'Tune relay · +1 circuit',
   'action.tuneCooldown': 'Relay already tuned today',
-  'action.scanReady': 'Scan sky currents · +{circuits} Circuits',
+  'action.scanReady': 'Scan sky currents · +{reward}',
   'action.scanCooldown': 'Sky scan already mapped today',
   'action.mealReady': 'Share Emberroot meal',
   'action.mealMissing': 'No Emberroot meal',

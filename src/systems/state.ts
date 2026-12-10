@@ -201,8 +201,12 @@ export function crewTrainingText(id: CrewId, skill: SkillId) {
   return `${CREW[id].name} learned ${SKILLS[skill].name}. ${SKILLS[skill].effect}`
 }
 
+function itemCountName(id: keyof Inventory, count: number) {
+  return count === 1 && id === 'circuit' ? 'Circuit' : itemDisplayName(id)
+}
+
 export function formatCost(cost: Cost) {
-  return (Object.keys(cost) as (keyof Inventory)[]).map(id => cost[id] + ' ' + itemDisplayName(id)).join(' + ')
+  return (Object.keys(cost) as (keyof Inventory)[]).map(id => cost[id] + ' ' + itemCountName(id, cost[id]!)).join(' + ')
 }
 
 const built = (s: State, id: Structure) => s.structures.includes(id)
@@ -426,7 +430,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
-  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown') : text('action.scanReady', { circuits: scanCircuits(s) })
+  if (a.type === 'scan') return s.scannedDay === s.day ? text('action.scanCooldown') : text('action.scanReady', { reward: formatCost({ circuit: scanCircuits(s) }) })
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
   if (a.type === 'secure') {
     if (s.securedDay === s.day) return text('action.secureCooldown')
