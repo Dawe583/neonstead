@@ -206,6 +206,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 101: Extend casebook clues and cache labels
 - [x] Task 102: Complete outer-expedition docs and CI verification
 
+### Phase 23: Outer frontier stewardship
+
+- [ ] Task 103: Add Signal Hive repeater care
+- [ ] Task 104: Add Sporeloom growth care
+- [ ] Task 105: Add Tidewell lens care
+- [ ] Task 106: Extend stewardship reactions and coverage
+- [ ] Task 107: Complete outer-stewardship docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
