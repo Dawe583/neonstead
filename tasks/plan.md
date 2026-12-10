@@ -122,7 +122,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 42: Add placeable colony decorations
 - [x] Task 43: Archive living-colony milestones in the expedition journal
-- [ ] Task 44: Preserve completed chapter endings in the expedition journal
+- [x] Task 44: Preserve completed chapter endings in the expedition journal
 
 ### Checkpoint: Launch confidence
 
