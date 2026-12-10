@@ -599,6 +599,12 @@ export function frontierNetworkActive(s: State, id: FrontierSynergySiteId) {
   return Boolean(triadDay && signDay && s.day >= signDay && s.day - signDay < FRONTIER_CARE[id].cooldown)
 }
 
+export function frontierNetworkResonance(s: State, group: 'frontier' | 'outer') {
+  const ids = group === 'frontier' ? frontierTriadSiteIds : outerTriadSiteIds
+  const triadDay = group === 'frontier' ? s.frontierTriadDay : s.outerTriadDay
+  return Boolean(triadDay && ids.every(id => frontierNetworkActive(s, id)))
+}
+
 export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   const hours = s.time / 60
   if (id === 'solarspur' && hours >= 5.5 && hours < 12) return 'dawn'
@@ -1346,10 +1352,12 @@ function nextDay(s: State) {
   const sunNetwork = frontierNetworkActive(s, 'solarspur') ? 1 : 0
   const rootNetwork = frontierNetworkActive(s, 'rootvault') ? 1 : 0
   const reefNetwork = frontierNetworkActive(s, 'reefpost') ? 1 : 0
+  const frontierResonance = frontierNetworkResonance(s, 'frontier') ? 1 : 0
+  const outerResonance = frontierNetworkResonance(s, 'outer') ? 1 : 0
   s.inventory.alloy += alloy + hauling + signalNetwork
-  s.inventory.circuit += circuit + tideNetwork + sunNetwork
+  s.inventory.circuit += circuit + tideNetwork + sunNetwork + frontierResonance
   s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork
-  s.inventory.seed += propagated + reefNetwork
+  s.inventory.seed += propagated + reefNetwork + outerResonance
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
   for (const id of completed) delete s.construction[id]
@@ -1375,6 +1383,8 @@ function nextDay(s: State) {
     sunNetwork ? text('production.sunNetwork') : '',
     rootNetwork ? text('production.rootNetwork') : '',
     reefNetwork ? text('production.reefNetwork') : '',
+    frontierResonance ? text('production.frontierResonance') : '',
+    outerResonance ? text('production.outerResonance') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',

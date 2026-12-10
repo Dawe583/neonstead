@@ -4,7 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
-import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierSynergySiteIds, frontierTriadSiteIds, grandPatternNight } from './state'
+import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds, frontierTriadSiteIds, grandPatternNight } from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -121,7 +121,7 @@ export function journalEntries(s: State): JournalEntry[] {
         const triadDay = frontierTriadSiteIds.includes(id as (typeof frontierTriadSiteIds)[number]) ? s.frontierTriadDay : s.outerTriadDay
         const network = triadDay ? `; network ${frontierNetworkActive(s, id) ? 'active' : 'dormant'}` : ''
         return `${names[id]}: ${status}; ${progress}${network}.`
-      }).join(' '),
+      }).join(' ') + ` Frontier resonance: ${frontierNetworkResonance(s, 'frontier') ? 'active' : 'dormant'}. Outer resonance: ${frontierNetworkResonance(s, 'outer') ? 'active' : 'dormant'}.`,
     })
   }
 
