@@ -101,7 +101,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 29: Replace static controls documentation with contextual onboarding hints
 - [x] Task 30: Add chapter completion cards with colony unlock summaries
 - [ ] Task 31: Polish settler and crew English dialogue for the main loop
-- [ ] Task 32: Add an automated renderer performance smoke budget
+- [x] Task 32: Add an automated renderer performance smoke budget
 - [ ] Task 33: Add portable save export and import recovery
 - [ ] Task 34: Complete launch dependency and release automation hardening
 
@@ -110,7 +110,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
 - [ ] New players can learn controls without the removed static instruction panel
 - [x] Chapter completions explain unlocks and colony consequences
-- [ ] Renderer performance regressions fail locally before reaching GitHub
+- [x] Renderer performance regressions fail locally before reaching GitHub
 - [ ] Saves can be moved between web/desktop installs without corrupting existing slots
 
 

@@ -736,11 +736,11 @@
 **Description:** Add a repeatable local smoke check that detects severe renderer regressions using stable proxy metrics such as texture flush count, visible sprite count and production bundle/runtime counters.
 
 **Acceptance criteria:**
-- [ ] The check runs locally without manual browser interaction.
-- [ ] Thresholds are documented as regression guards rather than exact FPS promises.
-- [ ] The check is integrated into `npm run ci` only if fast and reliable.
-- [ ] Failure output names the regressed metric.
-- [ ] Docs explain how to run and interpret it.
+- [x] The check runs locally without manual browser interaction.
+- [x] Thresholds are documented as regression guards rather than exact FPS promises.
+- [x] The check is integrated into `npm run ci` only if fast and reliable.
+- [x] Failure output names the regressed metric.
+- [x] Docs explain how to run and interpret it.
 
 **Verification:** performance smoke passes on current build, intentional test fixture or dry-run demonstrates failure detection, `npm run ci` passes.
 
