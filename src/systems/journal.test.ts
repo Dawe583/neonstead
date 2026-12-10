@@ -310,6 +310,25 @@ describe('expedition journal', () => {
     expect(journalEntries(s).some(entry => entry.id === 'clue-grand-pattern-progress')).toBe(false)
   })
 
+  it('summarizes frontier and outer resonance in the stewardship casebook clue', () => {
+    const s = newState()
+    s.day = 10
+    s.frontierTriadDay = 9
+    s.outerTriadDay = 9
+    for (const id of frontierCareSiteIds) {
+      s.sites[id] = 'charted'
+      s.frontierSynergy[id] = 10
+    }
+    const body = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')?.body
+    expect(body).toContain('Frontier resonance: active')
+    expect(body).toContain('Outer resonance: active')
+
+    s.frontierSynergy.tidewell = 7
+    const partial = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')?.body
+    expect(partial).toContain('Frontier resonance: dormant')
+    expect(partial).toContain('Outer resonance: active')
+  })
+
   it('adds exactly one stewardship entry for each commended outer site', () => {
     const s = newState()
     for (const id of frontierCareSiteIds) s.frontierCareStats[id] = { count: 2, commended: true }

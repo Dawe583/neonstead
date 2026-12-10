@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -808,7 +808,54 @@ describe('Frontier care opportunities', () => {
     expect(frontierNetworkActive(incompleteOuter, 'solarspur')).toBe(false)
   })
 
-  it('produces bounded dawn resources only from active outer network links', () => {
+  it('detects triad resonance only when complete networks are simultaneously active', () => {
+    const s = newState()
+    s.day = 10
+    s.frontierSynergy = {
+      signalhive: 10, sporeloom: 10, tidewell: 10,
+      solarspur: 10, rootvault: 10, reefpost: 10,
+    }
+    expect(frontierNetworkResonance(s, 'frontier')).toBe(false)
+    expect(frontierNetworkResonance(s, 'outer')).toBe(false)
+
+    s.frontierTriadDay = 9
+    expect(frontierNetworkResonance(s, 'frontier')).toBe(true)
+    expect(frontierNetworkResonance(s, 'outer')).toBe(false)
+    s.outerTriadDay = 9
+    expect(frontierNetworkResonance(s, 'outer')).toBe(true)
+
+    s.frontierSynergy.tidewell = 7
+    expect(frontierNetworkResonance(s, 'frontier')).toBe(false)
+    expect(frontierNetworkResonance(s, 'outer')).toBe(true)
+  })
+
+  it('adds bounded dawn resonance only for complete simultaneous networks', () => {
+    const s = newState()
+    s.day = 9
+    s.frontierTriadDay = 8
+    s.outerTriadDay = 8
+    s.frontierSynergy = {
+      signalhive: 9, sporeloom: 9, tidewell: 9,
+      solarspur: 9, rootvault: 9, reefpost: 9,
+    }
+    s.inventory.seed = 0
+    const morning = interact(s, { type: 'camp', ...CAMP })
+    expect(s.day).toBe(10)
+    expect(s.inventory.circuit).toBe(3)
+    expect(s.inventory.seed).toBe(2)
+    expect(morning).toContain('+1 Circuit from frontier network resonance')
+    expect(morning).toContain('+1 Glowseed from outer network resonance')
+
+    const partial = newState()
+    partial.day = 9
+    partial.frontierTriadDay = 8
+    partial.frontierSynergy = { signalhive: 9, sporeloom: 9 }
+    const partialMorning = interact(partial, { type: 'camp', ...CAMP })
+    expect(partialMorning).not.toContain('resonance')
+    expect(partial.inventory.circuit).toBe(0)
+  })
+
+  it('produces bounded dawn resources from active outer network links and resonance', () => {
     const s = newState()
     s.day = 10
     s.outerTriadDay = 9
@@ -818,10 +865,11 @@ describe('Frontier care opportunities', () => {
     expect(s.day).toBe(11)
     expect(s.inventory.circuit).toBe(1)
     expect(s.inventory.crop).toBe(1)
-    expect(s.inventory.seed).toBe(1)
+    expect(s.inventory.seed).toBe(2)
     expect(morning).toContain('+1 Circuit from the Sunspire network')
     expect(morning).toContain('+1 Lumenleaf from the Rootvault network')
     expect(morning).toContain('+1 Glowseed from the Reeflight network')
+    expect(morning).toContain('+1 Glowseed from outer network resonance')
     expect(frontierNetworkActive(s, 'reefpost')).toBe(true)
     s.frontierSynergy.reefpost = 7
     expect(frontierNetworkActive(s, 'reefpost')).toBe(false)
