@@ -9,6 +9,7 @@ import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
+import { APP_VERSION } from '../version'
 import { translate } from './i18n'
 import { crewPosition, settlerPosition } from './schedules'
 import { loadSettings } from './settings'
@@ -1103,6 +1104,7 @@ export function exportPortableState(s: State) {
   return JSON.stringify({
     format: PORTABLE_SAVE_FORMAT,
     exportVersion: PORTABLE_SAVE_VERSION,
+    gameVersion: APP_VERSION,
     exportedAt: Date.now(),
     state: s,
   })

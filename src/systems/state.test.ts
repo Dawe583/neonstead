@@ -6,6 +6,7 @@ import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
+import { APP_VERSION } from '../version'
 import { SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, world } from './state'
 import type { State } from './state'
 
@@ -1671,4 +1672,10 @@ it('describes the weather after resting until morning', () => {
   const s = newState()
   s.day = 8
   expect(interact(s, { type: 'camp' })).toContain('clear skies')
+})
+
+it('records the app version in portable save exports', () => {
+  const s = newState()
+  const exported = JSON.parse(exportPortableState(s))
+  expect(exported.gameVersion).toBe(APP_VERSION)
 })
