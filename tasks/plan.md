@@ -379,8 +379,8 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 46: Bloomvault paired-crop glow
 
-- [ ] Task 205: Add conditional bloomvault expedition glow
-- [ ] Task 206: Verify bloomvault glow states and renderer budget
+- [x] Task 205: Add conditional bloomvault expedition glow
+- [x] Task 206: Verify bloomvault glow states and renderer budget
 - [ ] Task 207: Complete bloomvault glow docs and CI
 
 ### Checkpoint: Launch confidence

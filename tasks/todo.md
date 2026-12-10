@@ -1822,11 +1822,11 @@ Cover same-day, future, post-noon, horizon, uncharted and recovered behavior. Ve
 
 ## Phase 46 backlog briefs
 
-### Task 205: Add conditional bloomvault expedition glow
+### Task 205: Add conditional bloomvault expedition glow — completed
 
 Add a restrained green/amber light to the Bloomvault Seed Cipher only while dust-paired Emberroot and rain-paired Lumenleaf both remain alive. Include both paired-crop booleans in cache invalidation and add no extra dynamic-light objects.
 
-### Task 206: Verify bloomvault glow states and renderer budget
+### Task 206: Verify bloomvault glow states and renderer budget — completed
 
 Focused tests should prove dual-paired crops glow while missing, harvested or single-crop pairings remain dim. Inspect production rendering and keep renderer smoke inside the existing budget.
 
