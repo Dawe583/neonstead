@@ -256,11 +256,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 29: Frontier network utility
 
-- [ ] Task 133: Refresh correct stewardship signs
-- [ ] Task 134: Add triad network dawn production
-- [ ] Task 135: Surface network links in casebook
-- [ ] Task 136: Verify network utility and renderer budget
-- [ ] Task 137: Complete frontier-network docs and CI verification
+- [x] Task 133: Refresh correct stewardship signs
+- [x] Task 134: Add triad network dawn production
+- [x] Task 135: Surface network links in casebook
+- [x] Task 136: Verify network utility and renderer budget
+- [x] Task 137: Complete frontier-network docs and CI verification
 
 ### Checkpoint: Launch confidence
 

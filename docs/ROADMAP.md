@@ -460,7 +460,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Production-browser screenshots verify active and inactive silhouettes.
 - Full local cloud CI passes before merge.
 
-### R21 · Frontier network utility — active expansion
+### R21 · Frontier network utility — completed
 
 **Goal:** make completed frontier logic mastery useful to the colony without adding micromanagement or a new resource economy.
 
@@ -470,7 +470,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - After the frontier triad is complete, recently maintained sites contribute small dawn resources: Signal Hive alloy, Sporeloom crop and Tidewell circuit.
 - The scanner casebook explains whether each network link is active or dormant from existing state rather than duplicating persistent data.
 - Production remains bounded by the existing three-day care cooldown and does not apply before triad completion.
-- Documentation and regression coverage are aligned with implementation.
+- Documentation and regression coverage were aligned with implementation.
 
 **Exit criteria**
 
