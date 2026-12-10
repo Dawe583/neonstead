@@ -1776,11 +1776,11 @@ Cover deterministic lock states and cache recovery with tests, inspect the new s
 
 ## Phase 43 backlog briefs
 
-### Task 195: Add conditional heliograph expedition glow
+### Task 195: Add conditional heliograph expedition glow — completed
 
 Add a restrained warm/cyan light to the Dustglass Heliograph only while first light crosses local ember dust. Include the relevant dunes weather state in cache invalidation and add no light objects beyond the existing dynamic light list.
 
-### Task 196: Verify heliograph glow states and renderer budget
+### Task 196: Verify heliograph glow states and renderer budget — completed
 
 Focused tests should prove dusty first light glows while clear mornings, afternoons and non-dust weather remain dim. Inspect production rendering and keep renderer smoke inside the existing budget.
 
