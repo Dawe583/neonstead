@@ -632,6 +632,32 @@ describe('Frontier care opportunities', () => {
     expect(rain.plotPaired).toBe(false)
   })
 
+  it('adds one bounded Tidewell circuit bonus only beneath charged skies', () => {
+    const clear = newState()
+    clear.day = 13
+    clear.time = 22 * 60
+    clear.sites.tidewell = 'charted'
+    clear.inventory.circuit = 0
+    const clearText = interact(clear, { type: 'site-care', id: 'tidewell' })
+    expect(weatherAt('coast', clear.day, clear.time).kind).toBe('clear')
+    expect(clearText).not.toContain('charged sky')
+    expect(clear.inventory.circuit).toBe(1)
+
+    for (const [day, kind] of [[4, 'aurora'], [10, 'stormglass']] as const) {
+      const charged = newState()
+      charged.day = day
+      charged.time = 22 * 60
+      charged.sites.tidewell = 'charted'
+      charged.inventory.circuit = 0
+      const text = interact(charged, { type: 'site-care', id: 'tidewell' })
+      expect(weatherAt('coast', charged.day, charged.time).kind).toBe(kind)
+      expect(text).toContain('charged sky')
+      expect(text).toContain('+1 bonus circuit')
+      expect(charged.inventory.circuit).toBe(2)
+      expect(cacheLockOpen(charged, 'tidewell')).toBe(true)
+    }
+  })
+
   it('requires the field record before care and migrates version 15 saves', () => {
     const s = newState()
     expect(interact(s, { type: 'site-care', id: 'reefpost' })).toContain('field record')

@@ -943,6 +943,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       transfer(s.inventory, { crop: 1 }, 1)
       synergy = ' The neon rain opens extra growth threads: +1 bonus crop.'
     }
+    if (a.id === 'tidewell' && ['aurora', 'stormglass'].includes(weatherAt('coast', s.day, s.time).kind)) {
+      transfer(s.inventory, { circuit: 1 }, 1)
+      synergy = ' The charged sky brightens the lens pattern: +1 bonus circuit.'
+    }
     s.frontierCare[a.id] = s.day
     const stats = s.frontierCareStats[a.id] ?? { count: 0, commended: false }
     stats.count++
