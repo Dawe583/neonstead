@@ -163,6 +163,94 @@ function nursery(r: Ink) {
   }
 }
 
+function signalHive(r: Ink) {
+  r(dark, -58, 4, 116, 9, .48)
+  r(0x595269, -48, -4, 96, 11)
+  r(0x817793, -46, -5, 92, 4)
+  for (let x = -42; x <= 42; x += 12) {
+    r(dark, x, -1, 2, 10)
+    r(0xb7a8c8, x, -2, 1, 5)
+  }
+  r(dark, -7, -67, 14, 67)
+  r(0x756b88, -5, -66, 10, 62)
+  r(0xa79cc0, -4, -65, 2, 58)
+  r(0x4d475e, 4, -65, 2, 60)
+  for (let y = -58; y <= -14; y += 11) {
+    r(dark, -28, y, 56, 3)
+    r(0x817793, -26, y + 1, 52, 1)
+    r(0xa9a8ef, -31, y - 2, 6, 5)
+    r(0xd7cfff, -29, y - 1, 2, 2)
+    r(0xa9a8ef, 25, y - 2, 6, 5)
+    r(0xd7cfff, 27, y - 1, 2, 2)
+  }
+  for (let i = 0; i < 8; i++) {
+    r(0x6d6384, -34 + i * 3, -49 + i * 5, 2, 2)
+    r(0x6d6384, 33 - i * 3, -49 + i * 5, 2, 2)
+  }
+  r(dark, -14, -76, 28, 10)
+  r(0x8f83ad, -11, -75, 22, 6)
+  r(0xa9a8ef, -7, -73, 14, 2)
+  r(ivory, -1, -72, 2, 1)
+  for (const [x, y, h] of [[-39, -11, 14], [-25, -8, 10], [24, -10, 13], [39, -7, 9]]) {
+    r(dark, x - 2, y - h, 6, h + 6)
+    r(0x665d7c, x - 1, y - h + 1, 4, h + 3)
+    r(0xa9a8ef, x, y - h - 4, 2, 6)
+    r(0xd7cfff, x, y - h - 3, 1, 2)
+  }
+  r(dark, 20, -15, 25, 18)
+  r(0x625a73, 22, -13, 21, 14)
+  r(0x8d819f, 23, -12, 18, 3)
+  r(0x303849, 28, -7, 8, 7)
+  r(0x9de6e2, 29, -6, 5, 2)
+  crates(r, -47, 7, 0x817793)
+  lamps(r, 48, 5, 0xa9a8ef)
+  lamps(r, -49, 5, 0xa9a8ef)
+}
+
+function sporeloom(r: Ink) {
+  r(dark, -62, 9, 124, 7, .45)
+  for (const [x, y, w] of [[-52, -18, 76], [-34, -4, 88], [-16, 10, 78]] as const) {
+    r(dark, x - 3, y + 5, w + 6, 7)
+    r(0x4f6d5e, x, y, w, 8)
+    r(0x7f9a78, x + 1, y + 1, w - 2, 2)
+    r(0x314b43, x + 2, y + 6, w - 4, 2)
+    for (let px = x + 5; px < x + w - 4; px += 9) {
+      r(0x243d38, px, y + 3, 2, 7)
+      r(0x9ddb91, px - 1, y + 1, 4, 2)
+    }
+  }
+  for (const [x, top, bottom] of [[-43, -48, -17], [-27, -55, -18], [-8, -44, -5], [13, -58, -4], [34, -47, 9], [52, -39, 10]] as const) {
+    r(dark, x - 1, top - 3, 5, 5)
+    r(0x6f8f70, x, top - 2, 3, 3)
+    for (let y = top + 2; y < bottom; y += 3) {
+      r(0x34564d, x, y, 1, 2)
+      if ((y + x) % 2 === 0) r(0xbfe7a4, x - 1, y + 1, 3, 1, .9)
+    }
+    r(0x9ddb91, x - 2, bottom - 1, 5, 3)
+    r(0xe4ffc0, x - 1, bottom, 2, 1)
+  }
+  for (const [x, y] of [[-48, -28], [-35, -34], [-18, -27], [3, -31], [25, -25], [44, -19], [57, -8]] as const) {
+    r(dark, x - 3, y + 2, 9, 4)
+    r(0x5d8064, x - 2, y, 7, 4)
+    r(0xc8f2a3, x, y - 2, 3, 3)
+    r(0xefffc9, x + 1, y - 1, 1, 1)
+  }
+  for (const [x, y] of [[-60, 13], [-37, 16], [49, 16], [63, 12]] as const) {
+    r(dark, x, y, 18, 9)
+    r(0x6c7461, x + 1, y + 1, 16, 6)
+    for (let i = 3; i < 15; i += 4) {
+      r(0x446852, x + i, y - 4 - (i % 3), 2, 7)
+      r(0xa9dfa5, x + i - 1, y - 4 - (i % 3), 4, 2)
+    }
+  }
+  r(dark, -5, -23, 20, 18)
+  r(0x5a7565, -3, -21, 16, 14)
+  r(0x9ddb91, -1, -22, 12, 2)
+  r(0xc8f2a3, 4, -17, 3, 5)
+  lamps(r, -55, 11, 0xa9dfa5)
+  lamps(r, 58, 11, 0xa9dfa5)
+}
+
 function listeningPost(r: Ink) {
   for (let x = -62; x < 89; x += 9) {
     r(dark, x, -8, 4, 18)
@@ -192,9 +280,58 @@ function listeningPost(r: Ink) {
   crates(r, -73, 14, 0x84a0a8)
 }
 
+function tidewell(r: Ink) {
+  r(dark, -58, 10, 116, 7, .45)
+  for (const y of [4, 9, 14]) {
+    for (let x = -64 + (y % 2) * 4; x < 67; x += 12) {
+      r(0x5f98a9, x, y, 7, 1, .75)
+      r(0x9de6e2, x + 2, y - 1, 3, 1, .8)
+    }
+  }
+  r(dark, -22, -21, 44, 31)
+  r(0x526b78, -19, -18, 38, 25)
+  r(0x89a9ad, -18, -17, 36, 3)
+  for (const [x, h] of [[-20, 24], [18, 24], [-11, 31], [9, 31]] as const) {
+    r(dark, x, -15 + (31 - h), 4, h)
+    r(0x7c8f95, x + 1, -14 + (31 - h), 2, h - 2)
+  }
+  const lensRows: Array<[number, number]> = [[-62, 12], [-68, 22], [-72, 30], [-74, 34], [-72, 30], [-68, 22], [-62, 12]]
+  lensRows.forEach(([y, w], i) => {
+    r(dark, -Math.floor(w / 2) - 2, y - 2, w + 4, 4)
+    r(i % 2 ? 0x6d91a6 : 0x7fb5c5, -Math.floor(w / 2), y - 1, w, 2)
+    if (w > 18) {
+      r(0x9de6e2, -Math.floor(w / 3), y - 1, 3, 2)
+      r(0xd4f6ff, 1, y - 1, 2, 2)
+      r(0x91c8ef, Math.floor(w / 4), y - 1, 4, 2)
+    }
+  })
+  r(dark, -5, -78, 10, 18)
+  r(0x7c8f95, -3, -77, 6, 16)
+  r(0x9de6e2, -2, -79, 4, 4)
+  r(ivory, -1, -78, 2, 1)
+  for (let i = 0; i < 7; i++) {
+    r(0x637e89, -27 + i * 4, -55 + i * 5, 2, 2)
+    r(0x637e89, 26 - i * 4, -55 + i * 5, 2, 2)
+  }
+  r(dark, -38, -4, 18, 12)
+  r(0x637986, -36, -6, 14, 11)
+  r(0x91c8ef, -33, -4, 8, 2)
+  r(dark, 24, -4, 21, 13)
+  r(0x637986, 26, -6, 17, 12)
+  r(0xd4f6ff, 30, -3, 8, 2)
+  for (const [x, y] of [[-52, 0], [-44, 6], [50, 1], [59, 8]] as const) {
+    r(dark, x - 1, y - 5, 4, 7)
+    r(0x91c8ef, x, y - 6, 2, 4)
+    r(0xd4f6ff, x, y - 5, 1, 1)
+  }
+  crates(r, -58, 13, 0x6d91a6)
+  lamps(r, 55, 11, 0x91c8ef)
+  lamps(r, -55, 11, 0x91c8ef)
+}
+
 const paint: Record<SiteId, (r: Ink) => void> = {
-  lantern: depot, station, signalhive: station, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: nursery, reefpost: listeningPost, tidewell: listeningPost,
+  lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

@@ -1387,3 +1387,25 @@ Coverage now verifies walkable care targets for all six stewardship sites, exact
 ### Task 107: Complete outer-stewardship docs and CI verification — completed
 
 R15 documentation, changelog and task records now match the implemented stewardship systems. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 24 backlog briefs
+
+### Task 108: Create unique Signal Hive pixel art — completed
+
+Glassline Signal Hive now uses a unique hard-edged pixel-art silhouette with a tall repeater mast, stepped crossbars, violet crystal contacts, maintenance platform, control hut and local accent lighting instead of reused station art. The work remains inside the static expedition bake.
+
+### Task 109: Create unique Sporeloom pixel art — completed
+
+Sporeloom Terraces now uses a unique hard-edged pixel-art silhouette with stepped growing terraces, hanging luminous spore threads, mushroom clusters, moss baskets and green accent lighting instead of reused greenhouse art. The work remains inside the static expedition bake.
+
+### Task 110: Create unique Tidewell pixel art — completed
+
+Tidewell Receiver now uses a unique hard-edged pixel-art silhouette with a stepped prismatic lens, receiver cradle, support pylons, tide-line glints, buoys and cyan accent lighting instead of reused listening-post art. The work remains inside the static expedition bake.
+
+### Task 111: Verify expedition art and renderer budget — completed
+
+Production-browser screenshots verified all three new expedition silhouettes and their cache targeting. The renderer smoke budget remained unchanged at 4.00 WebGL flushes per frame with the existing object and HUD limits.
+
+### Task 112: Complete expedition-identity docs and CI verification — completed
+
+R16 documentation, changelog and task records now match the implemented visual identity pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
