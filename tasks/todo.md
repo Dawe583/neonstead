@@ -694,11 +694,11 @@
 **Description:** Replace brief chapter transition text with a compact card that states what changed in the colony, which system unlocked, and what the player can do next.
 
 **Acceptance criteria:**
-- [ ] Every chapter transition has accurate unlock/consequence text.
-- [ ] Cards are dismissible, keyboard accessible and respect reduced motion.
-- [ ] Epilogue guidance remains available after dismissal.
-- [ ] English launch text is accurate and consistent.
-- [ ] Existing chapter progression tests still pass.
+- [x] Every chapter transition has accurate unlock/consequence text.
+- [x] Cards are dismissible, keyboard accessible and respect reduced motion.
+- [x] Epilogue guidance remains available after dismissal.
+- [x] English launch text is accurate and consistent.
+- [x] Existing chapter progression tests still pass.
 
 **Verification:** state/i18n tests pass, `npm run ci` passes, manual chapter-transition check.
 
