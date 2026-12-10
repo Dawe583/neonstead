@@ -128,7 +128,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 47: Add the Ark fabricator restoration project
 - [x] Task 48: Add expedition journal entry filters
 - [x] Task 49: Archive completed Ark restoration projects
-- [ ] Task 50: Give decoration placement distinct feedback
+- [x] Task 50: Give decoration placement distinct feedback
 
 ### Checkpoint: Launch confidence
 
