@@ -1,5 +1,5 @@
-import { CAMP, CREW, DECORATIONS, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, decorationOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
-import type { Cost, CrewId, DecorationId, Inventory, Structure, Tier } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
+import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
@@ -43,12 +43,13 @@ export type State = {
   securedDay: number
   nursery: Plot
   decorations: DecorationId[]
+  decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 12
+export const SAVE_VERSION = 13
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -58,7 +59,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -111,6 +112,13 @@ export function colonyVitals(s: State) {
   const label = ['Exposed', 'Strained', 'Settled', 'Settled', 'Comfortable', 'Thriving'][comfort]
   return { capacity, residents, comfort, label }
 }
+export const decorationRestyleUnlocked = (s: State) => colonyVitals(s).comfort >= 4
+export const decorationVariant = (s: State, id: DecorationId) => s.decorationVariants[id] ?? 'ember'
+export function nextDecorationVariant(s: State, id: DecorationId) {
+  const index = decorationVariantOrder.indexOf(decorationVariant(s, id))
+  return decorationVariantOrder[(index + 1) % decorationVariantOrder.length]
+}
+
 export const skillPoints = (s: State) => playerLevel(s) - 1 - s.spent
 export const skillLevel = (rank: number) => rank === 0 ? 3 : 5
 
@@ -519,7 +527,11 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'decorate') {
     const decoration = DECORATIONS[a.id]
-    return s.decorations.includes(a.id) ? `${decoration.name} · placed` : `Place ${decoration.name} · ${formatCost(decoration.cost)}`
+    if (s.decorations.includes(a.id)) {
+      if (decorationRestyleUnlocked(s)) return `Restyle ${decoration.name} · ${DECORATION_VARIANTS[nextDecorationVariant(s, a.id)].name}`
+      return `${decoration.name} · placed`
+    }
+    return `Place ${decoration.name} · ${formatCost(decoration.cost)}`
   }
   if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: smeltCircuits(s) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
@@ -759,7 +771,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'decorate') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
     const decoration = DECORATIONS[a.id]
-    if (s.decorations.includes(a.id)) return report(`${decoration.name}. ${decoration.memory}`, 'discover')
+    if (s.decorations.includes(a.id)) {
+      if (decorationRestyleUnlocked(s)) {
+        const next = nextDecorationVariant(s, a.id)
+        if (next === 'ember') delete s.decorationVariants[a.id]
+        else s.decorationVariants[a.id] = next
+        return report(`${decoration.name} · Palette preview: ${DECORATION_VARIANTS[next].name}. ${decoration.memory}`, 'decorate')
+      }
+      return report(`${decoration.name}. ${decoration.memory}`, 'discover')
+    }
     if (!canAfford(s.inventory, decoration.cost)) return report('Still needed: ' + formatCost(shortfall(s.inventory, decoration.cost)) + '.')
     transfer(s.inventory, decoration.cost, -1)
     s.decorations.push(a.id)
@@ -1082,6 +1102,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
       supplies,
     }
   },
+  12: state => {
+    state.decorationVariants = typeof state.decorationVariants === 'object' && state.decorationVariants ? state.decorationVariants : {}
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1122,6 +1145,7 @@ function validProgressionRecords(state: MutableSave) {
   const caravan = state.caravan as Partial<CaravanState> | undefined
   const requests = caravan?.requests as Record<string, unknown> | undefined
   const supplies = caravan?.supplies as Record<string, unknown> | undefined
+  const decorationVariants = state.decorationVariants as Record<string, unknown> | undefined
   const crewValid = crew && typeof crew === 'object'
     && Object.entries(crew).every(([id, xp]) => Object.hasOwn(CREW, id) && Number.isInteger(xp) && (xp as number) >= 0 && (xp as number) <= 1000000)
   const upgradesValid = upgrades && typeof upgrades === 'object'
@@ -1141,7 +1165,10 @@ function validProgressionRecords(state: MutableSave) {
         && Number.isInteger(supply.readyDay) && (supply.readyDay as number) >= 1 && (supply.readyDay as number) <= 100000
         && typeof supply.accepted === 'boolean'
     })
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid
+  const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
+    && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
+      && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid
 }
 
 function validCoreValues(state: MutableSave) {

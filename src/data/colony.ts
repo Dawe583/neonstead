@@ -113,6 +113,26 @@ export const DECORATIONS = {
 export type DecorationId = keyof typeof DECORATIONS
 export const decorationOrder: DecorationId[] = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
 
+export const DECORATION_VARIANTS = {
+  ember: {
+    name: 'Ember',
+    lantern: 0xffc674, glow: 0xffc074, accent: 0xff9fbc, secondary: 0xffd071,
+    signal: 0x79e6dc, violet: 0xd7a8ff, leaf: 0xcde992, highlight: 0xfff1bb,
+  },
+  tide: {
+    name: 'Tide',
+    lantern: 0x9fdcff, glow: 0x79e6dc, accent: 0x79e6dc, secondary: 0xd7a8ff,
+    signal: 0xffd071, violet: 0x9fdcff, leaf: 0xcde992, highlight: 0xf3ffff,
+  },
+  bloom: {
+    name: 'Bloom',
+    lantern: 0xcde992, glow: 0xcde992, accent: 0xff9fbc, secondary: 0xffd071,
+    signal: 0x9ff6dc, violet: 0xff9fbc, leaf: 0x9ff6dc, highlight: 0xffffe8,
+  },
+} as const
+export type DecorationVariantId = keyof typeof DECORATION_VARIANTS
+export const decorationVariantOrder: DecorationVariantId[] = ['ember', 'tide', 'bloom']
+
 export const STRUCTURES = {
   habitat: { name: 'Field Habitat', x: 42, y: 25, cost: { alloy: 3, circuit: 1 } },
   condenser: { name: 'Water Condenser', x: 51, y: 25, cost: { alloy: 3, circuit: 2 } },

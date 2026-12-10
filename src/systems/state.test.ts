@@ -1765,9 +1765,11 @@ it('rejects portable saves with invalid enum collections', () => {
   const invalidStructure = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), structures: ['castle'] } }
   const invalidPlot = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), plot: 'exploded' } }
   const invalidSite = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), sites: { beacon: 'looted' } } }
+  const invalidVariant = { format: 'neonstead-save', exportVersion: 1, state: { ...newState(), decorationVariants: { waylights: 'neon' } } }
   expect(importPortableState(JSON.stringify(invalidStructure))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidPlot))).toBeNull()
   expect(importPortableState(JSON.stringify(invalidSite))).toBeNull()
+  expect(importPortableState(JSON.stringify(invalidVariant))).toBeNull()
 })
 
 it('rejects portable saves with malformed nested progression records', () => {
@@ -2115,6 +2117,65 @@ describe('Colony decorations', () => {
     expect(canOccupy(s, world(DECORATIONS.waylights).x, world(DECORATIONS.waylights).y)).toBe(true)
   })
 
+
+  it('unlocks persistent decoration palette previews in a comfortable colony', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.structures.push('habitat', 'condenser', 'greenhouse')
+    s.decorations.push('waylights')
+    expect(colonyVitals(s).comfort).toBeGreaterThanOrEqual(4)
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Tide')
+
+    const first = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(first).toContain('Palette preview: Tide')
+    expect(first).toContain('caravan brakes cooled')
+    expect(s.decorationVariants.waylights).toBe('tide')
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Bloom')
+
+    interact(s, { type: 'decorate', id: 'waylights' })
+    expect(s.decorationVariants.waylights).toBe('bloom')
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Restyle Waylight string · Ember')
+    interact(s, { type: 'decorate', id: 'waylights' })
+    expect(s.decorationVariants.waylights).toBeUndefined()
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key),
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    try {
+      s.decorationVariants.waylights = 'tide'
+      save(s)
+      expect(load()?.decorationVariants.waylights).toBe('tide')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps placed decorations inspectable without palette controls below high comfort', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.decorations.push('waylights')
+    expect(colonyVitals(s).comfort).toBeLessThan(4)
+    expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Waylight string · placed')
+    const memory = interact(s, { type: 'decorate', id: 'waylights' })
+    expect(memory).toContain('caravan brakes cooled')
+    expect(memory).not.toContain('Palette preview')
+    expect(s.decorationVariants.waylights).toBeUndefined()
+  })
+
+  it('migrates version 12 saves with empty decoration variants', () => {
+    const legacy = { ...newState(), saveVersion: 12 } as Partial<State>
+    delete legacy.decorationVariants
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.decorationVariants).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
   it('gives every decoration a distinct inspectable memory vignette', () => {
     const memories = decorationOrder.map(id => DECORATIONS[id].memory)
