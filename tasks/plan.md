@@ -97,13 +97,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 11: Onboarding, launch hardening and regression confidence
 
-- [ ] Task 28: Reproduce and fix the desktop packaging matrix
+- [x] Task 28: Reproduce and fix the desktop packaging matrix
 - [x] Task 29: Replace static controls documentation with contextual onboarding hints
 - [x] Task 30: Add chapter completion cards with colony unlock summaries
 - [x] Task 31: Polish settler and crew English dialogue for the main loop
 - [x] Task 32: Add an automated renderer performance smoke budget
 - [x] Task 33: Add portable save export and import recovery
-- [ ] Task 34: Complete launch dependency and release automation hardening
+- [x] Task 34: Complete launch dependency and release automation hardening
 
 ### Phase 12: Weather readability and post-launch foundation
 
@@ -116,7 +116,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 39: Add an expedition journal archive
 - [x] Task 40: Add direct fast-travel destination selection
-- [ ] Task 41: Add ambient settler camp activity details
+- [x] Task 41: Add ambient settler camp activity details
 
 ### Checkpoint: Launch confidence
 

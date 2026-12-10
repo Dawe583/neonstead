@@ -652,11 +652,11 @@
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.
 
 **Acceptance criteria:**
-- [ ] Linux AppImage packaging is reproduced locally in a Linux container or VM.
-- [ ] Windows packaging failure is either reproduced or narrowed to a documented platform-specific step.
-- [ ] The fix is isolated in the desktop packaging PR.
-- [ ] Artifact names match the upload paths.
-- [ ] Release docs accurately state what is verified.
+- [x] Linux AppImage packaging is reproduced locally in a Linux container or VM.
+- [x] Windows packaging failure is either reproduced or narrowed to a documented platform-specific step.
+- [x] The fix is isolated in the desktop packaging PR.
+- [x] Artifact names match the upload paths.
+- [x] Release docs accurately state what is verified.
 
 **Verification:** local Linux package build passes, `npm run ci` passes, GitHub packaging matrix status is checked.
 
@@ -778,11 +778,11 @@
 **Description:** Close the remaining dependency audit posture, artifact naming, release tagging and documented rollback/retry flow without claiming unverified platform support.
 
 **Acceptance criteria:**
-- [ ] Dependency audit has either zero actionable high-severity production issues or documented accepted dev-only risk.
-- [ ] Release artifacts use consistent platform/arch/version naming.
-- [ ] Release docs include exact local CI commands and known GitHub/Vercel limitations.
-- [ ] A release checklist links changelog, version, tests and manual matrix.
-- [ ] No release automation publishes artifacts without explicit human triggering.
+- [x] Dependency audit has either zero actionable high-severity production issues or documented accepted dev-only risk.
+- [x] Release artifacts use consistent platform/arch/version naming.
+- [x] Release docs include exact local CI commands and known GitHub/Vercel limitations.
+- [x] A release checklist links changelog, version, tests and manual matrix.
+- [x] No release automation publishes artifacts without explicit human triggering.
 
 **Verification:** audit evidence is recorded, `npm run ci` passes, docs/version tests pass.
 
@@ -926,10 +926,10 @@
 **Description:** Add small deterministic visual activity details around the caravan camp—such as a cooking fire, drying line, crates and lantern glow—so the settlers feel physically embedded in the colony without increasing the NPC simulation or rendering budget.
 
 **Acceptance criteria:**
-- [ ] Camp details appear only after caravan arrival.
-- [ ] Details use cached or atlas-friendly pixel art and do not create per-frame vector redraw pressure.
-- [ ] At least one detail changes by day/night or weather in a deterministic way.
-- [ ] Collision, targeting and existing schedules remain unchanged.
+- [x] Camp details appear only after caravan arrival.
+- [x] Details use cached or atlas-friendly pixel art and do not create per-frame vector redraw pressure.
+- [x] At least one detail changes by day/night or weather in a deterministic way.
+- [x] Collision, targeting and existing schedules remain unchanged.
 
 **Verification:** scene/state tests pass where practical, renderer smoke remains within budget, `npm run ci` passes, manual visual check.
 
