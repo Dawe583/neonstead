@@ -255,6 +255,24 @@ describe('expedition journal', () => {
     expect(complete?.body).toContain('first light')
   })
 
+  it('tracks same-day grand-pattern progress and completion in the casebook', () => {
+    const s = newState()
+    s.day = 10
+    s.frontierSynergy = { solarspur: 10, rootvault: 9, reefpost: 10 }
+    const progress = journalEntries(s).find(entry => entry.id === 'clue-grand-pattern-progress')
+    expect(progress?.kind).toBe('clue')
+    expect(progress?.title).toBe('Grand frontier pattern')
+    expect(progress?.body).toContain('2/6 signs recorded today')
+    expect(progress?.body).toContain('same day')
+    expect(journalEntries(s).some(entry => entry.id === 'clue-grand-pattern')).toBe(false)
+
+    s.grandPatternDay = 10
+    const complete = journalEntries(s).find(entry => entry.id === 'clue-grand-pattern')
+    expect(complete?.title).toBe('Grand frontier complete')
+    expect(complete?.body).toContain('six signs')
+    expect(journalEntries(s).some(entry => entry.id === 'clue-grand-pattern-progress')).toBe(false)
+  })
+
   it('adds exactly one stewardship entry for each commended outer site', () => {
     const s = newState()
     for (const id of frontierCareSiteIds) s.frontierCareStats[id] = { count: 2, commended: true }

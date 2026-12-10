@@ -836,6 +836,38 @@ describe('Frontier care opportunities', () => {
     expect(incomplete.inventory.seed).toBe(0)
   })
 
+  it('recognizes the same-day grand frontier pattern exactly once', () => {
+    const day = Array.from({ length: 90 }, (_, i) => i + 1)
+      .find(value => weatherAt('canopy', value, 22 * 60).kind === 'neon-rain'
+        && ['aurora', 'stormglass'].includes(weatherAt('coast', value, 22 * 60).kind))!
+    const s = newState()
+    s.day = day
+    s.time = 8 * 60
+    s.calibratedDay = day
+    s.frontierTriadDay = day - 1
+    s.outerTriadDay = day - 1
+    for (const id of ['solarspur', 'signalhive', 'sporeloom', 'reefpost', 'tidewell'] as const) s.sites[id] = 'charted'
+    s.sites.rootvault = 'recovered'
+
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    interact(s, { type: 'site-care', id: 'signalhive' })
+    s.time = 22 * 60
+    interact(s, { type: 'site-care', id: 'reefpost' })
+    interact(s, { type: 'site-care', id: 'sporeloom' })
+    const complete = interact(s, { type: 'site-care', id: 'tidewell' })
+    expect(complete).toContain('grand frontier pattern')
+    expect(complete).toContain('+50 XP')
+    expect(s.grandPatternDay).toBe(day)
+    expect(s.xp).toBe(110)
+
+    s.day = day + 3
+    const repeat = interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(repeat).not.toContain('grand frontier pattern')
+    expect(s.grandPatternDay).toBe(day)
+    expect(s.xp).toBe(120)
+  })
+
   it('recognizes the completed frontier triad exactly once in any order', () => {
     const s = newState()
     s.day = 2
@@ -904,6 +936,7 @@ describe('Frontier care opportunities', () => {
       { ...newState(), frontierSynergy: { lantern: 2 } },
       { ...newState(), frontierTriadDay: -1 },
       { ...newState(), outerTriadDay: -1 },
+      { ...newState(), grandPatternDay: -1 },
     ]) {
       vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
       try {
@@ -2051,6 +2084,20 @@ describe('Lumenleaf rain pairing', () => {
     }
   })
 
+
+  it('migrates version 23 saves with empty grand-pattern progress', () => {
+    const legacy = { ...newState(), saveVersion: 23 } as Partial<State>
+    delete legacy.grandPatternDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.grandPatternDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('migrates version 20 saves with unpaired Lumenleaf state', () => {
     const legacy = { ...newState(), saveVersion: 20 } as Partial<State>
     delete legacy.plotPaired
@@ -2857,6 +2904,14 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   outerKael.outerTriadDay = clearDay
   outerKael.day = clearDays.find(day => day % 3 === 2)!
   expect(interact(outerKael, { type: 'crew', id: 'kael' })).toContain('First light')
+
+  const grandLyra = newState()
+  grandLyra.story = 'epilogue'
+  grandLyra.crew.lyra = 0
+  grandLyra.time = 12 * 60
+  grandLyra.grandPatternDay = clearDay
+  grandLyra.day = clearDays.find(day => day % 2 === 1)!
+  expect(interact(grandLyra, { type: 'crew', id: 'lyra' })).toContain('Six signs')
 
   const rainy = newState()
   rainy.story = 'epilogue'

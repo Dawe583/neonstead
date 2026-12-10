@@ -1607,3 +1607,25 @@ Focused tests distinguished dim, maintained and strong states for all three oute
 ### Task 157: Complete outer-lighting docs and CI verification — completed
 
 Changelog, roadmap, plan and task records were aligned with implementation. Full local cloud CI passed before the merge-focused PR was opened.
+
+## Phase 34 backlog briefs
+
+### Task 158: Record grand-pattern completion state — completed
+
+`grandPatternDay` is now part of save schema v24 with versioned migration from v23 and validation coverage. Older saves initialize with no grand-pattern completion while preserving both triad days.
+
+### Task 159: Reward same-day six-sign mastery — completed
+
+Recording the sixth distinct correct sign on the same in-game day now completes the Grand Frontier Pattern exactly once, grants a bounded +50 XP reward and explains the whole-map pattern in care feedback. Later repeated care does not retrigger it.
+
+### Task 160: Surface grand-pattern progress in casebook — completed
+
+The scanner casebook now shows current-day progress as `n/6 signs recorded today` once progress begins, using only same-day signs, and replaces that progress card with a permanent Grand frontier completion clue afterward.
+
+### Task 161: Add grand-pattern crew reaction — completed
+
+Lyra can now recognize the whole-map six-sign pattern in epilogue dialogue without replacing weather, calibration or triad reactions.
+
+### Task 162: Complete grand-pattern verification and docs — completed
+
+Exact-once completion, migration, validation, casebook progress and dialogue were covered by focused tests. Production-browser verification showed the `3/6 signs recorded today` casebook card without overflow, renderer smoke stayed within budget, and documentation/changelog/tasks were aligned before full local cloud CI.

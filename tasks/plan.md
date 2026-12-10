@@ -294,6 +294,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 156: Verify outer lighting states and renderer budget
 - [x] Task 157: Complete outer-lighting docs and CI verification
 
+### Phase 34: Grand frontier pattern
+
+- [x] Task 158: Record grand-pattern completion state
+- [x] Task 159: Reward same-day six-sign mastery
+- [x] Task 160: Surface grand-pattern progress in casebook
+- [x] Task 161: Add grand-pattern crew reaction
+- [x] Task 162: Complete grand-pattern verification and docs
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
