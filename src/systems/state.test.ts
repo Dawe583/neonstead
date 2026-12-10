@@ -1456,7 +1456,9 @@ describe('Sky scanner station', () => {
     expect(interact(s, { type: 'forecast' })).toContain('Six-sign alignment: tonight')
 
     s.grandPatternDay = alignment
-    expect(interact(s, { type: 'forecast' })).toContain('Grand frontier pattern complete')
+    const completeBoard = interact(s, { type: 'forecast' })
+    expect(completeBoard).toContain('Grand frontier pattern complete')
+    expect(completeBoard).toContain('next renewal alignment')
   })
 
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {

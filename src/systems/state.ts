@@ -343,12 +343,13 @@ function scanAdvice(s: State) {
 
 function grandPatternAdvice(s: State) {
   if (!s.frontierTriadDay || !s.outerTriadDay) return ''
-  if (s.grandPatternDay) return 'Grand frontier pattern complete; the board keeps the alignment route as a permanent record.'
   const target = nextGrandPatternNight(s.day, s.time)
-  if (!target) return 'No six-sign alignment appears in the next 14 nights.'
+  const complete = s.grandPatternDay ? 'Grand frontier pattern complete; ' : ''
+  if (!target) return `${complete}No six-sign alignment appears in the next 14 nights.`
   const delta = target - s.day
   const when = delta === 0 ? 'tonight' : delta === 1 ? 'tomorrow night' : `in ${delta} nights`
-  return `Six-sign alignment: ${when}. Sunspire first light; relay, caches and night signs after dark.`
+  const label = s.grandPatternDay ? 'next renewal alignment' : 'Six-sign alignment'
+  return `${complete}${label}: ${when}. Sunspire first light; relay, caches and night signs after dark.`
 }
 
 function wreckInDust(s: State, id: number) {
