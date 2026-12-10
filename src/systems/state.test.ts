@@ -2645,9 +2645,14 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   kael.day = clearDay
   kael.time = 12 * 60
   kael.sites.tidewell = 'recovered'
-  const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
-  expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
-  expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)
+  kael.frontierTriadDay = clearDay
+  const clearDays = Array.from({ length: 40 }, (_, i) => i + 1)
+    .filter(day => weatherAt('flats', day, 12 * 60).kind === 'clear')
+  const kaelLine = (remainder: number) => interact({ ...kael, day: clearDays.find(day => day % 3 === remainder)! }, { type: 'crew', id: 'kael' })
+  expect(kaelLine(1)).toContain('clue-locked cache')
+  expect(kaelLine(2)).toContain('outer pattern')
+  expect(kaelLine(0)).not.toContain('clue-locked cache')
+  expect(kaelLine(0)).not.toContain('outer pattern')
 
   const rainy = newState()
   rainy.story = 'epilogue'

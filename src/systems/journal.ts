@@ -117,7 +117,8 @@ export function journalEntries(s: State): JournalEntry[] {
       body: chartedCareSites.map(id => {
         const readyIn = frontierCareReadyIn(s, id)
         const status = readyIn ? `ready in ${readyIn} day${readyIn === 1 ? '' : 's'}` : careSynergyKind(s, id) ? 'bonus active' : 'ready, no bonus'
-        return `${names[id]}: ${status}.`
+        const progress = s.frontierSynergy[id] ? 'sign recorded' : 'sign unrecorded'
+        return `${names[id]}: ${status}; ${progress}.`
       }).join(' '),
     })
   }

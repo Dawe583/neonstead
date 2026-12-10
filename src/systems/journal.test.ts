@@ -195,6 +195,11 @@ describe('expedition journal', () => {
     expect(active?.kind).toBe('clue')
     expect(active?.meta).toBe('Scanner casebook')
     expect(active?.body).toContain('Signal Hive care: bonus active')
+    expect(active?.body).toContain('sign unrecorded')
+
+    s.frontierSynergy.signalhive = 20
+    const recordedReady = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')
+    expect(recordedReady?.body).toContain('bonus active; sign recorded')
 
     s.frontierCare.signalhive = 20
     const cooldown = journalEntries(s).find(entry => entry.id === 'clue-care-synergy')

@@ -785,6 +785,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'lyra' && s.calibratedDay === s.day) lines.push('The relay phase you calibrated is holding the scan carrier steady. Weather is not noise when you know how to read it.')
         if (a.id === 'nova' && s.nurseryPaired) lines.push('That Emberroot pairing is sound practice. Warm dust-static before watering, stronger roots after morning.')
         if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
+        if (a.id === 'kael' && s.frontierTriadDay) lines.push('You read the whole outer pattern, not just one cache. Repeater, rain and charged lens—that is frontier logic done properly.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
