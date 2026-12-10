@@ -2686,6 +2686,21 @@ describe('Relay road fast travel', () => {
     expect(s.time).toBe(time + 45)
   })
 
+  it('lets correct same-day relay calibration shorten route guidance by five minutes', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    expect(travelTimeMinutes(s)).toBe(45)
+    s.calibratedDay = s.day
+    expect(travelTimeMinutes(s)).toBe(40)
+    expect(actionLabel(s, { type: 'travel' })).toBe('Travel to Ion Coast · 40m')
+    expect(travelRoutePreview(s, 'coast')!.minutes).toBe(40)
+    s.arkProjects.push('shuttleBay')
+    expect(travelTimeMinutes(s)).toBe(25)
+    s.calibratedDay = 0
+    expect(travelTimeMinutes(s)).toBe(30)
+  })
+
   it('previews deterministic destination night weather and correct travel time', () => {
     const s = newState()
     s.structures.push('relay')

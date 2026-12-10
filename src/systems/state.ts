@@ -277,7 +277,7 @@ function nextTravelZone(s: State) {
 }
 
 export function travelTimeMinutes(s: State) {
-  return s.arkProjects.includes('shuttleBay') ? 30 : 45
+  return (s.arkProjects.includes('shuttleBay') ? 30 : 45) - Number(s.calibratedDay === s.day) * 5
 }
 
 export function travelRoutePreview(s: State, zone: Zone) {
