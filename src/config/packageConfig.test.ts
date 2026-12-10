@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import packageConfig from '../../package.json'
 
@@ -14,7 +17,10 @@ it('keeps production dependency audit enforcement in local CI', () => {
 })
 
 it('uses the generated platform icons for desktop packages', () => {
-  expect(packageConfig.build.mac.icon).toBe('desktop/icon.icns')
-  expect(packageConfig.build.win.icon).toBe('desktop/icon.ico')
-  expect(packageConfig.build.linux.icon).toBe('desktop/icon.png')
+  expect(packageConfig.build.mac.icon).toBe('build/icon.icns')
+  expect(packageConfig.build.win.icon).toBe('build/icon.ico')
+  expect(packageConfig.build.linux.icon).toBe('build/icon.png')
+  for (const icon of [packageConfig.build.mac.icon, packageConfig.build.win.icon, packageConfig.build.linux.icon]) {
+    expect(existsSync(resolve(process.cwd(), icon))).toBe(true)
+  }
 })

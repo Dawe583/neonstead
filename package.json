@@ -60,17 +60,17 @@
       "category": "Game",
       "syncDesktopName": true,
       "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
-      "icon": "desktop/icon.png"
+      "icon": "build/icon.png"
     },
     "win": {
       "target": "nsis",
       "artifactName": "${productName}-${version}-windows-${arch}-setup.${ext}",
-      "icon": "desktop/icon.ico"
+      "icon": "build/icon.ico"
     },
     "npmRebuild": false,
     "mac": {
       "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
-      "icon": "desktop/icon.icns"
+      "icon": "build/icon.icns"
     }
   },
   "overrides": {
