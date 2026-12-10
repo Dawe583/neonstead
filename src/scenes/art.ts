@@ -1,6 +1,6 @@
 import type Phaser from 'phaser'
-import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
-import type { DecorationId, Structure, Tier } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder } from '../data/colony'
+import type { DecorationId, DecorationVariantId, Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
@@ -1019,7 +1019,8 @@ function constructionFrame(r: Ink) {
 }
 
 
-function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
+function decorationArt(r: Ink, id: DecorationId, placed: boolean, variant: DecorationVariantId = 'ember') {
+  const palette = DECORATION_VARIANTS[variant]
   const alpha = placed ? 1 : .5
   const wood = placed ? 0x8f6a50 : 0x625a80
   const trim = placed ? 0xe5ad62 : 0x7fe6d0
@@ -1043,11 +1044,11 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
       const sag = -20 + Math.round((12 - Math.abs(x)) / 4)
       r(0x2a2433, x, sag + 1, 1, 2, alpha)
       r(0x2a2433, x - 2, sag + 2, 5, 1, alpha)
-      r(placed ? 0xffc674 : 0x625a80, x - 2, sag + 3, 5, 4, alpha)
-      r(placed ? 0xe58d52 : 0x4a4462, x - 1, sag + 6, 3, 1, alpha)
+      r(placed ? palette.lantern : 0x625a80, x - 2, sag + 3, 5, 4, alpha)
+      r(placed ? shade(palette.lantern, -.25) : 0x4a4462, x - 1, sag + 6, 3, 1, alpha)
       if (placed) {
-        r(0xfff1bb, x - 1, sag + 4, 3, 2)
-        r(0xffc674, x - 4, sag + 4, 9, 2, .16)
+        r(palette.highlight, x - 1, sag + 4, 3, 2)
+        r(palette.glow, x - 4, sag + 4, 9, 2, .16)
       }
     }
   } else if (id === 'memorialPlanter') {
@@ -1056,7 +1057,7 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
     r(shade(wood, .22), -11, -8, 22, 1, alpha)
     r(shade(wood, -.24), -11, -3, 22, 1, alpha)
     r(0x392632, -9, -7, 18, 4, alpha)
-    const petals = placed ? [0xff9fbc, 0xffd071, 0x9ff6dc, 0xd7a8ff] : [0x625a80, 0x625a80, 0x625a80, 0x625a80]
+    const petals = placed ? [palette.accent, palette.secondary, palette.signal, palette.violet] : [0x625a80, 0x625a80, 0x625a80, 0x625a80]
     for (let i = 0; i < 6; i++) {
       const x = -8 + i * 3
       const h = 4 + (i % 2)
@@ -1065,7 +1066,7 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
       const color = petals[i % petals.length]
       r(color, x - 1, -9 - h, 3, 1, alpha)
       r(color, x, -10 - h, 1, 3, alpha)
-      if (placed) r(0xfff4e0, x, -9 - h, 1, 1)
+      if (placed) r(palette.highlight, x, -9 - h, 1, 1)
     }
   } else if (id === 'memoryBench') {
     for (const x of [-11, 8]) {
@@ -1081,42 +1082,42 @@ function decorationArt(r: Ink, id: DecorationId, placed: boolean) {
       r(row === 1 ? shade(wood, .18) : wood, -10, -19 + row * 4, 20, 2, alpha)
     }
     if (placed) {
-      r(0xff9fbc, -5, -15, 8, 2)
-      r(0xd7a8ff, -4, -16, 5, 1)
-      r(0xcde992, 6, -14, 2, 2)
+      r(palette.accent, -5, -15, 8, 2)
+      r(palette.violet, -4, -16, 5, 1)
+      r(palette.leaf, 6, -14, 2, 2)
     }
   } else if (id === 'beaconWindchime') {
     r(0x2a2433, -1, -28, 4, 29, alpha)
     r(wood, 0, -28, 2, 28, alpha)
     r(0x2a2433, -10, -29, 22, 3, alpha)
     r(trim, -9, -28, 20, 1, alpha)
-    const chimes = placed ? [0x79e6dc, 0xffd071, 0xd7a8ff] : [0x625a80, 0x625a80, 0x625a80]
+    const chimes = placed ? [palette.signal, palette.secondary, palette.violet] : [0x625a80, 0x625a80, 0x625a80]
     for (const [index, x] of [-7, 0, 7].entries()) {
       r(0x2a2433, x, -27, 1, 5 + index, alpha)
       r(chimes[index], x - 1, -22 + index, 3, 8 - index, alpha)
       r(shade(chimes[index], -.25), x + 1, -22 + index, 1, 8 - index, alpha)
-      if (placed) r(0xfff1bb, x, -20 + index, 1, 2)
+      if (placed) r(palette.highlight, x, -20 + index, 1, 2)
     }
     if (placed) {
-      r(0x79e6dc, -5, -12, 3, 1, .5)
-      r(0xd7a8ff, 4, -13, 3, 1, .45)
+      r(palette.signal, -5, -12, 3, 1, .5)
+      r(palette.violet, 4, -13, 3, 1, .45)
     }
   } else {
     r(0x2a2433, -1, -27, 4, 28, alpha)
     r(wood, 0, -27, 2, 27, alpha)
     r(trim, -2, -28, 6, 1, alpha)
-    const cloth = placed ? 0x79e6dc : 0x625a80
-    const shadeCloth = placed ? 0x3f9f9a : 0x4a4462
+    const cloth = placed ? palette.signal : 0x625a80
+    const shadeCloth = placed ? shade(palette.signal, -.35) : 0x4a4462
     for (let row = 0; row < 9; row++) {
       const width = 15 - row
       r(row < 6 ? cloth : shadeCloth, 3, -26 + row, width, 1, alpha)
     }
-    r(0xffd071, 4, -24, 4, 1, alpha)
-    r(0xffd071, 4, -21, 6, 1, alpha)
-    r(0xffd071, 4, -18, 4, 1, alpha)
+    r(palette.secondary, 4, -24, 4, 1, alpha)
+    r(palette.secondary, 4, -21, 6, 1, alpha)
+    r(palette.secondary, 4, -18, 4, 1, alpha)
     if (placed) {
-      r(0xfff1bb, 3, -26, 1, 9, .35)
-      r(0x79e6dc, 7, -16, 3, 1, .45)
+      r(palette.highlight, 3, -26, 1, 9, .35)
+      r(palette.signal, 7, -16, 3, 1, .45)
     }
   }
 }
@@ -1168,7 +1169,10 @@ export class ObjectLayer {
     this.caravanCamp = this.image(...at({ x: 37, y: 33 }), 'caravan-camp-day', 36 / 42).setVisible(false)
     const decorations = {} as Record<DecorationId, Phaser.GameObjects.Image>
     for (const id of decorationOrder) {
-      for (const placed of [false, true]) paint(scene, `decoration-${id}-${placed}`, 44, 34, 22, 28, r => decorationArt(r, id, placed), { shadow: [0, 0, 13, 2] })
+      paint(scene, `decoration-${id}-false`, 44, 34, 22, 28, r => decorationArt(r, id, false), { shadow: [0, 0, 13, 2] })
+      for (const variant of decorationVariantOrder) {
+        paint(scene, `decoration-${id}-true-${variant}`, 44, 34, 22, 28, r => decorationArt(r, id, true, variant), { shadow: [0, 0, 13, 2] })
+      }
       decorations[id] = this.image(...at(DECORATIONS[id]), `decoration-${id}-false`, 28 / 34).setVisible(false)
     }
     this.decorations = decorations
@@ -1203,7 +1207,8 @@ export class ObjectLayer {
     this.plot.setTexture(`plot-${s.plot}`)
     const decorated = caravanArrived(s)
     for (const id of decorationOrder) {
-      this.decorations[id].setTexture(`decoration-${id}-${s.decorations.includes(id)}`)
+      const placed = s.decorations.includes(id)
+      this.decorations[id].setTexture(placed ? `decoration-${id}-true-${s.decorationVariants[id] ?? 'ember'}` : `decoration-${id}-false`)
       this.decorations[id].setVisible(decorated)
     }
     this.syncCampAmbience(s)

@@ -1,8 +1,8 @@
 import Phaser from 'phaser'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
-import { CAMP, CREW, DECORATIONS, PLOT, STRUCTURES, WRECKS, crewOrder } from '../data/colony'
-import type { CrewId } from '../data/colony'
+import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, STRUCTURES, WRECKS, crewOrder, decorationOrder } from '../data/colony'
+import type { CrewId, DecorationId } from '../data/colony'
 import { SITES } from '../data/expedition'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
@@ -35,6 +35,10 @@ import { hash, paint } from './pixels'
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const CULL = 128
+function decorationOrderKey(s: State) {
+  return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
+}
+
 const sparkColors: Partial<Record<Cue, number>> = {
   recruit: 0xffc991, salvage: 0xfbc291, build: 0xffd3a1, tend: 0xc7ad88,
   water: 0x95e8df, harvest: 0xcde992, rest: 0xffc187, eat: 0xcde992,
@@ -785,7 +789,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private dynamicLights(time: number) {
-    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(',')].join('|')
+    const variantKey = decorationOrderKey(this.s)
+    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey].join('|')
     if (key !== this.dynamicLightKey) {
       this.dynamicLightKey = key
       this.dynamicLightCache = []
@@ -803,6 +808,7 @@ export class ColonyScene extends Phaser.Scene {
       const w = world(p)
       lights.push({ x: w.x + dx, y: w.y + dy, radius, color, intensity, flicker })
     }
+    const palette = (id: DecorationId) => DECORATION_VARIANTS[this.s.decorationVariants[id] ?? 'ember']
     at(CAMP, 6, 0, 70, 0xffa860, 1.1, 1)
     at(CAMP, 17, -10, 26, 0xffc074, .8)
     if (this.s.structures.includes('habitat')) { at(STRUCTURES.habitat, -6, -10, 46, 0xffc074); at(STRUCTURES.habitat, 7, -6, 26, 0x7fe6d0, .7) }
@@ -823,15 +829,15 @@ export class ColonyScene extends Phaser.Scene {
       at(ARK, 43, -42, 41, 0xffd18e, .8)
     }
     if (this.s.decorations.includes('waylights')) {
-      at(DECORATIONS.waylights, -8, -15, 20, 0xffc074, .75)
-      at(DECORATIONS.waylights, 0, -14, 22, 0xffc074, .8)
-      at(DECORATIONS.waylights, 8, -15, 20, 0xffc074, .75)
+      at(DECORATIONS.waylights, -8, -15, 20, palette('waylights').glow, .75)
+      at(DECORATIONS.waylights, 0, -14, 22, palette('waylights').glow, .8)
+      at(DECORATIONS.waylights, 8, -15, 20, palette('waylights').glow, .75)
     }
-    if (this.s.decorations.includes('memorialPlanter')) at(DECORATIONS.memorialPlanter, 0, -12, 22, 0xff9fbc, .45)
-    if (this.s.decorations.includes('signalBanner')) at(DECORATIONS.signalBanner, 5, -20, 24, 0x79e6dc, .65)
+    if (this.s.decorations.includes('memorialPlanter')) at(DECORATIONS.memorialPlanter, 0, -12, 22, palette('memorialPlanter').accent, .45)
+    if (this.s.decorations.includes('signalBanner')) at(DECORATIONS.signalBanner, 5, -20, 24, palette('signalBanner').signal, .65)
     if (this.s.decorations.includes('beaconWindchime')) {
-      at(DECORATIONS.beaconWindchime, -6, -18, 18, 0x79e6dc, .5)
-      at(DECORATIONS.beaconWindchime, 7, -17, 18, 0xd7a8ff, .45)
+      at(DECORATIONS.beaconWindchime, -6, -18, 18, palette('beaconWindchime').signal, .5)
+      at(DECORATIONS.beaconWindchime, 7, -17, 18, palette('beaconWindchime').violet, .45)
     }
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
