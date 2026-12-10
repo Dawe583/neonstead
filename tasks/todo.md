@@ -913,6 +913,32 @@ Steps:
 
 ---
 
+
+## Task 52: Expand placeable colony decorations
+
+Goal: give the living colony a broader cosmetic personalization set without adding progression pressure.
+
+Behavior:
+
+- Add a Memory bench and Beacon windchime as fixed-place decorations after caravan arrival.
+- Both use thematic material costs, persistent save state, journal entries, ghost/placed art variants and epilogue objective progress automatically.
+- Both plots are walkable, nonblocking and visually distinct from existing structures/decorations.
+- The Beacon windchime contributes subtle nighttime lighting; the Memory bench remains a quieter low-profile object.
+
+Verification:
+
+- Unit tests cover target positions, placement costs/persistence, objective totals and migration validation through the expanded decoration set.
+- Production browser verification confirms overview/close-up art, targeting and lighting.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Extend decoration data and expectations.
+- Add pixel-art variants and lighting.
+- Verify production placement/art and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.

@@ -130,6 +130,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 49: Archive completed Ark restoration projects
 - [x] Task 50: Give decoration placement distinct feedback
 - [x] Task 51: Show journal filter entry counts
+- [ ] Task 52: Expand placeable colony decorations
 
 ### Checkpoint: Launch confidence
 
