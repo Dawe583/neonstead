@@ -1758,15 +1758,15 @@ Cover dormant, one-triad, simultaneous-triad and production-report behavior with
 
 ## Phase 42 backlog briefs
 
-### Task 191: Add Dustglass Heliograph expedition content and art
+### Task 191: Add Dustglass Heliograph expedition content and art — completed
 
 Add the far-dunes site, field record, cache loot/copy, accent color and distinctive hard-edged pixel-art mirrorfield silhouette. Keep it consistent with existing expedition scale and renderer batching.
 
-### Task 192: Implement first-light ember-dust cache logic
+### Task 192: Implement first-light ember-dust cache logic — completed
 
 The cache lock should open only when local dunes weather is ember dust during first light. Ordinary first light, ember-dust afternoons and other weather must stay closed; repeated wrong attempts should escalate the existing hint.
 
-### Task 193: Surface the heliograph clue in the scanner casebook
+### Task 193: Surface the heliograph clue in the scanner casebook — completed
 
 Extend cache clues and compact cache labels so charted players can tell the current sign is open, closed or recovered without changing scanner coverage or triad logic.
 

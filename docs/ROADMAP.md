@@ -684,22 +684,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Scanner-casebook stewardship copy summarizes full resonance as active or dormant beside the two per-triad states.
 - No save state, cooldown, sign, network activation or Grand Pattern behavior changed.
 
-### R34 · Dustglass Heliograph — active expansion
+### R34 · Dustglass Heliograph — completed
 
 **Goal:** expand the outer frontier with a new standalone logic expedition that combines time-of-day and weather deduction instead of reusing an existing cache rule.
 
-**Planned scope**
+**Implemented**
 
-- Add the Dustglass Heliograph landmark in the far Copper Expanse with a field record, hidden cache, distinctive pixel-art silhouette and compact scanner-casebook clue.
+- Added the Dustglass Heliograph landmark in the far Copper Expanse with a field record, hidden cache, distinctive pixel-art mirrorfield silhouette and compact scanner-casebook clue.
 - Its cache opens only while first light crosses local ember dust; ordinary mornings, ember-dust afternoons and clear first light remain closed.
-- Keep the site outside the existing six-sign triads so it expands exploration without altering network resonance or Grand Pattern behavior.
-- Verify deterministic lock states, recovery, casebook copy, production rendering and renderer budget.
-
-**Exit criteria**
-
-- The cache is recoverable only under the intended time plus weather combination.
-- Existing expeditions, saves, networks and renderer smoke behavior remain unchanged.
-- Full local cloud CI passes before merge.
+- The site stays outside the existing six-sign triads, expanding exploration without altering network resonance or Grand Pattern behavior.
+- Deterministic lock states, recovery, casebook copy and production rendering are covered; renderer budget remains unchanged.
 
 ### Post-launch expansion candidates
 
