@@ -304,10 +304,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 35: Grand-pattern forecasting
 
-- [ ] Task 163: Add deterministic six-sign alignment helper
-- [ ] Task 164: Surface alignment forecasts on the planning board
-- [ ] Task 165: Distinguish locked, complete and no-alignment states
-- [ ] Task 166: Verify grand-pattern forecasts in production UI
+- [x] Task 163: Add deterministic six-sign alignment helper
+- [x] Task 164: Surface alignment forecasts on the planning board
+- [x] Task 165: Distinguish locked, complete and no-alignment states
+- [x] Task 166: Verify grand-pattern forecasts in production UI
 - [ ] Task 167: Complete grand-pattern forecast docs and CI
 
 ### Checkpoint: Launch confidence
