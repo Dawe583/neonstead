@@ -808,6 +808,34 @@ describe('Frontier care opportunities', () => {
     expect(frontierNetworkActive(incompleteOuter, 'solarspur')).toBe(false)
   })
 
+  it('produces bounded dawn resources only from active outer network links', () => {
+    const s = newState()
+    s.day = 10
+    s.outerTriadDay = 9
+    s.frontierSynergy = { solarspur: 10, rootvault: 9, reefpost: 9 }
+    s.inventory.seed = 0
+    const morning = interact(s, { type: 'camp', ...CAMP })
+    expect(s.day).toBe(11)
+    expect(s.inventory.circuit).toBe(1)
+    expect(s.inventory.crop).toBe(1)
+    expect(s.inventory.seed).toBe(1)
+    expect(morning).toContain('+1 Circuit from the Sunspire network')
+    expect(morning).toContain('+1 Lumenleaf from the Rootvault network')
+    expect(morning).toContain('+1 Glowseed from the Reeflight network')
+    expect(frontierNetworkActive(s, 'reefpost')).toBe(true)
+    s.frontierSynergy.reefpost = 7
+    expect(frontierNetworkActive(s, 'reefpost')).toBe(false)
+
+    const incomplete = newState()
+    incomplete.day = 10
+    incomplete.frontierSynergy = { solarspur: 10, rootvault: 10, reefpost: 10 }
+    incomplete.inventory.seed = 0
+    interact(incomplete, { type: 'camp', ...CAMP })
+    expect(incomplete.inventory.circuit).toBe(0)
+    expect(incomplete.inventory.crop).toBe(0)
+    expect(incomplete.inventory.seed).toBe(0)
+  })
+
   it('recognizes the completed frontier triad exactly once in any order', () => {
     const s = newState()
     s.day = 2

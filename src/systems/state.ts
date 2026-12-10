@@ -1282,10 +1282,13 @@ function nextDay(s: State) {
   const signalNetwork = frontierNetworkActive(s, 'signalhive') ? 1 : 0
   const sporeNetwork = frontierNetworkActive(s, 'sporeloom') ? 1 : 0
   const tideNetwork = frontierNetworkActive(s, 'tidewell') ? 1 : 0
+  const sunNetwork = frontierNetworkActive(s, 'solarspur') ? 1 : 0
+  const rootNetwork = frontierNetworkActive(s, 'rootvault') ? 1 : 0
+  const reefNetwork = frontierNetworkActive(s, 'reefpost') ? 1 : 0
   s.inventory.alloy += alloy + hauling + signalNetwork
-  s.inventory.circuit += circuit + tideNetwork
-  s.inventory.crop += meal + preserved + arkGrown + sporeNetwork
-  s.inventory.seed += propagated
+  s.inventory.circuit += circuit + tideNetwork + sunNetwork
+  s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork
+  s.inventory.seed += propagated + reefNetwork
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
   for (const id of completed) delete s.construction[id]
@@ -1308,6 +1311,9 @@ function nextDay(s: State) {
     signalNetwork ? text('production.signalNetwork') : '',
     sporeNetwork ? text('production.sporeNetwork') : '',
     tideNetwork ? text('production.tideNetwork') : '',
+    sunNetwork ? text('production.sunNetwork') : '',
+    rootNetwork ? text('production.rootNetwork') : '',
+    reefNetwork ? text('production.reefNetwork') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',
