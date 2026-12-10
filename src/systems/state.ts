@@ -321,6 +321,7 @@ const crewReady = (s: State, id: CrewId) => id === 'kael'
   || ((id === 'lyra' || id === 'jax') && built(s, 'condenser'))
 const nextStoryStructure = (s: State) => structureOrder.find(id => !built(s, id))
 export const colonyUnlocked = (s: State) => s.story !== 'landing'
+export const sheltersSecured = (s: State) => s.securedDay === s.day
 export const readyToBuild = (s: State, id: Structure) => built(s, id)
   ? colonyUnlocked(s) && nextTier(s, id) !== undefined
   : !structureOrder.includes(id) ? colonyUnlocked(s)
@@ -549,7 +550,7 @@ export function actionLabel(s: State, a: Action): string {
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelMinutes(s) }) : text('action.travelOffline')
   }
   if (a.type === 'secure') {
-    if (s.securedDay === s.day) return text('action.secureCooldown')
+    if (sheltersSecured(s)) return text('action.secureCooldown')
     const forecast = text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind)
     return text('action.secureReady', { forecast })
   }
@@ -818,7 +819,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'secure') {
     if (!built(s, 'habitat')) return report('The Field Habitat is not online.')
-    if (s.securedDay === s.day) return report('The shelters are already secured for tonight.', 'build')
+    if (sheltersSecured(s)) return report('The shelters are already secured for tonight.', 'build')
     if (!s.inventory.alloy) return report('You need 1 Alloy for braces, seals and shutter pins.')
     s.inventory.alloy--
     s.securedDay = s.day
@@ -1035,7 +1036,7 @@ export function tick(s: State, seconds: number) {
 }
 
 function nextDay(s: State) {
-  const secured = s.securedDay === s.day
+  const secured = sheltersSecured(s)
   s.day++
   if (s.plot === 'watered') s.plot = 'ripe'
   if (s.nursery === 'watered') s.nursery = 'ripe'

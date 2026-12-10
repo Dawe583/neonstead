@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -559,6 +559,17 @@ describe('Weather preparation', () => {
     const unpreparedMorning = interact(unprepared, { type: 'camp' })
     expect(unprepared.inventory[item]).toBe(unpreparedBefore)
     expect(unpreparedMorning).not.toContain(productionText)
+  })
+
+  it('exposes a same-day shelter shutter state that clears after the protected night', () => {
+    const s = newState()
+    s.structures.push('habitat')
+    s.inventory.alloy = 1
+    expect(sheltersSecured(s)).toBe(false)
+    interact(s, { type: 'secure' })
+    expect(sheltersSecured(s)).toBe(true)
+    interact(s, { type: 'camp' })
+    expect(sheltersSecured(s)).toBe(false)
   })
 
   it('migrates version 7 saves with shelter preparation available', () => {

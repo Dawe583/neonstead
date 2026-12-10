@@ -5,7 +5,7 @@ import { siteGround } from '../data/expedition'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { caravanCampVariant } from '../systems/camp'
-import { TILE, caravanArrived, colonyUnlocked, structureTier, world } from '../systems/state'
+import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
 import { blockLights, blockSprite } from './buildings'
 import { disk, hash, paint, shade } from './pixels'
@@ -1019,6 +1019,25 @@ function constructionFrame(r: Ink) {
 }
 
 
+function shelterShutterArt(r: Ink) {
+  const metal = 0x69717f
+  const brace = 0x9b8265
+  const seal = 0x79e6dc
+  r(0x2a2433, -24, -39, 48, 4, .82)
+  r(brace, -23, -38, 46, 2, .92)
+  for (const x of [-20, -8, 6, 18]) {
+    r(0x2a2433, x - 1, -37, 4, 31, .78)
+    r(metal, x, -36, 2, 30, .9)
+    r(brace, x - 1, -19, 4, 2, .9)
+  }
+  r(0x2a2433, -9, -16, 18, 13, .84)
+  r(metal, -8, -15, 16, 11, .9)
+  for (let y = -14; y <= -7; y += 3) r(0x4b5267, -8, y, 16, 1, .9)
+  r(seal, -6, -5, 12, 1, .65)
+  r(0xffd071, -10, -18, 2, 2, .75)
+  r(0xffd071, 8, -18, 2, 2, .75)
+}
+
 function decorationArt(r: Ink, id: DecorationId, placed: boolean, variant: DecorationVariantId = 'ember') {
   const palette = DECORATION_VARIANTS[variant]
   const alpha = placed ? 1 : .5
@@ -1189,6 +1208,7 @@ export class ObjectLayer {
   private pads: Record<Structure, Phaser.GameObjects.Image>
   private buildings: Record<Structure, Phaser.GameObjects.Image>
   private scaffolding: Record<Structure, Phaser.GameObjects.Image>
+  private shutters: Record<Structure, Phaser.GameObjects.Image>
   private plot: Phaser.GameObjects.Image
   private decorations: Record<DecorationId, Phaser.GameObjects.Image>
 
@@ -1207,7 +1227,9 @@ export class ObjectLayer {
     const pads = {} as Record<Structure, Phaser.GameObjects.Image>
     const buildings = {} as Record<Structure, Phaser.GameObjects.Image>
     const scaffolding = {} as Record<Structure, Phaser.GameObjects.Image>
+    const shutters = {} as Record<Structure, Phaser.GameObjects.Image>
     const scaffoldKey = paint(scene, 'construction-frame', 64, 84, 32, 74, constructionFrame, { outline: false })
+    const shutterKey = paint(scene, 'shelter-shutters', 64, 84, 32, 74, shelterShutterArt, { outline: false })
     for (const id of facilityOrder) {
       const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
       const [x, y] = at(STRUCTURES[id])
@@ -1215,10 +1237,12 @@ export class ObjectLayer {
       for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
       buildings[id] = scene.add.image(x, y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(y)
       scaffolding[id] = scene.add.image(x, y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(y + 1).setVisible(false)
+      shutters[id] = scene.add.image(x, y, shutterKey).setOrigin(.5, 74 / 84).setDepth(y + 2).setVisible(false)
     }
     this.pads = pads
     this.buildings = buildings
     this.scaffolding = scaffolding
+    this.shutters = shutters
     const campKey = paint(scene, 'camp', 44, 28, 22, 22, camp, { shadow: [0, 0, 18, 3] })
     this.image(...at(CAMP), campKey, 22 / 28)
     for (const variant of ['day', 'night', 'weather'] as const) {
@@ -1260,6 +1284,7 @@ export class ObjectLayer {
       if (tier) this.buildings[id].setTexture(`building-${id}-${tier}`)
       this.buildings[id].setVisible(tier > 0)
       this.scaffolding[id].setVisible(tier > 0 && s.construction[id] !== undefined)
+      this.shutters[id].setVisible(tier > 0 && sheltersSecured(s))
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
     this.plot.setTexture(`plot-${s.plot}`)
