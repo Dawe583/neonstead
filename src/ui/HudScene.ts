@@ -16,6 +16,7 @@ import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindA
 import type { InputAction } from '../systems/input'
 import { translate } from '../systems/i18n'
 import type { TranslationKey } from '../systems/i18n'
+import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier } from '../systems/state'
@@ -947,7 +948,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = `neonstead-expedition-slot-${slot}.json`
+    anchor.download = portableSaveFilename(slot, APP_VERSION)
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
