@@ -190,6 +190,7 @@ const en = {
   'action.build': 'Build {name} {tier} · {cost}',
   'action.upgrade': 'Upgrade {name} {tier} · {cost}',
   'action.salvage': 'Salvage wreck',
+  'action.salvageDust': 'Salvage wreck · +1 Alloy dust bonus',
   'action.activateRollCall': 'Send the Ark’s roll call',
   'action.activateAnswer': 'Answer the signal',
   'action.condenseReady': 'Fill canteen · +{energy} energy',

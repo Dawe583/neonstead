@@ -1637,3 +1637,12 @@ it('lets ember dust expose extra alloy while salvaging', () => {
   expect(text).toMatch(/ember dust/i)
   expect(text).toContain(`${WRECKS[0].alloy + 1} Alloy`)
 })
+
+it('previews the ember dust salvage bonus in the action label', () => {
+  const s = newState()
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+  expect(actionLabel(s, { type: 'salvage', id: 0 })).toBe('Salvage wreck · +1 Alloy dust bonus')
+  s.day = 8
+  expect(actionLabel(s, { type: 'salvage', id: 0 })).toBe('Salvage wreck')
+})

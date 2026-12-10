@@ -418,7 +418,7 @@ export function actionLabel(s: State, a: Action): string {
     if (!tier || !readyToBuild(s, a.id)) return text('action.inspect', { name: structureDisplayName(a.id) })
     return text(tier === 1 ? 'action.build' : 'action.upgrade', { name: structureDisplayName(a.id), tier: tierLabel[tier], cost: formatCost(projectCost(s, a.id, tier)) })
   }
-  if (a.type === 'salvage') return text('action.salvage')
+  if (a.type === 'salvage') return text(weatherAt('flats', s.day, s.time).kind === 'ember-dust' ? 'action.salvageDust' : 'action.salvage')
   if (a.type === 'camp') return text('action.camp')
   if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
