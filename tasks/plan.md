@@ -176,11 +176,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 19: Light logic of the frontier
 
-- [ ] Task 83: Add relay phase calibration puzzles
-- [ ] Task 84: Add clue-driven expedition cache locks
-- [ ] Task 85: Add a scanner deduction casebook
-- [ ] Task 86: Add greenhouse seed pairing logic
-- [ ] Task 87: Add layered puzzle hint feedback
+- [x] Task 83: Add relay phase calibration puzzles
+- [x] Task 84: Add clue-driven expedition cache locks
+- [x] Task 85: Add a scanner deduction casebook
+- [x] Task 86: Add greenhouse seed pairing logic
+- [x] Task 87: Add layered puzzle hint feedback
 
 ### Checkpoint: Launch confidence
 
