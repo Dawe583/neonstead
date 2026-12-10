@@ -76,6 +76,16 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+  if (s.structures.includes('greenhouse') && s.scannedDay) {
+    entries.push({
+      id: 'clue-greenhouse-pairing',
+      kind: 'clue',
+      title: 'Emberroot weather pairing',
+      meta: 'Scanner casebook',
+      body: 'Emberseed answers ember-dust static. Planting while dust warms the greenhouse glass lets the roots thicken; other weather keeps the normal harvest.',
+    })
+  }
+
   const cacheClues = {
     solarspur: 'The striped service pallet follows the eastern array panels. Open it with first light, after the panels wake and before the charge disperses.',
     rootvault: 'The cache answer is sequence, not force: clear the old irrigation arch first, then return to the buried cuttings southwest of it.',

@@ -131,7 +131,7 @@ describe('expedition journal', () => {
     expect(journalEntries(newState()).some(entry => entry.kind === 'clue')).toBe(false)
 
     const s = newState()
-    s.structures.push('relay')
+    s.structures.push('relay', 'greenhouse')
     s.scannedDay = s.day
     s.sites.solarspur = 'charted'
     s.sites.rootvault = 'charted'
@@ -139,6 +139,7 @@ describe('expedition journal', () => {
     const clues = journalEntries(s).filter(entry => entry.kind === 'clue')
     expect(clues.map(entry => entry.id)).toEqual([
       'clue-relay-phase',
+      'clue-greenhouse-pairing',
       'clue-cache-solarspur',
       'clue-cache-rootvault',
       'clue-cache-reefpost',
@@ -146,9 +147,10 @@ describe('expedition journal', () => {
     expect(clues[0].meta).toBe('Scanner casebook')
     expect(clues[0].body).toContain('cyan')
     expect(clues[0].body).toContain('amber')
-    expect(clues[1].body).toContain('first light')
-    expect(clues[2].body).toContain('irrigation arch')
-    expect(clues[3].body).toContain('green flashes')
+    expect(clues[1].body).toContain('ember-dust static')
+    expect(clues[2].body).toContain('first light')
+    expect(clues[3].body).toContain('irrigation arch')
+    expect(clues[4].body).toContain('green flashes')
   })
 
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {

@@ -49,6 +49,7 @@ export type State = {
   frontierCare: Partial<Record<FrontierCareSiteId, number>>
   frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
   nursery: Plot
+  nurseryPaired: boolean
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
   arkReflection: boolean
@@ -57,7 +58,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 18
+export const SAVE_VERSION = 19
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -67,7 +68,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -1021,7 +1022,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.nursery === 'tilled') {
       s.inventory.emberSeed--
       s.nursery = 'planted'
-      return report('Emberseed planted. Water it from the condenser.', 'tend')
+      s.nurseryPaired = weatherAt('flats', s.day, s.time).kind === 'ember-dust'
+      if (s.nurseryPaired) return report('Emberseed planted. dust-static warms the nursery glass and the seed settles deep. Water it from the condenser.', 'tend')
+      return report('Emberseed planted. The seed rests normally; the greenhouse glass is cool and clear instead of dust-warmed. Water it from the condenser.', 'tend')
     }
     if (s.nursery === 'planted') {
       if (structureTier(s, 'condenser') === 3) {
@@ -1032,12 +1035,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       return report('Emberseed watered. Rest at camp to advance to morning.', 'water')
     }
     s.nursery = 'bare'
-    const root = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany'))
+    const paired = s.nurseryPaired
+    s.nurseryPaired = false
+    const root = 1 + structureTier(s, 'greenhouse') + Number(trained(s, 'botany')) + Number(paired)
     const seeds = 1 + Number(trained(s, 'seedBank'))
     transfer(s.inventory, { emberRoot: root, emberSeed: seeds }, 1)
     reward(s, 40)
     practice(s, 'nova', 15)
-    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed. +40 XP. Press 5 to share a meal.`, 'harvest')
+    const pairing = paired ? ' Dust-paired roots thickened under the warmed glass.' : ''
+    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed.${pairing} +40 XP. Press 5 to share a meal.`, 'harvest')
   }
   if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
   if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
@@ -1274,6 +1280,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   17: state => {
     state.calibratedDay = Number.isInteger(state.calibratedDay) ? state.calibratedDay : 0
   },
+  18: state => {
+    state.nurseryPaired = Boolean(state.nurseryPaired)
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1297,6 +1306,7 @@ function validCollections(state: MutableSave) {
     && state.wrecks.every(id => Number.isInteger(id) && id >= 0 && id < WRECKS.length)
     && plotValues.has(state.plot as Plot)
     && plotValues.has(state.nursery as Plot)
+    && typeof state.nurseryPaired === 'boolean'
     && typeof state.supply === 'boolean'
     && uniqueKeysIn(state.discovered, ZONES)
     && sitesValid

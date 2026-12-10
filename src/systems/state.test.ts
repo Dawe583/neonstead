@@ -1527,6 +1527,57 @@ describe('Emberroot nursery', () => {
   })
 })
 
+describe('Emberroot weather pairing', () => {
+  const emberDustDay = () => Array.from({ length: 30 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === 'ember-dust')!
+
+  it('explains normal planting and improves harvest only when Emberseed is paired with ember dust', () => {
+    const normal = newState()
+    normal.structures.push('greenhouse', 'condenser')
+    normal.inventory.emberSeed = 1
+    interact(normal, { type: 'nursery' })
+    const normalPlanting = interact(normal, { type: 'nursery' })
+    expect(normalPlanting).toContain('cool and clear')
+    expect(normal.nurseryPaired).toBe(false)
+    interact(normal, { type: 'nursery' })
+    interact(normal, { type: 'camp' })
+    const rootsBefore = normal.inventory.emberRoot
+    interact(normal, { type: 'nursery' })
+    expect(normal.inventory.emberRoot).toBe(rootsBefore + 2)
+
+    const paired = newState()
+    paired.structures.push('greenhouse', 'condenser')
+    paired.inventory.emberSeed = 1
+    paired.day = emberDustDay()
+    paired.time = 12 * 60
+    interact(paired, { type: 'nursery' })
+    const pairing = interact(paired, { type: 'nursery' })
+    expect(pairing).toContain('dust-static')
+    expect(pairing).toContain('Emberseed planted')
+    expect(paired.inventory.emberSeed).toBe(0)
+    expect(paired.nurseryPaired).toBe(true)
+    interact(paired, { type: 'nursery' })
+    interact(paired, { type: 'camp' })
+    const harvest = interact(paired, { type: 'nursery' })
+    expect(harvest).toContain('Dust-paired roots')
+    expect(paired.inventory.emberRoot).toBe(3)
+    expect(paired.nurseryPaired).toBe(false)
+  })
+
+  it('migrates version 18 saves with unpaired nursery state', () => {
+    const legacy = { ...newState(), saveVersion: 18 } as Partial<State>
+    delete legacy.nurseryPaired
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.nurseryPaired).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Emberroot colony meals', () => {
   it('migrates version 5 saves with ember farming stock and nursery state', () => {
     const legacy = { ...newState(), saveVersion: 5 } as Partial<State>
