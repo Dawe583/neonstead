@@ -660,6 +660,7 @@ describe('Water condenser station', () => {
   it('restores a small amount of energy once per day and persists the cooldown', () => {
     const s = newState()
     s.structures.push('condenser')
+    s.day = 8
     s.energy = 4
     const xp = s.xp
     const text = interact(s, { type: 'condense' })
@@ -685,6 +686,17 @@ describe('Water condenser station', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('collects extra water during neon rain', () => {
+    const s = newState()
+    s.structures.push('condenser')
+    s.energy = 4
+    s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 8 * 60).kind === 'neon-rain')!
+    const text = interact(s, { type: 'condense' })
+    expect(text).toContain('+3 energy')
+    expect(s.energy).toBe(7)
   })
 
   it('migrates version 2 saves with the condenser cooldown available', () => {

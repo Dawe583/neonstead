@@ -599,11 +599,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!tier) return report('The Water Condenser is not online.')
     if (s.condensedDay === s.day) return report('The condenser reservoir is still recharging.')
     if (s.energy === maxEnergy(s)) return report('You are already fully rested.')
-    const amount = 1 + tier
+    const rain = weatherAt('flats', s.day, s.time).kind === 'neon-rain'
+    const amount = 1 + tier + Number(rain)
     s.energy = Math.min(maxEnergy(s), s.energy + amount)
     s.condensedDay = s.day
     reward(s, 10)
-    return report(`You fill a canteen with cold distilled water. +${amount} energy. +10 XP.`, 'water')
+    return report(rain
+      ? `Neon rain beads across the condenser plates. +${amount} energy. +10 XP.`
+      : `You fill a canteen with cold distilled water. +${amount} energy. +10 XP.`, 'water')
   }
   if (a.type === 'tune') {
     if (!built(s, 'relay')) return report('The Signal Relay is not online.')
