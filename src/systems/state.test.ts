@@ -823,11 +823,44 @@ describe('Frontier care opportunities', () => {
     expect(s.xp).toBe(65)
   })
 
+  it('records outer stewardship signs and completes the outer triad exactly once', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 8 * 60
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'recovered'
+    s.sites.reefpost = 'charted'
+
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    expect(s.frontierSynergy.solarspur).toBe(10)
+    expect(s.outerTriadDay).toBe(0)
+    interact(s, { type: 'site-care', id: 'rootvault' })
+    expect(s.frontierSynergy.rootvault).toBe(10)
+    expect(s.outerTriadDay).toBe(0)
+    expect(s.xp).toBe(20)
+
+    s.time = 21 * 60
+    const complete = interact(s, { type: 'site-care', id: 'reefpost' })
+    expect(s.frontierSynergy.reefpost).toBe(10)
+    expect(complete).toContain('outer triad')
+    expect(complete).toContain('+25 XP')
+    expect(s.outerTriadDay).toBe(10)
+    expect(s.xp).toBe(55)
+
+    s.day = 13
+    s.time = 21 * 60
+    const repeat = interact(s, { type: 'site-care', id: 'reefpost' })
+    expect(repeat).not.toContain('outer triad')
+    expect(s.outerTriadDay).toBe(10)
+    expect(s.xp).toBe(65)
+  })
+
   it('rejects malformed frontier triad progress records', () => {
     for (const invalid of [
       { ...newState(), frontierSynergy: { signalhive: 'incorrect' } },
-      { ...newState(), frontierSynergy: { solarspur: 2 } },
+      { ...newState(), frontierSynergy: { lantern: 2 } },
       { ...newState(), frontierTriadDay: -1 },
+      { ...newState(), outerTriadDay: -1 },
     ]) {
       vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
       try {
@@ -1957,6 +1990,19 @@ describe('Lumenleaf rain pairing', () => {
       expect(restored.saveVersion).toBe(SAVE_VERSION)
       expect(restored.frontierSynergy).toEqual({})
       expect(restored.frontierTriadDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 22 saves with empty outer triad progress', () => {
+    const legacy = { ...newState(), saveVersion: 22 } as Partial<State>
+    delete legacy.outerTriadDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.outerTriadDay).toBe(0)
     } finally {
       vi.unstubAllGlobals()
     }
