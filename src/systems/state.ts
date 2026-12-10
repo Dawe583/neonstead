@@ -605,6 +605,10 @@ export function frontierNetworkResonance(s: State, group: 'frontier' | 'outer') 
   return Boolean(triadDay && ids.every(id => frontierNetworkActive(s, id)))
 }
 
+export function fullNetworkResonance(s: State) {
+  return frontierNetworkResonance(s, 'frontier') && frontierNetworkResonance(s, 'outer')
+}
+
 export function careSynergyKind(s: State, id: FrontierCareSiteId) {
   const hours = s.time / 60
   if (id === 'solarspur' && hours >= 5.5 && hours < 12) return 'dawn'
@@ -1354,9 +1358,10 @@ function nextDay(s: State) {
   const reefNetwork = frontierNetworkActive(s, 'reefpost') ? 1 : 0
   const frontierResonance = frontierNetworkResonance(s, 'frontier') ? 1 : 0
   const outerResonance = frontierNetworkResonance(s, 'outer') ? 1 : 0
+  const fullResonance = fullNetworkResonance(s) ? 1 : 0
   s.inventory.alloy += alloy + hauling + signalNetwork
   s.inventory.circuit += circuit + tideNetwork + sunNetwork + frontierResonance
-  s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork
+  s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork + fullResonance
   s.inventory.seed += propagated + reefNetwork + outerResonance
   for (const id of crewOrder) practice(s, id, xp)
   const completed = facilityOrder.filter(id => s.construction[id] !== undefined && s.construction[id]! <= s.day)
@@ -1385,6 +1390,7 @@ function nextDay(s: State) {
     reefNetwork ? text('production.reefNetwork') : '',
     frontierResonance ? text('production.frontierResonance') : '',
     outerResonance ? text('production.outerResonance') : '',
+    fullResonance ? text('production.fullResonance') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',

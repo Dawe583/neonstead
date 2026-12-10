@@ -673,6 +673,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Existing light-cache keys include every network state used to derive resonance, avoiding stale lighting without adding objects.
 - Renderer smoke remains inside the existing WebGL flush/object budget.
 
+### R33 · Full network resonance — completed
+
+**Goal:** reward synchronized stewardship across both triads without replacing the per-triad economy or the stricter same-day Grand Pattern.
+
+**Implemented**
+
+- Added a pure full-network resonance helper derived only from frontier and outer resonance.
+- When both triad networks are simultaneously active, dawn production gains one bounded Lumenleaf crop.
+- Scanner-casebook stewardship copy summarizes full resonance as active or dormant beside the two per-triad states.
+- No save state, cooldown, sign, network activation or Grand Pattern behavior changed.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

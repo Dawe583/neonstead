@@ -157,6 +157,7 @@ const en = {
   'production.reefNetwork': '+1 Glowseed from the Reeflight network',
   'production.frontierResonance': '+1 Circuit from frontier network resonance',
   'production.outerResonance': '+1 Glowseed from outer network resonance',
+  'production.fullResonance': '+1 Lumenleaf from full network resonance',
   'production.crewXp': '+{count} XP per recruit',
   'production.comfortXp': '+5 XP from a comfortable colony',
   'production.shelterXp': '+30 XP for keeping the colony steady',
