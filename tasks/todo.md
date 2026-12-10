@@ -991,6 +991,33 @@ Steps:
 
 ---
 
+
+## Task 55: Make placed decorations inspectable memory objects
+
+Goal: turn placed decorations from static cosmetic art into small pieces of readable colony history.
+
+Behavior:
+
+- Decoration plots remain interaction targets after placement.
+- Interacting with an unplaced decoration preserves the existing placement flow.
+- Interacting with a placed decoration reveals a short memory vignette distinct from its placement detail.
+- Inspection is repeatable, grants no XP and never changes inventory or save state.
+- All five current decorations have English memory vignettes.
+
+Verification:
+
+- Unit tests cover target persistence, placement first, post-placement inspection, repeatability and memory-copy data integrity.
+- Production browser verification confirms the memory vignette renders in the dialogue card.
+- Local `npm run ci` passes.
+
+Steps:
+
+- Add memory vignette data to every decoration.
+- Keep placed decorations in the interaction target list and branch inspection in interaction handling.
+- Verify production dialogue and update roadmap/changelog.
+
+---
+
 ## Task 28: Reproduce and fix the desktop packaging matrix
 
 **Description:** Reproduce the Linux AppImage and Windows NSIS packaging failures in controlled environments, identify the exact failing step, and apply the smallest workflow/package fix.

@@ -133,6 +133,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 52: Expand placeable colony decorations
 - [x] Task 53: Archive a completed decoration square
 - [x] Task 54: Let settlers react to meaningful decorations
+- [ ] Task 55: Make placed decorations inspectable memory objects
 
 ### Checkpoint: Launch confidence
 
