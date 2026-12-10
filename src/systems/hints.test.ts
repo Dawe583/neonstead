@@ -32,6 +32,15 @@ describe('contextual onboarding hints', () => {
     expect(activeHint(s, ['quickUse'])).toBe('menu')
   })
 
+  it('points relay owners with multiple sectors to fast travel after basic onboarding', () => {
+    const s = newState()
+    s.x += 24
+    s.structures.push('relay')
+    s.discovered = ['flats', 'coast']
+    expect(activeHint(s, ['menu'])).toBe('fastTravel')
+    expect(activeHint(s, ['menu', 'fastTravel'])).toBeUndefined()
+  })
+
   it('formats hints with remapped bindings', () => {
     const bindings = { ...defaultBindings, up: 'I', left: 'J', down: 'K', right: 'L', action: 'Q', food: '6', meal: '7', menu: 'TAB' }
     expect(hintMessage('move', 'en', bindings)).toBe('Move with I/J/K/L or the arrow keys.')

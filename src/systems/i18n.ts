@@ -154,6 +154,7 @@ const en = {
   'hint.interact': 'Press {action} to interact.',
   'hint.quickUse': 'Press {food} to eat or {meal} to share a meal.',
   'hint.menu': 'Press {menu} for the menu and settings.',
+  'hint.fastTravel': 'Open the sector map to use relay fast travel.',
   'hint.guide': 'FIELD GUIDE',
   'hud.colonyVitals': 'COLONY {residents}/{capacity} · {label}',
   'saves.export': 'Export',
