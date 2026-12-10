@@ -340,8 +340,8 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 40: Resonance glow
 
-- [ ] Task 184: Add synchronized resonance light modulation
-- [ ] Task 185: Verify resonance glow states and renderer budget
+- [x] Task 184: Add synchronized resonance light modulation
+- [x] Task 185: Verify resonance glow states and renderer budget
 - [ ] Task 186: Complete resonance glow docs and CI
 
 ### Checkpoint: Launch confidence
