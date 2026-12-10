@@ -24,7 +24,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
-  | 'tend' | 'water' | 'harvest' | 'denied' | 'discover'
+  | 'tend' | 'water' | 'harvest' | 'denied' | 'discover' | 'decorate'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
 export type State = {
   x: number; y: number; day: number; time: number; energy: number
@@ -718,7 +718,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     transfer(s.inventory, decoration.cost, -1)
     s.decorations.push(a.id)
     reward(s, 20)
-    return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'build')
+    return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'decorate')
   }
   if (a.type === 'secure') {
     if (!built(s, 'habitat')) return report('The Field Habitat is not online.')

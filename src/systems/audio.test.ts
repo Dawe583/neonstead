@@ -69,3 +69,12 @@ it('stores independent music and effects mixing levels', () => {
   expect(restored.musicVolume).toBe(35)
   expect(restored.effectsVolume).toBe(25)
 })
+
+
+it('plays the dedicated decoration cue after unlock', async () => {
+  const { notes } = setup()
+  const audio = new GameAudio()
+  await audio.unlock()
+  audio.play('decorate')
+  expect(notes).toHaveBeenCalledTimes(4)
+})

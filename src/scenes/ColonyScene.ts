@@ -38,7 +38,7 @@ const CULL = 128
 const sparkColors: Partial<Record<Cue, number>> = {
   recruit: 0xffc991, salvage: 0xfbc291, build: 0xffd3a1, tend: 0xc7ad88,
   water: 0x95e8df, harvest: 0xcde992, rest: 0xffc187, eat: 0xcde992,
-  signal: 0xffdda5, train: 0xdba9ed, discover: 0xa9e4d4,
+  signal: 0xffdda5, train: 0xdba9ed, discover: 0xa9e4d4, decorate: 0xffc9de,
 }
 type Spark = Point & { vx: number; vy: number; color: number; birth: number; life: number }
 const CODES = Phaser.Input.Keyboard.KeyCodes

@@ -1899,7 +1899,9 @@ describe('Colony decorations', () => {
     s.inventory.circuit = 2
     const xp = s.xp
     expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Place Waylight string · 1 Alloy + 1 Circuit')
-    expect(interact(s, { type: 'decorate', id: 'waylights' })).toContain('Waylight string placed')
+    const feedback = vi.fn()
+    expect(interact(s, { type: 'decorate', id: 'waylights' }, feedback)).toContain('Waylight string placed')
+    expect(feedback).toHaveBeenCalledWith('decorate')
     expect(s.decorations).toEqual(['waylights'])
     expect(s.inventory.alloy).toBe(1)
     expect(s.inventory.circuit).toBe(1)
