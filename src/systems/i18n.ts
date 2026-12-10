@@ -159,7 +159,7 @@ const en = {
   'saves.export': 'Export',
   'saves.import': 'Import',
   'saves.exported': 'Slot {slot} exported to a file.',
-  'saves.imported': 'Expedition imported into slot {slot}.',
+  'saves.imported': 'Expedition imported into slot {slot} · Day {day}, Chapter {chapter}.',
   'saves.importFailed': 'The expedition file could not be used.',
   'saves.kicker': '✦  EXPEDITION ARCHIVE',
   'saves.title': 'Save slots',

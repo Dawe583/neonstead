@@ -22,3 +22,8 @@ it('provides portable save transfer and archive copy', () => {
   expect(translate('en', 'saves.summary')).toBe('SLOT {slot} · DAY {day} · CHAPTER {chapter}')
   expect(translate('en', 'saves.footer')).toBe('Slots are manual archives — the expedition also autosaves as you play.')
 })
+
+it('reports imported save progress in English', () => {
+  expect(translate('en', 'saves.imported', { slot: 2, day: 7, chapter: 3 }))
+    .toBe('Expedition imported into slot 2 · Day 7, Chapter 3.')
+})

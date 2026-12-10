@@ -972,8 +972,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         return
       }
       void file.text().then(serialized => {
-        if (importSlot(serialized, slot)) {
-          this.message(this.t('saves.imported', { slot }), 'Warden’s journal')
+        const imported = importSlot(serialized, slot)
+        if (imported) {
+          this.message(this.t('saves.imported', { slot, day: imported.day, chapter: chapter(imported) }), 'Warden’s journal')
         } else {
           this.message(this.t('saves.importFailed'), 'Warden’s journal')
         }

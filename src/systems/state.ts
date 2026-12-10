@@ -1126,7 +1126,7 @@ export function exportSlot(slot: number) {
 
 export function importSlot(serialized: string, slot: number) {
   const s = importPortableState(serialized)
-  if (!s) return false
+  if (!s) return null
   saveSlot(s, slot)
-  return true
+  return s
 }

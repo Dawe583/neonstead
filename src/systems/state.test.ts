@@ -1535,10 +1535,10 @@ it('exports and imports portable save slots without touching autosave', () => {
     saveSlot(s, 1)
     const exported = exportSlot(1)
     expect(exported).toBeTruthy()
-    expect(importSlot(exported!, 3)).toBe(true)
+    expect(importSlot(exported!, 3)).toMatchObject({ day: 11 })
     expect(loadSlot(3)?.day).toBe(11)
     expect(load()).toBeNull()
-    expect(importSlot('{bad', 2)).toBe(false)
+    expect(importSlot('{bad', 2)).toBeNull()
     expect(loadSlot(2)).toBeNull()
   } finally {
     vi.unstubAllGlobals()
