@@ -230,6 +230,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 116: Clarify active stewardship synergy labels
 - [x] Task 117: Complete stewardship-synergy docs and CI verification
 
+### Phase 26: Casebook live signs
+
+- [ ] Task 118: Add live outer-cache sign states
+- [ ] Task 119: Add live crop-pairing states
+- [ ] Task 120: Add live stewardship synergy summary
+- [ ] Task 121: Verify casebook journal presentation
+- [ ] Task 122: Complete casebook-live-signs docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

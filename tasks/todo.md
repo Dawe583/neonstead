@@ -1431,3 +1431,100 @@ Ready care labels now gain a compact `· +1 bonus` suffix while their relevant s
 ### Task 117: Complete stewardship-synergy docs and CI verification — completed
 
 R17 documentation, changelog and task records now match the implemented synergy pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 26 backlog briefs
+
+### Task 118: Add live outer-cache sign states
+
+Append concise current-status lines to the six outer-cache casebook clues using existing state-derived lock logic.
+
+**Acceptance criteria:**
+- [ ] Each clue reports `Current sign: open`, `closed` or `recovered` as appropriate.
+- [ ] Status uses `cacheLockOpen` rather than duplicating condition logic.
+- [ ] Uncharted sites still emit no cache clue.
+- [ ] Tests cover at least one open, one closed and one recovered status.
+- [ ] Journal ordering and existing clue text remain stable.
+
+**Verification:** journal tests, typecheck.
+
+**Dependencies:** Tasks 93–101
+
+**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`
+
+**Estimated scope:** Small: 2 files
+
+### Task 119: Add live crop-pairing states
+
+Append concise current-status lines to the crop-pairing casebook clue using `nurseryPaired` and `plotPaired`.
+
+**Acceptance criteria:**
+- [ ] The clue reports Emberroot pairing active or inactive.
+- [ ] The clue reports Lumenleaf pairing active or inactive.
+- [ ] Status is derived only from existing persistent booleans.
+- [ ] Tests cover all four combination states or representative true/false cases.
+- [ ] Existing clue explanation remains unchanged.
+
+**Verification:** journal tests, typecheck.
+
+**Dependencies:** Tasks 87, 93
+
+**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`
+
+**Estimated scope:** Small: 2 files
+
+### Task 120: Add live stewardship synergy summary
+
+Add a concise scanner-casebook clue after relevant outer sites are charted, summarizing current care synergy availability and cooldown state.
+
+**Acceptance criteria:**
+- [ ] Entry appears only when at least one of Signal Hive, Sporeloom or Tidewell is charted.
+- [ ] Each charted synergy site reports active bonus, ready state, cooldown or missing field record consistently.
+- [ ] Status uses existing care/synergy state logic rather than duplicating reward logic.
+- [ ] Tests cover active, inactive and cooldown cases.
+- [ ] Copy remains compact and English-only.
+
+**Verification:** journal tests, typecheck.
+
+**Dependencies:** Tasks 113–116
+
+**Files likely touched:** `src/systems/journal.ts`, `src/systems/journal.test.ts`, possibly `src/systems/state.ts`
+
+**Estimated scope:** Small: 2–3 files
+
+### Task 121: Verify casebook journal presentation
+
+Verify the updated live-sign copy fits the existing journal UI and remains grouped under the clue filter.
+
+**Acceptance criteria:**
+- [ ] All live-sign entries have kind `clue`.
+- [ ] Long entries wrap in the existing journal body layout.
+- [ ] Production-browser journal screenshot shows no overflow at default scale.
+- [ ] Renderer smoke remains within budget.
+- [ ] Typecheck/build pass.
+
+**Verification:** journal tests, production browser check, build, renderer smoke.
+
+**Dependencies:** Tasks 118–120
+
+**Files likely touched:** verification evidence only unless defects are found
+
+**Estimated scope:** Small: verification
+
+### Task 122: Complete casebook-live-signs docs and CI verification
+
+Update task records, roadmap and changelog for R18 after implementation, then verify the full local cloud CI suite before merge.
+
+**Acceptance criteria:**
+- [ ] R18 records accurately describe implemented behavior.
+- [ ] No unverified behavior is claimed.
+- [ ] Full `npm run ci` passes.
+- [ ] Renderer smoke remains within budget.
+- [ ] Work is merged to main after verification.
+
+**Verification:** full local cloud CI.
+
+**Dependencies:** Tasks 118–121
+
+**Files likely touched:** `CHANGELOG.md`, `docs/ROADMAP.md`, `tasks/plan.md`, `tasks/todo.md`
+
+**Estimated scope:** Small: documentation files
