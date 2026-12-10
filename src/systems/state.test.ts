@@ -1576,6 +1576,20 @@ describe('Emberroot weather pairing', () => {
       vi.unstubAllGlobals()
     }
   })
+
+
+  it('migrates version 19 saves with bounded puzzle hint attempts', () => {
+    const legacy = { ...newState(), saveVersion: 19 } as Partial<State>
+    delete legacy.puzzleAttempts
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.puzzleAttempts).toEqual({})
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('Emberroot colony meals', () => {
@@ -1739,6 +1753,9 @@ describe('Landmark expeditions', () => {
     const xp = s.xp
     const inventory = { ...s.inventory }
     expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain('eastern panels')
+    expect(s.puzzleAttempts['cache-solarspur']).toBe(1)
+    expect(interact(s, { type: 'site-cache', id: 'solarspur' })).toContain('maintenance plate')
+    expect(s.puzzleAttempts['cache-solarspur']).toBe(2)
     expect(s.inventory).toEqual(inventory)
     expect(s.xp).toBe(xp)
     expect(s.sites.solarspur).toBe('charted')
@@ -2447,9 +2464,17 @@ describe('Relay phase calibration', () => {
     const xp = s.xp
     const wrong = interact(s, { type: 'calibrate', id: 'amber' })
     expect(wrong).toContain('drifts')
-    expect(wrong).toContain('rain')
+    expect(wrong).toContain('weather-shaped')
+    expect(wrong).not.toContain('Scanner casebook')
     expect(s.xp).toBe(xp)
     expect(s.calibratedDay).toBe(0)
+    expect(s.puzzleAttempts['relay-phase']).toBe(1)
+    const hinted = interact(s, { type: 'calibrate', id: 'amber' })
+    expect(hinted).toContain('Scanner casebook')
+    expect(hinted).toContain('rain static')
+    expect(s.puzzleAttempts['relay-phase']).toBe(2)
+    expect(interact(s, { type: 'calibrate', id: 'amber' })).toContain('Scanner casebook')
+    expect(s.puzzleAttempts['relay-phase']).toBe(2)
 
     const right = interact(s, { type: 'calibrate', id: 'cyan' })
     expect(right).toContain('cyan phase locks')

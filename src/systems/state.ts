@@ -50,6 +50,7 @@ export type State = {
   frontierCareStats: Partial<Record<FrontierCareSiteId, { count: number; commended: boolean }>>
   nursery: Plot
   nurseryPaired: boolean
+  puzzleAttempts: Record<string, number>
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
   arkReflection: boolean
@@ -58,7 +59,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 19
+export const SAVE_VERSION = 20
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -68,7 +69,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, nursery: 'bare', nurseryPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -534,6 +535,12 @@ export function cacheLockOpen(s: State, id: SiteId) {
   return true
 }
 
+function puzzleAttempt(s: State, key: string) {
+  const next = Math.min(2, (s.puzzleAttempts[key] ?? 0) + 1)
+  s.puzzleAttempts[key] = next
+  return next
+}
+
 export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   const last = s.frontierCare[id]
   if (!last) return 0
@@ -637,7 +644,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
     if (s.sites[a.id] === 'recovered') return report('The cache is empty.')
-    if (!cacheLockOpen(s, a.id)) return report(CACHE_LOCKS[a.id]?.closed ?? 'The cache lock does not answer yet.')
+    if (!cacheLockOpen(s, a.id)) {
+      const lock = CACHE_LOCKS[a.id]
+      if (!lock) return report('The cache lock does not answer yet.')
+      const attempt = puzzleAttempt(s, `cache-${a.id}`)
+      return report(attempt >= 2 ? `${lock.closed} ${lock.hint}` : lock.closed)
+    }
     s.sites[a.id] = 'recovered'
     const { loot, text } = SITES[a.id].cache
     transfer(s.inventory, loot, 1)
@@ -878,11 +890,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.calibratedDay === s.day) return report('The relay phase is already calibrated for today.', 'signal')
     const correct = correctCalibrationPhase(s)
     if (a.id !== correct) {
-      const clue = correct === 'cyan'
-        ? 'The needle beads downward like rain; the water-colored contact wants the charge.'
-        : correct === 'amber'
-          ? 'The needle drags like dust across glass; the ember-colored contact wants the charge.'
-          : 'The needle holds a clean high note; the violet contact wants the charge.'
+      const attempt = puzzleAttempt(s, 'relay-phase')
+      const clue = attempt >= 2
+        ? correct === 'cyan'
+          ? 'Check the Scanner casebook: rain static belongs to cyan, dust drag to amber and clear or charged air to violet.'
+          : correct === 'amber'
+            ? 'Check the Scanner casebook: dust drag belongs to amber, rain static to cyan and clear or charged air to violet.'
+            : 'Check the Scanner casebook: clear or charged air belongs to violet, rain static to cyan and dust drag to amber.'
+        : 'Static gathers in weather-shaped beads around the cradle.'
       return report(`The ${a.id} phase drifts out of tune. ${clue}`, 'denied')
     }
     s.calibratedDay = s.day
@@ -1283,6 +1298,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   18: state => {
     state.nurseryPaired = Boolean(state.nurseryPaired)
   },
+  19: state => {
+    state.puzzleAttempts = typeof state.puzzleAttempts === 'object' && state.puzzleAttempts ? state.puzzleAttempts : {}
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1359,7 +1377,10 @@ function validProgressionRecords(state: MutableSave) {
   const decorationVariantsValid = decorationVariants && typeof decorationVariants === 'object'
     && Object.entries(decorationVariants).every(([id, variant]) => Object.hasOwn(DECORATIONS, id)
       && typeof variant === 'string' && decorationVariantOrder.includes(variant as DecorationVariantId))
-  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid
+  const puzzleAttempts = state.puzzleAttempts as Record<string, unknown> | undefined
+  const puzzleAttemptsValid = puzzleAttempts && typeof puzzleAttempts === 'object'
+    && Object.values(puzzleAttempts).every(value => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 2)
+  return crewValid && upgradesValid && constructionValid && cooldownsValid && caravanValid && decorationVariantsValid && frontierCareValid && frontierCareStatsValid && puzzleAttemptsValid
 }
 
 function validCoreValues(state: MutableSave) {

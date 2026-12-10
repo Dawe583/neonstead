@@ -55,15 +55,18 @@ export const SITES = {
 
 export type SiteId = keyof typeof SITES
 
-export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string }>> = {
+export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string }>> = {
   solarspur: {
     closed: 'The service pallet stays magnetically shut. Its latch angles toward the eastern panels; the maintenance plate says they wake with first light.',
+    hint: 'Hint: the maintenance plate is the clue source; first light means morning.',
   },
   rootvault: {
     closed: 'The buried cache will not lift while the irrigation arch is dry. The rootvault ledger points back to the old arch before it mentions the cache.',
+    hint: 'Hint: read the rootvault ledger again, then care for the irrigation arch before opening the cache.',
   },
   reefpost: {
     closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',
+    hint: 'Hint: the tide slate is the clue source; return after dark when the green flashes answer.',
   },
 }
 
