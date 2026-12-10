@@ -324,6 +324,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 174: Surface renewal progress in the scanner casebook
 - [x] Task 175: Verify renewal behavior and complete docs/CI
 
+### Phase 38: Frontier patrol routing
+
+- [ ] Task 176: Derive care states in route previews
+- [ ] Task 177: Add compact care markers to sector destinations
+- [ ] Task 178: Report patrol opportunities after travel
+- [ ] Task 179: Verify patrol routing and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

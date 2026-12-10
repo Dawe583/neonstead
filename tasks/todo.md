@@ -1687,3 +1687,21 @@ The permanent Grand Pattern completion clue should acknowledge how many times th
 ### Task 175: Verify renewal behavior and complete docs/CI — completed
 
 Cover first completion, no same-day retrigger, later renewal, migration, validation and journal copy. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
+
+## Phase 38 backlog briefs
+
+### Task 176: Derive care states in route previews
+
+Extend route previews with deterministic counts for charted destination-zone stewardship sites that are ready now and sites whose correct-sign bonus is currently active. Invalid or offline destinations must still return no preview.
+
+### Task 177: Add compact care markers to sector destinations
+
+Use the existing destination button width and header copy to show a restrained patrol marker: active signs should outrank merely ready care, and zones without charted care should remain unchanged.
+
+### Task 178: Report patrol opportunities after travel
+
+After travel advances time and moves the player, feedback should name active correct-sign opportunities first, otherwise ready care opportunities in the destination zone. Cooldown or uncharted sites stay silent.
+
+### Task 179: Verify patrol routing and complete docs/CI
+
+Cover preview counts, marker priority, post-travel feedback, cooldown silence and uncharted-site silence. Run full local cloud CI, push the focused branch, open a PR and merge it to `main`.
