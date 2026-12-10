@@ -1064,6 +1064,49 @@ describe('Ark restoration projects', () => {
     expect(interact(s, { type: 'restore', id: 'medbay' })).toContain('not ready')
   })
 
+  it('offers the Ark reflection only after restoration and decorations are complete', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    expect(targets(s).some(target => target.type === 'reflect')).toBe(false)
+    expect(interact(s, { type: 'reflect' })).toContain('not ready')
+
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    expect(targets(s)).toContainEqual(expect.objectContaining({ type: 'reflect', x: 73, y: 53 }))
+    expect(actionLabel(s, { type: 'reflect' })).toBe('Reflect aboard the Ark')
+  })
+
+  it('records the Ark completion reflection once without ending freeplay', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    const xp = s.xp
+    const text = interact(s, { type: 'reflect' })
+    expect(s.arkReflection).toBe(true)
+    expect(s.story).toBe('epilogue')
+    expect(s.xp).toBe(xp)
+    expect(text).toContain('home is large enough')
+    expect(text).toContain('both ship and settlement')
+
+    const repeat = interact(s, { type: 'reflect' })
+    expect(repeat).toContain('Ship and settlement no longer feel like separate endings')
+    expect(s.arkReflection).toBe(true)
+  })
+
+  it('migrates version 13 saves with the completion reflection unplayed', () => {
+    const legacy = { ...newState(), saveVersion: 13 } as Partial<State>
+    delete legacy.arkReflection
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.arkReflection).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('migrates version 9 saves with restoration state available', () => {
     const legacy = { ...newState(), saveVersion: 9 } as Partial<State>
     delete legacy.arkProjects

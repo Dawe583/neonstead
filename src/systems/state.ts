@@ -21,7 +21,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
-  | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId }
+  | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover' | 'decorate'
@@ -44,12 +44,13 @@ export type State = {
   nursery: Plot
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
+  arkReflection: boolean
   saveVersion: number
 }
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 13
+export const SAVE_VERSION = 14
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -59,7 +60,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -113,6 +114,9 @@ export function colonyVitals(s: State) {
   return { capacity, residents, comfort, label }
 }
 export const decorationRestyleUnlocked = (s: State) => colonyVitals(s).comfort >= 4
+export const arkReflectionUnlocked = (s: State) => s.story === 'epilogue'
+  && arkProjectOrder.every(id => s.arkProjects.includes(id))
+  && decorationOrder.every(id => s.decorations.includes(id))
 export const decorationVariant = (s: State, id: DecorationId) => s.decorationVariants[id] ?? 'ember'
 export function nextDecorationVariant(s: State, id: DecorationId) {
   const index = decorationVariantOrder.indexOf(decorationVariant(s, id))
@@ -493,6 +497,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'camp') return text('action.camp', { forecast: text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind) })
   if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
+  if (a.type === 'reflect') return 'Reflect aboard the Ark'
   if (a.type === 'restore') {
     const project = ARK_PROJECTS[a.id]
     return s.arkProjects.includes(a.id) ? `${project.label} · restored` : `${project.label} · ${formatCost(project.cost)}`
@@ -840,6 +845,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 100)
     return report(CHAPTERS[finished].ending, 'signal')
   }
+  if (a.type === 'reflect') {
+    if (!arkReflectionUnlocked(s)) return report('The Ark reflection is not ready.')
+    if (s.arkReflection) return report('The Ark’s restored rooms answer the colony lights outside. Ship and settlement no longer feel like separate endings.', 'discover')
+    s.arkReflection = true
+    return report('You gather Nova, Kael, Lyra, Jax and the caravan beneath the open gangway. The medbay hums, leaves turn in hydroponics, the fabricator clicks, the archive maps tomorrow and the shuttle cradle holds a road home. Outside, every lantern, flower, banner, bench and chime answers in colony colors. The Ark does not take you away. For the first time, home is large enough to hold both ship and settlement.', 'signal')
+  }
   if (a.type === 'restore') {
     if (s.story !== 'epilogue') return report('That restoration station is not ready.')
     if (s.arkProjects.includes(a.id)) return report(ARK_PROJECTS[a.id].label + ' is already restored.', 'talk')
@@ -952,6 +963,7 @@ export function targets(s: State): Array<Action & Point> {
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
     ...(fieldTarget ? [fieldTarget] : []),
     ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
+    ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
@@ -1105,6 +1117,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   12: state => {
     state.decorationVariants = typeof state.decorationVariants === 'object' && state.decorationVariants ? state.decorationVariants : {}
   },
+  13: state => {
+    state.arkReflection = typeof state.arkReflection === 'boolean' ? state.arkReflection : false
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1182,6 +1197,7 @@ function validCoreValues(state: MutableSave) {
     && numberInRange(state.energy, 0, 1000)
     && Number.isInteger(state.xp) && (state.xp as number) >= 0 && (state.xp as number) <= 1000000
     && Number.isInteger(state.spent) && (state.spent as number) >= 0 && (state.spent as number) <= 1000
+    && typeof state.arkReflection === 'boolean'
     && inventoryValid
     && validCollections(state)
     && validProgressionRecords(state)

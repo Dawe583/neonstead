@@ -103,6 +103,22 @@ describe('expedition journal', () => {
     expect(milestone.body).toContain('not a requirement')
   })
 
+  it('adds the completion reflection only after it is witnessed in a finished colony', () => {
+    const s = newState()
+    s.arkProjects = ['medbay', 'hydroponics', 'fabricator', 'signalArchive', 'shuttleBay']
+    s.decorations = ['waylights', 'memorialPlanter', 'signalBanner', 'memoryBench', 'beaconWindchime']
+    expect(journalEntries(s).some(entry => entry.id === 'ark-completion-reflection')).toBe(false)
+
+    s.arkReflection = true
+    const colony = journalEntries(s).filter(entry => entry.kind === 'colony')
+    const reflection = colony.at(-1)!
+    expect(reflection.id).toBe('ark-completion-reflection')
+    expect(reflection.title).toBe('Home large enough')
+    expect(reflection.meta).toBe('Completion reflection witnessed')
+    expect(reflection.body).toContain('both ship and settlement')
+    expect(reflection.body).toContain('not a requirement')
+  })
+
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
     expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
 

@@ -129,6 +129,16 @@ ${project.effect}.`,
     })
   }
 
+  if (s.arkReflection) {
+    entries.push({
+      id: 'ark-completion-reflection',
+      kind: 'colony',
+      title: 'Home large enough',
+      meta: 'Completion reflection witnessed',
+      body: 'Beneath the open gangway, the crew and caravan saw the restored Ark answer every lantern, flower, banner, bench and chime outside. Beauty was not a requirement and departure was not the ending: home became large enough to hold both ship and settlement.',
+    })
+  }
+
   return entries
 }
 
