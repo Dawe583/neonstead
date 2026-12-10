@@ -479,6 +479,25 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - No new save fields or migrations are required.
 - Full local cloud CI passes before merge.
 
+### R22 · Frontier network lighting — active expansion
+
+**Goal:** make maintained frontier-network links readable in the world without confusing them with immediate weather or calibration bonuses.
+
+**Planned scope**
+
+- Sites with an active network link gain a restrained medium-strength maintained glow when their immediate synergy condition is not active.
+- Immediate correct conditions keep the stronger R20 glow, so players can still tell “network maintained” from “bonus available now”.
+- Dynamic-light cache invalidation includes triad and latest sign state.
+- Production-browser screenshots verify dim, maintained and strong states while renderer smoke remains in budget.
+- Documentation and regression coverage are aligned with implementation.
+
+**Exit criteria**
+
+- The visual state is derived through `frontierNetworkActive` rather than duplicated logic.
+- No additional scene objects or save fields are introduced.
+- Inactive or incomplete-triad sites retain the dim R20 baseline.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
