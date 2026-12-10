@@ -1654,15 +1654,15 @@ Update changelog/roadmap/plans/tasks, run full local cloud CI including tests, t
 
 ## Phase 36 backlog briefs
 
-### Task 168: Design same-day six-sign checklist states
+### Task 168: Design same-day six-sign checklist states — completed
 
 Define deterministic journal-facing states for each Grand Pattern sign: recorded, open, pending or missed where appropriate. Use existing day/time, synergy records, relay calibration, site recovery and weather alignment without adding save state.
 
-### Task 169: Surface the checklist in the scanner casebook
+### Task 169: Surface the checklist in the scanner casebook — completed
 
 Show a compact live six-sign checklist only on unlocked alignment days before Grand Pattern completion. Keep each line short enough for the casebook and avoid duplicating long completion lore.
 
-### Task 170: Verify alignment checklist in production UI
+### Task 170: Verify alignment checklist in production UI — completed
 
 Cover hidden ordinary days, hidden locked days, mixed progress states, night-open states and post-completion hiding with focused tests. Verify the rendered journal card in production browser without overflow and keep renderer smoke within budget.
 
