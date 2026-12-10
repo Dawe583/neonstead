@@ -481,6 +481,55 @@ describe('Colony capacity and comfort', () => {
   })
 })
 
+describe('Campfire story evenings', () => {
+  it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
+    const s = newState()
+    s.time = 20 * 60
+    expect(targets(s).some(target => target.type === 'campfire')).toBe(false)
+    s.caravan.arrived = true
+    const target = targets(s).find(target => target.type === 'campfire')!
+    expect(target).toMatchObject({ x: CAMP.x + 2, y: CAMP.y })
+    expect(walkable(target.x, target.y)).toBe(true)
+    s.time = 12 * 60
+    expect(targets(s).some(target => target.type === 'campfire')).toBe(false)
+  })
+
+  it('rotates deterministic colony-aware stories once per day without resources', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.day = 4
+    s.time = 20 * 60
+    s.decorations.push('waylights')
+    const before = { ...s.inventory }
+    const first = interact(s, { type: 'campfire' })
+    expect(s.campfireStoryDay).toBe(4)
+    expect(first.length).toBeGreaterThan(90)
+    expect(first).toContain('lantern')
+    expect(s.inventory).toEqual(before)
+    expect(interact(s, { type: 'campfire' })).toContain('finished for tonight')
+
+    s.day = 5
+    const second = interact(s, { type: 'campfire' })
+    expect(second).not.toBe(first)
+    s.day = 4
+    s.campfireStoryDay = 0
+    expect(interact(s, { type: 'campfire' })).toBe(first)
+  })
+
+  it('migrates version 14 saves with campfire story repetition available', () => {
+    const legacy = { ...newState(), saveVersion: 14 } as Partial<State>
+    delete legacy.campfireStoryDay
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.campfireStoryDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Weather preparation', () => {
   it('secures habitat shelters once per day for one alloy', () => {
     const s = newState()

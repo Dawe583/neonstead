@@ -66,6 +66,13 @@ export const CARAVAN_SETTLERS = {
     ],
   },
 } as const
+
+export const CAMPFIRE_STORIES = [
+  'Mira tells how the cold-car lantern went out twice and still reached the flats because nobody would let the last wick stay dark.',
+  'Tobin tells how a cracked wheel rim carried forty-seven people through the salt wind after every spare bolt had already been spent.',
+  'Ila tells how the blanket first answered the Vault names, one green thread at a time, until the road itself seemed to remember them.',
+] as const
+
 export type SettlerId = keyof typeof CARAVAN_SETTLERS
 export const caravanOrder: SettlerId[] = ['mira', 'tobin', 'ila']
 export type CaravanRequestStatus = 'accepted' | 'done'

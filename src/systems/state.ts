@@ -1,6 +1,6 @@
 import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
-import { CARAVAN_SETTLERS, caravanOrder, type CaravanState } from '../data/caravan'
+import { CARAVAN_SETTLERS, CAMPFIRE_STORIES, caravanOrder, type CaravanState } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
 import { SITES, siteIds } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
@@ -18,7 +18,7 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
+  | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
@@ -41,6 +41,7 @@ export type State = {
   scannedDay: number
   smeltedDay: number
   securedDay: number
+  campfireStoryDay: number
   nursery: Plot
   decorations: DecorationId[]
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
@@ -50,7 +51,7 @@ export type State = {
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 14
+export const SAVE_VERSION = 15
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -60,7 +61,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, nursery: 'bare', decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -322,6 +323,18 @@ const crewReady = (s: State, id: CrewId) => id === 'kael'
 const nextStoryStructure = (s: State) => structureOrder.find(id => !built(s, id))
 export const colonyUnlocked = (s: State) => s.story !== 'landing'
 export const sheltersSecured = (s: State) => s.securedDay === s.day
+export const campfireStoryAvailable = (s: State) => {
+  const hours = s.time / 60
+  return caravanArrived(s) && (hours < 5.5 || hours >= 19.5)
+}
+
+function campfireStory(s: State) {
+  const story = CAMPFIRE_STORIES[(s.day + 2) % CAMPFIRE_STORIES.length]
+  if (s.decorations.length) return `${story} Outside, lantern light from the colony decorations makes the ending feel less like survival and more like a home people chose.`
+  if (s.arkProjects.length) return `${story} From the restored Ark, a clean answering light makes the ending feel less like escape and more like care.`
+  return `${story} Beyond the fire, the unfinished colony listens like another settlement learning how to begin.`
+}
+
 export const readyToBuild = (s: State, id: Structure) => built(s, id)
   ? colonyUnlocked(s) && nextTier(s, id) !== undefined
   : !structureOrder.includes(id) ? colonyUnlocked(s)
@@ -549,6 +562,7 @@ export function actionLabel(s: State, a: Action): string {
     const zone = a.zone ?? nextTravelZone(s)
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelMinutes(s) }) : text('action.travelOffline')
   }
+  if (a.type === 'campfire') return s.campfireStoryDay === s.day ? 'Campfire stories · tomorrow' : 'Listen to campfire story'
   if (a.type === 'secure') {
     if (sheltersSecured(s)) return text('action.secureCooldown')
     const forecast = text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind)
@@ -817,6 +831,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 20)
     return report(`${decoration.name} placed. ${decoration.detail} +20 XP.`, 'decorate')
   }
+  if (a.type === 'campfire') {
+    if (!caravanArrived(s)) return report('The caravan campfire has not been lit here yet.')
+    if (!campfireStoryAvailable(s)) return report('The campfire circle is quiet until evening.')
+    if (s.campfireStoryDay === s.day) return report('The campfire stories are finished for tonight. Tomorrow may bring another road memory.', 'talk')
+    s.campfireStoryDay = s.day
+    return report(campfireStory(s), 'talk')
+  }
   if (a.type === 'secure') {
     if (!built(s, 'habitat')) return report('The Field Habitat is not online.')
     if (sheltersSecured(s)) return report('The shelters are already secured for tonight.', 'build')
@@ -998,6 +1019,7 @@ export function targets(s: State): Array<Action & Point> {
     ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
+    ...(campfireStoryAvailable(s) ? [{ type: 'campfire' as const, x: CAMP.x + 2, y: CAMP.y }] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
     ...siteIds.flatMap((id): Array<Action & Point> => {
@@ -1159,6 +1181,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   13: state => {
     state.arkReflection = typeof state.arkReflection === 'boolean' ? state.arkReflection : false
   },
+  14: state => {
+    state.campfireStoryDay = Number.isInteger(state.campfireStoryDay) ? state.campfireStoryDay : 0
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1206,7 +1231,7 @@ function validProgressionRecords(state: MutableSave) {
     && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
   const constructionValid = construction && typeof construction === 'object'
     && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
-  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay']
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay']
     .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'
