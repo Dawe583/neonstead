@@ -617,6 +617,9 @@ describe('Sky scanner station', () => {
     expect(s.inventory.circuit).toBe(1)
     expect(s.scannedDay).toBe(s.day)
     expect(interact(s, { type: 'scan' })).toContain(`already mapped. Scanner forecast: ${tomorrow} tomorrow.`)
+    let cooldownEffect: string | undefined
+    interact(s, { type: 'scan' }, effect => { cooldownEffect = effect })
+    expect(cooldownEffect).toBe('signal')
 
     const auroraDay = Array.from({ length: 20 }, (_, i) => i + 1)
       .find(day => day !== s.day && weatherAt('flats', day, 22 * 60).kind === 'aurora')!

@@ -692,7 +692,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     const forecast = scanForecast(s)
-    if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`)
+    if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast} tomorrow.`, 'signal')
     const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
     const circuits = scanCircuits(s)
     s.scannedDay = s.day
