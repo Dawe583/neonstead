@@ -156,6 +156,8 @@ describe('expedition journal', () => {
     expect(clues[0].body).toContain('cyan')
     expect(clues[0].body).toContain('amber')
     expect(clues[1].body).toContain('ember-dust static')
+    expect(clues[1].body).toContain('Emberroot pairing: inactive')
+    expect(clues[1].body).toContain('Lumenleaf pairing: inactive')
     expect(clues[2].body).toContain('first light')
     expect(clues[2].body).toContain('Current sign: open')
     expect(clues[3].body).toContain('settlement relay')
@@ -166,6 +168,12 @@ describe('expedition journal', () => {
     expect(clues[8].title).toBe('Casebook coverage complete')
     expect(clues[8].meta).toBe('Scanner casebook')
     expect(clues[8].body).toContain('not a requirement')
+
+    s.nurseryPaired = true
+    s.plotPaired = true
+    const pairings = journalEntries(s).find(entry => entry.id === 'clue-greenhouse-pairing')?.body ?? ''
+    expect(pairings).toContain('Emberroot pairing: active')
+    expect(pairings).toContain('Lumenleaf pairing: active')
 
     s.sites.solarspur = 'recovered'
     expect(journalEntries(s).find(entry => entry.id === 'clue-cache-solarspur')?.body).toContain('Current sign: recovered')

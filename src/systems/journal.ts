@@ -82,7 +82,7 @@ export function journalEntries(s: State): JournalEntry[] {
       kind: 'clue',
       title: 'Crop weather pairings',
       meta: 'Scanner casebook',
-      body: 'Emberseed answers ember-dust static when planted in warmed glass. Lumenleaf instead keeps a rain charge when watered during neon rain. Each correct pairing adds one bounded bonus; ordinary weather keeps the normal harvest.',
+      body: `Emberseed answers ember-dust static when planted in warmed glass. Lumenleaf instead keeps a rain charge when watered during neon rain. Each correct pairing adds one bounded bonus; ordinary weather keeps the normal harvest. Emberroot pairing: ${s.nurseryPaired ? 'active' : 'inactive'}. Lumenleaf pairing: ${s.plotPaired ? 'active' : 'inactive'}.`,
     })
   }
 
