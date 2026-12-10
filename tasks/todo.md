@@ -1522,22 +1522,22 @@ R21 documentation, changelog and task records now match the implemented network 
 
 ## Phase 30 backlog briefs
 
-### Task 138: Add maintained Signal Hive network glow
+### Task 138: Add maintained Signal Hive network glow — completed
 
-Signal Hive should use a medium violet glow when `frontierNetworkActive` is true but same-day calibration is not active. Correct calibration keeps the stronger R20 glow and incomplete/stale networks keep the dim baseline. Cache invalidation must include the relevant network state.
+Signal Hive now uses a medium violet glow when its frontier-network link is active but same-day calibration is not. Correct calibration keeps the stronger R20 glow, stale or incomplete networks keep the dim baseline, and cache invalidation includes network-link state.
 
-### Task 139: Add maintained Sporeloom network glow
+### Task 139: Add maintained Sporeloom network glow — completed
 
-Sporeloom should use a medium green glow when its network link is active but local neon rain is not currently active. Active rain keeps the stronger R20 glow and incomplete/stale networks keep the dim baseline.
+Sporeloom now uses a medium green glow when its frontier-network link is active outside local neon rain. Active rain keeps the stronger R20 glow and stale or incomplete networks keep the dim baseline.
 
-### Task 140: Add maintained Tidewell network glow
+### Task 140: Add maintained Tidewell network glow — completed
 
-Tidewell should use a medium cyan glow when its network link is active but aurora/stormglass is not currently active. Charged skies keep the stronger R20 glow and incomplete/stale networks keep the dim baseline.
+Tidewell now uses a medium cyan glow when its frontier-network link is active outside aurora or stormglass skies. Charged skies keep the stronger R20 glow and stale or incomplete networks keep the dim baseline.
 
-### Task 141: Verify network lighting and renderer budget
+### Task 141: Verify network lighting and renderer budget — completed
 
-Verify dim versus maintained versus strong lighting in production-browser screenshots or deterministic dynamic-light evaluation. Dynamic-light cache freshness must be covered for sign refresh/completion state, and renderer smoke must remain within the 10-flush budget.
+Production-browser verification captured dim, maintained and strong Signal Hive lighting states with expected dynamic-light radii/intensities. Renderer smoke remained at 4.00 WebGL flushes per frame.
 
-### Task 142: Complete network-lighting docs and CI verification
+### Task 142: Complete network-lighting docs and CI verification — completed
 
-Update the changelog, roadmap, plan and task records. Run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main` per the current workflow instruction.
+R22 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

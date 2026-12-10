@@ -264,11 +264,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 ### Phase 30: Frontier network lighting
 
-- [ ] Task 138: Add maintained Signal Hive network glow
-- [ ] Task 139: Add maintained Sporeloom network glow
-- [ ] Task 140: Add maintained Tidewell network glow
-- [ ] Task 141: Verify network lighting and renderer budget
-- [ ] Task 142: Complete network-lighting docs and CI verification
+- [x] Task 138: Add maintained Signal Hive network glow
+- [x] Task 139: Add maintained Sporeloom network glow
+- [x] Task 140: Add maintained Tidewell network glow
+- [x] Task 141: Verify network lighting and renderer budget
+- [x] Task 142: Complete network-lighting docs and CI verification
 
 ### Checkpoint: Launch confidence
 
