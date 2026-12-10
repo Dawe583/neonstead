@@ -358,6 +358,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 193: Surface the heliograph clue in the scanner casebook
 - [x] Task 194: Verify heliograph production rendering and complete docs/CI
 
+### Phase 43: Heliograph signal glow
+
+- [x] Task 195: Add conditional heliograph expedition glow
+- [x] Task 196: Verify heliograph glow states and renderer budget
+- [x] Task 197: Complete heliograph glow docs and CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newState } from '../systems/state'
 import { weatherAt } from '../systems/weather'
-import { expeditionSignalLights } from './expeditionLights'
+import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 
 describe('expedition signal lights', () => {
   it('marks only maintained or strong expedition signals as readable daylight glows', () => {
@@ -201,6 +201,42 @@ describe('expedition signal lights', () => {
     s.time = 12 * 60
     s.frontierSynergy.reefpost = 7
     expect(expeditionSignalLights(s).reefpost.intensity).toBeLessThan(.35)
+  })
+
+  it('lights the Dustglass Heliograph only while first light crosses ember dust', () => {
+    let dustyDay = 0
+    for (let day = 1; day <= 60; day++) {
+      if (weatherAt('dunes', day, 8 * 60).kind === 'ember-dust') {
+        dustyDay = day
+        break
+      }
+    }
+    expect(dustyDay).toBeGreaterThan(0)
+
+    const s = newState()
+    s.day = dustyDay
+    s.time = 8 * 60
+    expect(expeditionSignalKey(s).split('|')[5]).toBe('ember-dust')
+    const active = expeditionSignalLights(s).heliograph
+    expect(active.intensity).toBeGreaterThan(.8)
+    expect(active.radius).toBeGreaterThan(44)
+    expect(active.color).toBe(0xe9a66f)
+    expect(active.pulse).toBe(8)
+
+    s.time = 13 * 60
+    expect(expeditionSignalLights(s).heliograph.intensity).toBeLessThan(.35)
+    expect(expeditionSignalLights(s).heliograph.pulse).toBeUndefined()
+
+    let clearDay = 0
+    for (let day = 1; day <= 60; day++) {
+      if (weatherAt('dunes', day, 8 * 60).kind !== 'ember-dust') {
+        clearDay = day
+        break
+      }
+    }
+    s.day = clearDay
+    s.time = 8 * 60
+    expect(expeditionSignalLights(s).heliograph.intensity).toBeLessThan(.35)
   })
 
   it('synchronizes maintained glows only when a complete triad resonates', () => {

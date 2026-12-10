@@ -695,6 +695,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - The site stays outside the existing six-sign triads, expanding exploration without altering network resonance or Grand Pattern behavior.
 - Deterministic lock states, recovery, casebook copy and production rendering are covered; renderer budget remains unchanged.
 
+### R35 · Heliograph signal glow — completed
+
+**Goal:** make the Dustglass Heliograph's correct opening window readable directly in the world without weakening the deduction clue.
+
+**Implemented**
+
+- Added a restrained warm expedition light to the heliograph only while first light crosses local ember dust.
+- Ordinary mornings, afternoons and clear weather remain dim; no network, cache, save or reward behavior changed.
+- The dunes weather condition is included in the expedition light cache key, and renderer smoke remains within budget.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
