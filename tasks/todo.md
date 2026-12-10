@@ -1276,21 +1276,6 @@ Mira, Tobin and Ila now rotate through deterministic walkable night-watch positi
 
 Decoration lights now use deterministic `decorationLightScale` multipliers: aurora and especially stormglass nights subtly enlarge and brighten decoration glows, neon rain slightly softens them and ember dust visibly dims/tightens them. The light cache keys the current flats weather kind, so changes are deterministic without extra allocations or persistent state; all other colony lighting and renderer behavior remain unchanged.
 
-### Task 82: Add bounded photo-mode framing pan controls
+### Task 82: Add bounded photo-mode framing pan controls — completed
 
-Extend photo mode with small directional pan controls in addition to zoom/reset. Panning should be clamped near the player, remain runtime-only and restore exact gameplay framing after exit.
-
-**Acceptance criteria:**
-- [ ] Photo mode exposes discoverable directional pan controls and keyboard equivalents.
-- [ ] Panning is bounded so the colony cannot be lost off-screen.
-- [ ] Reset restores zoom and pan to the captured photo composition.
-- [ ] Exiting photo mode restores exact gameplay zoom and center.
-- [ ] Runtime-only state never enters saves.
-
-**Verification:** helper tests, typecheck, production browser before/after screenshots.
-
-**Dependencies:** Task 77
-
-**Files likely touched:** `src/systems/photoMode.ts`, `src/scenes/ColonyScene.ts`, `src/ui/HudScene.ts`, tests
-
-**Estimated scope:** Medium: 4 files
+Photo mode now includes discoverable directional pan buttons plus arrow-key controls alongside zoom and reset. Panning moves in 24-world-pixel steps clamped to 96 pixels from the captured composition, reset restores both zoom and pan, and exiting photo mode restores the exact captured gameplay zoom/center. The camera no longer re-centers on the player while photo composition is active, but all pan/zoom state remains runtime-only.

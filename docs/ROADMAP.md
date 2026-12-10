@@ -240,7 +240,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Save schema additions have migrations and validation tests.
 - Renderer and HUD budgets remain enforced by local cloud CI.
 
-### R10 · Route mastery and living frontier polish — active expansion
+### R10 · Route mastery and living frontier polish — completed
 
 **Goal:** make deterministic route planning, repeated stewardship and settler presence easier to read while preserving the low-pressure post-game loop.
 
@@ -250,7 +250,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Repeated frontier care now earns bounded once-per-site cosmetic stewardship commendations in the expedition journal.
 - Settler night presence now rotates deterministically around the caravan camp without extra simulation state.
 - Decoration lighting now reacts subtly to deterministic aurora, stormglass, rain and dust weather while staying inside renderer budgets.
-- Photo mode should gain bounded framing pan controls that restore exactly after exit.
+- Photo mode now has bounded directional framing pan controls that reset and restore exactly after exit.
 
 **Exit criteria**
 

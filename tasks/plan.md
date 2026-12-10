@@ -172,7 +172,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 79: Add frontier care commendations
 - [x] Task 80: Rotate settler night-watch positions
 - [x] Task 81: Make decoration lighting weather-reactive
-- [ ] Task 82: Add bounded photo-mode framing pan controls
+- [x] Task 82: Add bounded photo-mode framing pan controls
 
 ### Checkpoint: Launch confidence
 
