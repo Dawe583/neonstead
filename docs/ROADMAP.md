@@ -716,6 +716,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - The site stays outside the existing triads/networks; crop yields, save fields and resonance behavior are unchanged.
 - Missing, single-paired, dual-paired and recovery states are covered, and production rendering/renderer budget are verified.
 
+### R37 · Dustglass window forecasting — completed
+
+**Goal:** make the Dustglass Heliograph plannable through the Sky Scanner instead of requiring trial-and-error travel.
+
+**Implemented**
+
+- Added a pure deterministic helper for the next dunes morning whose 08:00 weather is ember dust, using the same 14-day planning horizon as Grand Pattern forecasts.
+- After scanning, the weather planning board reports the next Dustglass window only while the heliograph cache is charted and unrecovered.
+- Recovered or uncharted heliograph states add no noise; cache, weather, save and scanner-tier behavior remain unchanged.
+- Same-day windows count before noon and are excluded afterward; production board copy is verified.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

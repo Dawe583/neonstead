@@ -1805,3 +1805,17 @@ Extend cache clues and compact cache labels so charted players can tell the curr
 ### Task 201: Verify bloomvault production rendering and complete docs/CI — completed
 
 Cover missing, single-paired, dual-paired and recovery states with tests; inspect the new site in a production browser screenshot; update changelog/roadmap/plans/tasks; run full local cloud CI; push the branch, open a PR and merge it to `main`.
+
+## Phase 45 backlog briefs
+
+### Task 202: Derive deterministic Dustglass windows — completed
+
+Add pure helpers identifying whether a given day has ember dust in the dunes during first light and finding the next such morning inside a bounded 14-day horizon. Same-day windows count before noon and not afterward.
+
+### Task 203: Surface Dustglass forecasts on the planning board — completed
+
+After a same-day scan, the weather planning board should concisely report the next Dustglass window while the heliograph cache is charted and unrecovered. Omit the line for uncharted or recovered states.
+
+### Task 204: Verify Dustglass forecasting and complete docs/CI — completed
+
+Cover same-day, future, post-noon, horizon, uncharted and recovered behavior. Verify production board copy, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

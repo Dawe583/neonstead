@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, zoneCarePatrol, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, nextDustglassMorning, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -1514,6 +1514,34 @@ describe('Sky scanner station', () => {
     const completeBoard = interact(s, { type: 'forecast' })
     expect(completeBoard).toContain('Grand frontier pattern complete')
     expect(completeBoard).toContain('next renewal alignment')
+  })
+
+  it('derives deterministic Dustglass windows inside a bounded morning horizon', () => {
+    expect(weatherAt('dunes', 2, 8 * 60).kind).toBe('ember-dust')
+    expect(nextDustglassMorning(2, 8 * 60)).toBe(2)
+    expect(nextDustglassMorning(2, 13 * 60)).toBe(3)
+    expect(nextDustglassMorning(5, 8 * 60)).toBe(7)
+    expect(nextDustglassMorning(2, 8 * 60, 0)).toBe(2)
+    expect(nextDustglassMorning(2, 13 * 60, 0)).toBe(0)
+  })
+
+  it('forecasts Dustglass windows only while the heliograph cache is unfinished', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = 2
+    s.time = 8 * 60
+    s.scannedDay = 2
+    expect(interact(s, { type: 'forecast' })).not.toContain('Dustglass window')
+
+    s.sites.heliograph = 'charted'
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Dustglass window: this morning')
+
+    s.time = 13 * 60
+    expect(interact(s, { type: 'forecast' })).toContain('Dustglass window: tomorrow morning')
+
+    s.sites.heliograph = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Dustglass window')
   })
 
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
