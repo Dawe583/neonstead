@@ -1854,7 +1854,7 @@ Cover closed/open/recovered states, arrival projection across time boundaries, t
 
 ## Phase 48 backlog briefs
 
-### Task 212: Add compact route marker legend
+### Task 212: Add compact route marker legend — completed
 
 Add a reusable compact legend (`!SIGN +CARE *CACHE`) and place it inside the existing road-beacon header without adding rows or changing marker priority.
 
