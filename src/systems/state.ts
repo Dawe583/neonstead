@@ -522,7 +522,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       }
       if (a.id === 'kael' && s.story === 'sample') return report('Nova found green threads in the blanket. Go ask what they’ve made of it.', 'talk')
       if (a.id === 'jax' && s.story === 'heartbeat') return report('Forget clearance. I’ve got the relay pointed straight at the Ark. You read the names; I’ll hold the dish.', 'talk')
-      if (weatherAt('flats', s.day, s.time).kind === 'neon-rain') return report(c.rain, 'talk')
+      const weather = weatherAt('flats', s.day, s.time).kind
+      if (weather === 'neon-rain') return report(c.rain, 'talk')
+      if (weather === 'aurora') return report(c.aurora, 'talk')
       return report(c.dialogue[chapter(s) - 1], 'talk')
     }
     if (!crewReady(s, a.id)) return report(c.waiting)

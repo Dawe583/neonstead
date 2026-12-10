@@ -1608,3 +1608,12 @@ it('lets recruited crew react to neon rain shelter routines', () => {
   s.day = 8
   expect(interact(s, { type: 'crew', id: 'kael' })).toBe(CREW.kael.dialogue[chapter(s) - 1])
 })
+
+it('lets recruited crew react to aurora nights', () => {
+  const s = newState()
+  s.crew.lyra = 0
+  s.time = 22 * 60
+  s.day = Array.from({ length: 20 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 22 * 60).kind === 'aurora')!
+  expect(interact(s, { type: 'crew', id: 'lyra' })).toMatch(/aurora/i)
+})
