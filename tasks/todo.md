@@ -1830,6 +1830,6 @@ Add a restrained green/amber light to the Bloomvault Seed Cipher only while dust
 
 Focused tests should prove dual-paired crops glow while missing, harvested or single-crop pairings remain dim. Inspect production rendering and keep renderer smoke inside the existing budget.
 
-### Task 207: Complete bloomvault glow docs and CI
+### Task 207: Complete bloomvault glow docs and CI — completed
 
 Update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

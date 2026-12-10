@@ -381,7 +381,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 205: Add conditional bloomvault expedition glow
 - [x] Task 206: Verify bloomvault glow states and renderer budget
-- [ ] Task 207: Complete bloomvault glow docs and CI
+- [x] Task 207: Complete bloomvault glow docs and CI
 
 ### Checkpoint: Launch confidence
 
