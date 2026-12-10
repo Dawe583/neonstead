@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { frontierCareSiteIds } from '../data/expedition'
 import { filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
 import { newState } from './state'
 
@@ -166,6 +167,16 @@ describe('expedition journal', () => {
 
     delete s.sites.reefpost
     expect(journalEntries(s).some(entry => entry.id === 'clue-casebook-complete')).toBe(false)
+  })
+
+  it('adds exactly one stewardship entry for each commended outer site', () => {
+    const s = newState()
+    for (const id of frontierCareSiteIds) s.frontierCareStats[id] = { count: 2, commended: true }
+    const care = journalEntries(s).filter(entry => entry.id.startsWith('care-'))
+    expect(care.map(entry => entry.id)).toEqual(frontierCareSiteIds.map(id => `care-${id}`))
+    expect(care).toHaveLength(frontierCareSiteIds.length)
+    expect(new Set(care.map(entry => entry.id)).size).toBe(frontierCareSiteIds.length)
+    expect(care.every(entry => entry.kind === 'site' && entry.meta === 'Frontier care commendation')).toBe(true)
   })
 
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CAMP, CREW, DECORATIONS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, facilityOrder, structureOrder } from '../data/colony'
 import type { Structure } from '../data/colony'
-import { SITES, siteIds } from '../data/expedition'
+import { SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS } from '../data/story'
 import { HEIGHT, WIDTH, walkable, zoneAt } from '../data/world'
 import { CARAVAN_SETTLERS } from '../data/caravan'
@@ -486,7 +486,7 @@ describe('Frontier care opportunities', () => {
   it('offers walkable care targets at outer sites only after their records are found', () => {
     const s = newState()
     expect(targets(s).some(target => target.type === 'site-care')).toBe(false)
-    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+    for (const id of frontierCareSiteIds) {
       s.sites[id] = 'charted'
       const target = targets(s).find(target => target.type === 'site-care' && target.id === id)!
       expect(target).toBeDefined()
@@ -2489,7 +2489,7 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   kael.crew.kael = 0
   kael.day = clearDay
   kael.time = 12 * 60
-  kael.sites.solarspur = 'recovered'
+  kael.sites.tidewell = 'recovered'
   const kaelLines = Array.from({ length: 2 }, (_, day) => interact({ ...kael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
   expect(kaelLines.some(line => line.includes('clue-locked cache'))).toBe(true)
   expect(kaelLines.some(line => !line.includes('clue-locked cache'))).toBe(true)
