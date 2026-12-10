@@ -35,6 +35,7 @@ const en = {
   'journal.filter.sector': 'SECTORS',
   'journal.filter.site': 'SITES',
   'journal.filter.colony': 'COLONY',
+  'journal.filter.clue': 'CLUES',
   'journal.empty': 'NO ENTRIES IN THIS ARCHIVE SECTION YET.',
   'journal.close': 'Back to menu',
   'pause.fullscreen': 'Toggle fullscreen · F11 / Alt+Enter',

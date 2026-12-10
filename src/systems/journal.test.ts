@@ -127,6 +127,30 @@ describe('expedition journal', () => {
     expect(reflection.body).toContain('not a requirement')
   })
 
+  it('adds scanner casebook clues only from unlocked scan, relay and site knowledge', () => {
+    expect(journalEntries(newState()).some(entry => entry.kind === 'clue')).toBe(false)
+
+    const s = newState()
+    s.structures.push('relay')
+    s.scannedDay = s.day
+    s.sites.solarspur = 'charted'
+    s.sites.rootvault = 'charted'
+    s.sites.reefpost = 'charted'
+    const clues = journalEntries(s).filter(entry => entry.kind === 'clue')
+    expect(clues.map(entry => entry.id)).toEqual([
+      'clue-relay-phase',
+      'clue-cache-solarspur',
+      'clue-cache-rootvault',
+      'clue-cache-reefpost',
+    ])
+    expect(clues[0].meta).toBe('Scanner casebook')
+    expect(clues[0].body).toContain('cyan')
+    expect(clues[0].body).toContain('amber')
+    expect(clues[1].body).toContain('first light')
+    expect(clues[2].body).toContain('irrigation arch')
+    expect(clues[3].body).toContain('green flashes')
+  })
+
   it('archives only completed chapter endings and counts the epilogue as Chapter 05 complete', () => {
     expect(journalEntries(newState()).some(entry => entry.kind === 'chapter')).toBe(false)
 
@@ -169,6 +193,7 @@ describe('journal filters', () => {
     expect(filterJournalEntries(entries, 'sector').map(entry => entry.id)).toEqual(['sector-flats'])
     expect(filterJournalEntries(entries, 'site').map(entry => entry.id)).toEqual(['site-lantern'])
     expect(filterJournalEntries(entries, 'colony').map(entry => entry.id)).toEqual(['colony-caravan'])
+    expect(filterJournalEntries(entries, 'clue')).toEqual([])
   })
 
   it('returns an empty filtered result without mutating the source entries', () => {
@@ -185,7 +210,7 @@ describe('journal filters', () => {
     s.caravan.arrived = true
     s.sites.lantern = 'charted'
     const entries = journalEntries(s)
-    expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1 })
+    expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1, clue: 0 })
     expect(journalFilterCounts(journalEntries(newState()))).toMatchObject({ chapter: 0, site: 0, colony: 0 })
   })
 

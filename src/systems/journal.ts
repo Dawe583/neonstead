@@ -7,8 +7,8 @@ import type { Zone } from '../data/world'
 import { arkReflectionUnlocked, caravanArrived, chapter as storyChapter } from './state'
 import type { State } from './state'
 
-export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony'
-export const journalFilters = ['all', 'journal', 'chapter', 'sector', 'site', 'colony'] as const
+export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
+export const journalFilters = ['all', 'journal', 'chapter', 'sector', 'site', 'colony', 'clue'] as const
 export type JournalFilter = typeof journalFilters[number]
 
 export type JournalEntry = {
@@ -65,6 +65,32 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+
+  if (s.structures.includes('relay') && s.scannedDay) {
+    entries.push({
+      id: 'clue-relay-phase',
+      kind: 'clue',
+      title: 'Relay phase signs',
+      meta: 'Scanner casebook',
+      body: 'Rain static pulls the relay needle toward the cyan contact. Dust drag points to amber. Clear or charged night air leaves the violet contact ringing cleanest.',
+    })
+  }
+
+  const cacheClues = {
+    solarspur: 'The striped service pallet follows the eastern array panels. Open it with first light, after the panels wake and before the charge disperses.',
+    rootvault: 'The cache answer is sequence, not force: clear the old irrigation arch first, then return to the buried cuttings southwest of it.',
+    reefpost: 'The locker belongs to the green flashes under the southern shelf. They are visible in darkness, not daylight.',
+  } as const
+  for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+    if (!s.sites[id]) continue
+    entries.push({
+      id: `clue-cache-${id}`,
+      kind: 'clue',
+      title: `${SITES[id].name} cache sign`,
+      meta: 'Scanner casebook',
+      body: cacheClues[id],
+    })
+  }
 
   for (const id of frontierCareSiteIds.filter(id => s.frontierCareStats[id]?.commended)) {
     entries.push({
@@ -157,7 +183,7 @@ export function filterJournalEntries(entries: readonly JournalEntry[], filter: J
 }
 
 export function journalFilterCounts(entries: readonly JournalEntry[]) {
-  const counts = { all: entries.length, journal: 0, chapter: 0, sector: 0, site: 0, colony: 0 } as Record<JournalFilter, number>
+  const counts = { all: entries.length, journal: 0, chapter: 0, sector: 0, site: 0, colony: 0, clue: 0 } as Record<JournalFilter, number>
   for (const entry of entries) counts[entry.kind]++
   return counts
 }
