@@ -885,7 +885,7 @@ export function targets(s: State): Array<Action & Point> {
   const fieldTarget = activeFieldTarget(s.story)
   return [
     ...crewOrder.map(id => crewTarget(s, id)),
-    ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day) })) : []),
+    ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day, s.arkProjects) })) : []),
     ...(caravanArrived(s) ? decorationOrder.map(id => ({ type: 'decorate' as const, id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')
       ? relayTarget()

@@ -41,6 +41,19 @@ describe('settler schedules', () => {
       expect(settlerPosition(id, 12 * 60, rainyDay!)).toEqual({ x: settler.x, y: settler.y })
     }
   })
+
+  it('moves Ila to restored Ark hydroponics without breaking shelter routines', () => {
+    const clearDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind !== 'neon-rain')!
+    const rainyDay = Array.from({ length: 20 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 12 * 60).kind === 'neon-rain')!
+    expect(settlerPosition('ila', 12 * 60, clearDay)).toEqual(CARAVAN_SETTLERS.ila.work)
+    expect(settlerPosition('ila', 12 * 60, clearDay, ['hydroponics'])).toEqual({ x: ARK_PROJECTS.hydroponics.x, y: ARK_PROJECTS.hydroponics.y })
+    expect(settlerPosition('ila', 23 * 60, clearDay, ['hydroponics'])).toEqual({ x: CARAVAN_SETTLERS.ila.x, y: CARAVAN_SETTLERS.ila.y })
+    expect(settlerPosition('ila', 12 * 60, rainyDay, ['hydroponics'])).toEqual({ x: CARAVAN_SETTLERS.ila.x, y: CARAVAN_SETTLERS.ila.y })
+    expect(settlerPosition('mira', 12 * 60, clearDay, ['hydroponics'])).toEqual(CARAVAN_SETTLERS.mira.work)
+  })
+
 })
 
 describe('crew schedules', () => {

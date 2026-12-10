@@ -26,10 +26,15 @@ function commute(rest: SchedulePoint, work: SchedulePoint, time: number, day: nu
   return blend(work, rest, (time - WORKDAY_END) / COMMUTE_MINUTES)
 }
 
+function settlerWork(id: SettlerId, arkProjects: readonly ArkProjectId[]): SchedulePoint {
+  if (id === 'ila' && arkProjects.includes('hydroponics')) return { x: ARK_PROJECTS.hydroponics.x, y: ARK_PROJECTS.hydroponics.y }
+  return CARAVAN_SETTLERS[id].work
+}
+
 /** Deterministic caravan positions in tile coordinates; no hidden NPC simulation state is persisted. */
-export function settlerPosition(id: SettlerId, time: number, day: number): SchedulePoint {
+export function settlerPosition(id: SettlerId, time: number, day: number, arkProjects: readonly ArkProjectId[] = []): SchedulePoint {
   const settler = CARAVAN_SETTLERS[id]
-  return commute({ x: settler.x, y: settler.y }, settler.work, time, day)
+  return commute({ x: settler.x, y: settler.y }, settlerWork(id, arkProjects), time, day)
 }
 
 function crewWork(id: CrewId, arkProjects: readonly ArkProjectId[]): SchedulePoint {

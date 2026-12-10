@@ -766,7 +766,7 @@ export class ColonyScene extends Phaser.Scene {
     for (const [i, id] of caravanOrder.entries()) {
       const image = this.settlers[id]
       if (!image.visible) continue
-      const point = world(settlerPosition(id, this.s.time, this.s.day))
+      const point = world(settlerPosition(id, this.s.time, this.s.day, this.s.arkProjects))
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
