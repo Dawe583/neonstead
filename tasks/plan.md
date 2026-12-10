@@ -393,7 +393,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ### Phase 48: Route marker legend
 
 - [x] Task 212: Add compact route marker legend
-- [ ] Task 213: Verify legend rendering and complete docs/CI
+- [x] Task 213: Verify legend rendering and complete docs/CI
 
 ### Checkpoint: Launch confidence
 

@@ -1858,6 +1858,6 @@ Cover closed/open/recovered states, arrival projection across time boundaries, t
 
 Add a reusable compact legend (`!SIGN +CARE *CACHE`) and place it inside the existing road-beacon header without adding rows or changing marker priority.
 
-### Task 213: Verify legend rendering and complete docs/CI
+### Task 213: Verify legend rendering and complete docs/CI — completed
 
 Cover the legend helper, inspect production sector-map rendering, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
