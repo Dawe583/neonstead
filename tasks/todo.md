@@ -1497,3 +1497,25 @@ Production-browser screenshots verified dim versus active Signal Hive lighting p
 ### Task 132: Complete expedition-lighting docs and CI verification — completed
 
 R20 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 29 backlog briefs
+
+### Task 133: Refresh correct stewardship signs
+
+Correct care should update the relevant `frontierSynergy` record to the latest correct-care day instead of preserving only the first sign. The record still means “sign recorded” for triad progress, so no migration or save-version increase is needed. Add regression coverage for repeat correct care and ordinary care.
+
+### Task 134: Add triad network dawn production
+
+After `frontierTriadDay` is set, each outer site whose latest correct sign is within the three-day care cycle should contribute one bounded dawn resource: Signal Hive alloy, Sporeloom crop and Tidewell circuit. Sites without the triad or with stale signs contribute nothing. Add focused `nextDay`/rest-path coverage.
+
+### Task 135: Surface network links in casebook
+
+The existing stewardship casebook clue should report whether each triad network link is active or dormant after triad completion. Copy must remain concise, English-only and derived through shared helpers rather than duplicated date arithmetic.
+
+### Task 136: Verify network utility and renderer budget
+
+Verify the network in production-browser flow or deterministic state evaluation: correct care refreshes a sign, rest produces the expected resource line only after triad completion, and stale signs go dormant. Renderer smoke must remain within the 10-flush budget.
+
+### Task 137: Complete frontier-network docs and CI verification
+
+Update the changelog, roadmap, plan and task records. Run full local cloud CI including tests, typecheck/build, production audit and renderer smoke. Push the focused branch, open a PR and merge it to `main` per the current workflow instruction.
