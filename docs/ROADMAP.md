@@ -246,7 +246,7 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Planned scope**
 
-- Relay route previews should surface destination night weather and correct shuttle-bay travel time before committing.
+- Relay route previews now surface deterministic destination night weather and correct shuttle-bay travel time before committing.
 - Repeated frontier care should earn bounded cosmetic commendations without creating a grind requirement.
 - Settler night presence should rotate around the caravan camp so evenings feel inhabited without extra simulation cost.
 - Decoration lighting should react subtly to deterministic weather while staying inside renderer budgets.

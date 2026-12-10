@@ -1260,24 +1260,9 @@ Sunspire Array, Rootvault Greenhouse and Reeflight Mooring now expose small care
 
 Photo mode now exposes discoverable pixel-styled zoom in, zoom out and reset controls in its compact overlay, with matching +/−/0 keyboard controls. Composition zoom is runtime-only, clamped between 75% and 150%, uses no animation when reduced motion is enabled and restores the captured gameplay zoom and camera center exactly when photo mode exits.
 
-### Task 78: Add relay route weather previews
+### Task 78: Add relay route weather previews — completed
 
-Extend sector-map road beacon buttons with deterministic destination night weather and the correct shuttle-bay-adjusted travel time. Route previews should help players decide when to travel without adding cost or pressure.
-
-**Acceptance criteria:**
-- [ ] Each available destination shows a concise deterministic weather preview for the coming night.
-- [ ] The road beacon label reflects 45-minute travel before and 30-minute travel after shuttle bay restoration.
-- [ ] Offline or single-sector states remain clear and unchanged.
-- [ ] Fast travel behavior and arrival positions do not change.
-- [ ] English copy fits the compact sector-map card.
-
-**Verification:** focused state/HUD tests, typecheck, production browser screenshot.
-
-**Dependencies:** Tasks 28, 64, 68
-
-**Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`, `src/ui/HudScene.ts`
-
-**Estimated scope:** Medium: 3 files
+Sector-map road beacon destinations now include concise deterministic coming-night weather abbreviations, while the road beacon header shows the true 45-minute or shuttle-bay-reduced 30-minute travel time. Fast travel behavior, arrival stops and offline states are unchanged.
 
 ### Task 79: Add frontier care commendations
 
