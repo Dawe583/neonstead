@@ -27,3 +27,8 @@ it('reports imported save progress in English', () => {
   expect(translate('en', 'saves.imported', { slot: 2, day: 7, chapter: 3 }))
     .toBe('Expedition imported into slot 2 · Day 7, Chapter 3.')
 })
+
+it('names the exported save file in feedback', () => {
+  expect(translate('en', 'saves.exported', { slot: 1, file: 'neonstead-expedition-v0.2.0-slot-1.json' }))
+    .toBe('Slot 1 exported as neonstead-expedition-v0.2.0-slot-1.json.')
+})

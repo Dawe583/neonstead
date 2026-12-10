@@ -948,12 +948,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = portableSaveFilename(slot, APP_VERSION)
+    const filename = portableSaveFilename(slot, APP_VERSION)
+    anchor.download = filename
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    this.message(this.t('saves.exported', { slot }), 'Warden’s journal')
+    this.message(this.t('saves.exported', { slot, file: filename }), 'Warden’s journal')
     this.paint()
   }
 
