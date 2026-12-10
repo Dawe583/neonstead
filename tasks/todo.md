@@ -1848,6 +1848,6 @@ Extend route previews and post-travel feedback with cache opportunities evaluate
 
 Extend compact destination markers with `*` for open cache signs when no active or ready care marker has higher priority. Keep the sector map compact and English-only.
 
-### Task 211: Verify cache-aware routing and complete docs/CI
+### Task 211: Verify cache-aware routing and complete docs/CI — completed
 
 Cover closed/open/recovered states, arrival projection across time boundaries, travel feedback and marker priority. Verify production UI, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
