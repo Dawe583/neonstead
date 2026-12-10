@@ -887,13 +887,29 @@ export class ColonyScene extends Phaser.Scene {
       if (report.intensity > .6) {
         g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
       }
-    } else if (report.kind === 'aurora') {
+    } else if (report.kind === 'aurora' || report.kind === 'stormglass') {
+      const stormglass = report.kind === 'stormglass'
       for (const [band, aurora] of this.auroras.entries()) {
         aurora.setVisible(true)
         aurora.setPosition(view.left, view.top + band * 26 + (still ? 0 : Math.sin(time / 1700 + band * 2) * 5))
         aurora.setSize(view.width, 44)
-        aurora.tilePositionX = still ? band * 31 : time / 90 + band * 31
-        aurora.setAlpha(.32 * report.intensity * (1 - band * .22))
+        aurora.tilePositionX = still ? band * 31 : time / (stormglass ? 130 : 90) + band * 31
+        aurora.setAlpha((stormglass ? .22 : .32) * report.intensity * (1 - band * .22))
+      }
+      if (stormglass) {
+        const count = Math.round(55 * report.intensity)
+        for (let i = 0; i < count; i++) {
+          const speed = 8 + hash(i, 1, 331) * 18
+          const sway = still ? 0 : Math.sin(time / 700 + i) * 4
+          const wx = (hash(i, 2, 332) * (view.width + 80) + (still ? hash(i, 7, 337) * 160 : time / 1000 * speed)) % (view.width + 80)
+          const x = Math.round(view.left - 40 + wx + sway)
+          const y = Math.round(view.top + hash(i, 3, 333) * view.height + (still ? 0 : Math.sin(time / 1100 + i * 2) * 4))
+          const cyan = i % 3 === 0
+          const color = cyan ? 0x86f4ff : i % 3 === 1 ? 0xffc069 : 0xe98659
+          const alpha = .34 + .24 * hash(i, 4, 334)
+          g.fillStyle(color, alpha).fillRect(x, y, cyan && i % 9 === 0 ? 3 : 1, 1)
+          if (dark > .25 && cyan) add.fillStyle(color, .18 * dark).fillRect(x, y, 2, 1)
+        }
       }
     } else for (const aurora of this.auroras) aurora.setVisible(false)
 
