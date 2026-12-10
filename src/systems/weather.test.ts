@@ -45,3 +45,24 @@ it('suppresses critters during neon rain except coast skimmers', () => {
   expect(crittersFor('canopy', 'clear')).toContain('firefly')
   expect(crittersFor('ruins', 'clear')).toContain('drone')
 })
+
+it('makes stormglass a rare deterministic night-only hybrid weather', () => {
+  let stormglass = 0
+  let aurora = 0
+  for (let day = 1; day <= 240; day++) {
+    const kind = weatherAt('coast', day, 22 * 60).kind
+    if (kind === 'stormglass') stormglass++
+    if (kind === 'aurora') aurora++
+  }
+  expect(stormglass).toBeGreaterThan(0)
+  expect(stormglass).toBeLessThan(aurora)
+  expect(weatherAt('coast', 1, 22 * 60)).toEqual(weatherAt('coast', 1, 22 * 60))
+  for (let day = 1; day <= 60; day++) {
+    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+      expect(weatherAt(zone, day, 12 * 60).kind).not.toBe('stormglass')
+    }
+  }
+  const report = weatherAt('coast', Array.from({ length: 240 }, (_, i) => i + 1)
+    .find(day => weatherAt('coast', day, 22 * 60).kind === 'stormglass')!, 22 * 60)
+  expect(report.label).toBe('Stormglass night')
+})

@@ -271,7 +271,7 @@ function travelMinutes(s: State) {
 }
 
 function scanCircuits(s: State) {
-  return (weatherAt('flats', s.day, s.time).kind === 'aurora' ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
+  return (['aurora', 'stormglass'].includes(weatherAt('flats', s.day, s.time).kind) ? 2 : 1) + (s.arkProjects.includes('signalArchive') ? 1 : 0)
 }
 
 function smeltCircuits(s: State) {
@@ -301,6 +301,7 @@ function scanAdvice(s: State) {
   if (reports.includes('neon-rain')) advice.push('secure shelters before dark and use the rain to fill canteens')
   if (reports.includes('ember-dust')) advice.push('expect exposed salvage in the dust and secure shelters before expeditions')
   if (reports.includes('aurora')) advice.push('reserve energy for aurora scanning and relay work')
+  if (reports.includes('stormglass')) advice.push('watch for stormglass charge and reserve energy for rare scanning opportunities')
   if (!advice.length) return 'Clear nights favor travel, building and expedition work.'
   return advice.map((part, index) => `${index ? part : part[0].toUpperCase() + part.slice(1)}`).join('; ') + '.'
 }
@@ -617,6 +618,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (weather === 'neon-rain') return report(settler.rain, 'talk')
     if (weather === 'ember-dust') return report(settler.dust, 'talk')
     if (weather === 'aurora') return report(settler.aurora, 'talk')
+    if (weather === 'stormglass') return report(settler.stormglass, 'talk')
     const chapterLine = settler.dialogue[chapter(s) - 1]
     if (s.story === 'epilogue') {
       const lines: string[] = [chapterLine]
@@ -670,6 +672,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (weather === 'neon-rain') return report(c.rain, 'talk')
       if (weather === 'ember-dust') return report(c.dust, 'talk')
       if (weather === 'aurora') return report(c.aurora, 'talk')
+      if (weather === 'stormglass') return report(c.stormglass, 'talk')
       return report(c.dialogue[chapter(s) - 1], 'talk')
     }
     if (!crewReady(s, a.id)) return report(c.waiting)
@@ -846,13 +849,15 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
     const forecast = scanForecast(s)
     if (s.scannedDay === s.day) return report(`Today’s sky currents are already mapped. Scanner forecast: ${forecast}.`, 'signal')
-    const aurora = weatherAt('flats', s.day, s.time).kind === 'aurora'
+    const weather = weatherAt('flats', s.day, s.time).kind
     const circuits = scanCircuits(s)
     s.scannedDay = s.day
     s.inventory.circuit += circuits
     reward(s, 10)
     practice(s, 'lyra', 5)
-    const scanReport = aurora
+    const scanReport = weather === 'stormglass'
+      ? 'Stormglass charge threads cyan light through the dust and floods the scanner capacitors. +2 circuits. +10 XP.'
+      : weather === 'aurora'
       ? 'Aurora charge floods the scanner capacitors. +2 circuits. +10 XP.'
       : 'You map the upper-air currents and recover a charged capacitor. +1 circuit. +10 XP.'
     return report(`${scanReport} Scanner forecast: ${forecast}.`, 'signal')

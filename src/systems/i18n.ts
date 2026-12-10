@@ -241,6 +241,7 @@ const en = {
   'weather.neon-rain': 'neon rain',
   'weather.ember-dust': 'ember dust',
   'weather.aurora': 'aurora night',
+  'weather.stormglass': 'stormglass night',
   'ending.chapterComplete': '✦  CHAPTER {chapter} COMPLETE',
   'ending.whatChanged': 'WHAT CHANGED',
   'ending.completePrefix': 'Chapter complete · ',

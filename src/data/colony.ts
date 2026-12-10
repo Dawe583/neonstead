@@ -7,6 +7,7 @@ export const CREW = {
     rain: 'Rain finds every bad seam eventually. Better it finds them while I still have daylight and dry fingers.',
     aurora: 'The aurora makes the roof plates look green. If a night can hold that much light, a house can hold a little hope.',
     dust: 'Dust shows every gap in a roofline. Annoying, useful, and cheaper than an inspection drone.',
+    stormglass: 'Stormglass makes every rivet look freshly welded. Beautiful charge, terrible night to hold a ladder.',
     waiting: '',
     dialogue: [
       'A straight weld is a promise. The frontier remembers the ones you break.',
@@ -24,6 +25,7 @@ export const CREW = {
     rain: 'Neon rain is chemically dramatic and medically tedious. Stay under cover unless you enjoy glowing coughs.',
     aurora: 'Aurora exposure is harmless in short intervals. I am still counting your intervals, Warden.',
     dust: 'Ember dust irritates the lungs and improves nobody\'s judgment. Masks are not optional decoration.',
+    stormglass: 'Stormglass is still dust, merely more theatrical about it. Masks remain mandatory, wonder remains optional.',
     waiting: 'A habitat first. I can treat a dust cough, Warden. I cannot treat an entire atmosphere.',
     dialogue: [
       'Your pulse is elevated. That is not a criticism. Probably.',
@@ -41,6 +43,7 @@ export const CREW = {
     rain: 'The rain bends the static into ribbons. Somewhere under all that color, the real signal keeps its rhythm.',
     aurora: 'The aurora is loud if you know how to listen. Tonight the sky is practically drawing the map for me.',
     dust: 'The dust scatters the signal sideways. I can still trace it, but the map comes out orange.',
+    stormglass: 'The stormglass is writing a map in two colors. If we listen carefully, the static will admit which one is true.',
     waiting: 'The ridge carries sound beautifully. Unfortunately it doesn’t carry water. Build a condenser; then I can stay and listen.',
     dialogue: [
       'The signal pauses for exactly three breaths. I don’t think it’s a recording.',
@@ -58,6 +61,7 @@ export const CREW = {
     rain: 'I have flown worse rain, but never prettier rain. Still not taking the rig up in it.',
     aurora: 'Flying through an aurora feels like steering through a campfire song. Beautiful, bright, and absolutely not tonight.',
     dust: 'Dust storms are just sand trying to become weather. I respect the ambition and stay grounded.',
+    stormglass: 'Stormglass lightning makes the rig look brave. I am letting the rig believe that from inside the shelter.',
     waiting: 'I can land in a sandstorm, but I refuse to drink one. Get a condenser online and you’ve got a pilot.',
     dialogue: [
       'Rule one of frontier flying: if it rattles, it’s still attached.',

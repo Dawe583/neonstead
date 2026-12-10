@@ -14,6 +14,7 @@ export const CARAVAN_SETTLERS = {
     rain: 'The rain makes every rivet glow. For once, the wagons sound like roofs instead of drums.',
     aurora: 'The aurora turns the whole caravan green. Even the spare rope looks ceremonial tonight.',
     dust: 'The dust gets into every ledger line. I count the crates twice and the sky once.',
+    stormglass: 'The stormglass turns every crate edge into a ledger of light. I am counting twice and admiring once.',
     dialogue: [
       'We saw your beacon before we saw the buildings. That is the correct order on this frontier.',
       'Forty-seven beds, and not one of us asked for a palace. A dry corner is enough.',
@@ -34,6 +35,7 @@ export const CARAVAN_SETTLERS = {
     rain: 'Rain in the wheel grease, light in the seams. Ugly weather, beautiful color.',
     aurora: 'Aurora nights make me want to grease every axle twice. Nobody knows why. I stopped asking.',
     dust: 'Dust is dry enough for the axles and mean enough for everything else.',
+    stormglass: 'Stormglass makes the wheels look half lightning. Pretty, yes. I am still chocking every axle twice.',
     dialogue: [
       'A wagon wheel is just a circle that agreed to carry everybody.',
       'Your engineer Kael welds like he is apologizing to the metal. Good hands.',
@@ -54,6 +56,7 @@ export const CARAVAN_SETTLERS = {
     rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
     aurora: 'The blanket loves the aurora. It hums so softly I have to hold my breath to hear it.',
     dust: 'The blanket goes quiet in the dust, like it is listening for feet on the road.',
+    stormglass: 'The blanket answers the stormglass in tiny green sparks. I do not know what it remembers, but it is not afraid.',
     dialogue: [
       'The blanket is not really mine. I am just the one who remembers where it goes.',
       'Nova says the green threads are alive. I told the blanket not to get a big head about it.',

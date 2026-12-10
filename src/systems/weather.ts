@@ -1,6 +1,6 @@
 import type { Zone } from '../data/world'
 
-export type Weather = 'clear' | 'neon-rain' | 'ember-dust' | 'aurora'
+export type Weather = 'clear' | 'neon-rain' | 'ember-dust' | 'aurora' | 'stormglass'
 
 export type WeatherReport = {
   kind: Weather
@@ -13,6 +13,7 @@ const labels: Record<Weather, string> = {
   'neon-rain': 'Neon rain',
   'ember-dust': 'Ember dust',
   aurora: 'Aurora night',
+  stormglass: 'Stormglass night',
 }
 
 function hash01(...values: number[]) {
@@ -31,11 +32,11 @@ function isNight(time: number) {
 
 function zoneWeight(zone: Zone, kind: Weather) {
   const weights: Record<Zone, Record<Exclude<Weather, 'clear'>, number>> = {
-    flats: { 'neon-rain': 2, 'ember-dust': 4, aurora: 1 },
-    ruins: { 'neon-rain': 4, 'ember-dust': 1, aurora: 2 },
-    dunes: { 'neon-rain': 1, 'ember-dust': 5, aurora: 2 },
-    canopy: { 'neon-rain': 4, 'ember-dust': 1, aurora: 2 },
-    coast: { 'neon-rain': 5, 'ember-dust': 1, aurora: 3 },
+    flats: { 'neon-rain': 2, 'ember-dust': 4, aurora: 1, stormglass: .5 },
+    ruins: { 'neon-rain': 4, 'ember-dust': 1, aurora: 2, stormglass: .5 },
+    dunes: { 'neon-rain': 1, 'ember-dust': 5, aurora: 2, stormglass: .75 },
+    canopy: { 'neon-rain': 4, 'ember-dust': 1, aurora: 2, stormglass: .5 },
+    coast: { 'neon-rain': 5, 'ember-dust': 1, aurora: 3, stormglass: 1 },
   }
   return kind === 'clear' ? 3 : weights[zone][kind]
 }
@@ -43,7 +44,7 @@ function zoneWeight(zone: Zone, kind: Weather) {
 const zoneIndexes: Record<Zone, number> = { flats: 0, ruins: 1, dunes: 2, canopy: 3, coast: 4 }
 const weatherCache = new Map<number, WeatherReport>()
 
-function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
+function computeBaseWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
   const zoneIndex = zoneIndexes[zone]
   const roll = hash01(day, zoneIndex + 1, night ? 7 : 3)
   const choices: Weather[] = night
@@ -65,6 +66,22 @@ function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherRepor
     }
   }
   return { kind: 'clear', intensity: 0, label: labels.clear }
+}
+
+const stormglassChance: Record<Zone, number> = { flats: .04, ruins: .05, dunes: .06, canopy: .05, coast: .08 }
+
+function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
+  const base = computeBaseWeatherAt(zone, day, night)
+  if (!night) return base
+  const zoneIndex = zoneIndexes[zone]
+  if (hash01(day, zoneIndex + 1, 991) < stormglassChance[zone]) {
+    return {
+      kind: 'stormglass',
+      intensity: .45 + .55 * hash01(day, (zoneIndex + 1) * 37, 992),
+      label: labels.stormglass,
+    }
+  }
+  return base
 }
 
 export function weatherAt(zone: Zone, day: number, time: number): WeatherReport {

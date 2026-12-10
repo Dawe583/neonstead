@@ -680,6 +680,46 @@ describe('Sky scanner station', () => {
 
 
 
+  it('turns rare stormglass nights into bounded charged scanning opportunities', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.inventory.circuit = 0
+    s.day = day
+    s.time = 22 * 60
+    const result = interact(s, { type: 'scan' })
+    expect(s.inventory.circuit).toBe(2)
+    expect(result).toContain('Stormglass charge')
+    expect(result).toContain('+2 circuits')
+  })
+
+  it('adds stormglass preparation advice to the weather planning board', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate + 1, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = day
+    interact(s, { type: 'scan' })
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Stormglass night tomorrow')
+    expect(board).toContain('stormglass charge')
+  })
+
+  it('lets crew and settlers recognize stormglass weather directly', () => {
+    const day = Array.from({ length: 240 }, (_, i) => i + 1)
+      .find(candidate => weatherAt('flats', candidate, 22 * 60).kind === 'stormglass')!
+    const s = newState()
+    s.day = day
+    s.time = 22 * 60
+    s.crew.lyra = 0
+    expect(interact(s, { type: 'crew', id: 'lyra' })).toContain('stormglass')
+
+    s.caravan.arrived = true
+    s.caravan.requests.ila = 'done'
+    expect(interact(s, { type: 'settler', id: 'ila' })).toContain('stormglass')
+  })
+
   it('uses the restored signal archive for extra circuits and two-night forecasts', () => {
     const s = newState()
     s.structures.push('observatory')
