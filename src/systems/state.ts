@@ -778,7 +778,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         else s.decorationVariants[a.id] = next
         return report(`${decoration.name} · Palette preview: ${DECORATION_VARIANTS[next].name}. ${decoration.memory}`, 'decorate')
       }
-      return report(`${decoration.name}. ${decoration.memory}`, 'discover')
+      return report(`${decoration.name}. ${decoration.memory} Comfortable or Thriving colonies unlock palette previews.`, 'discover')
     }
     if (!canAfford(s.inventory, decoration.cost)) return report('Still needed: ' + formatCost(shortfall(s.inventory, decoration.cost)) + '.')
     transfer(s.inventory, decoration.cost, -1)

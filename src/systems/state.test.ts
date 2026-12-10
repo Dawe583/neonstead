@@ -2160,7 +2160,8 @@ describe('Colony decorations', () => {
     expect(actionLabel(s, { type: 'decorate', id: 'waylights' })).toBe('Waylight string · placed')
     const memory = interact(s, { type: 'decorate', id: 'waylights' })
     expect(memory).toContain('caravan brakes cooled')
-    expect(memory).not.toContain('Palette preview')
+    expect(memory).not.toContain('Palette preview:')
+    expect(memory).toContain('Comfortable or Thriving colonies unlock palette previews')
     expect(s.decorationVariants.waylights).toBeUndefined()
   })
 
