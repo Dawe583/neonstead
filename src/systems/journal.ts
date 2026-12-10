@@ -93,8 +93,9 @@ export function journalEntries(s: State): JournalEntry[] {
     sporeloom: 'The moss basket opens its seed valves only while neon rain reaches the Verdant canopy; dry weather keeps it furled.',
     reefpost: 'The locker belongs to the green flashes under the southern shelf. They are visible in darkness, not daylight.',
     tidewell: 'The receiver lens reads only a charged sky. An aurora is enough, and rare stormglass writes the pattern even more clearly.',
+    heliograph: 'The mirror drawer reads only first light crossing ember dust. Clear dawn shows nothing, and afternoon glare blinds the pattern.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
@@ -189,7 +190,7 @@ export function journalEntries(s: State): JournalEntry[] {
   }
 
   if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
-    && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const).every(id => s.sites[id])) {
+    && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph'] as const).every(id => s.sites[id])) {
     entries.push({
       id: 'clue-casebook-complete',
       kind: 'clue',

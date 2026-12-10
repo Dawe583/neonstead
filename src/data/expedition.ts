@@ -66,6 +66,11 @@ export const SITES = {
     log: { x: 132, y: 151, name: 'Read the tidewell lens card', text: 'TIDEWELL RECEIVER: salt blinded the lens by daylight, but charged skies write the combination across the water. Aurora green is enough; stormglass is better. “The dry cell is cached southeast of the receiver cradle.”' },
     cache: { x: 137, y: 153, loot: { circuit: 2, crop: 1 }, text: 'Two salt-dry coils and a waxed leaf ration sit beneath a prismatic lens cloth.' },
   },
+  heliograph: {
+    zone: 'dunes', x: 226, y: 24, name: 'Dustglass Heliograph',
+    log: { x: 226, y: 25, name: 'Read the heliograph mirror card', text: 'DUSTGLASS HELIOGRAPH: survey mirrors were tuned to write through the copper haze, not fight it. “The parts drawer answers when first light crosses ember dust. Clear dawn shows nothing; afternoon glare blinds the pattern.”' },
+    cache: { x: 231, y: 27, loot: { alloy: 2, circuit: 1 }, text: 'Two mirror-braced alloy ribs and one dust-proof coil are folded beneath a copper glare shutter.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
@@ -94,6 +99,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   reefpost: {
     closed: 'The dry locker looks ordinary in daylight. The tide slate says the green flashes belong to the dark southern shelf.',
     hint: 'Hint: the tide slate is the clue source; return after dark when the green flashes answer.',
+  },
+  heliograph: {
+    closed: 'The glare shutter keeps the parts drawer dark. The mirror card says the pattern appears only when first light crosses ember dust; clear dawn and afternoon glare both fail.',
+    hint: 'Hint: the mirror card is the clue source; return on a dusty Copper Expanse morning before noon.',
   },
 }
 
