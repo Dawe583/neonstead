@@ -32,5 +32,5 @@ The packaging workflow uploads every produced `.AppImage` or installer `.exe` as
 
 - macOS arm64 packaging is verified locally on the development machine.
 - Linux packaging has been reproduced in a Docker container; AppImage startup still needs a real Linux runtime check.
-- Windows installer packaging is not verified locally: cross-packaging on macOS stops at the NSIS toolchain with `mac/makensis: Unknown system error -86`, so a native Windows runner/package check is still required.
+- Windows x64 NSIS installer packaging is verified locally on the development machine after installing Rosetta 2; installer startup still needs a native Windows runtime check.
 - GitHub Actions log retrieval has intermittently returned Azure `BlobNotFound`; do not treat missing logs as evidence that a step passed.
