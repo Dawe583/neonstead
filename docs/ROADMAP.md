@@ -610,6 +610,24 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Journal copy remains compact and does not duplicate the long completion lore.
 - Full local cloud CI passes before merge.
 
+### R29 · Grand-pattern renewal — completed
+
+**Goal:** make the completed six-sign grammar a renewable endgame mastery loop without opening an unbounded resource exploit.
+
+**Implemented**
+
+- Added migration-safe counting of Grand Pattern renewals after the first completion; saves now migrate to version 25.
+- Completing all six correct signs again on a later same-day alignment grants a bounded +15 XP renewal reward without retriggering that day.
+- Scanner-casebook completion copy acknowledges renewal count while preserving the original permanent lore.
+- Renewal alignment forecasting, renewal checklist naming and a Lyra reaction keep the repeatable loop plannable and legible.
+- Cooldowns, networks, weather, first-completion rewards and existing saves remain unchanged apart from migration validation.
+
+**Exit criteria**
+
+- Renewal cannot trigger twice on the same day and cannot fire before first completion.
+- Renewal requires all six signs to be correct again inside one later day.
+- Full local cloud CI passes before merge.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

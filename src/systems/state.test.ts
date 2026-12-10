@@ -879,6 +879,46 @@ describe('Frontier care opportunities', () => {
     expect(s.xp).toBe(120)
   })
 
+  it('renews the grand frontier pattern once on a later alignment day', () => {
+    const alignments = Array.from({ length: 120 }, (_, i) => i + 1).filter(value => grandPatternNight(value))
+    const first = alignments[0]
+    const second = alignments.find(value => value >= first + 3)!
+    const s = newState()
+    s.frontierTriadDay = first - 1
+    s.outerTriadDay = first - 1
+    for (const id of ['solarspur', 'signalhive', 'sporeloom', 'reefpost', 'tidewell'] as const) s.sites[id] = 'charted'
+    s.sites.rootvault = 'recovered'
+
+    const completePattern = (day: number) => {
+      s.day = day
+      s.time = 8 * 60
+      s.calibratedDay = day
+      interact(s, { type: 'site-care', id: 'solarspur' })
+      interact(s, { type: 'site-care', id: 'rootvault' })
+      interact(s, { type: 'site-care', id: 'signalhive' })
+      s.time = 22 * 60
+      interact(s, { type: 'site-care', id: 'reefpost' })
+      interact(s, { type: 'site-care', id: 'sporeloom' })
+      return interact(s, { type: 'site-care', id: 'tidewell' })
+    }
+
+    expect(completePattern(first)).toContain('+50 XP')
+    expect(s.grandPatternDay).toBe(first)
+    expect(s.grandPatternRenewals).toBe(0)
+
+    const renewal = completePattern(second)
+    expect(renewal).toContain('grand frontier pattern renews')
+    expect(renewal).toContain('+15 XP')
+    expect(s.grandPatternRenewals).toBe(1)
+    const xpAfterRenewal = s.xp
+
+    for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const) {
+      expect(interact(s, { type: 'site-care', id })).not.toContain('grand frontier pattern renews')
+    }
+    expect(s.grandPatternRenewals).toBe(1)
+    expect(s.xp).toBe(xpAfterRenewal)
+  })
+
   it('recognizes the completed frontier triad exactly once in any order', () => {
     const s = newState()
     s.day = 2
@@ -948,6 +988,7 @@ describe('Frontier care opportunities', () => {
       { ...newState(), frontierTriadDay: -1 },
       { ...newState(), outerTriadDay: -1 },
       { ...newState(), grandPatternDay: -1 },
+      { ...newState(), grandPatternRenewals: -1 },
     ]) {
       vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(invalid) })
       try {
@@ -1415,7 +1456,9 @@ describe('Sky scanner station', () => {
     expect(interact(s, { type: 'forecast' })).toContain('Six-sign alignment: tonight')
 
     s.grandPatternDay = alignment
-    expect(interact(s, { type: 'forecast' })).toContain('Grand frontier pattern complete')
+    const completeBoard = interact(s, { type: 'forecast' })
+    expect(completeBoard).toContain('Grand frontier pattern complete')
+    expect(completeBoard).toContain('next renewal alignment')
   })
 
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
@@ -2129,6 +2172,19 @@ describe('Lumenleaf rain pairing', () => {
       const restored = load()!
       expect(restored.saveVersion).toBe(SAVE_VERSION)
       expect(restored.grandPatternDay).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('migrates version 24 saves with zero grand-pattern renewals', () => {
+    const legacy = { ...newState(), saveVersion: 24 } as Partial<State>
+    delete legacy.grandPatternRenewals
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.grandPatternRenewals).toBe(0)
     } finally {
       vi.unstubAllGlobals()
     }
@@ -2906,6 +2962,16 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   const lyraLines = Array.from({ length: 2 }, (_, day) => interact({ ...lyra, day: clearDay + day, calibratedDay: clearDay + day }, { type: 'crew', id: 'lyra' }))
   expect(lyraLines.some(line => line.includes('relay phase'))).toBe(true)
   expect(lyraLines.some(line => !line.includes('relay phase'))).toBe(true)
+
+  const renewalLyra = newState()
+  renewalLyra.story = 'epilogue'
+  renewalLyra.crew.lyra = 0
+  renewalLyra.day = clearDay
+  renewalLyra.time = 12 * 60
+  renewalLyra.grandPatternDay = clearDay - 2
+  renewalLyra.grandPatternRenewals = 2
+  const renewalLines = Array.from({ length: 3 }, (_, day) => interact({ ...renewalLyra, day: clearDay + day }, { type: 'crew', id: 'lyra' }))
+  expect(renewalLines.some(line => line.includes('held again'))).toBe(true)
 
   const nova = newState()
   nova.story = 'epilogue'

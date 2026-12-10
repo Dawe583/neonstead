@@ -125,7 +125,7 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
-  if (!s.grandPatternDay && s.frontierTriadDay && s.outerTriadDay && s.scannedDay === s.day && grandPatternNight(s.day)) {
+  if (s.frontierTriadDay && s.outerTriadDay && s.scannedDay === s.day && grandPatternNight(s.day)) {
     const hours = s.time / 60
     const night = hours < 5.5 || hours >= 19.5
     const recorded = (id: (typeof frontierSynergySiteIds)[number]) => s.frontierSynergy[id] === s.day
@@ -141,7 +141,7 @@ export function journalEntries(s: State): JournalEntry[] {
     entries.push({
       id: 'clue-grand-checklist',
       kind: 'clue',
-      title: 'Six-sign alignment checklist',
+      title: s.grandPatternDay ? 'Six-sign renewal checklist' : 'Six-sign alignment checklist',
       meta: 'Scanner casebook',
       body: states.map(([label, state]) => `${label}: ${state}`).join('; ') + '.',
     })
@@ -164,7 +164,7 @@ export function journalEntries(s: State): JournalEntry[] {
       kind: 'clue',
       title: 'Grand frontier complete',
       meta: 'Scanner casebook',
-      body: 'All six signs were read correctly inside one day. First light, repeater phase, irrigation memory, rain threads, charged lens and green flashes now form a single frontier grammar instead of isolated puzzles.',
+      body: `All six signs were read correctly inside one day. First light, repeater phase, irrigation memory, rain threads, charged lens and green flashes now form a single frontier grammar instead of isolated puzzles. ${s.grandPatternRenewals ? `It has been renewed ${s.grandPatternRenewals} time${s.grandPatternRenewals === 1 ? '' : 's'}.` : 'It has not yet been renewed.'}`,
     })
   }
 
