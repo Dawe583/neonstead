@@ -1519,3 +1519,25 @@ Focused state/journal coverage passed, production-browser verification showed th
 ### Task 137: Complete frontier-network docs and CI verification — completed
 
 R21 documentation, changelog and task records now match the implemented network pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.
+
+## Phase 30 backlog briefs
+
+### Task 138: Add maintained Signal Hive network glow — completed
+
+Signal Hive now uses a medium violet glow when its frontier-network link is active but same-day calibration is not. Correct calibration keeps the stronger R20 glow, stale or incomplete networks keep the dim baseline, and cache invalidation includes network-link state.
+
+### Task 139: Add maintained Sporeloom network glow — completed
+
+Sporeloom now uses a medium green glow when its frontier-network link is active outside local neon rain. Active rain keeps the stronger R20 glow and stale or incomplete networks keep the dim baseline.
+
+### Task 140: Add maintained Tidewell network glow — completed
+
+Tidewell now uses a medium cyan glow when its frontier-network link is active outside aurora or stormglass skies. Charged skies keep the stronger R20 glow and stale or incomplete networks keep the dim baseline.
+
+### Task 141: Verify network lighting and renderer budget — completed
+
+Production-browser verification captured dim, maintained and strong Signal Hive lighting states with expected dynamic-light radii/intensities. Renderer smoke remained at 4.00 WebGL flushes per frame.
+
+### Task 142: Complete network-lighting docs and CI verification — completed
+
+R22 documentation, changelog and task records now match the implemented lighting pass. Full local cloud CI verifies the final phase state, including tests, typecheck/build, production audit and the automated renderer smoke budget.

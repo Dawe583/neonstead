@@ -17,6 +17,25 @@ describe('expedition signal lights', () => {
     expect(active.color).toBe(0xa9a8ef)
   })
 
+  it('uses a medium Signal Hive glow for maintained network links', () => {
+    const s = newState()
+    s.day = 20
+    s.frontierTriadDay = 18
+    s.frontierSynergy.signalhive = 20
+    const maintained = expeditionSignalLights(s).signalhive
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(32)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.calibratedDay = 20
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeGreaterThan(.8)
+
+    s.calibratedDay = 0
+    s.frontierSynergy.signalhive = 17
+    expect(expeditionSignalLights(s).signalhive.intensity).toBeLessThan(.4)
+  })
+
   it('keeps Sporeloom dim except during local neon rain', () => {
     const dry = newState()
     dry.day = 5
@@ -32,6 +51,28 @@ describe('expedition signal lights', () => {
     expect(active.color).toBe(0xa9dfa5)
   })
 
+
+  it('uses a medium Sporeloom glow for maintained network links', () => {
+    const s = newState()
+    s.day = 5
+    s.time = 12 * 60
+    s.frontierTriadDay = 3
+    s.frontierSynergy.sporeloom = 5
+    const maintained = expeditionSignalLights(s).sporeloom
+    expect(weatherAt('canopy', s.day, s.time).kind).toBe('clear')
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.45)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(34)
+    expect(maintained.radius).toBeLessThan(45)
+
+    s.day = 2
+    s.frontierSynergy.sporeloom = 2
+    expect(expeditionSignalLights(s).sporeloom.intensity).toBeGreaterThan(.8)
+
+    s.day = 5
+    s.frontierSynergy.sporeloom = 2
+    expect(expeditionSignalLights(s).sporeloom.intensity).toBeLessThan(.35)
+  })
 
   it('keeps Tidewell dim except beneath charged coastal skies', () => {
     const clear = newState()
@@ -49,6 +90,28 @@ describe('expedition signal lights', () => {
       expect(active.radius).toBeGreaterThan(46)
       expect(active.color).toBe(0x91c8ef)
     }
+  })
+
+  it('uses a medium Tidewell glow for maintained network links', () => {
+    const s = newState()
+    s.day = 13
+    s.time = 22 * 60
+    s.frontierTriadDay = 11
+    s.frontierSynergy.tidewell = 13
+    const maintained = expeditionSignalLights(s).tidewell
+    expect(weatherAt('coast', s.day, s.time).kind).toBe('clear')
+    expect(maintained.intensity).toBeGreaterThanOrEqual(.46)
+    expect(maintained.intensity).toBeLessThan(.8)
+    expect(maintained.radius).toBeGreaterThan(34)
+    expect(maintained.radius).toBeLessThan(46)
+
+    s.day = 4
+    s.frontierSynergy.tidewell = 4
+    expect(expeditionSignalLights(s).tidewell.intensity).toBeGreaterThan(.82)
+
+    s.day = 13
+    s.frontierSynergy.tidewell = 10
+    expect(expeditionSignalLights(s).tidewell.intensity).toBeLessThan(.35)
   })
 
 })

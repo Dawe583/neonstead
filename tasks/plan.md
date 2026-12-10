@@ -262,6 +262,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 136: Verify network utility and renderer budget
 - [x] Task 137: Complete frontier-network docs and CI verification
 
+### Phase 30: Frontier network lighting
+
+- [x] Task 138: Add maintained Signal Hive network glow
+- [x] Task 139: Add maintained Sporeloom network glow
+- [x] Task 140: Add maintained Tidewell network glow
+- [x] Task 141: Verify network lighting and renderer budget
+- [x] Task 142: Complete network-lighting docs and CI verification
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
