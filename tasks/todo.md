@@ -833,3 +833,23 @@
 **Files likely touched:** `src/systems/state.ts`, `src/systems/state.test.ts`
 
 **Estimated scope:** Small: 1–2 files
+
+---
+
+## Task 37: Complete character reactions for ember dust
+
+**Description:** Extend the existing neon-rain and aurora ambient dialogue system so crew and caravan settlers also react to ember-dust weather in consistent English.
+
+**Acceptance criteria:**
+- [x] Every recruited crew member has an ember-dust reaction line.
+- [x] Every caravan settler has an ember-dust reaction line.
+- [x] Completed settler interactions prioritize weather reactions over repeated chapter dialogue.
+- [x] Regression tests cover representative crew and settler reactions.
+
+**Verification:** focused state tests pass, `npm test` passes, production build passes.
+
+**Dependencies:** Task 31
+
+**Files likely touched:** `src/data/colony.ts`, `src/data/caravan.ts`, `src/systems/state.ts`, `src/systems/state.test.ts`
+
+**Estimated scope:** Small: 3–4 files

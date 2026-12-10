@@ -109,6 +109,7 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 35: Surface Sky Scanner weather forecasts
 - [x] Task 36: Add multi-zone scanner forecasts at tier II
+- [x] Task 37: Complete character reactions for ember dust
 
 ### Checkpoint: Launch confidence
 
