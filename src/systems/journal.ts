@@ -80,9 +80,9 @@ export function journalEntries(s: State): JournalEntry[] {
     entries.push({
       id: 'clue-greenhouse-pairing',
       kind: 'clue',
-      title: 'Emberroot weather pairing',
+      title: 'Crop weather pairings',
       meta: 'Scanner casebook',
-      body: 'Emberseed answers ember-dust static. Planting while dust warms the greenhouse glass lets the roots thicken; other weather keeps the normal harvest.',
+      body: 'Emberseed answers ember-dust static when planted in warmed glass. Lumenleaf instead keeps a rain charge when watered during neon rain. Each correct pairing adds one bounded bonus; ordinary weather keeps the normal harvest.',
     })
   }
 

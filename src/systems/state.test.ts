@@ -1607,6 +1607,43 @@ describe('Emberroot weather pairing', () => {
   })
 })
 
+describe('Lumenleaf rain pairing', () => {
+  const weatherDay = (kind: 'clear' | 'neon-rain') => Array.from({ length: 30 }, (_, i) => i + 1)
+    .find(day => weatherAt('flats', day, 12 * 60).kind === kind)!
+
+  it('grants one bounded Lumenleaf only when watering is paired with neon rain', () => {
+    for (const [kind, pairedExpected, cropExpected] of [['clear', false, 1], ['neon-rain', true, 2]] as const) {
+      const s = newState()
+      s.structures.push('condenser')
+      s.inventory.seed = 1
+      s.plot = 'planted'
+      s.day = weatherDay(kind)
+      s.time = 12 * 60
+      const watering = interact(s, { type: 'crop' })
+      expect(s.plotPaired).toBe(pairedExpected)
+      if (pairedExpected) expect(watering).toContain('rain-charged')
+      interact(s, { type: 'camp' })
+      const harvest = interact(s, { type: 'crop' })
+      expect(s.inventory.crop).toBe(cropExpected)
+      expect(s.plotPaired).toBe(false)
+      if (pairedExpected) expect(harvest).toContain('Rain-paired leaves')
+    }
+  })
+
+  it('migrates version 20 saves with unpaired Lumenleaf state', () => {
+    const legacy = { ...newState(), saveVersion: 20 } as Partial<State>
+    delete legacy.plotPaired
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(legacy) })
+    try {
+      const restored = load()!
+      expect(restored.saveVersion).toBe(SAVE_VERSION)
+      expect(restored.plotPaired).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('Emberroot colony meals', () => {
   it('migrates version 5 saves with ember farming stock and nursery state', () => {
     const legacy = { ...newState(), saveVersion: 5 } as Partial<State>
@@ -1643,6 +1680,9 @@ describe('Emberroot colony meals', () => {
 describe('Hydroponics', () => {
   it('needs clean water, then grows overnight and restores energy', () => {
     const s = newState()
+    const clearDay = Array.from({ length: 30 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 8 * 60).kind === 'clear')!
+    s.day = clearDay
     interact(s, { type: 'crop' })
     interact(s, { type: 'crop' })
     expect(s.inventory.seed).toBe(0)
@@ -1654,7 +1694,7 @@ describe('Hydroponics', () => {
     expect(s.plot).toBe('watered')
     interact(s, { type: 'camp' })
     expect(s.plot).toBe('ripe')
-    expect(s.day).toBe(2)
+    expect(s.day).toBe(clearDay + 1)
     interact(s, { type: 'crop' })
     expect(s.plot).toBe('bare')
     expect(s.inventory.crop).toBe(1)
