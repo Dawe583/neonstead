@@ -32,6 +32,10 @@ export function hudLayout(width: number, height: number, dpr = 1, interfaceScale
   }
 }
 
+export function routeMarkerLegend() {
+  return '!SIGN +CARE *CACHE'
+}
+
 export function patrolMarker(careReady: number, careActive: number, cacheOpen = 0) {
   return careActive ? '!' : careReady ? '+' : cacheOpen ? '*' : ''
 }

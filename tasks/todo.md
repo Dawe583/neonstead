@@ -1851,3 +1851,13 @@ Extend compact destination markers with `*` for open cache signs when no active 
 ### Task 211: Verify cache-aware routing and complete docs/CI — completed
 
 Cover closed/open/recovered states, arrival projection across time boundaries, travel feedback and marker priority. Verify production UI, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 48 backlog briefs
+
+### Task 212: Add compact route marker legend — completed
+
+Add a reusable compact legend (`!SIGN +CARE *CACHE`) and place it inside the existing road-beacon header without adding rows or changing marker priority.
+
+### Task 213: Verify legend rendering and complete docs/CI — completed
+
+Cover the legend helper, inspect production sector-map rendering, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.

@@ -390,6 +390,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 210: Add compact cache markers to sector destinations
 - [x] Task 211: Verify cache-aware routing and complete docs/CI
 
+### Phase 48: Route marker legend
+
+- [x] Task 212: Add compact route marker legend
+- [x] Task 213: Verify legend rendering and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

@@ -748,6 +748,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Sector destinations use a compact `*` marker below active/ready care priority, and post-travel feedback names open cache opportunities.
 - No cache, weather, care, save or travel-cost behavior changed.
 
+### R40 · Route marker legend — completed
+
+**Goal:** keep compact patrol-routing markers understandable without expanding the HUD.
+
+**Implemented**
+
+- Added a tiny reusable marker legend for active signs, ready care and open cache signs.
+- The legend appears inside the existing road-beacon header rather than adding another card or row.
+- Compact scaling and route-marker priority are preserved, and production rendering is verified.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
