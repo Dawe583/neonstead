@@ -3,12 +3,12 @@ import { SITES, siteIds } from './expedition'
 import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
 
 describe('frontier expedition sites', () => {
-  it('adds three reachable expedition sites beyond the legacy map edge', () => {
-    expect(siteIds).toEqual(['lantern', 'station', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'reefpost'])
+  it('adds reachable expedition sites across the expanded frontier', () => {
+    expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'])
     expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array' })
     expect(SITES.rootvault).toMatchObject({ zone: 'canopy', x: 30, y: 140, name: 'Rootvault Greenhouse' })
     expect(SITES.reefpost).toMatchObject({ zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring' })
-    for (const id of ['solarspur', 'rootvault', 'reefpost'] as const) {
+    for (const id of ['signalhive', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell'] as const) {
       const site = SITES[id]
       expect(site.x).toBeGreaterThanOrEqual(0)
       expect(site.y).toBeGreaterThanOrEqual(0)
