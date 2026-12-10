@@ -658,7 +658,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!s.inventory.alloy) return report('You need 1 Alloy for braces, seals and shutter pins.')
     s.inventory.alloy--
     s.securedDay = s.day
-    const forecast = weatherAt('flats', s.day + 1, 22 * 60).label.toLowerCase()
+    const forecast = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
     return report(`Shelters secured against tomorrow’s ${forecast}.`, 'build')
   }
   if (a.type === 'smelt') {

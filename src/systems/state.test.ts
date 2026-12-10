@@ -487,9 +487,12 @@ describe('Weather preparation', () => {
     expect(interact(s, { type: 'secure' })).toContain('Field Habitat is not online')
     s.structures.push('habitat')
     s.inventory.alloy = 1
+    s.day = Array.from({ length: 40 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day + 1, 8 * 60).kind !== weatherAt('flats', day + 1, 22 * 60).kind)!
     const energy = s.energy
     const text = interact(s, { type: 'secure' })
-    expect(text).toContain('Shelters secured')
+    const morning = weatherAt('flats', s.day + 1, 8 * 60).label.toLowerCase()
+    expect(text).toBe(`Shelters secured against tomorrow’s ${morning}.`)
     expect(s.inventory.alloy).toBe(0)
     expect(s.energy).toBe(energy)
     expect(s.securedDay).toBe(s.day)
