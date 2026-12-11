@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R77 · Homestead Shrine expedition — completed
+
+**Goal:** the first colony-progress lock — a cache that reads the state of the camp, not the traveler.
+
+**Implemented**
+
+- New flats expedition **Homestead Shrine** in the colony’s east field: votive roadstone arch with a vow plate, candlelit niches and the shrine coffer, warm signal light, scanner casebook entry. Its cache is the frontier’s first **colony-progress lock**: it opens only once the initial request of all three caravan settlers—Mira, Tobin and Ila—is paid in full. Expedition deduction now reads colony-building progress, tying the two halves of the game together: “Bring me a kept hearth, not a heavy pack.”
+
 ### R76 · Verdigris Tollgate expedition — completed
 
 **Goal:** the first cost lock — inventory locks so far only read the pack; this one collects.

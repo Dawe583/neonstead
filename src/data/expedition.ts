@@ -121,6 +121,11 @@ export const SITES = {
     log: { x: 66, y: 29, name: 'Read the tollkeeper’s slate', text: 'SIDING TITHEHOUSE: rail-age tollkeepers never took coin—there was none worth counting. Their resin lock read the cargo you carried, not the credit you promised. “The tithe chest opens for travelers carrying fresh goods: glowseed and lumenleaf together, green and living. It reads the resin and takes nothing.”' },
     cache: { x: 70, y: 29, loot: { alloy: 2, circuit: 1, seed: 1 }, text: 'The tithe chest holds two rail-braced alloy straps, one tollkeeper’s circuit spool and a waxed glowseed pressed flat as a receipt for tithes never taken.' },
   },
+  shrine: {
+    zone: 'flats', x: 59, y: 36, name: 'Homestead Shrine',
+    log: { x: 56, y: 36, name: 'Read the shrinekeeper’s vow', text: 'HOMESTEAD SHRINE: when the first wagons stopped here, the shrinekeeper swore the camp would never count its own hunger as wealth. Her vow is cut into the roadstone: “This shrine does not open for the strong or the clever. It opens for the traveler whose camp is kept—every settler sheltered, every promise to them paid. Bring me a kept hearth, not a heavy pack.”' },
+    cache: { x: 57, y: 38, loot: { alloy: 1, circuit: 1, seed: 2, crop: 2 }, text: 'The shrine coffer holds one alloy band, one circuit spool and two each of waxed glowseed and lumenleaf—a starter tithe for a camp that keeps its people, left by the first wagons for whoever keeps the next one.' },
+  },
   tollgate: {
     zone: 'dunes', x: 82, y: 26, name: 'Verdigris Tollgate',
     log: { x: 80, y: 27, name: 'Read the tollkeeper’s plate', text: 'VERDIGRIS TOLLGATE: the east road was never free. Toll machines outlived the currency they counted, so the keepers re-keyed them to the one metal that still mattered. The plate is green with verdigris but legible: “TOLL: TWO ALLOY, EXACT, NO CREDIT. The scale reads what you carry. The gate keeps what you pay. The strongbox pays back in what the road owed us.”' },
@@ -192,6 +197,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   switchtower: {
     closed: 'The interlock cabinet stays shut on its memory latch. The switchkeeper’s card says it believes only the drilled reading order: the terminus departure slate first, then this card.',
     hint: 'Hint: the switchkeeper’s card is the clue source; read the Maglev Terminus departure slate first, then read this card again, and return.',
+  },
+  shrine: {
+    closed: 'The shrine coffer stays shuttered. The roadstone vow says it opens only for a traveler whose camp is kept—every caravan settler’s first promise paid in full.',
+    hint: 'Hint: complete the initial request of each of the three caravan settlers—Mira, Tobin and Ila—then return.',
   },
   tollgate: {
     closed: 'The toll scale rocks and refuses. Its verdigris plate says the gate wants two alloy in the traveler’s pack—carried, exact, and forfeit to the scale.',
