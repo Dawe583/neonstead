@@ -40,6 +40,7 @@ export const CARAVAN_SETTLERS = {
     railReaction: { id: 'ride' as const, text: 'I rode wagons that rattled my teeth loose for thirty years. That capsule does not even rock. I almost miss the rocking wagon. Almost.' },
     arcBeat: 'Tobin holds up three fingers, grease and all: that many deliveries means you are crew now, not custom. He hangs a spare rim with your name chalked on it—wheelwright\'s highest honor, he insists, wiping his hands like it was nothing.',
     arcBeat2: 'Tobin unhooks the oldest rim in his collection—the one from the wheel that survived the cold car—and re-hangs it over your colony gate. “Six deliveries. That rim carried everyone I ever lost and everyone I ever found. Now it carries this place.”',
+    millReaction: 'A tide mill that ground for every crew but its own. I know that kind of keeping. You do not do it for thanks—you do it so that the shore stays a shore. I re-rimmed wheels for crews like that miller my whole life.',
     eastReaction: 'Six wagons of seedstock frozen mid-march, a hundred years, and the vault still knew its own. I have re-rimmed wheels older than that convoy. You can tell a crew by what their wagons refuse to forget.',
     strandReaction: 'Evaporation pans, all that work to harvest a retreating sea. I know crews like that. They would have re-rimmed the tide itself if they had the spokes.',
     rain: 'Rain in the wheel grease, light in the seams. Ugly weather, beautiful color.',

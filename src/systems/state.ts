@@ -1129,6 +1129,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'raincatch' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'eelgrasslamp' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'tidemill' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'verdantwall' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2
@@ -1230,6 +1231,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       const east = (settler as { eastReaction?: string }).eastReaction
       const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
       if (east && s.sites[eastSite] === 'recovered') lines.push(east)
+      const mill = (settler as { millReaction?: string }).millReaction
+      if (mill && s.sites.tidemill === 'recovered') lines.push(mill)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')
@@ -1306,6 +1309,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.raincatch === 'recovered') lines.push('A catchment tower with no key but the rain itself—that is not a lock, that is a schedule written in weather. The survey crews trusted the desert to keep their stores better than any metal could.')
         if (a.id === 'lyra' && s.sites.eelgrasslamp === 'recovered') lines.push('A lamp that unseals only in the weather it was hung for—the southern watch did not chart their light on paper. They charted it in rain-dark, and the chart still reads true a hundred years on.')
         if (a.id === 'kael' && s.sites.tidemill === 'recovered') lines.push('A mill wheel that only grinds for the turning tide, and exacts its due in honest weight—no gears stripped, no bearings fought. The miller built patience into the sluice itself. I have never respected a machine more.')
+        if (a.id === 'nova' && s.sites.verdantwall === 'recovered') lines.push('The wall was a windbreak once—my grandmother\'s seed lists had its row numbers in the margin. It stopped being a hedge a hundred years ago and became a keeper. The seed vault knew its own lines, the way the nursery rows know theirs.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')

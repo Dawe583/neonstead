@@ -2219,6 +2219,15 @@ describe('Campfire story evenings', () => {
     const beforeKael2 = s.crew.kael
     interact(s, { type: 'site-cache', id: 'tidemill' })
     expect(s.crew.kael).toBe(beforeKael2 + 55)
+    s.sites.verdantwall = 'charted'
+    s.sites.countinghouse = 'recovered'
+    s.sites.pumphouse = 'recovered'
+    s.sites.caravanrest = 'recovered'
+    s.crew.nova = 0
+    const beforeNova = s.crew.nova
+    interact(s, { type: 'site-cache', id: 'verdantwall' })
+    expect(s.sites.verdantwall).toBe('recovered')
+    expect(s.crew.nova).toBe(beforeNova + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
@@ -2242,6 +2251,10 @@ describe('Campfire story evenings', () => {
     }
     expect([...mira].some(t => t.includes('never once let the light go out'))).toBe(true)
     expect([...tobin].some(t => t.includes('Six wagons of seedstock'))).toBe(true)
+    s.sites.tidemill = 'recovered'
+    const tobin2 = new Set<string>()
+    for (let d = 40; d < 80; d++) { s.day = d; tobin2.add(interact(s, { type: 'settler', id: 'tobin' })) }
+    expect([...tobin2].some(t => t.includes('ground for every crew but its own'))).toBe(true)
     expect([...ila].some(t => t.includes('read and kept before it opens'))).toBe(true)
   })
 
