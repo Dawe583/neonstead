@@ -2070,3 +2070,14 @@ New ruins-edge expedition with custom platform art. The cache lock reads the dep
 ### Task 257: Maglev ride — completed
 
 Ride targets sit at the colony platform end and the terminus platform. Tier I costs 20 minutes and 2 energy; tier II halves the time and removes the energy cost. Arriving powers the line for the day, which the terminus cache listens for.
+
+
+## Phase 61 completion notes
+
+### Task 258: Visible rail — completed
+
+`maglevRailAt` defines the line: the terminus exit west, a southern drop beside the western road and the eastern main line below it. The ground bake draws rusted rails, ties and ballast per tile with a level crossing where the north-south road intersects. Data tests guarantee continuity and that the line never crosses a building block.
+
+### Task 259: Powered line glow — completed
+
+Building the colony Maglev Station now wakes four small cyan pulsing lights along the rail at night, so the line visibly answers the station without any dynamic ground repaint.
