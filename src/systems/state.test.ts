@@ -2546,6 +2546,33 @@ describe('Settler requests', () => {
     expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
     expect(s.xp).toBe(repeatXp)
   })
+  it('pays a settler arc milestone every third supply delivery', () => {
+    const s = newState()
+    s.story = 'sample'
+    s.caravan.arrived = true
+    interact(s, { type: 'settler', id: 'mira' })
+    s.inventory.alloy = 1
+    interact(s, { type: 'settler', id: 'mira' })
+    for (let round = 0; round < 3; round++) {
+      s.day = s.caravan.supplies.mira!.readyDay
+      interact(s, { type: 'settler', id: 'mira' })
+      s.inventory.crop = 1
+      s.inventory.circuit = 1
+      s.inventory.seed = 1
+      s.inventory.alloy = 1
+      s.inventory.emberRoot = 1
+    }
+    // complete the three deliveries
+    s.caravan.supplies.mira = { count: 2, readyDay: s.day, accepted: true }
+    const xp = s.xp
+    s.inventory.crop = 1
+    s.inventory.circuit = 1
+    const out = interact(s, { type: 'settler', id: 'mira' })
+    expect(out).toContain('permanent column')
+    expect(out).toContain('+30 XP')
+    expect(s.xp).toBe(xp + 30)
+  })
+
   it('offers Mira recurring low-pressure supply requests on a three-day cadence', () => {
     const s = newState()
     s.story = 'sample'
