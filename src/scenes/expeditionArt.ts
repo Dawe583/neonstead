@@ -561,43 +561,52 @@ function wardenswharf(r: Ink) {
 }
 
 function duneanchor(r: Ink) {
-  // caravan storm-mooring ground: four deadman anchors in a ring around a stone fire pit, the anchor stone flat at center-east
-  // deadman anchors: half-buried iron posts with ring eyes, leaning with the wind
-  for (const [ax, ay, lean] of [[-24, -8, 2], [22, -10, -2], [-20, 6, 1], [24, 4, -1]] as const) {
-    r(dark, ax - 2, ay - 10, 5, 12)
-    r(0x5a5148, ax - 1, ay - 9, 3, 10)
-    r(0x6e6257, ax - 1, ay - 9, 1, 10)
-    // ring eye
-    r(dark, ax - 1, ay - 13 + lean, 4, 4)
-    r(0x8a8a92, ax, ay - 12 + lean, 2, 2)
-    r(0xe8a86a, ax, ay - 12 + lean, 2, 1)
-    // drift sand piled against the windward side
-    r(0xc8a86a, ax - 4, ay, 7, 2)
-    r(0xd8b87a, ax - 3, ay - 1, 5, 1)
+  // caravan storm-mooring ground: the anchor stone at center, four tall iron mooring posts in a ring, a broken wagon for scale
+  // broken wagon silhouette west
+  r(dark, -44, -14, 20, 14)
+  r(0x6e4f33, -43, -13, 18, 12)
+  r(0x8a6845, -43, -13, 18, 3)
+  r(0x4a3520, -43, -6, 18, 2)
+  // wagon side slats
+  for (let i = 0; i < 4; i++) r(0x4a3520, -41 + i * 5, -13, 1, 12)
+  // wagon wheel (rounded ring)
+  r(dark, -40, -2, 10, 10)
+  r(0x6e4f33, -39, -1, 8, 8)
+  r(dark, -37, 1, 4, 4)
+  r(0x8a6845, -36, 2, 2, 2)
+  // four tall mooring posts in a ring around the stone, leaning with the wind
+  for (const [ax, ay] of [[-14, -18], [14, -20], [-12, 4], [16, 2]] as const) {
+    r(dark, ax - 2, ay - 16, 6, 20)
+    r(0x5a5148, ax - 1, ay - 15, 4, 18)
+    r(0x8a8a92, ax - 1, ay - 15, 1, 18)
+    // ring eye glowing with storm-ember
+    r(dark, ax - 1, ay - 20, 5, 5)
+    r(0x8a8a92, ax, ay - 19, 3, 3)
+    r(0xe8a86a, ax, ay - 19, 3, 1)
+    // drift sand piled windward
+    r(0xc8a86a, ax - 5, ay + 2, 9, 3)
+    r(0xd8b87a, ax - 4, ay + 1, 7, 1)
   }
-  // mooring chain arcs between the anchors
-  r(0x46403a, -20, -11, 12, 1)
-  r(0x46403a, 8, -12, 12, 1)
-  r(0x46403a, -16, 2, 10, 1)
-  // stone fire pit at the middle: cold stone ring, ash
-  r(dark, -5, -3, 12, 5)
-  r(0x6e6257, -4, -2, 10, 3)
-  r(0x46403a, -2, -1, 6, 1)
-  r(0x8a8a92, -1, -1, 2, 1)
-  // the anchor stone: flat boulder with an iron ring and weathered tally marks
-  r(dark, 10, -6, 16, 9)
-  r(0x5a5148, 11, -5, 14, 7)
-  r(0x6e6257, 11, -5, 14, 2)
-  r(0x46403a, 15, -3, 6, 4)
-  r(0x8a8a92, 16, -2, 4, 2)
-  r(0xe8a86a, 16, -2, 4, 1)
-  // tally marks scratched in a row
-  for (let i = 0; i < 4; i++) r(0x2e2a26, 12 + i * 2, -5, 1, 2)
-  // scattered storm crates and a broken wagon tongue
-  r(0xb8925a, -34, 2, 4, 3)
-  r(0x6a4a2a, -33, 2, 2, 1)
-  r(dark, -32, -2, 10, 2)
-  r(0x6e4f33, -31, -1, 8, 1)
+  // mooring chains sagging between the posts
+  r(0x46403a, -11, -22, 8, 1)
+  r(0x46403a, 3, -23, 9, 1)
+  r(0x46403a, -9, -1, 8, 1)
+  // the anchor stone: broad flat-topped boulder, iron mooring ring, tally scratches
+  r(dark, -9, -12, 20, 14)
+  r(0x5a5148, -8, -11, 18, 12)
+  r(0x6e6257, -8, -11, 18, 4)
+  r(0x46403a, -8, 0, 18, 1)
+  // iron ring on the stone face
+  r(dark, -3, -8, 8, 8)
+  r(0x8a8a92, -2, -7, 6, 6)
+  r(dark, -1, -6, 4, 4)
+  r(0xe8a86a, -2, -7, 6, 1)
+  // tally marks scratched below the ring
+  for (let i = 0; i < 5; i++) r(0x2e2a26, -6 + i * 3, -2, 1, 3)
+  // scattered storm crates east
+  r(0xb8925a, 26, 0, 5, 4)
+  r(0x6a4a2a, 27, 0, 3, 1)
+  r(0xb8925a, 32, 1, 4, 3)
 }
 
 function raincatch(r: Ink) {
