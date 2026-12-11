@@ -10,7 +10,7 @@ describe('frontier expedition sites', () => {
     'keepermark',
     'switchtower',
     'tithehouse',
-    'shrine', 'bargereserve', 'tollgate', 'dredgerfloat', 'sumplight', 'tidesap', 'mirrorcrag', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine', 'gloamlamp', 'beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'lightstair', 'strandwarden', 'eelgrasslamp', 'tidemill', 'wardenswharf', 'raincatch', 'seedstock', 'verdantwall', 'overlook'])
+    'shrine', 'bargereserve', 'tollgate', 'dredgerfloat', 'sumplight', 'tidesap', 'mirrorcrag', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine', 'gloamlamp', 'beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'lightstair', 'strandwarden', 'eelgrasslamp', 'gristkeeper', 'tidemill', 'wardenswharf', 'raincatch', 'seedstock', 'verdantwall', 'overlook'])
     expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array' })
     expect(SITES.rootvault).toMatchObject({ zone: 'canopy', x: 30, y: 140, name: 'Rootvault Greenhouse' })
     expect(SITES.reefpost).toMatchObject({ zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring' })

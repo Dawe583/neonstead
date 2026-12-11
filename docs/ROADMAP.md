@@ -952,6 +952,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R144–R145 · Release 0.4.0 and the Gristkeeper's Rest — completed
+
+**Implemented**
+
+- Release **0.4.0** tagged: the eastern frontier arc curated into the changelog.
+- East shore chain discovery: the tidemill wheelbook charts **The Gristkeeper's Rest** — the bench and lean-to where the miller's keeper spent the grinding hours. Lock-free but chained: "the wheel does the work and the keeper does the waiting."
+
 ### R143 · East strand fast-travel stop — completed
 
 **Implemented**
