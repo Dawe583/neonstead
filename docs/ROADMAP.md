@@ -874,6 +874,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Moving night shade redraws fell from a median of 83 to 55 across 150 frames (-34%), with light stamps down from 3,924 to 2,943 (-25%) and median lighting CPU from 0.138 ms to 0.104 ms/frame (-25%).
 - In the 3,840×2,160 HiDPI stress probe, HUD texture storage/upload size fell from 8.30 million to 2.78 million pixels (-67%) while the production screenshot remained visually coherent.
 
+### R48 · Dynamic HUD text layers — completed
+
+**Goal:** stop small clock and typewriter changes from re-rasterizing and reuploading the logical-resolution full-screen HUD bitmap.
+
+**Implemented**
+
+- Typewriter message bodies now render in a small Phaser text layer positioned over the static message card; typewriter ticks update only that text object.
+- The top-bar clock uses the same small-layer approach, while minimap position and clock-driven structural HUD invalidation use coarser buckets.
+- Renderer smoke now triggers a long typewriter message and enforces a bounded full-HUD repaint count.
+
+**Measured result**
+
+- In the stationary production probe, injecting a long typewriter message caused 57 full-HUD repaints in 2.5 seconds before the architecture change. The final implementation causes only 4 full-HUD repaints across 10 seconds; remaining repaints come from structural state changes rather than glyph ticks or minute updates.
+- HiDPI production screenshots remain aligned and readable, and renderer smoke stays at the local frame ceiling with 2 measured typewriter repaints against a budget of 8.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
