@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R90 · Tuned Canopy Lattice — completed
+
+**Goal:** give the daily calibration ritual a second purpose and fill the empty canopy.
+
+**Implemented**
+
+- **Tuned Canopy Lattice** (deep canopy, southwest vault trees): first **calibration lock** — the receiver lattice opens only while the signal relay's tuning holds (`calibratedDay === day`). Drift is drift: yesterday does not count. Calibration becomes a frontier tool, not just a network chore. Custom pixel art (resin lattice strung between living trunks, glowing tuning nodes, seed hollow), signal light, casebook clue, lock tests.
+
 ### R89 · Duewater Bell — completed
 
 **Goal:** a deduction that rewards reading the advisory system itself.

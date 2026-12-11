@@ -478,6 +478,17 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'duewaterbell')).toBe(true)
   })
 
+  it('opens the canopy lattice only while the relay tuning holds', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'canopylattice')).toBe(false)
+    s.calibratedDay = s.day - 1
+    expect(cacheLockOpen(s, 'canopylattice')).toBe(false)
+    s.calibratedDay = s.day
+    expect(cacheLockOpen(s, 'canopylattice')).toBe(true)
+    s.day += 1
+    expect(cacheLockOpen(s, 'canopylattice')).toBe(false)
+  })
+
   it('forecasts the duewater bell on the weather planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -3130,6 +3141,7 @@ describe('Landmark expeditions', () => {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
     }
+    if (id === 'canopylattice') s.calibratedDay = s.day
     if (id === 'duewaterbell') {
       while (!(weatherAt('coast', s.day, s.time).kind === 'neon-rain' && s.day >= 3 && (s.day - 3) % 7 === 0)) s.day++
     }
