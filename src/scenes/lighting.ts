@@ -6,7 +6,7 @@ import { bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './ligh
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
 const LIGHT_UPSCALE = 2
-const SHADE_MARGIN = 8
+export const LIGHTING_MARGIN = 8
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -62,6 +62,7 @@ export class Lighting {
   private bloomBobs: Phaser.GameObjects.Bob[] = []
   private visibleLightBuffer: Light[] = []
   private daylightLightBuffer: Light[] = []
+  private bloomLightBuffer: Light[] = []
   private shadeKey = ''
   private bloomKey = ''
   private shadeDrawLeft = 0
@@ -82,8 +83,8 @@ export class Lighting {
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
-    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + SHADE_MARGIN
-    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + SHADE_MARGIN
+    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + LIGHTING_MARGIN
+    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + LIGHTING_MARGIN
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
@@ -99,19 +100,25 @@ export class Lighting {
     this.darkness = darkness
     if (!this.shade) return
     const view = camera.worldView
-    const ox = Math.round(view.left) - SHADE_MARGIN
-    const oy = Math.round(view.top) - SHADE_MARGIN
+    const ox = Math.round(view.left) - LIGHTING_MARGIN
+    const oy = Math.round(view.top) - LIGHTING_MARGIN
     const visibleLights = this.visibleLightBuffer
     visibleLights.length = 0
     for (const light of lights) {
-      if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
-        && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visibleLights.push(light)
+      if (light.x + light.radius >= view.left - LIGHTING_MARGIN && light.x - light.radius <= view.right + LIGHTING_MARGIN
+        && light.y + light.radius >= view.top - LIGHTING_MARGIN && light.y - light.radius <= view.bottom + LIGHTING_MARGIN) visibleLights.push(light)
     }
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
+    const bloomLights = this.bloomLightBuffer
+    bloomLights.length = 0
+    for (const light of visibleLights) {
+      if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
+        && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) bloomLights.push(light)
+    }
     const daylightLights = this.daylightLightBuffer
     daylightLights.length = 0
-    for (const light of visibleLights) if (light.daytime) daylightLights.push(light)
+    for (const light of bloomLights) if (light.daytime) daylightLights.push(light)
     const blooming = bloomVisible(darkness, warmth, daylightLights)
     const lightingTime = Math.floor(time / 50) * 50
     if (active) {
@@ -134,7 +141,7 @@ export class Lighting {
         lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
       const key = [view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
-      const recenter = Math.abs(view.left - this.shadeDrawLeft) >= SHADE_MARGIN - 1 || Math.abs(view.top - this.shadeDrawTop) >= SHADE_MARGIN - 1
+      const recenter = Math.abs(view.left - this.shadeDrawLeft) >= LIGHTING_MARGIN - 1 || Math.abs(view.top - this.shadeDrawTop) >= LIGHTING_MARGIN - 1
       if (key !== this.shadeKey || recenter) {
         this.shadeKey = key
         this.shadeDrawLeft = view.left
@@ -182,7 +189,7 @@ export class Lighting {
       // screen; only 20 Hz intensity/flicker changes or actual visible-set
       // movement invalidates this cache.
       let bloomHash = 0
-      for (const light of visibleLights) {
+      for (const light of bloomLights) {
         bloomHash = (bloomHash * 31 + Math.round(light.x)) >>> 0
         bloomHash = (bloomHash * 31 + Math.round(light.y)) >>> 0
         bloomHash = (bloomHash * 31 + Math.round(light.intensity * 100)) >>> 0
@@ -190,11 +197,11 @@ export class Lighting {
         bloomHash = (bloomHash * 31 + light.color) >>> 0
         bloomHash = (bloomHash * 31 + Number(light.daytime ?? false)) >>> 0
       }
-      const key = [lightingTime, darkness.toFixed(2), visibleLights.length, bloomHash].join('|')
+      const key = [lightingTime, darkness.toFixed(2), bloomLights.length, bloomHash].join('|')
       if (key !== this.bloomKey) {
         this.bloomKey = key
         let bloomIndex = 0
-        for (const light of visibleLights) {
+        for (const light of bloomLights) {
           let strength = light.intensity
           if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
           if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)

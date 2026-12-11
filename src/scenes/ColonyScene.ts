@@ -31,7 +31,7 @@ import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
-import { Lighting } from './lighting'
+import { Lighting, LIGHTING_MARGIN } from './lighting'
 import { waterSparkleSlots } from './effectsMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
@@ -1196,22 +1196,22 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
-  private visibleStaticLights(view: Phaser.Geom.Rectangle) {
+  private visibleStaticLights(view: Phaser.Geom.Rectangle, margin = 0) {
     const visible = this.visibleSceneLights
     visible.length = 0
     this.sceneLightLookup.clear()
-    const x0 = Math.floor(view.left / LIGHT_CELL)
-    const x1 = Math.floor(view.right / LIGHT_CELL)
-    const y0 = Math.floor(view.top / LIGHT_CELL)
-    const y1 = Math.floor(view.bottom / LIGHT_CELL)
+    const x0 = Math.floor((view.left - margin) / LIGHT_CELL)
+    const x1 = Math.floor((view.right + margin) / LIGHT_CELL)
+    const y0 = Math.floor((view.top - margin) / LIGHT_CELL)
+    const y1 = Math.floor((view.bottom + margin) / LIGHT_CELL)
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cell = this.sceneLightCells.get(x + y * 64)
       if (!cell) continue
       for (const light of cell) {
         if (this.sceneLightLookup.has(light)) continue
         this.sceneLightLookup.add(light)
-        if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
-          && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visible.push(light)
+        if (light.x + light.radius >= view.left - margin && light.x - light.radius <= view.right + margin
+          && light.y + light.radius >= view.top - margin && light.y - light.radius <= view.bottom + margin) visible.push(light)
       }
     }
     return visible
@@ -1225,7 +1225,7 @@ export class ColonyScene extends Phaser.Scene {
     const hours = this.s.time / 60
     const lights = this.lightBuffer
     lights.length = 0
-    for (const light of this.visibleStaticLights(view)) lights.push(light)
+    for (const light of this.visibleStaticLights(view, LIGHTING_MARGIN)) lights.push(light)
     for (const light of this.dynamicLights(time)) lights.push(light)
     this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
