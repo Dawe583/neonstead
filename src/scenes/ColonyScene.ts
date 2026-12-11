@@ -33,6 +33,7 @@ import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './grou
 import { InteriorArt } from './interiorArt'
 import { Lighting, LIGHTING_MARGIN } from './lighting'
 import { waterSparkleSlots } from './effectsMath'
+import { LIGHTING_TICK } from './lightingMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
 
@@ -981,7 +982,7 @@ export class ColonyScene extends Phaser.Scene {
       const playerLight = lights[lights.length - 1]
       playerLight.x = this.s.x
       playerLight.y = this.s.y - 4
-      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(Math.floor(time / 50) * 50 / 300)
+      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK / 300)
       return lights
     }
     const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
@@ -999,7 +1000,7 @@ export class ColonyScene extends Phaser.Scene {
     const relay = structureTier(this.s, 'relay')
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
-      at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(Math.floor(time / 50) * 50 / 300))
+      at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK / 300))
       this.relayPulseLight = lights[lights.length - 1]
     }
     if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
