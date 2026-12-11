@@ -132,6 +132,23 @@ export const INTERIORS = {
       { x: 128, y: 76, action: { type: 'sweep' }, label: 'Sweep the maglev line' },
     ],
   },
+  lodge: {
+    name: STRUCTURES.lodge.name, exterior: STRUCTURES.lodge, doorX: 6,
+    palette: { wall: 0x5c5148, floor: 0x544a40, trim: 0x9a8868, accent: 0xe8c88a },
+    furnishings: [
+      { kind: 'table', x: 24, y: 52, w: 52, h: 26 },
+      { kind: 'chalkboard', x: 96, y: 44, w: 64, h: 26 },
+      { kind: 'scope', x: 186, y: 46, w: 34, h: 30 },
+      { kind: 'shelf', x: 24, y: 104, w: 44, h: 19 },
+      { kind: 'crate', x: 80, y: 112, w: 26, h: 20 },
+      { kind: 'bench', x: 150, y: 108, w: 62, h: 22 },
+      { kind: 'bed', x: 150, y: 132, w: 34, h: 22, color: 0x8a7a5c },
+      { kind: 'plant', x: 222, y: 132, w: 13, h: 15 },
+    ],
+    stations: [
+      { x: 167, y: 128, action: { type: 'camp' }, label: 'Sleep until morning' },
+    ],
+  },
   lantern: {
     name: SITES.lantern.name, exterior: SITES.lantern, doorX: 0,
     palette: { wall: 0x69505d, floor: 0x775952, trim: 0xab846a, accent: 0xffbf78 },

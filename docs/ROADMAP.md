@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R106 · Surveyor's Lodge interior — completed
+
+**Implemented**
+
+- The **Surveyor's Lodge** is enterable once built — chart table, survey chalkboard, the telescope corner, supply shelves and a surveyor's bunk with a **sleep station**: a second place to sleep until morning on the colony's east edge, cutting the walk home after long frontier runs. Every colony structure now has an interior.
+
 ### R105 · Maglev station interior — completed
 
 **Implemented**
