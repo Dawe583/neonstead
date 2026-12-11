@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Engine: the ground bake is now chunked into 2048px tiles, unblocking further map expansion beyond the GPU texture limit.
 - Strand drift wreckage: four salvageable wrecks along the southern strand.
 - Planning board advisory for the Caravaner's Rest dusk due-day windows.
 - New expedition: the Caravaner's Rest — a time+calendar compound lock (dusk on a caravan due day) in the west strand.

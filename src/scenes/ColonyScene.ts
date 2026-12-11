@@ -210,7 +210,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   create() {
-    this.add.image(0, 0, drawGround(this).key).setOrigin(0).setDepth(-10)
+    for (const part of drawGround(this)) this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10)
     const scenery = drawScenery(this, this.sceneLights)
     atlasScenery(this, scenery)
     for (const image of scenery) {
