@@ -57,6 +57,7 @@ export type State = {
   grandPatternRenewals: number
   maglevRideDay: number
   maglevJammed: boolean
+  tithedDay: number
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -75,7 +76,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 27
+export const SAVE_VERSION = 28
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -85,7 +86,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -778,6 +779,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') {
+    if (a.id === 'tithehouse' && s.sites[a.id] === 'recovered') return s.tithedDay === s.day ? 'Tithe chest · paid today' : 'Offer a tithe · 1 Glowseed + 1 Lumenleaf'
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
       if (a.id === 'signalhive') return 'Signal Hive cache · phase handshake'
@@ -805,7 +807,18 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
-    if (s.sites[a.id] === 'recovered') return report('The cache is empty.')
+    if (s.sites[a.id] === 'recovered') {
+      if (a.id !== 'tithehouse') return report('The cache is empty.')
+      if (s.tithedDay === s.day) return report('The tithe chest has already paid out today. Its resin seal is recharging the count.')
+      if (s.inventory.crop < 1 || s.inventory.seed < 1) return report('The tithe chest reads empty hands. It still pays for honest tithes: one Lumenleaf and one Glowseed together, no more often than once a day.')
+      s.inventory.crop -= 1
+      s.inventory.seed -= 1
+      s.inventory.alloy += 2
+      s.inventory.circuit += 1
+      s.tithedDay = s.day
+      reward(s, 10)
+      return report('You lay a fresh tithe on the resin seal—one Lumenleaf, one Glowseed—and the chest pays out two rail-braced alloy straps and a circuit spool, exact as any ledger. +10 XP.', 'salvage')
+    }
     if (!cacheLockOpen(s, a.id)) {
       const lock = CACHE_LOCKS[a.id]
       if (!lock) return report('The cache lock does not answer yet.')
@@ -1434,7 +1447,7 @@ export function targets(s: State): Array<Action & Point> {
     ...siteIds.flatMap((id): Array<Action & Point> => {
       const { log, cache } = SITES[id]
       const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
-      if (s.sites[id] === 'charted') points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      if (s.sites[id] === 'charted' || (id === 'tithehouse' && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
       return points
     }),
   ]
@@ -1657,6 +1670,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   26: state => {
     state.maglevJammed = typeof state.maglevJammed === 'boolean' ? state.maglevJammed : false
+  },
+  27: state => {
+    state.tithedDay = typeof state.tithedDay === 'number' ? state.tithedDay : 0
   },
 }
 

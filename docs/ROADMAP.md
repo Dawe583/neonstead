@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R67 · The tithe still pays — completed
+
+**Goal:** give the tithehouse a post-cache economic life.
+
+**Implemented**
+
+- After recovery the tithe chest keeps its target as a daily renewable trade: lay one Lumenleaf and one Glowseed on the resin seal and it pays out 2 Alloy + 1 Circuit + 10 XP, exact as any ledger. Once per day, persisted as `tithedDay` in save v28; the action label reads as an offer with its cost.
+
 ### R66 · Siding Tithehouse — completed
 
 **Goal:** a new deduction type — what you carry, not when you arrive.
