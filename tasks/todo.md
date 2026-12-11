@@ -1991,3 +1991,22 @@ Cloud sprites are hidden when darkness reduces their alpha below the imperceptib
 ### Task 241: Reduce HiDPI HUD texture upload bandwidth and complete docs/CI — completed
 
 The pixel-font HUD now remains at logical resolution and uses nearest-neighbor upscale. In the 3,840×2,160 stress probe the HUD bitmap fell from 8.30 million to 2.78 million pixels (-67%) while remaining visually coherent.
+
+
+## Phase 56 completion notes
+
+### Task 242: Move typewriter text out of the full-screen HUD bitmap — completed
+
+Message bodies now use a small Phaser text layer over the static card. Typewriter ticks update only that layer instead of re-rasterizing and reuploading the logical-resolution full-screen HUD bitmap.
+
+### Task 243: Move clock text out of the full-screen HUD bitmap — completed
+
+The top-bar clock uses the same small-layer technique, preserving minute-level readability while structural HUD repaints no longer follow every clock change.
+
+### Task 244: Coarsen minimap and clock-driven structural HUD invalidation — completed
+
+Minimap movement buckets now match roughly one visible minimap pixel more closely, and clock-driven structural invalidation uses a coarser half-hour game-time bucket because exact minute text updates independently.
+
+### Task 245: Guard typewriter repaint budgets and complete docs/CI — completed
+
+Renderer smoke injects a long typewriter message and enforces at most eight full-HUD repaints. The final stationary production probe records four structural repaints across ten seconds, compared with fifty-seven repaints in two and a half seconds before the typewriter architecture change.

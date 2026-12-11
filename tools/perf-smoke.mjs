@@ -12,6 +12,7 @@ export const BUDGET = {
   maxHudVisibleObjects: 30,
   maxEffectCommands: 300,
   maxBloomArea: 150000,
+  maxTypewriterRepaints: 8,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -23,6 +24,7 @@ export function evaluateBudget(metrics, budget = BUDGET) {
   if (metrics.hudVisibleObjects > budget.maxHudVisibleObjects) failures.push(`HUD visible objects ${metrics.hudVisibleObjects} > ${budget.maxHudVisibleObjects}`)
   if (metrics.effectCommands > budget.maxEffectCommands) failures.push(`effect commands ${metrics.effectCommands} > ${budget.maxEffectCommands}`)
   if (metrics.bloomArea > budget.maxBloomArea) failures.push(`bloom area ${metrics.bloomArea} > ${budget.maxBloomArea}`)
+  if (metrics.typewriterRepaints > budget.maxTypewriterRepaints) failures.push(`typewriter repaints ${metrics.typewriterRepaints} > ${budget.maxTypewriterRepaints}`)
   return failures
 }
 
@@ -197,7 +199,17 @@ export async function measureProduction(port = 4273) {
         ns.game.events.off('postrender', frame)
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
         const median = samples.slice().sort((a, b) => a.frames - b.frames)[1]
+        const originalPaint = ns.ui.paint
+        let typewriterRepaints = 0
+        ns.ui.paint = function (...args) {
+          typewriterRepaints++
+          return originalPaint.apply(this, args)
+        }
+        ns.ui.message('Typewriter performance probe: the beacon archive is broadcasting a long routing message for the colony network.', 'Probe')
+        await wait(1000)
+        ns.ui.paint = originalPaint
         resolve({
+          typewriterRepaints,
           frames: median.frames,
           flushes: median.flushes,
           effectCommands: Math.max(...samples.map(sample => sample.effectCommands)),
@@ -228,7 +240,7 @@ if (isMain) {
   try {
     const metrics = await measureProduction()
     const failures = evaluateBudget(metrics)
-    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands, ${metrics.bloomArea} bloom area`)
+    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands, ${metrics.bloomArea} bloom area, ${metrics.typewriterRepaints} typewriter repaints`)
     if (failures.length) {
       console.error('renderer smoke budget failed: ' + failures.join('; '))
       process.exit(1)

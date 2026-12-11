@@ -67,6 +67,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private drawnRegions: Bounds[] = []
   private vignetteRegions: Bounds[] = []
   private mesh!: Phaser.GameObjects.Mesh
+  private clockText!: Phaser.GameObjects.Text
+  private clockBox?: { x: number; y: number }
+  private clockValue = ''
+  private messageText!: Phaser.GameObjects.Text
+  private messageTextBox?: { x: number; y: number; width: number }
   private occupancyKey = ''
   private hudCoverage = 0
   private map!: HTMLCanvasElement
@@ -136,10 +141,22 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
-    this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+    this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
     this.mesh = this.add.mesh(0, 0, this.texture)
     this.mesh.hideCCW = false
     this.mesh.setVisible(false)
+    this.messageText = this.add.text(0, 0, '', {
+      fontFamily: bodyFont,
+      fontSize: '14px',
+      color: ink,
+      lineSpacing: 5,
+    }).setOrigin(0, 0).setVisible(false)
+    this.clockText = this.add.text(0, 0, '', {
+      fontFamily: bodyFont,
+      fontSize: '13px',
+      fontStyle: '650',
+      color: ink,
+    }).setOrigin(0, 0).setVisible(false)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
@@ -180,6 +197,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const key = hudKey(s, trackPosition) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
     this.state = s
     this.location = location
+    this.syncClockText()
     if (key === this.lastHudKey) return
     this.lastHudKey = key
     this.paint()
@@ -222,10 +240,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count === this.revealCount || count >= msg.text.length + 4) return
     if (count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
-    // The typewriter changes every 16ms, but repainting the full-screen HUD
-    // texture at display refresh rate is expensive. Half-rate updates are
-    // visually indistinguishable for monospace glyph reveals.
-    if (count % 2 === 0) this.paint()
+    // The typewriter only changes the small Phaser text layer. Repainting the
+    // full-screen HUD texture here used to re-rasterize and reupload the whole
+    // bitmap twice per glyph tick.
+    if (count % 2 === 0) this.syncMessageText()
   }
 
   ending(chapter: Chapter) {
@@ -468,6 +486,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.updateCellVisibility()
+    if (!this.fieldMessage || this.overlay || this.photoMode) this.messageText.setVisible(false)
+    if (this.overlay || this.photoMode) this.clockText.setVisible(false)
     this.texture.refresh()
   }
 
@@ -759,14 +779,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const weather = weatherAt(zoneId, s.day, s.time)
     const activeChapterId = this.endingChapter ?? chapter(s)
     const activeChapter = CHAPTERS[activeChapterId]
-    const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
     this.panel({ x: 20, y: 20, w: 300, h: 44 }, gold)
     this.fitText('NEONSTEAD', 33, 30, 112, 11, gold, 400, 'left', pixelFont)
     const showWeather = !this.location && weather.kind !== 'clear'
     this.text((this.location ?? zone.name).toUpperCase(), 179, showWeather ? 27 : 34, 12, this.location ? gold : zone.color, 750)
     if (showWeather) this.text(weather.label.toUpperCase(), 179, 44, 11, weather.kind === 'aurora' ? '#9d8cff' : weather.kind === 'neon-rain' ? '#8ce9ff' : '#e8a05f', 650)
     this.panel({ x: w - 432, y: 20, w: 412, h: 44 })
-    this.text(clock, w - 418, 34, 13, ink, 650)
+    this.clockBox = { x: w - 418, y: 34 }
+    this.syncClockText()
     this.button({ x: w - 312, y: 28, w: 70, h: 28 }, `M · ${this.audio.musicEnabled ? 'On' : 'Off'}`, () => this.toggleMusic())
     this.button({ x: w - 238, y: 28, w: 62, h: 28 }, this.hudHidden ? 'H · Show' : 'H · Hide', () => this.toggleHud(), false, this.hudHidden)
     this.button({ x: w - 172, y: 28, w: 76, h: 28 }, 'F8 · Photo', () => this.togglePhoto())
@@ -916,8 +936,42 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
     }
     this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
-    this.wrap(this.revealedText(text), textX, y + 29, width)
+    this.messageTextBox = { x: textX, y: y + 29, width }
+    this.syncMessageText()
     this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
+  }
+
+  private syncClockText() {
+    if (!this.state || !this.clockBox || this.overlay || this.photoMode) {
+      this.clockText?.setVisible(false)
+      return
+    }
+    const s = this.state
+    const clock = `DAY ${pad(s.day)}  /  ${pad(Math.floor(s.time / 60))}:${pad(Math.floor(s.time % 60))}`
+    const scale = this.layout?.scale ?? 1
+    this.clockText.setFontSize(13 * scale).setPosition(this.clockBox.x * scale, this.clockBox.y * scale).setVisible(true)
+    if (clock !== this.clockValue) {
+      this.clockValue = clock
+      this.clockText.setText(clock)
+    }
+  }
+
+  private syncMessageText() {
+    const message = this.fieldMessage
+    const box = this.messageTextBox
+    const visible = Boolean(message && box && !this.overlay && !this.photoMode)
+    if (!visible || !message || !box) {
+      this.messageText.setVisible(false)
+      return
+    }
+    const scale = this.layout?.scale ?? 1
+    const rows = this.lines(this.revealedText(message.text), box.width, 14)
+    if (this.messageText.lineSpacing !== 5 * scale) this.messageText.setLineSpacing(5 * scale)
+    this.messageText
+      .setFontSize(14 * scale)
+      .setPosition(box.x * scale, box.y * scale)
+      .setText(rows.join('\n'))
+      .setVisible(true)
   }
 
   private buildVignette() {

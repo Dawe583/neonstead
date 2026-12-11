@@ -444,6 +444,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 240: Cull effectively invisible night clouds
 - [x] Task 241: Reduce HiDPI HUD texture upload bandwidth and complete docs/CI
 
+### Phase 56: Dynamic HUD text layers
+
+- [x] Task 242: Move typewriter text out of the full-screen HUD bitmap
+- [x] Task 243: Move clock text out of the full-screen HUD bitmap
+- [x] Task 244: Coarsen minimap and clock-driven structural HUD invalidation
+- [x] Task 245: Guard typewriter repaint budgets and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
