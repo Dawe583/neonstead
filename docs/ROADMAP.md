@@ -948,6 +948,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R98 · Strand roads and the Beached Buoy — completed
+
+**Implemented**
+
+- The road network reaches the southern strand: a vertical causeway at x120 down to y210 and a cross-strand road at y200.
+- **The Beached Buoy** (south strand): a lock-free discovery cache — a channel marker the sea abandoned when the shallows dried, with the channel keeper's plate, custom striped-buoy pixel art and a constant signal light. Loot: alloy, two circuits, a ration.
+
 ### R97 · The Southern Strand — map expansion, first slice — completed
 
 **Goal:** begin the map-expansion epic the player asked for: the world grows beyond its original bounds.
