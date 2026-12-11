@@ -2147,3 +2147,10 @@ Terraced fossil pools in the far southeast coast with shell-arc detail. The cach
 ### Task 271: Mirrorlight Crag — completed
 
 Sun-facing crag shelf with tilted mirror faces and the ledger lectern. Its cache opens only at true midday (10:00–14:00) — morning and afternoon split the mirror pattern. Both sites verified walkable after the procedural block reshuffle and screenshot-verified in the production build.
+
+
+## Phase 68 completion notes
+
+### Task 272: Cartographer’s Overlook — completed
+
+The survey tower stands on the coastal causeway in the far east, water on both sides. Its cache is the first frontier-spanning deduction: it opens only when the mirror crag, fossil pools, eastern halt and heliograph records are all charted. Custom tower art with the etched map window and telescope, violet signal light once unlocked, verified in the production build.

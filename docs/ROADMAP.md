@@ -948,6 +948,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R60 · Cartographer’s Overlook — completed
+
+**Goal:** give the frontier a capstone that rewards reading the whole world, not just one corner of it.
+
+**Implemented**
+
+- New far-east expedition on the coastal causeway: the **Cartographer’s Overlook** survey tower with a map room, telescope and etched frontier lines.
+- Multi-site cache lock: the survey chest opens only once the Mirrorlight Crag, Fossil Tidepools, Eastreach Halt and Dustglass Heliograph records are all charted — the first deduction spanning the whole frontier.
+- Generous one-time loot (2 alloy, 2 circuit, 1 seed, 1 crop) fitting the capstone effort.
+
 ### R59 · Twin frontier — Fossil Tidepools and Mirrorlight Crag — completed
 
 **Goal:** introduce cross-site deduction — caches that depend on other expeditions, not just weather or time.

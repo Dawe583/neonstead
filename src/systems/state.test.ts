@@ -124,6 +124,17 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'mirrorcrag')).toBe(false)
   })
 
+  it('opens the cartographer overlook cache only once the frontier is read', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'overlook')).toBe(false)
+    s.sites.mirrorcrag = 'charted'
+    s.sites.tidepools = 'charted'
+    expect(cacheLockOpen(s, 'overlook')).toBe(false)
+    s.sites.eastreach = 'charted'
+    s.sites.heliograph = 'charted'
+    expect(cacheLockOpen(s, 'overlook')).toBe(true)
+  })
+
   it('rides the eastern maglev between the colony and eastreach halt', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2672,6 +2683,12 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'tidepools') {
       s.sites.mirrorcrag = 'charted'
+    }
+    if (id === 'overlook') {
+      s.sites.mirrorcrag = 'charted'
+      s.sites.tidepools = 'charted'
+      s.sites.eastreach = 'charted'
+      s.sites.heliograph = 'charted'
     }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!

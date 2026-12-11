@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -96,6 +96,39 @@ function station(r: Ink) {
   r(0xa48bad, -89, 24, 20, 2)
   r(0xb8768c, -87, 19, 3, 8)
   lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function overlook(r: Ink) {
+  // tall survey tower with a map room on stilts above the coastal shelf
+  for (const px of [-14, 10]) {
+    r(dark, px, -30, 5, 34)
+    r(0x5c4e42, px + 1, -29, 3, 32)
+  }
+  r(dark, -18, -34, 36, 6)
+  r(0x6a5a48, -17, -33, 34, 4)
+  // map room
+  r(dark, -22, -58, 44, 26)
+  r(0x6a5c50, -21, -57, 42, 24)
+  r(0x8a7a68, -20, -56, 40, 2)
+  // wide map window with etched frontier lines
+  r(0x2a3038, -16, -52, 32, 12)
+  r(0x3a4a58, -15, -51, 30, 10)
+  for (const ly of [-48, -45]) r(0xd8b8f2, -14, ly, 28, 1, .6)
+  for (const lx of [-8, 2, 10]) r(0xd8b8f2, lx, -51, 1, 10, .5)
+  r(0xfff2c8, -6, -47, 2, 2)
+  // roof and antenna
+  r(dark, -24, -62, 48, 5)
+  r(0x4a4038, -23, -61, 46, 3)
+  r(dark, -2, -74, 2, 13)
+  r(0xd8b8f2, -3, -75, 4, 2)
+  // telescope barrel peeking east
+  r(dark, 22, -52, 16, 5)
+  r(0x7a6a58, 23, -51, 14, 3)
+  r(0xd8b8f2, 35, -51, 2, 2)
+  // supply crates at the stilts
+  r(dark, -30, -8, 10, 8)
+  r(0x7a6248, -29, -7, 8, 6)
+  r(0x9a8262, -29, -7, 8, 1)
 }
 
 function tidepools(r: Ink) {
@@ -562,7 +595,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
