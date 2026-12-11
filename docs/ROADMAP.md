@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R127 · The Verdant Wall and the eastern shore — completed
+
+**Implemented**
+
+- Eastern content begins: the road network rings the east — the y16 meridian extends to x296, a north–south causeway runs the full eastern reach (y16→y236), and the strand laterals join it. The eastern shore (x286+) rises from the strait as new coast land. New expedition **The Verdant Wall** — the living windbreak the east line was carrying seedstock toward, now wild past all tending — with a **cross-regional synthesis lock**: the gate opens only for proof the deep south is read and kept (counting house + pump house + caravaner's rest all recovered). Wall-and-gate pixel art, signal light, casebook clue. Verified: the causeway reads as a coastal road on the strait's edge, the wall gate glows green.
+
 ### R126 · Eastward expansion — completed
 
 **Implemented**

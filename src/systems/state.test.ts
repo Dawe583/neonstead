@@ -1849,6 +1849,20 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the verdantwall cache only after the deep-south trio is recovered', () => {
+    const s = newState()
+    s.sites.verdantwall = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'verdantwall' })
+    expect(open()).toContain('gate resin')
+    s.sites.countinghouse = 'recovered'
+    s.sites.pumphouse = 'recovered'
+    expect(open()).toContain('gate resin')
+    s.sites.caravanrest = 'recovered'
+    const out = open()
+    expect(out).toContain('seed vault')
+    expect(s.sites.verdantwall).toBe('recovered')
+  })
+
   it('opens the pumphouse cache only for Kael at first light', () => {
     const s = newState()
     s.sites.pumphouse = 'charted'
@@ -3426,6 +3440,11 @@ describe('Landmark expeditions', () => {
     if (id === 'pumphouse') {
       s.crew.kael = 0
       s.time = 6 * 60
+    }
+    if (id === 'verdantwall') {
+      s.sites.countinghouse = 'recovered'
+      s.sites.pumphouse = 'recovered'
+      s.sites.caravanrest = 'recovered'
     }
     if (id === 'mirrorcrag') {
       s.time = 12 * 60

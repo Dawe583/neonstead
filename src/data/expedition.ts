@@ -226,6 +226,11 @@ export const SITES = {
     log: { x: 73, y: 244, name: 'Read the pump-keeper\'s roster', text: 'THE PUMP HOUSE: the tide pumps that drained the first pans, crewed only at first light because the brine was calmest before the wind rose. The pump-keeper\'s roster is bolted to the flywheel housing: "The brake sets hard as soon as the sun is up—an hour past dawn and no hand alive can free it. And the flywheel is no landsman\'s machine: bring a mechanic who knows brine-crusted bearings, come with the first light, or do not come at all."' },
     cache: { x: 79, y: 248, loot: { alloy: 2, seed: 1, circuit: 1 }, text: 'In the flywheel housing, greased against a century of brine: two alloy bands, a glowseed in a pump-keeper\'s wrap and one circuit spool—the morning shift\'s last pay, banked for whoever frees the brake at first light.' },
   },
+  verdantwall: {
+    zone: 'coast', x: 300, y: 110, name: 'The Verdant Wall',
+    log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
+    cache: { x: 303, y: 112, loot: { seed: 2, crop: 2, circuit: 2 }, text: 'In the wall\'s seed vault, a hundred years of careful breeding in waxed rows: two glowseeds of the wall\'s own line, two waxed lumenleaf rations and two circuit spools wound in green-silver—the warden-general\'s grant to hands the frontier can be trusted to.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -343,6 +348,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   pumphouse: {
     closed: 'The pump brake will not free. The roster is explicit: the brake sets hard an hour past dawn, and the flywheel is no landsman\'s machine.',
     hint: 'Hint: the roster is the clue source; come at first light (5:30–8:00) with a mechanic in your crew—Kael knows brine-crusted bearings.',
+  },
+  verdantwall: {
+    closed: 'The gate resin reads you and stays green-dark. It wants proof the land is read and kept: the count kept, the brake freed, the lamp lit across the deep southern reach.',
+    hint: 'Hint: the seal is the clue source; recover the counting house, pump house and caravaner\'s rest caches, then return.',
   },
 }
 

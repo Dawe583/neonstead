@@ -44,6 +44,7 @@ export const roads = [
   [18, 132, 240, 132], [18, 150, 73, 150], [18, 160, 240, 160],
   [120, 160, 120, 210], [60, 200, 180, 200], [18, 160, 18, 210], [18, 200, 60, 200],
   [120, 210, 120, 244], [60, 236, 180, 236],
+  [240, 16, 296, 16], [296, 16, 296, 236], [180, 200, 296, 200], [240, 236, 296, 236],
 ]
 
 function roadAt(x: number, y: number) {
@@ -100,7 +101,7 @@ function computeTerrain(x: number, y: number) {
   const z = zoneAt(x, y)
   if (z === 'coast') {
     const shore = 81 + Math.sin(y * 0.24) * 5 + Math.max(0, y - 57) * .55
-    if (x > shore && !(x >= 112 && x < shore + 92)) return 'water'
+    if (x > shore && !(x >= 112 && x < shore + 92) && x < 286) return 'water'
   }
   return 'ground'
 }
