@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -491,6 +491,31 @@ function drainagepans(r: Ink) {
     r(0xffffff, sx, sy, 4, 1)
     r(0xe8f2e8, sx + 1, sy - 1, 2, 1)
   }
+}
+function sunkendome(r: Ink) {
+  // the original cultivation dome half-buried: cracked glass hexagon panels, roots growing over, airlock arch
+  r(dark, -20, -18, 40, 18)
+  r(0x2c5148, -19, -17, 38, 16)
+  // hexagon glass panels, some cracked
+  for (const [hx, hy] of [[-14, -14], [-4, -15], [6, -14], [-9, -9], [2, -10], [12, -9]]) {
+    r(0x9ff2cf, hx, hy, 5, 4, .35)
+    r(0x46805e, hx, hy, 5, 1)
+  }
+  for (const [cx, cy] of [[-4, -15], [2, -10]]) {
+    r(0xd8fff0, cx + 1, cy + 1, 1, 2)
+    r(0xd8fff0, cx + 2, cy, 1, 1)
+  }
+  // airlock arch
+  r(dark, -5, -10, 10, 10)
+  r(0x182f2e, -4, -9, 8, 9)
+  r(0x9ff2cf, -4, -9, 8, 1, .5)
+  // roots crawling over the shell
+  for (const [rx, ry, len] of [[-18, -16, 8], [14, -15, 7], [0, -17, 6]]) {
+    r(0x3b6f52, rx, ry, 2, len)
+    r(0x2c5148, rx + 1, ry + len - 2, 2, 2)
+  }
+  // glow moss at the base
+  for (const [mx, my] of [[-16, -1], [-6, 0], [6, -1], [15, 0]]) r(0x9ff2cf, mx, my, 3, 1, .8)
 }
 function lanternshoal(r: Ink) {
   // lanternfish marker float: tethered plank raft, lantern mast and a small counting crate
@@ -1179,7 +1204,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

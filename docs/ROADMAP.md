@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R100 · The Sunken Dome — weather+inventory lock — completed
+
+**Implemented**
+
+- **The Sunken Dome** (deep south canopy): the original cultivation dome the vault trees escaped. First **weather+inventory compound lock** — the resin drinks only in neon-rain and reads what you carry: a living glowseed is the vault's own blood. Custom half-buried dome art (cracked hexagon glass, crawling roots, glow moss), lock-driven signal light, casebook clue.
+
 ### R99 · The Drainage Pans — strand chain completion — completed
 
 **Implemented**

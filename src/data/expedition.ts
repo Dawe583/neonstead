@@ -201,6 +201,11 @@ export const SITES = {
     log: { x: 165, y: 212, name: 'Read the saltern keeper\'s tally', text: 'THE DRAINAGE PANS: when the sea began its long retreat, the saltern crews dug evaporation pans to harvest what it left behind. The keeper\'s tally is brined stiff: "Last pan dried the same year the buoy beached. Banked the final harvest in the sluice crib—salt-cured, so it keeps forever. Whoever reads this is standing where the tide used to argue with the land, and the argument is over."' },
     cache: { x: 170, y: 216, loot: { crop: 2, alloy: 1, seed: 1 }, text: 'In the sluice crib, salt-cured and sound: two waxed lumenleaf rations, one alloy band and a glowseed in a brine-proof tin—the final harvest of the saltern crews, banked against the sea\'s retreat.' },
   },
+  sunkendome: {
+    zone: 'canopy', x: 30, y: 206, name: 'The Sunken Dome',
+    log: { x: 28, y: 203, name: 'Read the dome warden\'s creed', text: 'THE SUNKEN DOME: the original cultivation dome the vault trees escaped, half-buried now under their roots. The warden\'s creed is etched where the airlock was: "The resin only drinks in the rain—water is the catalyst, not the key. And it reads what you carry: bring a living glowseed and the resin knows the vault\'s own blood. Dry hands, empty hands—the dome keeps its nursery."' },
+    cache: { x: 32, y: 208, loot: { seed: 2, crop: 1, circuit: 1 }, text: 'In the dome\'s nursery cradle, resin-sealed and alive: two glowseeds in a warden\'s wrap, a waxed lumenleaf ration and one circuit spool—the first vault\'s inheritance, paid to whoever carries its blood in the rain.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
