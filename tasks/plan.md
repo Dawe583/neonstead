@@ -424,6 +424,14 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 229: Reduce redundant HUD occupancy regions and accelerate cell merging
 - [x] Task 230: Measure production CPU/coverage, verify screenshots and complete docs/CI
 
+### Phase 53: Cached scrolling night lighting
+
+- [x] Task 231: Cache batched bloom light state
+- [x] Task 232: Reuse scrolling lighting masks during camera pans
+- [x] Task 233: Coarsen moving-light invalidation without visible lag
+- [x] Task 234: Cover lighting safety margins during camera pans
+- [x] Task 235: Measure night-rain renderer smoke and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

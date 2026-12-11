@@ -1938,3 +1938,26 @@ Panel/button regions now represent their contained primitives instead of recordi
 ### Task 230: Measure production CPU/coverage, verify screenshots and complete docs/CI — completed
 
 Production night profiling reduced stationary lighting CPU from 0.292 ms to 0.075 ms per frame. Renderer smoke remains at the local 60 Hz ceiling with 90 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands; documentation, changelog, full local cloud CI, PR and merge complete the phase.
+
+
+## Phase 53 completion notes
+
+### Task 231: Cache batched bloom light state — completed
+
+Bloom quads now rewrite positions, alpha, tint, frame and visibility only when the quantized visible light set or 20 Hz lighting state changes. This reduced moving night lighting from about 0.298 ms to 0.197 ms per frame before the scrolling-mask work.
+
+### Task 232: Reuse scrolling lighting masks during camera pans — completed
+
+The half-resolution darkness mask now carries an 8-world-pixel safety margin. While camera movement stays inside that margin, the mask is counter-translated instead of redrawn, preserving world-aligned light falloff without per-frame render-target flushes.
+
+### Task 233: Coarsen moving-light invalidation without visible lag — completed
+
+Moving lights use coarse positional invalidation because the 20 Hz lighting clock already bounds redraw latency. Measured moving lighting fell to 0.154 ms per frame and total dynamic effects to 0.263 ms per frame in the production probe.
+
+### Task 234: Cover lighting safety margins during camera pans — completed
+
+Static-light culling and lighting visibility now include the same safety margin used by the scrolling mask, while bloom visibility remains exact to avoid unnecessary offscreen quads.
+
+### Task 235: Measure night-rain renderer smoke and complete docs/CI — completed
+
+Renderer smoke now uses deterministic day-2 neon-rain night lighting and counts only effectively visible object hierarchies. The night-calibrated smoke remains at 87–90 frames per 1.5 seconds, about 4.7 WebGL flushes/frame and 87 peak dynamic effect commands; documentation, changelog, full local cloud CI, PR and merge complete the phase.
