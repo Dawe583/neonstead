@@ -158,6 +158,8 @@ export class ColonyScene extends Phaser.Scene {
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
+  private targetScanKey = ''
+  private targetScanAt = 0
   private sparks: Spark[] = []
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
@@ -679,7 +681,19 @@ export class ColonyScene extends Phaser.Scene {
     return this.room && Math.abs(this.room.point.x - ROOM_EXIT.x) <= 13 && this.room.point.y >= ROOM_EXIT.y - 13
   }
 
-  private syncTarget() {
+  private syncTarget(time?: number) {
+    // Interaction targets only need pixel-scale responsiveness. Rescanning the
+    // full target list every frame allocates dozens of temporary objects; coarse
+    // 4px/150ms keys keep prompts responsive without the garbage churn.
+    if (time !== undefined) {
+      const key = [
+        Math.round(this.s.x / 4), Math.round(this.s.y / 4),
+        this.activePlay, this.transitioning, this.photoMode, this.room?.id ?? '', nearbyInterior(this.s) ?? '',
+      ].join('|')
+      if (key === this.targetScanKey && time - this.targetScanAt < 150) return
+      this.targetScanKey = key
+      this.targetScanAt = time
+    } else this.targetScanKey = ''
     this.target = undefined
     if (!this.activePlay || this.transitioning || this.photoMode || this.room || nearbyInterior(this.s)) return
     this.target = currentTarget(this.s)
@@ -875,7 +889,7 @@ export class ColonyScene extends Phaser.Scene {
       const plot = this.s.plot
       tick(this.s, dt)
       this.objects.syncCampAmbience(this.s)
-      this.syncTarget()
+      this.syncTarget(time)
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt
       if (this.autosave > 2) {
