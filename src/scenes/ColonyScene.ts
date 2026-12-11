@@ -1267,7 +1267,7 @@ export class ColonyScene extends Phaser.Scene {
       this.capsuleGlow.setVisible(false)
       return
     }
-    const pose = capsulePose(time / 1000)
+    const pose = capsulePose(time / 1000, this.s.sites.tithehouse === 'recovered')
     const view = this.cameras.main.worldView
     const visible = pose.x > view.left - 32 && pose.x < view.right + 32 && pose.y > view.top - 32 && pose.y < view.bottom + 32
     this.capsule.setVisible(visible)

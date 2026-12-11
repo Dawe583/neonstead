@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R92 · Capsule dwells at the siding — completed
+
+**Goal:** the live stop should be visible in the world, not just in the interaction prompt.
+
+**Implemented**
+
+- The maglev capsule schedule is rewritten as a generic timeline builder: once the tithehouse siding is live, the capsule **pauses at the siding platform in both directions** like a real local service — endpoint dwells are unchanged and the dead-platform schedule is byte-identical to before. Tests cover both-direction dwells, dead-platform passthrough and determinism.
+
 ### R91 · Frontier cache tally — completed
 
 **Goal:** completionists should see the count without tracking it by hand.
