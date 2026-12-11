@@ -480,6 +480,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 258: Bake the dead Glassline rail into the ground texture with continuity tests
 - [x] Task 259: Wake cyan glow lights along the powered line at night
 
+### Phase 62: Maglev capsule
+
+- [x] Task 260: Deterministic capsule schedule along the rail path with tests
+- [x] Task 261: Render the capsule and glow only when the line is powered and on-screen
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
