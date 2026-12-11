@@ -241,6 +241,11 @@ export const SITES = {
     log: { x: 299, y: 244, name: 'Read the lamp-tender\'s shellbook', text: 'THE EELGRASS LAMP: the last light of the southern watch, a glass lamp buoy bedded in the eelgrass where the strand turns east. The tender\'s shellbook is all oil and tide, except the final page: "The lamp drinks weather, not oil. It was hung for the boats that ran the southern dark, and it knows its weather: rain on the eelgrass after sundown, the hiss of it, the green of it. In that weather the lamp unseals its keeper\'s stores for whatever watch still walks the strand. All other nights it is only glass."' },
     cache: { x: 305, y: 248, loot: { circuit: 2, alloy: 2, crop: 2 }, text: 'In the lamp\'s keeper stores, sealed in waxed oilcloth against the salt: two circuit spools of lamp wire, two alloy ingots of bracket plate and two lumenleaf rations—the southern watch\'s stores, yielded to the rain-dark at last.' },
   },
+  tidemill: {
+    zone: 'coast', x: 292, y: 70, name: 'The Tidemill',
+    log: { x: 289, y: 68, name: 'Read the miller\'s wheelbook', text: 'THE TIDEMILL: a strait-shore tide mill of the east shore wardens, its wheel frozen half out of the millpond. The miller\'s wheelbook is all grist weights, except the final entry: "The sluice answers the turning tide, and the miller\'s due is one alloy weight, exact—the wheel keeps the count, not the keeper. Bring the wheel its due at dusk, when the strait turns, and it will grind one last measure for whatever keeper still walks the shore. The tide turns twice a day. The wheel was patient. Be patient with it."' },
+    cache: { x: 295, y: 72, loot: { alloy: 3, seed: 2, crop: 1 }, text: 'In the mill\'s grain loft, sealed in waxed oilcloth against the sea air: three alloy ingots of wheel plate, two glowseeds of the miller\'s own allotment and a lumenleaf ration—the last measure, ground and paid, as the wheelbook always promised.' },
+  },
   wardenswharf: {
     zone: 'coast', x: 294, y: 150, name: 'The Warden\'s Wharf',
     log: { x: 291, y: 148, name: 'Read the harbormaster\'s slate', text: 'THE WARDEN\'S WHARF: the east shore landing where the wardens\' small boats beached between watches. The harbormaster\'s slate is all mooring arithmetic, except the final line: "The landing crane answers the old arrangement: mooring tithes fell due on the drum days, one alloy weight exact, and the crane keeps the count, not the keeper. Feed the crane its due on a drum day and it will lift the stores as it lifted them for every crew that paid honest weight. The drum remembers. The crane counts."' },
@@ -402,6 +407,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eelgrasslamp: {
     closed: 'The lamp stays sealed glass. It knows its weather: rain on the eelgrass after sundown.',
     hint: 'Hint: the shellbook is the clue source; come when neon-rain falls on the strand after dark.',
+  },
+  tidemill: {
+    closed: 'The sluice stays shut. The wheel wants the turning tide at dusk, and its due: one alloy weight, exact.',
+    hint: 'Hint: the wheelbook is the clue source; come at dusk with two alloy in the pack—the wheel keeps one.',
   },
 }
 

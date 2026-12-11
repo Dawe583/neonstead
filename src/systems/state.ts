@@ -813,6 +813,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     return hours >= 5.5 && hours < 8 && hasCrew(s, 'kael')
   }
   if (id === 'countinghouse') return hasCrew(s, 'lyra') && s.day >= 3 && (s.day - 3) % 7 === 0
+  if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
   if (id === 'raincatch') return weatherAt('dunes', s.day, s.time).kind === 'neon-rain'
@@ -1125,6 +1126,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'wardenswharf') {
       s.inventory.alloy -= 1
       toll = ' The crane keeps one alloy weight, exact as the slate promised.'
+    }
+    if (a.id === 'tidemill') {
+      s.inventory.alloy -= 1
+      toll = ' The wheel keeps one alloy weight, exact as the wheelbook promised.'
     }
     reward(s, 30)
     let chain = ''
