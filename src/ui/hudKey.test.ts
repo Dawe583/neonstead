@@ -11,7 +11,10 @@ describe('hudKey', () => {
 
   it('changes when visible position, time, inventory, or structures change', () => {
     const a = newState()
-    expect(hudKey({ ...a, x: a.x + 8 })).not.toBe(hudKey(a))
+    const bucketed = { ...a, x: Math.floor(a.x / 32) * 32 + 1 }
+    expect(hudKey({ ...bucketed, x: bucketed.x + 8 })).toBe(hudKey(bucketed))
+    expect(hudKey({ ...bucketed, x: bucketed.x + 32 })).not.toBe(hudKey(bucketed))
+    expect(hudKey({ ...a, x: a.x + 128 }, false)).toBe(hudKey(a, false))
     expect(hudKey({ ...a, time: a.time + 10 })).not.toBe(hudKey(a))
     expect(hudKey({ ...a, inventory: { ...a.inventory, alloy: a.inventory.alloy + 1 } })).not.toBe(hudKey(a))
     expect(hudKey({ ...a, structures: [...a.structures, 'habitat'] })).not.toBe(hudKey(a))
