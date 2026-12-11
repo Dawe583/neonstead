@@ -544,3 +544,21 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 ## Language Decision
 
 The first complete release is English-only. The runtime enforces English UI text and the settings no longer expose a language switch. Localization can return post-launch after the English copy stabilizes, but it is not a launch blocker.
+
+
+## Frontier arc status (current)
+
+The deduction-driven frontier layer is implemented and merged through R95:
+
+- **Rail network**: buildable colony station, terminus, eastern line to Eastreach Halt, Hollow Viaduct, freight economy, dust-jam maintenance, visible capsule with a deterministic timetable, tithehouse siding reactivation (two-ended platform, hop rides, capsule dwells).
+- **Deduction grid — complete**: every lock dimension pair is now represented across 30+ expedition caches: weather (neon-rain sump light, ember-dust heliograph, stormglass spine), time windows (dusk eastreach, gloaming, midday crag, first-light, dark hours), calendar (milepost due days, compound wainwright, weather+calendar duewater bell), inventory (tithehouse reading, tollgate cost, gloamlamp oil), colony progress (homestead shrine), deeds (bargemaster's reserve), sequence (switchtower two-reading, sunken galley three-reading), crew (keeper's mark, rigger's roost), cross-site (tidepools ledger, cartographer's overlook), chain discovery (dredger→sump, lanternshoal→galley), patience (tidesap hollow), calibration (canopy lattice), powered-line (terminus, viaduct).
+- **Support systems**: scanner casebook with live open/closed signs and frontier cache tally, planning-board advisories for every forecastable lock (dustglass, drum, sump windows, rail jams, tidesap cure, duewater intersections, stormglass windows), circuit rider and frontier completion milestones, crew affinity moments.
+- **Performance**: renderer at the local harness ceiling (90 frames/1.5s, 4.00 WebGL flushes), vector effects virtually eliminated, adaptive HiDPI with a player-facing quality override.
+
+## Next epic candidates (unscheduled, in priority order)
+
+1. **Map expansion eastward/northward** — the green wall fiction already foreshadows it. Requires: data-driven zone rectangles in `zoneAt`/`world.ts`, extended terrain generation rules beyond x256, road network extension, repositioned map edge artifacts. Largest user-requested item; multi-slice epic.
+2. **Freeform decoration placement** — decoration instances with positions, a placement interaction mode, collision validation, save migration. Currently decorations are eight fixed-position singletons.
+3. **Post-completion depth** — what changes after the frontier is fully read: renewable high-tier goals, reflection content, possibly prestige/New Game+.
+4. **Interior expansion** — maglev station interior with a live timetable board, more enterable colony buildings.
+5. **Settler arcs** — personal multi-step storylines for Mira, Tobin and Ila beyond the renewable supply loop.
