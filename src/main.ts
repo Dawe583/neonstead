@@ -36,6 +36,18 @@ const MAX_RENDER_PIXEL_RATIO = 1.25
 let renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
 const pixelRatio = () => Math.min(renderPixelRatioCap, Math.max(1, window.devicePixelRatio || 1))
 
+// The player-facing render quality setting overrides the adaptive policy:
+// 'fast' pins the backing store to 1.0, 'sharp' pins it to the crisp 1.25 cap
+// without the adaptive fallback, and 'auto' keeps the adaptive behavior below.
+const qualityCap = async () => {
+  const { loadSettings } = await import('./systems/settings')
+  return () => {
+    const quality = loadSettings().quality
+    return quality === 'fast' ? 1 : quality === 'sharp' ? MAX_RENDER_PIXEL_RATIO : 0
+  }
+}
+const qualityPin = await qualityCap()
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'app',
@@ -80,7 +92,24 @@ setTimeout(() => {
   adaptiveSampleFrame = game.loop.frame
   adaptiveResolutionArmed = true
 }, 3000)
+let qualityPinned = false
 game.events.on('postrender', () => {
+  const pin = qualityPin()
+  if (pin && pin !== renderPixelRatioCap) {
+    renderPixelRatioCap = pin
+    qualityPinned = true
+    fitToWindow()
+    return
+  }
+  if (pin) return
+  if (qualityPinned) {
+    // switching back to auto restores the crisp cap; the adaptive fallback can lower it again
+    qualityPinned = false
+    if (renderPixelRatioCap !== MAX_RENDER_PIXEL_RATIO) {
+      renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
+      fitToWindow()
+    }
+  }
   if (!adaptiveResolutionArmed || renderPixelRatioCap <= 1 || window.devicePixelRatio <= 1) return
   const now = performance.now()
   const elapsed = now - adaptiveSampleStart

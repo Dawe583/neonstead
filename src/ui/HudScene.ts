@@ -1289,6 +1289,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
     row += 50
 
+    this.fitText(this.t('settings.quality'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
+    const qualityLabels = { auto: this.t('settings.qualityAuto'), sharp: this.t('settings.qualitySharp'), fast: this.t('settings.qualityFast') } as const
+    this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, qualityLabels[settings.quality ?? 'auto'] + ' — cycle', () => {
+      const order = ['auto', 'sharp', 'fast'] as const
+      const quality = order[(order.indexOf(loadSettings().quality ?? 'auto') + 1) % order.length]
+      storeSettings({ ...loadSettings(), quality })
+      this.paint()
+    })
+    row += 50
+
     this.fitText(this.t('settings.reducedMotion'), rowX, row + 2, rowW, 7, muted, 400, 'left', pixelFont)
     const motionLabels: Record<MotionSetting, string> = { auto: this.t('settings.motionAuto'), on: this.t('settings.motionOn'), off: this.t('settings.motionOff') }
     this.button({ x: rowX, y: row + 17, w: rowW, h: 26 }, motionLabels[settings.motion] + ' — cycle', () => {
