@@ -115,7 +115,19 @@ export function journalEntries(s: State): JournalEntry[] {
     shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice'] as const) {
+  const cacheClueIds = ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice'] as const
+  const chartedCaches = siteIds.filter(id => s.sites[id])
+  if (chartedCaches.length && cacheClueIds.some(id => s.sites[id])) {
+    const recoveredCount = siteIds.filter(id => s.sites[id] === 'recovered').length
+    entries.push({
+      id: 'clue-cache-progress',
+      kind: 'clue',
+      title: 'Frontier cache tally',
+      meta: 'Scanner casebook',
+      body: `The scanner keeps the count the survey teams never finished: ${recoveredCount} of ${siteIds.length} frontier caches recovered, ${chartedCaches.length} charted on your map.${recoveredCount === siteIds.length ? ' The whole frontier has answered you.' : ''}`,
+    })
+  }
+  for (const id of cacheClueIds) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
