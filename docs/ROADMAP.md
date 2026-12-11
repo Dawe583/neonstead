@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R128 · The Seedstock Convoy — completed
+
+**Implemented**
+
+- Northeast dunes expedition **The Seedstock Convoy** — the east line's last train, six wagons of nursery seedstock frozen mid-dune — with the first **crew+inventory compound lock**: the seed vault's nursery logic opens only for a living glowseed carried by hands that raise living things (Nova in the crew + seed in the pack). Three-wagon convoy pixel art, signal light, casebook clue.
+
 ### R127 · The Verdant Wall and the eastern shore — completed
 
 **Implemented**
