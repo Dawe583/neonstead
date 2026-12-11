@@ -1818,6 +1818,26 @@ describe('Sky scanner station', () => {
     expect(interact(s, { type: 'forecast' })).not.toContain('Dustglass window')
   })
 
+  it('forecasts maglev dust jams only while the line is powered and clear', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = 2
+    s.time = 8 * 60
+    s.scannedDay = 2
+    expect(interact(s, { type: 'forecast' })).not.toContain('Rail report')
+
+    s.structures.push('maglev')
+    const dusty = Array.from({ length: 30 }, (_, i) => i + 3).find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+    s.day = dusty - 2
+    s.scannedDay = s.day
+    const board = interact(s, { type: 'forecast' })
+    expect(board).toContain('Rail report: ember dust drifts in 2 mornings')
+
+    s.maglevJammed = true
+    expect(interact(s, { type: 'forecast' })).toContain('Rail report: the line is jammed')
+    expect(interact(s, { type: 'forecast' })).not.toContain('ember dust drifts')
+  })
+
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
     const s = newState()
     s.structures.push('observatory')
