@@ -564,6 +564,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['strandwarden', 'Jax tells how the shore watch stood their rotation in all weathers for one reason: the strand lights were the only stars the small boats ever trusted. Being mistaken for weather, he says, is the oldest insult on the water.'],
   ['lightstair', 'Someone counted the lightkeeper\'s ledger once: forty-one years of oil measurements, and not one entry missed. The stair wore smooth in the middle because she climbed it in every weather the sea could invent.'],
   ['raincatch', 'Kael tells how the east line survey built a water tower in a desert that rains maybe twice a year, and how the keepers logged a century of dust without ever writing the word pointless. That, he says, is what faith looks like with a torque wrench.'],
+  ['wardenswharf', 'Jax tells how the harbormaster\'s crane never once lifted for a short weight in forty years, and how the boat crews used to say you could calibrate your own scales against it. Nobody ever tried to cheat it twice.'],
+  ['eelgrasslamp', 'Lyra tells how the southern watch hung their last lamp in the eelgrass because glass outlives keepers, and how the tenders swore the lamp knew the difference between weather and noise. The small boats are gone, but the lamp still keeps their hours.'],
 ]
 
 function campfireStory(s: State) {
