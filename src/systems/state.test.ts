@@ -2219,6 +2219,15 @@ describe('Campfire story evenings', () => {
     const beforeKael2 = s.crew.kael
     interact(s, { type: 'site-cache', id: 'tidemill' })
     expect(s.crew.kael).toBe(beforeKael2 + 55)
+    s.sites.verdantwall = 'charted'
+    s.sites.countinghouse = 'recovered'
+    s.sites.pumphouse = 'recovered'
+    s.sites.caravanrest = 'recovered'
+    s.crew.nova = 0
+    const beforeNova = s.crew.nova
+    interact(s, { type: 'site-cache', id: 'verdantwall' })
+    expect(s.sites.verdantwall).toBe('recovered')
+    expect(s.crew.nova).toBe(beforeNova + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
