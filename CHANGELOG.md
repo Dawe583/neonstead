@@ -99,6 +99,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Typewriter message bodies and the top-bar clock now render as small dynamic text layers instead of forcing full-screen HUD bitmap repaints; a production long-message probe fell from 57 full-HUD repaints in 2.5 seconds to 4 structural repaints across 10 seconds, and renderer smoke guards the typewriter repaint budget.
 - The minimap player diamond now renders as a tiny live overlay instead of forcing walking-position HUD bitmap repaints; structural HUD invalidates only for visible zone, weather and route-preview changes, with zero full-HUD repaints in the warmed same-sector moving production probe.
 - Coastal water and shoreline sparkles now render through pooled texture-frame Bobs, cutting peak dynamic Graphics command-buffer entries in the deterministic coastal neon-rain smoke scene from 1,650 to 114 per frame (-93%); soft lighting masks are stamped at quarter resolution with correctly scaled margins.
+- Weather planning board tidesap countdown: reports cure progress for the patience seal once the notice has been read.
 - Frontier completion milestone: recovering every cache on the frontier awards +100 XP and the closing casebook entry (save v32).
 - Tidesap Hollow expedition: first patience lock — the resin seal cures for three dawns after your first reading before it opens (save v31).
 - Crew affinity moments: Jax at the dredger float, Kael at the switchtower and Lyra at the mirror crag now grant practice and unlock personal epilogue lines.

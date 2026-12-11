@@ -326,6 +326,21 @@ describe('Chapter 01', () => {
     }
   })
 
+  it('reports the tidesap cure countdown on the weather planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Tidesap seal:')
+    s.sites.tidesap = 'charted'
+    s.logDays.tidesap = s.day
+    expect(interact(s, { type: 'forecast' })).toContain('Tidesap seal: cures in 3 dawns.')
+    s.day += 3
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).toContain('Tidesap seal: cured')
+    s.sites.tidesap = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Tidesap seal:')
+  })
+
   it('awards the frontier completion milestone once every cache is recovered', () => {
     const s = newState()
     for (const id of siteIds) if (id !== 'tidesap') s.sites[id] = 'recovered'

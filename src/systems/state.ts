@@ -408,6 +408,15 @@ function milepostAdvice(s: State) {
   return `Caravan drum: ${when}.`
 }
 
+function tidesapAdvice(s: State) {
+  if (!s.sites.tidesap || s.sites.tidesap === 'recovered') return ''
+  const read = s.logDays.tidesap
+  if (typeof read !== 'number') return ''
+  const left = read + 3 - s.day
+  if (left <= 0) return 'Tidesap seal: cured—the sap knows you now.'
+  return `Tidesap seal: cures in ${left} ${left === 1 ? 'dawn' : 'dawns'}.`
+}
+
 function sumplightAdvice(s: State) {
   if (!s.sites.sumplight || s.sites.sumplight === 'recovered') return ''
   for (let offset = 0; offset <= 7; offset++) {
@@ -1341,7 +1350,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const railAdvice = maglevDustAdvice(s)
     const drumAdvice = milepostAdvice(s)
     const sumpAdvice = sumplightAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}`, 'signal')
+    const tideAdvice = tidesapAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
