@@ -1849,6 +1849,21 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the raincatch cache only while neon-rain falls on the dunes', () => {
+    const s = newState()
+    s.sites.raincatch = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'raincatch' })
+    let clearGuard = 0
+    while (weatherAt('dunes', s.day, s.time).kind === 'neon-rain' && clearGuard++ < 600) s.day++
+    expect(open()).toContain('catchment gates')
+    let guard = 0
+    while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
+    expect(guard).toBeLessThan(600)
+    const out = open()
+    expect(out).toContain('catchment cistern')
+    expect(s.sites.raincatch).toBe('recovered')
+  })
+
   it('charts the lightkeeper stair when the strandwarden cache is recovered', () => {
     const s = newState()
     s.sites.strandwarden = 'charted'
@@ -1947,6 +1962,26 @@ describe('Campfire story evenings', () => {
     const out = open()
     expect(out).toContain('final balance')
     expect(s.sites.countinghouse).toBe('recovered')
+  })
+
+  it('forecasts raincatch neon-rain windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.raincatch = 'charted'
+    s.scannedDay = s.day
+    let guard = 0
+    while (guard++ < 40) {
+      const out = interact(s, { type: 'forecast' })
+      if (out.includes('Raincatch repeater')) {
+        expect(out).toContain('the tower drinks')
+        break
+      }
+      s.day++
+      s.scannedDay = s.day
+    }
+    expect(guard).toBeLessThan(40)
+    s.sites.raincatch = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Raincatch repeater')
   })
 
   it('forecasts strandwarden due days on the planning board', () => {
@@ -3530,6 +3565,10 @@ describe('Landmark expeditions', () => {
     if (id === 'pumphouse') {
       s.crew.kael = 0
       s.time = 6 * 60
+    }
+    if (id === 'raincatch') {
+      let guard = 0
+      while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
     }
     if (id === 'strandwarden') {
       s.day = 10

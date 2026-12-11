@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R134 · The Raincatch Repeater — completed
+
+**Implemented**
+
+- Northeast dunes expedition **The Raincatch Repeater** — a catchment tower "where the dunes almost never drink" — with the first **dunes neon-rain weather lock** (the rarest dunes weather, weight 1): "the tower drinks only when the sky does." Tower pixel art, signal light, casebook clue, and a planning-board advisory scanning fourteen days ahead for dunes rain windows.
+
 ### R133 · The Lightkeeper's Stair chain — completed
 
 **Implemented**
