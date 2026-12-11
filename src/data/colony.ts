@@ -208,6 +208,10 @@ export const WRECKS = [
   { x: 79, y: 13, alloy: 3, circuit: 1 },
   { x: 16, y: 44, alloy: 1, circuit: 2 },
   { x: 75, y: 47, alloy: 2, circuit: 3 },
+  { x: 70, y: 190, alloy: 2, circuit: 2 },
+  { x: 105, y: 216, alloy: 3, circuit: 1 },
+  { x: 150, y: 218, alloy: 2, circuit: 3 },
+  { x: 200, y: 196, alloy: 3, circuit: 2 },
 ] as const
 export const PLOT = { x: 49, y: 33 }
 export const CAMP = { x: 45, y: 31 }
