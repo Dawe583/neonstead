@@ -11,6 +11,7 @@ export const BUDGET = {
   maxVisibleObjects: 265,
   maxHudVisibleObjects: 30,
   maxEffectCommands: 300,
+  maxBloomArea: 150000,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -21,6 +22,7 @@ export function evaluateBudget(metrics, budget = BUDGET) {
   if (metrics.visibleObjects > budget.maxVisibleObjects) failures.push(`visible objects ${metrics.visibleObjects} > ${budget.maxVisibleObjects}`)
   if (metrics.hudVisibleObjects > budget.maxHudVisibleObjects) failures.push(`HUD visible objects ${metrics.hudVisibleObjects} > ${budget.maxHudVisibleObjects}`)
   if (metrics.effectCommands > budget.maxEffectCommands) failures.push(`effect commands ${metrics.effectCommands} > ${budget.maxEffectCommands}`)
+  if (metrics.bloomArea > budget.maxBloomArea) failures.push(`bloom area ${metrics.bloomArea} > ${budget.maxBloomArea}`)
   return failures
 }
 
@@ -171,10 +173,12 @@ export async function measureProduction(port = 4273) {
         }
       })
       const countEffectCommands = () => ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
+      const countBloomArea = () => ns.scene.lighting.bloomBobs.reduce((total, bob) => total + (bob.visible ? Number(bob.frame?.name || 0) ** 2 : 0), 0)
       const frame = () => {
         if (!current) return
         current.frames++
         current.effectCommands = Math.max(current.effectCommands, countEffectCommands())
+        current.bloomArea = Math.max(current.bloomArea, countBloomArea())
       }
       ns.game.events.on('postrender', frame)
       const countVisible = (list, parentVisible = true) => list.reduce((count, object) => {
@@ -185,7 +189,7 @@ export async function measureProduction(port = 4273) {
       ;(async () => {
         const samples = []
         for (let sample = 0; sample < 3; sample++) {
-          current = { frames: 0, flushes: 0, effectCommands: 0 }
+          current = { frames: 0, flushes: 0, effectCommands: 0, bloomArea: 0 }
           await wait(1500)
           samples.push(current)
         }
@@ -197,6 +201,7 @@ export async function measureProduction(port = 4273) {
           frames: median.frames,
           flushes: median.flushes,
           effectCommands: Math.max(...samples.map(sample => sample.effectCommands)),
+          bloomArea: Math.max(...samples.map(sample => sample.bloomArea)),
           visibleObjects: countVisible(ns.scene.children.list),
           hudVisibleObjects: countVisible(ns.ui.children.list),
         })
@@ -223,7 +228,7 @@ if (isMain) {
   try {
     const metrics = await measureProduction()
     const failures = evaluateBudget(metrics)
-    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands`)
+    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands, ${metrics.bloomArea} bloom area`)
     if (failures.length) {
       console.error('renderer smoke budget failed: ' + failures.join('; '))
       process.exit(1)

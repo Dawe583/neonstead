@@ -844,6 +844,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Darkness-mask redraws fell from 150 to 87 across 151 measured moving frames while the moving screenshot remained visually coherent.
 - Night-rain renderer smoke stays at the local frame ceiling: 87–90 frames per 1.5 seconds, about 4.7 WebGL flushes/frame and 87 peak dynamic effect commands.
 
+### R46 · Tight additive bloom fill — completed
+
+**Goal:** reduce additive glow overdraw, one of the largest remaining fill-cost contributors in dense night scenes, without visibly flattening the pixel-art lighting.
+
+**Implemented**
+
+- Bloom frame sizing now uses a tighter 1.1× radius factor instead of 1.4×, keeping the perceptible halo center while trimming mostly transparent edge texels.
+- Renderer smoke measures summed visible additive-bloom quad area each frame and fails if the night scene exceeds a 150,000-world-pixel budget.
+- Production night screenshots were compared before and after the tightening; the glow remains coherent and pixel-art lighting is preserved.
+
+**Measured result**
+
+- Summed additive bloom quad area fell from about 190,000 to 128,000 world pixels (-33%) in the deterministic neon-rain night scene.
+- Renderer smoke remains at 90 frames per 1.5 seconds, 4.67 WebGL flushes/frame and 87 peak dynamic effect commands.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

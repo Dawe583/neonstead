@@ -1961,3 +1961,18 @@ Static-light culling and lighting visibility now include the same safety margin 
 ### Task 235: Measure night-rain renderer smoke and complete docs/CI — completed
 
 Renderer smoke now uses deterministic day-2 neon-rain night lighting and counts only effectively visible object hierarchies. The night-calibrated smoke remains at 87–90 frames per 1.5 seconds, about 4.7 WebGL flushes/frame and 87 peak dynamic effect commands; documentation, changelog, full local cloud CI, PR and merge complete the phase.
+
+
+## Phase 54 completion notes
+
+### Task 236: Measure additive bloom quad coverage in dense night lighting — completed
+
+Production night profiling showed 42 visible additive bloom quads with roughly 190k summed world-pixel quad area, making bloom overdraw one of the largest remaining fill-cost contributors.
+
+### Task 237: Tighten bloom frames without visible lighting regression — completed
+
+Bloom frames now use a 1.1× radius factor rather than 1.4×. Before/after production screenshots remained visually coherent while summed quad area fell to roughly 128k world pixels (-33%).
+
+### Task 238: Guard bloom fill area in renderer smoke and complete docs/CI — completed
+
+Renderer smoke now samples visible bloom quad area every frame and enforces a 150,000-world-pixel night budget. Full local cloud CI, documentation, changelog, PR and merge complete the phase.

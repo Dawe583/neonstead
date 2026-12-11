@@ -432,6 +432,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 234: Cover lighting safety margins during camera pans
 - [x] Task 235: Measure night-rain renderer smoke and complete docs/CI
 
+### Phase 54: Tight additive bloom fill
+
+- [x] Task 236: Measure additive bloom quad coverage in dense night lighting
+- [x] Task 237: Tighten bloom frames without visible lighting regression
+- [x] Task 238: Guard bloom fill area in renderer smoke and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

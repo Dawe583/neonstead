@@ -15,3 +15,8 @@ it('guards native frame pacing and dynamic effect vertex generation', () => {
   expect(failures.some(failure => failure.includes('frames'))).toBe(true)
   expect(failures.some(failure => failure.includes('effect commands'))).toBe(true)
 })
+
+it('guards additive bloom fill area', () => {
+  const failures = evaluateBudget({ frames: 90, flushes: 360, visibleObjects: 180, effectCommands: 240, bloomArea: 190000 })
+  expect(failures.some(failure => failure.includes('bloom area'))).toBe(true)
+})

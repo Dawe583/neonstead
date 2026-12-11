@@ -3,8 +3,8 @@ import { bloomFrameSize } from './lightingMath'
 
 describe('bloomFrameSize', () => {
   it('rounds bloom diameters up to compact atlas steps', () => {
-    expect(bloomFrameSize(18)).toBe(28)
-    expect(bloomFrameSize(70)).toBe(100)
+    expect(bloomFrameSize(18)).toBe(24)
+    expect(bloomFrameSize(70)).toBe(80)
   })
 
   it('clamps bloom frames to the generated atlas range', () => {
