@@ -159,10 +159,11 @@ export const STRUCTURES = {
   refinery: { name: 'Scrap Foundry', x: 40, y: 28, cost: { alloy: 1, circuit: 1 } },
   observatory: { name: 'Sky Scanner', x: 50, y: 31, cost: { alloy: 2 } },
   greenhouse: { name: 'Glowhouse', x: 46, y: 36, cost: { alloy: 2, circuit: 1 } },
+  maglev: { name: 'Maglev Station', x: 38, y: 32, cost: { alloy: 4, circuit: 2 } },
 } as const
 export type Structure = keyof typeof STRUCTURES
 export const structureOrder: Structure[] = ['habitat', 'condenser', 'relay']
-export const facilityOrder: Structure[] = [...structureOrder, 'refinery', 'observatory', 'greenhouse']
+export const facilityOrder: Structure[] = [...structureOrder, 'refinery', 'observatory', 'greenhouse', 'maglev']
 
 export type Tier = 1 | 2 | 3
 export const tierLabel = { 1: 'I', 2: 'II', 3: 'III' } as const
@@ -185,6 +186,11 @@ export const FACILITIES = {
   refinery: ['Produces 1 alloy at dawn.', 'Produces 2 alloy at dawn.', 'Produces 3 alloy at dawn.'],
   observatory: ['Recovers 1 circuit at dawn.', 'Recovers 2 circuits at dawn.', 'Recovers 3 circuits at dawn.'],
   greenhouse: ['+1 Lumenleaf per harvest.', '+2 Lumenleaf per harvest.', '+3 Lumenleaf per harvest.'],
+  maglev: [
+    'Powers the maglev line to the Glassline terminus platform.',
+    'Maglev rides cost no energy and run in half the time.',
+    'The terminus cache handshake stays open permanently.',
+  ],
 } satisfies Record<Structure, [string, string, string]>
 
 export const WRECKS = [

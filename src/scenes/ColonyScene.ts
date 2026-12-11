@@ -1071,6 +1071,7 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.structures.includes('refinery')) { at(STRUCTURES.refinery, 4, -8, 44, 0xffac70, 1, .8); at(STRUCTURES.refinery, 15, -36, 18, 0xea986d, .8) }
     if (this.s.structures.includes('observatory')) at(STRUCTURES.observatory, 0, -26, 44, 0xa9dcff)
     if (this.s.structures.includes('greenhouse')) at(STRUCTURES.greenhouse, 0, -12, 48, 0xc5f6a8)
+    if (this.s.structures.includes('maglev')) { at(STRUCTURES.maglev, 8, -18, 40, 0xb9a6ff); at(STRUCTURES.maglev, -8, -4, 30, 0x76d8e0, .7) }
     const relay = structureTier(this.s, 'relay')
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)

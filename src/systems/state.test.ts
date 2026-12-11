@@ -59,6 +59,18 @@ describe('Chapter 01', () => {
     expect(crewLevel(s.crew.jax!)).toBeGreaterThan(1)
   })
 
+  it('builds the maglev station as a late colony facility', () => {
+    const s = newState()
+    finishFirstContact(s)
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'archive', id: 'glassline' })
+    interact(s, { type: 'crew', id: 'kael' })
+    expect(buildCost(s, 'maglev')).toEqual({ alloy: 4, circuit: 2 })
+    s.inventory = { ...s.inventory, alloy: 10, circuit: 10 }
+    interact(s, { type: 'build', id: 'maglev' })
+    expect(structureTier(s, 'maglev')).toBe(1)
+  })
+
   it('awards and spends skill points only on level gain', () => {
     const s = newState()
     expect(spendSkill(s)).toBe(false)
