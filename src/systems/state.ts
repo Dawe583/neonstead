@@ -61,6 +61,7 @@ export type State = {
   logTrail: string[]
   railArcDay: number
   frontierCompleteDay: number
+  reviewDay: number
   logDays: Partial<Record<SiteId, number>>
   nursery: Plot
   nurseryPaired: boolean
@@ -80,7 +81,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 32
+export const SAVE_VERSION = 33
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -90,7 +91,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], railArcDay: 0, frontierCompleteDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], railArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -966,6 +967,20 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (typeof s.logDays[a.id] !== 'number') s.logDays[a.id] = s.day
     s.logTrail.push(a.id)
     if (s.logTrail.length > 4) s.logTrail.splice(0, s.logTrail.length - 4)
+    if (a.id === 'overlook' && !firstVisit && s.frontierCompleteDay > 0) {
+      if (s.day - s.reviewDay < 7 && s.reviewDay > 0) {
+        return report(`The cartographer's slate is still fair-copying this week's review. It will want fresh eyes in ${7 - (s.day - s.reviewDay)} days.`, 'talk')
+      }
+      s.reviewDay = s.day
+      reward(s, 10)
+      const reviews = [
+        'You take the cartographer’s review. The frontier you mapped is holding: rail swept, tithes counted, vaults read. The slate adds one fair copy to the archive and pays the review stipend. +10 XP.',
+        'You take the cartographer’s review. This week you trace how the water sits lower in the pans, how the lanternfish shoal drifts a length further out. The frontier is a living document; the slate pays for the errata. +10 XP.',
+        'You take the cartographer’s review. You correct two contour lines the wind redrew in the dunes and note the auroral mirror’s patient arithmetic still holds. The archive grows by one honest page. +10 XP.',
+        'You take the cartographer’s review. Some weeks there is nothing new to write, and writing exactly that is the job. The slate accepts the blank truth and pays the stipend. +10 XP.',
+      ]
+      return report(reviews[Math.floor(s.day / 7) % reviews.length], 'salvage')
+    }
     return report(SITES[a.id].log.text, firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
@@ -1894,6 +1909,10 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   31: state => {
     state.frontierCompleteDay = typeof state.frontierCompleteDay === 'number' ? state.frontierCompleteDay : 0
+    state.reviewDay = typeof state.reviewDay === 'number' ? state.reviewDay : 0
+  },
+  32: state => {
+    state.reviewDay = typeof state.reviewDay === 'number' ? state.reviewDay : 0
   },
 }
 

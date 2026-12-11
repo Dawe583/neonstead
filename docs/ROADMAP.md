@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R113 · The cartographer's weekly review — completed
+
+**Implemented**
+
+- Post-completion depth, first slice: after frontier completion, re-reading the overlook slate offers a **weekly cartographer's review** — once per 7 days, +10 XP and a rotating reflection entry (holding frontier, living document errata, wind-redrawn contours, the blank truth). The endgame now has a small recurring ritual instead of silence. Save v33 (`reviewDay`).
+
 ### R112 · Crew campfire stories — completed
 
 **Implemented**
