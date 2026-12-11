@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R91 · Frontier cache tally — completed
+
+**Goal:** completionists should see the count without tracking it by hand.
+
+**Implemented**
+
+- The scanner casebook now leads with a **Frontier cache tally**: `N of M frontier caches recovered, K charted on your map` — counting every expedition site, shown once any deduction cache is charted, with a completion line when the whole frontier has answered. No new save state.
+
 ### R90 · Tuned Canopy Lattice — completed
 
 **Goal:** give the daily calibration ritual a second purpose and fill the empty canopy.
