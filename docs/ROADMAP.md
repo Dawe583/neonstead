@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R110 · Saltstrand Flats — the sixth zone — completed
+
+**Implemented**
+
+- The southern strand is now a proper **sixth zone**: Saltstrand Flats, with its own pale salt-crust ground palette, building style, weather table (windy salt flats—aurora-weighted nights), critters (skimmers and fireflies), minimap shade, clutter set and a fast-travel stop at the strand road junction. The three southern expeditions are declared in the strand. The compiler-enforced `Record<Zone>` completeness made the zone integration exhaustive by construction; the walkability test now expects six connected regions and confirms the strand is reachable on foot from the colony.
+
 ### R109 · Settler strand reactions — completed
 
 **Implemented**

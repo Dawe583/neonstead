@@ -859,7 +859,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       if (!destinations.length) {
         this.button({ x: map.x + 12, y: map.y + 211, w: map.w - 24, h: 24 }, 'Road beacon offline', () => undefined, true)
       } else {
-        const shortNames = { flats: 'EMBER', ruins: 'GLASS', dunes: 'COPPER', canopy: 'VERDANT', coast: 'ION' } as const
+        const shortNames = { flats: 'EMBER', ruins: 'GLASS', dunes: 'COPPER', canopy: 'VERDANT', coast: 'ION', strand: 'SALT' } as const
         const weatherShort = { clear: 'CLEAR', 'neon-rain': 'RAIN', 'ember-dust': 'DUST', aurora: 'AURORA', stormglass: 'STORM' } as const
         destinations.forEach((zone, index) => {
           const column = index % 2
@@ -1059,7 +1059,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     map.width = WIDTH
     map.height = HEIGHT
     const ctx = map.getContext('2d')!
-    const shade = { flats: '#ae7d6b', ruins: '#6d648e', dunes: '#aa795f', canopy: '#4c806d', coast: '#53798c' }
+    const shade = { flats: '#ae7d6b', ruins: '#6d648e', dunes: '#aa795f', canopy: '#4c806d', coast: '#53798c', strand: '#b0a184' }
     for (let y = 0; y < HEIGHT; y += 2) for (let x = 0; x < WIDTH; x += 2) {
       ctx.fillStyle = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
       ctx.fillRect(x, y, 2, 2)

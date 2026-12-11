@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Saltstrand Flats: the southern strand becomes the sixth zone—own palette, weather, critters, minimap identity and a fast-travel stop.
 - Settler strand reactions: Mira, Tobin and Ila comment on the recovered southern caches in epilogue dialogue.
 - Settler arc milestones: every third supply delivery triggers the settler's personal arc beat with doubled XP.
 - The planning board forecasts auroral mirror windows up to 14 days ahead.

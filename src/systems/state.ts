@@ -277,8 +277,9 @@ const TRAVEL_STOPS: Record<Zone, Point> = {
   dunes: { x: 78, y: 12 },
   canopy: { x: 18, y: 48 },
   coast: { x: 73, y: 48 },
+  strand: { x: 120, y: 200 },
 }
-const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
+const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast', 'strand']
 
 export const canFastTravel = (s: State) => built(s, 'relay') && s.discovered.length > 1
 

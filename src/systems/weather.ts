@@ -37,11 +37,12 @@ function zoneWeight(zone: Zone, kind: Weather) {
     dunes: { 'neon-rain': 1, 'ember-dust': 5, aurora: 2, stormglass: .75 },
     canopy: { 'neon-rain': 4, 'ember-dust': 1, aurora: 2, stormglass: .5 },
     coast: { 'neon-rain': 5, 'ember-dust': 1, aurora: 3, stormglass: 1 },
+    strand: { 'neon-rain': 3, 'ember-dust': 2, aurora: 3, stormglass: 1 },
   }
   return kind === 'clear' ? 3 : weights[zone][kind]
 }
 
-const zoneIndexes: Record<Zone, number> = { flats: 0, ruins: 1, dunes: 2, canopy: 3, coast: 4 }
+const zoneIndexes: Record<Zone, number> = { flats: 0, ruins: 1, dunes: 2, canopy: 3, coast: 4, strand: 5 }
 const weatherCache = new Map<number, WeatherReport>()
 
 function computeBaseWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
@@ -68,7 +69,7 @@ function computeBaseWeatherAt(zone: Zone, day: number, night: boolean): WeatherR
   return { kind: 'clear', intensity: 0, label: labels.clear }
 }
 
-const stormglassChance: Record<Zone, number> = { flats: .04, ruins: .05, dunes: .06, canopy: .05, coast: .08 }
+const stormglassChance: Record<Zone, number> = { flats: .04, ruins: .05, dunes: .06, canopy: .05, coast: .08, strand: .07 }
 
 function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
   const base = computeBaseWeatherAt(zone, day, night)
@@ -103,6 +104,7 @@ const ambientCritters: Record<Zone, CritterKind[]> = {
   ruins: ['drone', 'moth'],
   dunes: ['drone', 'skimmer'],
   canopy: ['moth', 'firefly'],
+  strand: ['skimmer', 'firefly'],
   coast: ['skimmer', 'firefly'],
 }
 
