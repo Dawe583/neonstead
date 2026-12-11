@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R116 · Caravaner's rest advisory — completed
+
+**Implemented**
+
+- The planning board scans 14 days ahead for due days and reports "the drum counts a due day today/tomorrow/in N days—be at the wheeltop shrine at dusk"; once dusk has passed on a due day it rolls to the next one. Every forecastable lock on the frontier again has an advisory.
+
 ### R115 · The Caravaner's Rest — completed
 
 **Implemented**

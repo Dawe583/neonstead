@@ -1849,6 +1849,29 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('forecasts caravanrest dusk due days on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('wheeltop shrine')
+    s.sites.caravanrest = 'charted'
+    s.day = 4
+    s.scannedDay = s.day
+    const out = interact(s, { type: 'forecast' })
+    expect(out).toContain('wheeltop shrine')
+    expect(out).toMatch(/in \d+ days/)
+    s.day = 10
+    s.time = 8 * 60
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).toContain('today—be at the wheeltop shrine at dusk')
+    s.time = 20 * 60
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).toMatch(/in 7 days/)
+    s.sites.caravanrest = 'recovered'
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('wheeltop shrine')
+  })
+
   it('opens the caravanrest cache only at dusk on a caravan due day', () => {
     const s = newState()
     s.sites.caravanrest = 'charted'
