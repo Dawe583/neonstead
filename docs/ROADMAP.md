@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R130 · East-frontier campfire stories — completed
+
+**Implemented**
+
+- The crew tells east-frontier stories at the campfire once the east caches are recovered: Nova on the warden-general's wall and the convoy nursery hands, Jax on the shore watch and the oldest insult on the water.
+
 ### R129 · The Strandwarden Bothy and east-strand wrecks — completed
 
 **Implemented**

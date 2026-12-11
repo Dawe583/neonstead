@@ -517,6 +517,9 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['sunkendome', 'Tobin tells how the first dome did not fail—the trees simply outvoted it, and the wardens had the good grace to leave the nursery stocked for whoever the rain would bring.'],
   ['auroralmirror', 'Mira tells how the survey teams spent their last vanity on mirrors for the dancing sky, and how the quartermaster of that expedition wrote the cost down as worth it, once, in green ink.'],
   ['sunkengalley', 'Ila tells how the galley\'s sister ship still keeps the reading order of the road, and how the bargemasters trusted sequence more than any lock-smith\'s metal.'],
+  ['verdantwall', 'Nova tells how the warden-general planted the wall as a windbreak and ended by raising a judge—how the wall was never meant to keep anyone out, only to ask whether the land behind you was read and kept before it let you through.'],
+  ['seedstock', 'Nova tells how the convoy nursery hands fed their seedstock before themselves on the march, and how the vault was taught to know them by what they carried—because a seed, she says, is the one passenger that never gets off the wagon.'],
+  ['strandwarden', 'Jax tells how the shore watch stood their rotation in all weathers for one reason: the strand lights were the only stars the small boats ever trusted. Being mistaken for weather, he says, is the oldest insult on the water.'],
 ]
 
 function campfireStory(s: State) {
