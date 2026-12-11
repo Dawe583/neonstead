@@ -1907,3 +1907,34 @@ Walking position no longer invalidates the HUD key when the minimap is collapsed
 ### Task 223: Measure HUD repaint reduction and complete docs/CI — completed
 
 Production movement profiling reduced full-screen HUD repaints from 19 to 5 per 2.5 seconds and measured HUD paint CPU time from 39.1 ms to 16.7 ms (-57%). Full local cloud CI passed 409 tests, production audit, build and renderer smoke; documentation, changelog, PR and merge complete the phase.
+
+
+## Phase 52 completion notes
+
+### Task 224: Batch remaining weather particles and reduce overlay fill — completed
+
+Rain, dust and stormglass particles now use sparse batched Blitter quads instead of broad overlay fill or per-particle vector generation, preserving density scaling by viewport area.
+
+### Task 225: Sparse-render the full-screen HUD overlay without seams — completed
+
+The HUD overlay composites into one canvas as before, then uploads only merged occupied backing cells through a continuous-UV mesh. Independent cropped images were rejected because they produced visible seams and text fragmentation.
+
+### Task 226: Restore a perceptual radial vignette with bounded coverage — completed
+
+The vignette remains radial for visual quality, but alpha below perceptibility is clamped away and the resulting occupied regions are scanned once into normalized runs. Gameplay coverage is about 42% rather than the previous full-screen 100%.
+
+### Task 227: Batch bloom lights and cull static lights spatially — completed
+
+Static scene lights are indexed into overlapped spatial cells, exact visibility culling runs over only nearby candidates and bloom glow renders through one additive Blitter fed by a compact frame atlas rather than a full-screen bloom render target.
+
+### Task 228: Throttle static lighting mask redraws and cache interaction scans — completed
+
+The half-resolution darkness mask redraws only when camera, weather or quantized lighting state changes, while flicker/pulse updates use deliberate 50 ms pixel-ambience quantization. Interaction-target scans reuse 4-pixel movement and 150 ms time buckets, cutting measured scan time from 0.031 ms to 0.017 ms per moving frame.
+
+### Task 229: Reduce redundant HUD occupancy regions and accelerate cell merging — completed
+
+Panel/button regions now represent their contained primitives instead of recording hundreds of overlapping primitive rectangles, and complete row-major HUD grids merge through direct index math. Measured occupancy conversion fell from 8.9 ms to 0.8 ms across five structural repaints.
+
+### Task 230: Measure production CPU/coverage, verify screenshots and complete docs/CI — completed
+
+Production night profiling reduced stationary lighting CPU from 0.292 ms to 0.075 ms per frame. Renderer smoke remains at the local 60 Hz ceiling with 90 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands; documentation, changelog, full local cloud CI, PR and merge complete the phase.
