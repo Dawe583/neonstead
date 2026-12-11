@@ -120,6 +120,7 @@ export function expeditionSignalLights(s: State) {
     dredgerfloat: siteLight('dredgerfloat', 10, -22, 30, 0xd8b87a, .3),
     lanternshoal: siteLight('lanternshoal', 0, -28, 30, 0xf2d87a, .35),
     beachedbuoy: siteLight('beachedbuoy', 0, -30, 30, 0xe86a5a, .35),
+    caravanrest: siteLight('caravanrest', 0, -31, 26, 0xe8b87a, .4),
     drainagepans: siteLight('drainagepans', 22, -12, 30, 0xe8d8a8, .35),
     auroralmirror: siteLight('auroralmirror', 0, -14, Number(cacheLockOpen(s, 'auroralmirror')) ? 46 : 26, 0xa8e8f2, Number(cacheLockOpen(s, 'auroralmirror')) ? .85 : .16, Number(cacheLockOpen(s, 'auroralmirror')) ? 17 : undefined),
     sunkendome: siteLight('sunkendome', 0, -8, Number(cacheLockOpen(s, 'sunkendome')) ? 44 : 26, 0x8ae8c8, Number(cacheLockOpen(s, 'sunkendome')) ? .8 : .18, Number(cacheLockOpen(s, 'sunkendome')) ? 16 : undefined),

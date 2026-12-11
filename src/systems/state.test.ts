@@ -1849,6 +1849,24 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the caravanrest cache only at dusk on a caravan due day', () => {
+    const s = newState()
+    s.sites.caravanrest = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'caravanrest' })
+    s.day = 10 // due day
+    s.time = 12 * 60
+    expect(open()).toContain('wheeltop shrine')
+    expect(s.sites.caravanrest).toBe('charted')
+    s.time = 18 * 60
+    s.day = 11 // not due
+    expect(open()).toContain('wheeltop shrine')
+    s.day = 10
+    s.time = 18 * 60
+    const out = open()
+    expect(out).toContain('oilskin wrap')
+    expect(s.sites.caravanrest).toBe('recovered')
+  })
+
   it('gives settlers a second arc beat on every sixth supply delivery', () => {
     const s = newState()
     s.caravan.arrived = true
@@ -3325,6 +3343,11 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'eastreach') {
       s.time = 18 * 60
+    }
+    if (id === 'caravanrest') {
+      s.time = 18 * 60
+      s.day = 3 + 7 * Math.ceil(Math.max(1, s.day - 3) / 7)
+      if ((s.day - 3) % 7 !== 0) s.day = 10
     }
     if (id === 'mirrorcrag') {
       s.time = 12 * 60

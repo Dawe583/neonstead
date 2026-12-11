@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8, auroralmirror: 0xa8e8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8, auroralmirror: 0xa8e8f2, caravanrest: 0xe8b87a,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -324,6 +324,44 @@ function gloamlamp(r: Ink) {
   r(dark, -2, -10, 12, 8)
   r(0x3e3430, -1, -9, 10, 6)
   r(0xf2c87a, 2, -9, 4, 2)
+}
+
+function caravanrest(r: Ink) {
+  // trail wardens' wayside shrine: stone circle, wheeltop shrine on a post, small lamp alcove
+  r(dark, -18, -4, 36, 10)
+  r(0x5c5548, -16, -6, 32, 10)
+  r(0x8a8072, -15, -5, 30, 2)
+  // stone circle rim
+  for (const [sx, sy] of [[-14, 2], [-8, 4], [0, 4], [8, 4], [14, 2]] as const) {
+    r(dark, sx - 2, sy - 2, 5, 4)
+    r(0x7a7264, sx - 1, sy - 3, 4, 3)
+  }
+  // shrine post
+  r(dark, -2, -26, 4, 22)
+  r(0x6a5a44, -1, -25, 2, 21)
+  // wagon wheel top: rounded rim ring + spokes
+  r(dark, -7, -39, 14, 16)
+  r(dark, -9, -37, 18, 12)
+  r(0x4a3e32, -6, -38, 12, 14)
+  r(0x4a3e32, -8, -36, 16, 10)
+  r(0x2e2620, -5, -36, 10, 10)
+  r(0x2e2620, -7, -34, 14, 6)
+  r(0x8a7258, -6, -33, 12, 2)
+  r(0x8a7258, -1, -37, 2, 12)
+  r(0x8a7258, -5, -35, 3, 2)
+  r(0x8a7258, 2, -35, 3, 2)
+  r(dark, -3, -33, 6, 5)
+  r(0xe8b87a, -2, -32, 4, 3)
+  r(0xfff2c8, -1, -31, 2, 1)
+  // small lamp alcove at base
+  r(dark, 5, -12, 8, 8)
+  r(0x3e3630, 6, -11, 6, 6)
+  r(0xe8b87a, 7, -10, 4, 2)
+  r(0xe8b87a, 4, -13, 10, 10, .14)
+  // offering drawer at base
+  r(dark, -11, -11, 8, 7)
+  r(0x55483c, -10, -10, 6, 5)
+  r(0xe8b87a, -9, -9, 4, 1)
 }
 function stormglassspine(r: Ink) {
   // conductor spine bolted to the reef: copper-clad mast, insulator rings, charge vault at the base
@@ -1223,7 +1261,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome, auroralmirror,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome, auroralmirror, caravanrest,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
