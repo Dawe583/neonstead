@@ -774,6 +774,23 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Production renderer smoke improved from about 59 frames per 1.5 seconds to 90 frames per 1.5 seconds in the local 60 Hz browser harness.
 - Dynamic effect commands in the same rain-heavy baseline fell from roughly 2,100 to under 1,000 per frame while WebGL flushing stayed at 4.00 flushes/frame.
 
+### R42 · Cached dynamic effect sprites — completed
+
+**Goal:** remove the remaining per-frame software vertex generation from weather, ambient particles and pulsing rings without sacrificing the game's pixel-art atmosphere.
+
+**Implemented**
+
+- Replaced individual neon-rain streak rectangles with two camera-compensated scrolling tile layers using a sparse pre-rendered streak texture; reduced-motion mode keeps static offsets.
+- Replaced cell-by-cell ambient mote vector generation with subtle scrolling mote textures for daylight dust and nighttime glow layers.
+- Replaced repeatedly tessellated ellipse strokes for rain ripples, relay pulses, target rings and story markers with cached pixel-ring sprites that are repositioned, tinted and scaled each frame.
+- Removed duplicate campfire vector flames because the animated campfire sprite already carries the flame; only sparse ember and smoke accents remain.
+- Renderer smoke now medians three consecutive frame-production windows, tracks peak dynamic effect commands per frame rather than a single end-of-sample value and enforces a stricter 300-command budget.
+
+**Measured result**
+
+- The production rain-heavy baseline now records 89–91 frames per 1.5 seconds in the local 60 Hz harness, 4.00 WebGL flushes/frame and only 87 peak dynamic effect commands.
+- Internal shape instrumentation fell from roughly 175 dynamic vector shapes/frame before the optimization series to about 12 shapes/frame in the same baseline.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
