@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R84 · Tidesap cure countdown — completed
+
+**Goal:** make the patience lock legible instead of a guessing game.
+
+**Implemented**
+
+- The weather planning board now reports the tidesap cure state while the cache is charted and unrecovered: `Tidesap seal: cures in N dawns` counting down, `Tidesap seal: cured—the sap knows you now` once ready. Derives from `logDays` with no new save state.
+
 ### R83 · Frontier completion milestone — completed
 
 **Goal:** the ultimate completionist capstone.
