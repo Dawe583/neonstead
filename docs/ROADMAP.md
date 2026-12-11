@@ -948,6 +948,15 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R79 · Dredger’s Float → Sump Light chain discovery — completed
+
+**Goal:** the first chain discovery — one cache mechanically reveals the next.
+
+**Implemented**
+
+- Two new coast expeditions in the empty southeast shallows. **Dredger’s Float**: lashed raft platform with crane arm and float locker — a lock-free remote cache whose loot is wrapped around a tarred tide-chart. Recovering it **auto-charts the Sump Light** on the sector map: caches can now cascade discovery mechanically, not just narratively.
+- **Sump Light**: barnacled lamp raft with dive cage, glowing lamp head and pressure locker. Its cache is the frontier’s first **weather+time compound lock**: it opens only when rain is on the water after dark — neon-rain nights on the coast, a condition no lamp could counterfeit.
+
 ### R78 · Bargemaster’s Reserve expedition — completed
 
 **Goal:** the first deed lock — proof of action, not knowledge.

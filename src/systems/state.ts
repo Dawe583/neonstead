@@ -632,6 +632,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tollgate') return s.inventory.alloy >= 2
   if (id === 'shrine') return caravanOrder.every(cid => s.caravan.requests[cid] === 'done')
   if (id === 'bargereserve') return s.tithedDay > 0
+  if (id === 'sumplight') return weatherAt('coast', s.day, s.time).kind === 'neon-rain' && (hours < 5.5 || hours >= 19.5)
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
@@ -862,6 +863,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       toll = ' The toll scale keeps two alloy, exact as the plate promised.'
     }
     reward(s, 30)
+    let chain = ''
+    if (a.id === 'dredgerfloat' && !s.sites.sumplight) {
+      s.sites.sumplight = 'charted'
+      chain = ' The tarred tide-chart marks the sump light southeast—it is charted on your sector map now.'
+    }
     let completion = ''
     const railArcSites = ['viaduct', 'eastreach', 'switchtower', 'tithehouse', 'milepost', 'keepermark', 'wainwright'] as const
     if (!s.railArcDay && railArcSites.every(id => s.sites[id] === 'recovered')) {
@@ -869,7 +875,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion = ' Every lock on the old line has now answered you—the frontier reads you as a circuit rider. +50 XP.'
     }
-    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + toll + bonus + completion, 'salvage')
+    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + toll + chain + bonus + completion, 'salvage')
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
