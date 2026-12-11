@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R83 · Frontier completion milestone — completed
+
+**Goal:** the ultimate completionist capstone.
+
+**Implemented**
+
+- Recovering **every cache on the frontier** (all expedition sites, depot to sump light) completes the **frontier completion milestone** once per game: +100 XP, `frontierCompleteDay` in save v32 and the casebook entry "The whole frontier, read" — "The locks were never keeping you out. They were keeping the frontier ready for whoever learned to read it."
+
 ### R82 · Tidesap Hollow patience lock — completed
 
 **Goal:** the first patience lock — the one lock that cannot be solved in a single visit.
