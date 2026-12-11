@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R70 · Nova’s keeper inheritance — completed
+
+**Goal:** make the crew lock pay off in character, not just loot.
+
+**Implemented**
+
+- Opening the Keeper’s Mark vault now gives Nova keeper practice (+25 crew XP) and a personal epilogue reaction: she admits her grandmother drilled vault combinations into her before seeds — and that the nursery rows have always been numbered after them.
+
 ### R69 · Keeper’s Mark — completed
 
 **Goal:** a new deduction type — who walks with you.

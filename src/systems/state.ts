@@ -842,6 +842,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.inventory[first] += 1
       bonus = ` The lodge survey notes reveal one bonus ${ITEMS[first].name.toLowerCase()}.`
     }
+    if (a.id === 'keepermark' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
     reward(s, 30)
     return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + bonus, 'salvage')
   }
@@ -945,6 +946,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'lyra' && s.grandPatternDay) lines.push('Six signs in one day is not luck. It means you listened to the whole frontier grammar before touching any single lock.')
         if (a.id === 'lyra' && s.grandPatternRenewals) lines.push('The grammar held again because you treated the pattern as maintenance, not a monument. That is how a frontier stays readable.')
         if (a.id === 'nova' && s.nurseryPaired) lines.push('That Emberroot pairing is sound practice. Warm dust-static before watering, stronger roots after morning.')
+        if (a.id === 'nova' && s.sites.keepermark === 'recovered') lines.push('My grandmother drilled vault combinations into me before she taught me seeds. I never told anyone why the nursery rows are numbered the way they are. You opened her vault, so now you know.')
         if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
         if (a.id === 'kael' && s.frontierTriadDay) lines.push('You read the whole outer pattern, not just one cache. Repeater, rain and charged lens—that is frontier logic done properly.')
         if (a.id === 'kael' && s.outerTriadDay) lines.push('First light, irrigation memory and the green tide flashes—you read the border patrol signs in the order they were meant to be kept.')

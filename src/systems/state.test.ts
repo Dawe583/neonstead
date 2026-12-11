@@ -189,6 +189,26 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('gives Nova keeper practice and a personal reaction when the family vault opens', () => {
+    const s = newState()
+    s.crew.nova = 0
+    s.sites.keepermark = 'charted'
+    Object.assign(s, world(SITES.keepermark.cache))
+    const target = currentTarget(s)!
+    interact(s, target)
+    expect(s.crew.nova).toBeGreaterThanOrEqual(25)
+    expect(s.sites.keepermark).toBe('recovered')
+
+    const epilogue = newState()
+    epilogue.story = 'epilogue'
+    epilogue.crew.nova = 0
+    epilogue.sites.keepermark = 'recovered'
+    epilogue.day = Array.from({ length: 30 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 12 * 60).kind === 'clear')!
+    epilogue.time = 12 * 60
+    const lines = Array.from({ length: 3 }, (_, day) => interact({ ...epilogue, day: epilogue.day + day }, { type: 'crew', id: 'nova' }))
+    expect(lines.some(line => line.includes('grandmother'))).toBe(true)
+  })
+
   it('opens the keepermark cache only with the keeper’s kin in the colony', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'keepermark')).toBe(false)
