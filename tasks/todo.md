@@ -2010,3 +2010,18 @@ Minimap movement buckets now match roughly one visible minimap pixel more closel
 ### Task 245: Guard typewriter repaint budgets and complete docs/CI — completed
 
 Renderer smoke injects a long typewriter message and enforces at most eight full-HUD repaints. The final stationary production probe records four structural repaints across ten seconds, compared with fifty-seven repaints in two and a half seconds before the typewriter architecture change.
+
+
+## Phase 57 completion notes
+
+### Task 246: Move the minimap player marker off the full-screen HUD bitmap — completed
+
+The player diamond is now a tiny nearest-neighbor Phaser image over the static sector-map card. It follows live position independently, so ordinary walking no longer needs a full-HUD canvas repaint.
+
+### Task 247: Invalidate structural HUD only for visible zone/weather/route changes — completed
+
+Structural HUD keys now use the visible zone plus exact weather and route-preview signatures rather than raw movement buckets or clock buckets. Crossing zones or changing visible weather still repaints; same-sector walking does not.
+
+### Task 248: Guard walking repaint budgets and complete docs/CI — completed
+
+Renderer smoke measures repaints while walking during an active typewriter probe and enforces a budget of two, leaving room for legitimate target-prompt changes. The warmed same-sector moving production probe records zero full-HUD paint or occupancy rebuild calls across 150 measured frames.

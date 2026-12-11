@@ -1,16 +1,20 @@
-import type { State } from '../systems/state'
+import { TILE, travelDestinations, travelRoutePreview, type State } from '../systems/state'
+import { zoneAt } from '../data/world'
+import { weatherAt } from '../systems/weather'
 
-// Position only needs enough precision for the low-resolution minimap. Coarser
-// movement steps avoid repainting/uploading the full-screen HUD canvas several
-// times per second while the player is simply walking.
-const POSITION_STEP = 64
-
-export function hudKey(s: State, includePosition = true) {
+// Walking position and clock time are rendered by small overlay objects. The
+// structural HUD repaints only when a visible zone, weather or route-preview
+// value actually changes.
+export function hudKey(s: State) {
   const { x, y, time, ...rest } = s
+  const zone = zoneAt(Math.floor(x / TILE), Math.floor(y / TILE))
   return JSON.stringify([
     rest,
-    includePosition ? Math.floor(x / POSITION_STEP) : 0,
-    includePosition ? Math.floor(y / POSITION_STEP) : 0,
-    Math.floor(time / 30),
+    zone,
+    weatherAt(zone, s.day, time).kind,
+    travelDestinations(s).map(destination => {
+      const preview = travelRoutePreview(s, destination)
+      return preview && [preview.weather, preview.careReady, preview.careActive, preview.cacheOpen]
+    }),
   ])
 }

@@ -67,6 +67,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private drawnRegions: Bounds[] = []
   private vignetteRegions: Bounds[] = []
   private mesh!: Phaser.GameObjects.Mesh
+  private playerMarker!: Phaser.GameObjects.Image
+  private playerMarkerMap?: { x: number; y: number; scale: number }
   private clockText!: Phaser.GameObjects.Text
   private clockBox?: { x: number; y: number }
   private clockValue = ''
@@ -157,6 +159,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       fontStyle: '650',
       color: ink,
     }).setOrigin(0, 0).setVisible(false)
+    const markerTexture = this.textures.createCanvas('hud-player-marker', 18, 16)!
+    markerTexture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    const markerCtx = markerTexture.getContext()
+    const markerDiamond = (color: string, size: number) => {
+      markerCtx.fillStyle = color
+      const widths = [2, 6, 10, 6, 2]
+      widths.forEach((width, row) => markerCtx.fillRect(9 - width * size / 2, 8 - 4 * size + row * 2 * size, width * size, 2 * size))
+    }
+    markerDiamond('#354249', 1.35)
+    markerDiamond('#dffef3', .72)
+    markerTexture.refresh()
+    this.playerMarker = this.add.image(0, 0, markerTexture).setOrigin(.5).setVisible(false)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
@@ -193,11 +207,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   updateHud(s: State, location?: string, target?: Action & Point) {
     this.targetText = target ? actionLabel(s, target) : undefined
-    const trackPosition = !this.collapsedPanels.has('map') && !this.hudHidden && !this.photoMode
-    const key = hudKey(s, trackPosition) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
+    const key = hudKey(s) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
     this.state = s
     this.location = location
     this.syncClockText()
+    this.syncPlayerMarker()
     if (key === this.lastHudKey) return
     this.lastHudKey = key
     this.paint()
@@ -488,6 +502,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.updateCellVisibility()
     if (!this.fieldMessage || this.overlay || this.photoMode) this.messageText.setVisible(false)
     if (this.overlay || this.photoMode) this.clockText.setVisible(false)
+    this.syncPlayerMarker()
     this.texture.refresh()
   }
 
@@ -941,6 +956,23 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
+  private syncPlayerMarker() {
+    const visible = Boolean(
+      this.state && this.playerMarkerMap && !this.overlay && !this.photoMode &&
+      !this.hudHidden && !this.collapsedPanels.has('map')
+    )
+    if (!visible || !this.state || !this.playerMarkerMap) {
+      this.playerMarker?.setVisible(false)
+      return
+    }
+    const layoutScale = this.layout?.scale ?? 1
+    const { x, y, scale } = this.playerMarkerMap
+    this.playerMarker
+      .setScale(layoutScale)
+      .setPosition((x + this.state.x / TILE * scale) * layoutScale, (y + this.state.y / TILE * scale) * layoutScale)
+      .setVisible(true)
+  }
+
   private syncClockText() {
     if (!this.state || !this.clockBox || this.overlay || this.photoMode) {
       this.clockText?.setVisible(false)
@@ -1037,6 +1069,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private drawMap(s: State, x: number, y: number) {
     const scale = 182 / WIDTH
+    this.playerMarkerMap = { x, y, scale }
     const { ctx } = this
     ctx.imageSmoothingEnabled = false
     ctx.drawImage(this.map, x, y, WIDTH * scale, HEIGHT * scale)
@@ -1059,10 +1092,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     const goal = storyTarget(s)
     if (goal) box(goal.x, goal.y, 3, gold, '#503e56')
-    const playerX = Math.round(x + s.x / TILE * scale)
-    const playerY = Math.round(y + s.y / TILE * scale)
-    this.accentDiamond(playerX, playerY, '#354249', 1.35)
-    this.accentDiamond(playerX, playerY, '#dffef3', .72)
     const legendY = y + 138
     this.accentDiamond(x - 1, legendY + 6, '#dffef3', .55)
     this.fitText('YOU', x + 8, legendY, 25, 6, ink, 400, 'left', pixelFont)
