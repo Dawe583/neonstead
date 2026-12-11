@@ -106,10 +106,14 @@ export class ColonyScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
   private auroras: Phaser.GameObjects.TileSprite[] = []
-  private rainFx!: Phaser.GameObjects.TileSprite
-  private rainGlow!: Phaser.GameObjects.TileSprite
-  private motesFx!: Phaser.GameObjects.TileSprite
-  private motesGlow!: Phaser.GameObjects.TileSprite
+  private rainFx!: Phaser.GameObjects.Blitter
+  private rainGlow!: Phaser.GameObjects.Blitter
+  private motesFx!: Phaser.GameObjects.Blitter
+  private motesGlow!: Phaser.GameObjects.Blitter
+  private rainDrops: Phaser.GameObjects.Bob[] = []
+  private rainGlowDrops: Phaser.GameObjects.Bob[] = []
+  private moteDust: Phaser.GameObjects.Bob[] = []
+  private moteGlows: Phaser.GameObjects.Bob[] = []
   private rippleRings: Phaser.GameObjects.Image[] = []
   private relayRing!: Phaser.GameObjects.Image
   private targetRingBack!: Phaser.GameObjects.Image
@@ -216,26 +220,39 @@ export class ColonyScene extends Phaser.Scene {
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
-    const rainTexture = paint(this, 'neon-rain-streaks', 256, 256, 0, 0, (r) => {
-      for (let i = 0; i < 8; i++) {
-        const x = Math.floor(hash(i, 1, 501) * 256)
-        const y = Math.floor(hash(i, 2, 502) * 256)
-        const color = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
-        for (let dy = 0; dy < 7; dy++) r(color, x, (y + dy) % 256, 1, 1, .5)
-      }
+    const rainTexture = paint(this, 'neon-rain-streak', 1, 7, 0, 0, (r) => {
+      for (let y = 0; y < 7; y++) r(0xffffff, 0, y, 1, 1, .5)
     }, { outline: false })
-    this.rainFx = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(8500).setVisible(false)
-    this.rainGlow = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
-    const moteTexture = paint(this, 'ambient-motes', 96, 96, 0, 0, (r) => {
-      for (let i = 0; i < 30; i++) {
-        const x = Math.floor(hash(i, 1, 511) * 96)
-        const y = Math.floor(hash(i, 2, 512) * 96)
-        const color = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
-        r(color, x, y, 1, 1, .22 + hash(i, 3, 513) * .22)
+    this.rainFx = this.add.blitter(0, 0, rainTexture).setDepth(8500).setVisible(false)
+    this.rainGlow = this.add.blitter(0, 0, rainTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 90; i++) {
+      const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
+      const bob = this.rainFx.create(0, 0)
+      bob.tint = tint
+      bob.alpha = .72 + hash(i, 8, 514) * .28
+      this.rainDrops.push(bob)
+      if (i % 3 === 0) {
+        const glowBob = this.rainGlow.create(0, 0)
+        glowBob.tint = tint
+        glowBob.alpha = .55
+        this.rainGlowDrops.push(glowBob)
       }
-    }, { outline: false })
-    this.motesFx = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(8500).setVisible(false)
-    this.motesGlow = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    }
+    const moteTexture = paint(this, 'ambient-mote', 1, 1, 0, 0, (r) => r(0xffffff, 0, 0, 1, 1, .7), { outline: false })
+    this.motesFx = this.add.blitter(0, 0, moteTexture).setDepth(8500).setVisible(false)
+    this.motesGlow = this.add.blitter(0, 0, moteTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 60; i++) {
+      const bob = this.motesFx.create(0, 0)
+      bob.tint = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
+      bob.alpha = .32 + hash(i, 3, 513) * .3
+      this.moteDust.push(bob)
+      if (i < 42) {
+        const glowBob = this.motesGlow.create(0, 0)
+        glowBob.tint = i % 4 === 0 ? 0xb6ffda : i % 3 === 0 ? 0x9fdcff : 0xffe08a
+        glowBob.alpha = .5
+        this.moteGlows.push(glowBob)
+      }
+    }
     const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
     for (let band = 0; band < auroraColors.length; band++) {
       const key = paint(this, `aurora-${band}`, 256, 44, 0, 0, (r) => {
@@ -961,19 +978,30 @@ export class ColonyScene extends Phaser.Scene {
     this.rainFx.setVisible(raining)
     this.rainGlow.setVisible(raining && dark > .25)
     if (raining) {
-      const width = view.width + 80
-      const height = view.height + 72
-      const drift = still ? 19 : time / 1000 * 128
-      const fall = still ? 31 : time / 1000 * 390
-      for (const [layer, offset, alpha] of [
-        [this.rainFx, 0, .92 * report.intensity],
-        [this.rainGlow, 43, .34 * dark * report.intensity],
-      ] as const) {
-        layer.setPosition(view.left - 40, view.top - 64)
-        layer.setSize(width, height)
-        layer.tilePositionX = -view.left + drift + offset
-        layer.tilePositionY = -view.top + fall + offset * 1.7
-        layer.setAlpha(alpha)
+      const span = 64
+      const cycle = view.height + span
+      this.rainFx.setAlpha(.92 * report.intensity)
+      this.rainGlow.setAlpha(.5 * dark * report.intensity)
+      const count = weatherParticleCount(90, report.intensity, view.width, view.height)
+      const glowCount = Math.ceil(count / 3)
+      for (const [i, bob] of this.rainDrops.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const speed = 340 + hash(i, 2, 302) * 130
+        const drift = speed * .34
+        const fall = still ? hash(i, 3, 303) * cycle : (time / 1000 * speed + hash(i, 3, 303) * cycle) % cycle
+        const x = view.left - 40 + ((hash(i, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        bob.setPosition(Math.round(x), Math.round(view.top - span + fall))
+      }
+      for (const [i, bob] of this.rainGlowDrops.entries()) {
+        bob.setVisible(i < glowCount)
+        if (i >= glowCount) continue
+        const source = i * 3
+        const speed = 340 + hash(source, 2, 302) * 130
+        const drift = speed * .34
+        const fall = still ? hash(source, 3, 303) * cycle : (time / 1000 * speed + hash(source, 3, 303) * cycle) % cycle
+        const x = view.left - 40 + ((hash(source, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        bob.setPosition(Math.round(x), Math.round(view.top - span + fall))
       }
       let rippleIndex = 0
       for (let i = 0; i < 8; i++) {
@@ -1193,16 +1221,33 @@ export class ColonyScene extends Phaser.Scene {
 
     const moteDriftX = this.motionReduced() ? 0 : time / 1000 * 3.2
     const moteDriftY = this.motionReduced() ? 0 : time / 1000 * 1.7
-    for (const [layer, offset, alpha] of [
-      [this.motesFx, 0, .58 * Math.max(0, 1 - dark * 1.25)],
-      [this.motesGlow, 37, .34 * dark * (.82 + .18 * Math.sin(time / 800))],
-    ] as const) {
-      layer.setVisible(alpha > .025)
-      layer.setPosition(view.left - 24, view.top - 24)
-      layer.setSize(view.width + 48, view.height + 48)
-      layer.tilePositionX = -view.left + moteDriftX + offset
-      layer.tilePositionY = -view.top + moteDriftY + offset * 1.3
-      layer.setAlpha(alpha)
+    const dustAlpha = .58 * Math.max(0, 1 - dark * 1.25)
+    this.motesFx.setVisible(dustAlpha > .025)
+    this.motesFx.setAlpha(dustAlpha)
+    if (dustAlpha > .025) {
+      const count = weatherParticleCount(60, 1, view.width, view.height)
+      for (const [i, bob] of this.moteDust.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const x = view.left - 12 + ((hash(i, 1, 511) * (view.width + 24) + moteDriftX) % (view.width + 24))
+        const y = view.top - 12 + ((hash(i, 2, 512) * (view.height + 24) + moteDriftY) % (view.height + 24))
+        bob.setPosition(Math.round(x), Math.round(y))
+      }
+    }
+    const glowAlpha = .34 * dark * (.82 + .18 * Math.sin(time / 800))
+    this.motesGlow.setVisible(glowAlpha > .025)
+    this.motesGlow.setAlpha(glowAlpha)
+    if (glowAlpha > .025) {
+      const count = weatherParticleCount(42, 1, view.width, view.height)
+      for (const [i, bob] of this.moteGlows.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const seed = i + 37
+        const x = view.left - 12 + ((hash(seed, 1, 511) * (view.width + 24) + moteDriftX * 1.4) % (view.width + 24))
+        const y = view.top - 12 + ((hash(seed, 2, 512) * (view.height + 24) + moteDriftY * 1.2) % (view.height + 24))
+        bob.alpha = .25 + .55 * Math.max(0, Math.sin(time / 900 + i * 1.7))
+        bob.setPosition(Math.round(x), Math.round(y))
+      }
     }
 
     const m = this.marker.clear()
