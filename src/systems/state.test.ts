@@ -2228,6 +2228,19 @@ describe('Campfire story evenings', () => {
     }
     expect([...lyraLines].some(t => t.includes('balanced to the gram'))).toBe(true)
     expect([...kaelLines].some(t => t.includes('only frees at first light'))).toBe(true)
+    s.sites.wardenswharf = 'recovered'
+    s.sites.raincatch = 'recovered'
+    s.sites.eelgrasslamp = 'recovered'
+    const jaxLines = new Set<string>()
+    for (let d = 40; d < 80; d++) {
+      s.day = d
+      lyraLines.add(interact(s, { type: 'crew', id: 'lyra' }))
+      kaelLines.add(interact(s, { type: 'crew', id: 'kael' }))
+      jaxLines.add(interact(s, { type: 'crew', id: 'jax' }))
+    }
+    expect([...jaxLines].some(t => t.includes('honest weight'))).toBe(true)
+    expect([...kaelLines].some(t => t.includes('schedule written in weather'))).toBe(true)
+    expect([...lyraLines].some(t => t.includes('charted it in rain-dark'))).toBe(true)
   })
 
   it('adds east-frontier campfire stories to the rotation as east caches are recovered', () => {
