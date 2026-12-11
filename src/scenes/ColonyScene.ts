@@ -32,7 +32,7 @@ import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting, LIGHTING_MARGIN } from './lighting'
-import { waterSparkleSlots } from './effectsMath'
+import { cloudVisible, waterSparkleSlots } from './effectsMath'
 import { LIGHTING_TICK } from './lightingMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
@@ -1237,7 +1237,7 @@ export class ColonyScene extends Phaser.Scene {
     for (const c of this.clouds) {
       c.x += 4.8 * dt
       if (c.x - 200 > WIDTH * TILE) c.x = -200
-      c.setAlpha(.45 * (1 - dark))
+      c.setAlpha(.45 * (1 - dark)).setVisible(cloudVisible(dark))
     }
 
     this.weather(time, view, g, add, dark)
