@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R105 · Maglev station interior — completed
+
+**Implemented**
+
+- First slice of the interiors epic: the colony **Maglev Station** is now enterable once built — violet-lit waiting room with benches, a timetable chalkboard, the line console and a sweep station (maintain the rail bed from inside the station house; when the line runs clear it says so). Uses the existing furnishing renderer and door system; entry is gated on the structure being built like every other interior.
+
 ### R104 · Frontier campfire stories — completed
 
 **Implemented**

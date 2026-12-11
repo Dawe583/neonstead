@@ -117,6 +117,21 @@ export const INTERIORS = {
       { x: 204, y: 78, action: { type: 'forecast' }, label: 'Read weather planning board' },
     ],
   },
+  maglev: {
+    name: STRUCTURES.maglev.name, exterior: STRUCTURES.maglev, doorX: 5,
+    palette: { wall: 0x4a4262, floor: 0x463f5c, trim: 0x7d77a0, accent: 0xb9a6ff },
+    furnishings: [
+      { kind: 'bench', x: 24, y: 52, w: 58, h: 20 },
+      { kind: 'chalkboard', x: 100, y: 45, w: 56, h: 25 },
+      { kind: 'console', x: 178, y: 48, w: 40, h: 26 },
+      { kind: 'crate', x: 26, y: 116, w: 28, h: 20 },
+      { kind: 'shelf', x: 184, y: 106, w: 48, h: 19 },
+      { kind: 'plant', x: 222, y: 132, w: 13, h: 15 },
+    ],
+    stations: [
+      { x: 128, y: 76, action: { type: 'sweep' }, label: 'Sweep the maglev line' },
+    ],
+  },
   lantern: {
     name: SITES.lantern.name, exterior: SITES.lantern, doorX: 0,
     palette: { wall: 0x69505d, floor: 0x775952, trim: 0xab846a, accent: 0xffbf78 },
