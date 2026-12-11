@@ -131,6 +131,11 @@ export class ColonyScene extends Phaser.Scene {
   private critterGlow!: Phaser.GameObjects.Blitter
   private critterBobs: Phaser.GameObjects.Bob[] = []
   private critterGlowBobs: Phaser.GameObjects.Bob[] = []
+  private waterSparkleVisible = 0
+  private waterGlowVisible = 0
+  private shoreSparkleVisible = 0
+  private critterNormalVisible = 0
+  private critterGlowVisible = 0
   private stormGlowBits: Phaser.GameObjects.Bob[] = []
   private rippleRings: Phaser.GameObjects.Image[] = []
   private relayRing!: Phaser.GameObjects.Image
@@ -1182,8 +1187,10 @@ export class ColonyScene extends Phaser.Scene {
     for (const kind of crittersFor(zone, report.kind)) {
       this.critters(time, view, kind, dark, critterCount)
     }
-    for (let i = critterCount.normal; i < this.critterBobs.length; i++) this.critterBobs[i].setVisible(false)
-    for (let i = critterCount.glow; i < this.critterGlowBobs.length; i++) this.critterGlowBobs[i].setVisible(false)
+    for (let i = critterCount.normal; i < this.critterNormalVisible; i++) this.critterBobs[i].setVisible(false)
+    for (let i = critterCount.glow; i < this.critterGlowVisible; i++) this.critterGlowBobs[i].setVisible(false)
+    this.critterNormalVisible = critterCount.normal
+    this.critterGlowVisible = critterCount.glow
     this.critterFx.setVisible(critterCount.normal > 0)
     this.critterGlow.setVisible(critterCount.glow > 0)
   }
@@ -1193,7 +1200,13 @@ export class ColonyScene extends Phaser.Scene {
       const bob = this.critterBobs[count.normal]
       if (!bob) return
       count.normal++
-      bob.setFrame(frame).setPosition(x, y)
+      const data = bob.data as { frameName?: string }
+      if (data.frameName !== frame) {
+        bob.setFrame(frame)
+        data.frameName = frame
+      }
+      bob.x = x
+      bob.y = y
       bob.alpha = alpha
       bob.tint = tint
       bob.setVisible(true)
@@ -1202,7 +1215,13 @@ export class ColonyScene extends Phaser.Scene {
       const bob = this.critterGlowBobs[count.glow]
       if (!bob) return
       count.glow++
-      bob.setFrame(frame).setPosition(x, y)
+      const data = bob.data as { frameName?: string }
+      if (data.frameName !== frame) {
+        bob.setFrame(frame)
+        data.frameName = frame
+      }
+      bob.x = x
+      bob.y = y
       bob.alpha = alpha
       bob.tint = tint
       bob.setVisible(true)
@@ -1344,8 +1363,10 @@ export class ColonyScene extends Phaser.Scene {
         }
       }
     }
-    for (let i = waterSparkleCount; i < this.waterSparkles.length; i++) this.waterSparkles[i].setVisible(false)
-    for (let i = waterGlowCount; i < this.waterGlowSparkles.length; i++) this.waterGlowSparkles[i].setVisible(false)
+    for (let i = waterSparkleCount; i < this.waterSparkleVisible; i++) this.waterSparkles[i].setVisible(false)
+    for (let i = waterGlowCount; i < this.waterGlowVisible; i++) this.waterGlowSparkles[i].setVisible(false)
+    this.waterSparkleVisible = waterSparkleCount
+    this.waterGlowVisible = waterGlowCount
     this.waterFx.setVisible(waterSparkleCount > 0)
     this.waterGlow.setVisible(waterGlowCount > 0)
 
@@ -1368,7 +1389,8 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
 
-    for (let i = shoreSparkleCount; i < this.shoreSparkles.length; i++) this.shoreSparkles[i].setVisible(false)
+    for (let i = shoreSparkleCount; i < this.shoreSparkleVisible; i++) this.shoreSparkles[i].setVisible(false)
+    this.shoreSparkleVisible = shoreSparkleCount
     this.shoreFx.setVisible(shoreSparkleCount > 0)
 
     const camp = world(CAMP)
