@@ -477,6 +477,13 @@ export const campfireStoryAvailable = (s: State) => {
   return caravanArrived(s) && (hours < 5.5 || hours >= 19.5)
 }
 
+const CREW_CAMPFIRE_STORIES: [CrewId, string][] = [
+  ['lyra', 'Lyra tells how she charted the frontier by lantern light before the relay existed, one triangulation at a time, and how the worst nights for weather were always the best nights for measurements.'],
+  ['nova', 'Nova tells how her grandmother numbered the nursery rows after vault combinations, so that anyone who knew the family trade would always know where the strongest seedlings slept.'],
+  ['kael', 'Kael tells how he stripped his first relay cabinet at twelve and put it back with three screws left over, and how his mentor made him carry those screws in his pocket for a year as a lesson in attention.'],
+  ['jax', 'Jax tells how a rigging crew in the old port could read a storm in the sound of taut rope, and how the best winch hands never looked at the load—they listened to it.'],
+]
+
 const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['drainagepans', 'Ila tells how the saltern crews counted the sea in inches of retreat, and how the last pan harvest was banked not for profit but for whoever walked the strand after the argument ended.'],
   ['sunkendome', 'Tobin tells how the first dome did not fail—the trees simply outvoted it, and the wardens had the good grace to leave the nursery stocked for whoever the rain would bring.'],
@@ -485,7 +492,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
 ]
 
 function campfireStory(s: State) {
-  const pool = [...CAMPFIRE_STORIES, ...FRONTIER_CAMPFIRE_STORIES.filter(([id]) => s.sites[id] === 'recovered').map(([, text]) => text)]
+  const pool = [...CAMPFIRE_STORIES, ...CREW_CAMPFIRE_STORIES.filter(([id]) => hasCrew(s, id)).map(([, text]) => text), ...FRONTIER_CAMPFIRE_STORIES.filter(([id]) => s.sites[id] === 'recovered').map(([, text]) => text)]
   const story = pool[(s.day + 2) % pool.length]
   if (s.decorations.length) return `${story} Outside, lantern light from the colony decorations makes the ending feel less like survival and more like a home people chose.`
   if (s.arkProjects.length) return `${story} From the restored Ark, a clean answering light makes the ending feel less like escape and more like care.`

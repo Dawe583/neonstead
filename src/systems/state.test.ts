@@ -1834,6 +1834,21 @@ describe('Frontier care commendations', () => {
 })
 
 describe('Campfire story evenings', () => {
+  it('adds crew campfire stories to the rotation for recruited crew', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.time = 21 * 60
+    const listen = () => interact(s, { type: 'campfire' })
+    const base = new Set<string>()
+    for (let d = 0; d < 3; d++) { s.day = d; base.add(listen()) }
+    expect([...base].some(t => t.includes('rigging crew'))).toBe(false)
+    s.crew.jax = 0
+    const seen = new Set<string>()
+    for (let d = 0; d < 8; d++) { s.day = d; seen.add(listen()) }
+    expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
+  })
+
   it('adds frontier campfire stories to the rotation as strand caches are recovered', () => {
     const s = newState()
     s.story = 'epilogue'
