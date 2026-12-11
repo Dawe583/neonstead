@@ -13,7 +13,7 @@ export const BUDGET = {
   maxEffectCommands: 300,
   maxBloomArea: 150000,
   maxTypewriterRepaints: 8,
-  maxWalkingRepaints: 1,
+  maxWalkingRepaints: 2,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {

@@ -27,6 +27,6 @@ it('guards typewriter-driven full HUD repaints', () => {
 })
 
 it('guards walking and typewriter-driven HUD repaints together', () => {
-  const failures = evaluateBudget({ frames: 90, flushes: 360, visibleObjects: 180, typewriterRepaints: 1, walkingRepaints: 2 })
+  const failures = evaluateBudget({ frames: 90, flushes: 360, visibleObjects: 180, typewriterRepaints: 1, walkingRepaints: 3 })
   expect(failures.some(failure => failure.includes('walking repaints'))).toBe(true)
 })
