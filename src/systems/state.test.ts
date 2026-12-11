@@ -1938,6 +1938,29 @@ describe('Sky scanner station', () => {
     expect(interact(s, { type: 'forecast' })).not.toContain('ember dust drifts')
   })
 
+  it('forecasts caravan due days only while the milepost cache is unfinished', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.day = 8
+    s.time = 8 * 60
+    s.scannedDay = 8
+    expect(interact(s, { type: 'forecast' })).not.toContain('Caravan drum')
+
+    s.sites.milepost = 'charted'
+    expect(interact(s, { type: 'forecast' })).toContain('Caravan drum: due in 2 days')
+
+    s.day = 10
+    s.scannedDay = 10
+    expect(interact(s, { type: 'forecast' })).toContain('Caravan drum: due today')
+
+    s.day = 11
+    s.scannedDay = 11
+    expect(interact(s, { type: 'forecast' })).toContain('Caravan drum: due in 6 days')
+
+    s.sites.milepost = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Caravan drum')
+  })
+
   it('shows multi-zone planning-board forecasts without duplicating scan cooldown copy', () => {
     const s = newState()
     s.structures.push('observatory')
