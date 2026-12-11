@@ -11,6 +11,6 @@ export function bloomAlpha(strength: number, darkness: number, daytime = false) 
 }
 
 export function bloomFrameSize(radius: number) {
-  const diameter = radius * 1.4
+  const diameter = radius * 1.1
   return Math.max(24, Math.min(112, Math.ceil(diameter / 4) * 4))
 }
