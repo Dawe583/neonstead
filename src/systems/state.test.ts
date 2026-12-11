@@ -3585,6 +3585,28 @@ it('rotates settler decoration reactions into epilogue dialogue without replacin
 })
 
 
+it('rotates settler rail reactions into epilogue dialogue', () => {
+  const cases = [
+    ['mira', 'powered', 'timetable'],
+    ['tobin', 'ride', 'rocking wagon'],
+    ['ila', 'eastreach', 'last lamp'],
+  ] as const
+  for (const [settler, trigger, phrase] of cases) {
+    const s = newState()
+    s.story = 'epilogue'
+    s.time = 8 * 60
+    s.day = Array.from({ length: 30 }, (_, i) => i + 1).find(day => weatherAt('flats', day, 8 * 60).kind === 'clear')!
+    s.caravan.arrived = true
+    s.caravan.requests[settler] = 'done'
+    if (trigger === 'powered') s.structures.push('maglev')
+    if (trigger === 'ride') s.maglevRideDay = 1
+    if (trigger === 'eastreach') s.sites.eastreach = 'charted'
+    const clearDays = Array.from({ length: 40 }, (_, i) => i + 1).filter(day => weatherAt('flats', day, 8 * 60).kind === 'clear').slice(0, 3)
+    const lines = clearDays.map(day => interact({ ...s, day }, { type: 'settler', id: settler }))
+    expect(lines.some(line => line.includes(phrase))).toBe(true)
+  }
+})
+
 it('rotates settler Ark restoration reactions into epilogue dialogue without replacing weather reactions', () => {
   const cases = [
     ['mira', 'fabricator', 'steadier rhythm', 0],
