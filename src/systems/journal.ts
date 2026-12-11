@@ -105,12 +105,13 @@ export function journalEntries(s: State): JournalEntry[] {
     switchtower: 'The interlock cabinet believes the drilled reading order, not force: the terminus departure slate first, the switchkeeper’s card second. Memory was the only key the switch crews trusted.',
     tithehouse: 'The tollkeepers never counted coin. Their resin lock reads what you carry, not what you promise: fresh glowseed and lumenleaf together in the pack, and the tithe takes nothing.',
     tollgate: 'The east road was never free. The verdigris scale wants two alloy carried in the pack—exact, and forfeit. The gate keeps what you pay; the strongbox pays back what the road owed.',
+    tidesap: 'The resin-tappers never used locks at all—sap does the work, and sap cannot be hurried. The seal begins to cure the day you first read the notice; three dawns must cross the water before it will know you.',
     sumplight: 'The dive crews swore by weather no lamp could counterfeit. Their locker opens only when rain is on the water after dark—neon-rain nights on the coast, while the rain is falling.',
     bargereserve: 'Where the toll road met the water, the bargemasters ferried the tithe chests across. Their reserve opens only for a traveler the road already trusts: one who has laid a tithe on the siding seal and been paid exact. Deeds, not words.',
     shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'overlook'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,

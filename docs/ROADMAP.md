@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R82 · Tidesap Hollow patience lock — completed
+
+**Goal:** the first patience lock — the one lock that cannot be solved in a single visit.
+
+**Implemented**
+
+- New coast expedition **Tidesap Hollow** on the tide line: leaning tapped resin trunk with amber sap channels, collecting pot and amber-sealed cache stone, amber signal light, casebook entry. Its cache is the frontier’s first **patience lock**: the resin seal begins to cure the day you first read the notice and opens only after **three dawns** — no inventory, weather or deed substitutes. "The hollow reads patience, nothing else." Tracked per-site in the new `logDays` record (save v31), recorded on every field-record read for future mechanics.
+
 ### R81 · Crew affinity moments at the new caches — completed
 
 **Goal:** extend the Nova/keepermark pattern to the rest of the crew.

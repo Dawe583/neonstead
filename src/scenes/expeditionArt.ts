@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -236,6 +236,37 @@ function bargereserve(r: Ink) {
   r(0x3e4a44, -13, -9, 10, 5)
   r(0x6ab8a8, -10, -9, 4, 2)
   r(0xfff2c8, -9, -8, 2, 1)
+}
+
+function tidesap(r: Ink) {
+  // resin-tapper hollow: leaning tapped trunk with sap channels, collecting pots and the amber-sealed cache
+  r(dark, -24, -6, 48, 12)
+  r(0x5c564a, -22, -8, 44, 12)
+  r(0x8a8268, -21, -7, 42, 2)
+  // leaning resin trunk
+  r(dark, -8, -34, 10, 28)
+  r(0x4a3c30, -7, -33, 8, 26)
+  r(0x6a5844, -7, -33, 3, 26)
+  // slashed sap channels running amber
+  for (const [cx, cy] of [[-5, -28], [-4, -22], [-5, -16]] as const) {
+    r(0x2e241c, cx, cy, 4, 1)
+    r(0xe8a858, cx + 1, cy + 1, 1, 3)
+  }
+  r(0xe8a858, -5, -13, 2, 5)
+  r(0xffd888, -4, -12, 1, 2)
+  // collecting pot under the drip
+  r(dark, -7, -8, 7, 4)
+  r(0x6a4e3a, -6, -8, 5, 3)
+  r(0xe8a858, -5, -8, 3, 1)
+  // amber-sealed cache stone at the roots
+  r(dark, 8, -13, 14, 9)
+  r(0x4e4640, 9, -12, 12, 7)
+  r(0xe8a858, 10, -12, 10, 4)
+  r(0xffd888, 12, -11, 3, 2)
+  r(0xc88838, 17, -11, 2, 1)
+  // spare tap tools
+  r(0x8a7258, 2, -9, 5, 1)
+  r(0x8a7258, 3, -10, 1, 3)
 }
 
 function dredgerfloat(r: Ink) {
@@ -885,7 +916,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
