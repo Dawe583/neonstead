@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R80 · Sump light weather forecast — completed
+
+**Goal:** make the weather+time compound lock plannable instead of guesswork.
+
+**Implemented**
+
+- The weather planning board now scans the next 7 nights for neon-rain on the coast after dark and reports `Sump light: rain on the water after dark tonight / tomorrow night / in N nights` — or warns when no rain is expected within 7 nights. Visible only while the sump cache is charted and unrecovered. No new save state.
+
 ### R79 · Dredger’s Float → Sump Light chain discovery — completed
 
 **Goal:** the first chain discovery — one cache mechanically reveals the next.

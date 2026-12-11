@@ -332,6 +332,19 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'sumplight')).toBe(false)
   })
 
+  it('forecasts sump light rain nights on the weather planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    s.sites.sumplight = 'charted'
+    const out = interact(s, { type: 'forecast' })
+    expect(out).toContain('Sump light:')
+    const rainy = out.includes('tonight') || out.includes('tomorrow night') || out.includes('nights.')
+    expect(rainy || out.includes('no rain on the water expected')).toBe(true)
+    s.sites.sumplight = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Sump light:')
+  })
+
   it('opens the bargemaster reserve only after a tithe has been paid', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'bargereserve')).toBe(false)
