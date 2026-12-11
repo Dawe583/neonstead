@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R137 · The Warden's Wharf — completed
+
+**Implemented**
+
+- East shore expedition **The Warden's Wharf** — the wardens' small-boat landing — with the first **cost+calendar compound lock**: the landing crane lifts the stores only on a drum day and keeps one alloy weight as the mooring tithe ("the drum remembers, the crane counts"). Wharf-and-crane pixel art, signal light, casebook clue.
+
 ### R136 · Lightstair and raincatch campfire stories — completed
 
 **Implemented**

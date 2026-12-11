@@ -128,6 +128,7 @@ export function expeditionSignalLights(s: State) {
     strandwarden: siteLight('strandwarden', 26, -26, 26, 0xffe8a8, .4),
     lightstair: siteLight('lightstair', 37, -52, 40, 0xffe8a8, .5),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
+    wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),
     drainagepans: siteLight('drainagepans', 22, -12, 30, 0xe8d8a8, .35),
     auroralmirror: siteLight('auroralmirror', 0, -14, Number(cacheLockOpen(s, 'auroralmirror')) ? 46 : 26, 0xa8e8f2, Number(cacheLockOpen(s, 'auroralmirror')) ? .85 : .16, Number(cacheLockOpen(s, 'auroralmirror')) ? 17 : undefined),
     sunkendome: siteLight('sunkendome', 0, -8, Number(cacheLockOpen(s, 'sunkendome')) ? 44 : 26, 0x8ae8c8, Number(cacheLockOpen(s, 'sunkendome')) ? .8 : .18, Number(cacheLockOpen(s, 'sunkendome')) ? 16 : undefined),

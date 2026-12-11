@@ -1849,6 +1849,21 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the wardenswharf cache only on a drum day and keeps one alloy', () => {
+    const s = newState()
+    s.sites.wardenswharf = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'wardenswharf' })
+    s.inventory.alloy = 2
+    expect(open()).toContain('landing crane')
+    s.day = 10
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('crane-lifted stores')
+    expect(out).toContain('keeps one alloy weight')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.wardenswharf).toBe('recovered')
+  })
+
   it('opens the raincatch cache only while neon-rain falls on the dunes', () => {
     const s = newState()
     s.sites.raincatch = 'charted'
@@ -3596,6 +3611,10 @@ describe('Landmark expeditions', () => {
       s.crew.kael = 0
       s.time = 6 * 60
     }
+    if (id === 'wardenswharf') {
+      s.day = 10
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -3685,7 +3704,8 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      expect(s.inventory[key]).toBe(before[key] + amount)
+      const tithe = id === 'wardenswharf' && key === 'alloy' ? 1 : 0
+      expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
