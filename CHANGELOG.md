@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Campfire stories for the deep-south caches.
 - New expedition: the Pump House — a crew+time compound lock (Kael at first light) in the western deep south.
 - Planning board advisory for the Counting House due-day windows.
 - New expedition: the Counting House — a crew+calendar compound lock (Lyra + caravan due day) in the deep southern pans, with deep-south roads.

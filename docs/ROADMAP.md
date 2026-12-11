@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R124 · Deep-south campfire stories — completed
+
+**Implemented**
+
+- The deep-south caches feed the campfire rotation: the self-lighting wheeltop shrine, the tally-masters whose ledger balanced to the gram when the sea drowned every other calendar, and the pump crews who timed their lives to a brake freeing at dawn.
+
 ### R123 · The Pump House — completed
 
 **Implemented**
