@@ -1,6 +1,6 @@
 # Release verification
 
-This document is the launch checklist for Neonstead `0.3.0` and later pre-release builds. It separates automated evidence from manual verification so platform support is not overstated.
+This document is the launch checklist for Neonstead `0.4.0` and later pre-release builds. It separates automated evidence from manual verification so platform support is not overstated.
 
 ## Versioning
 
