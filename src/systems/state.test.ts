@@ -2045,6 +2045,20 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('saltern'))).toBe(true)
   })
 
+  it('adds east-frontier campfire stories to the rotation as east caches are recovered', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.time = 21 * 60
+    const listen = () => interact(s, { type: 'campfire' })
+    for (const id of ['verdantwall', 'seedstock', 'strandwarden'] as const) s.sites[id] = 'recovered'
+    const seen = new Set<string>()
+    for (let d = 0; d < 24; d++) { s.day = d; seen.add(listen()) }
+    expect([...seen].some(t => t.includes('warden-general'))).toBe(true)
+    expect([...seen].some(t => t.includes('convoy nursery hands'))).toBe(true)
+    expect([...seen].some(t => t.includes('shore watch'))).toBe(true)
+  })
+
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
     const s = newState()
     s.time = 20 * 60
