@@ -3,7 +3,7 @@ import { CARAVAN_SETTLERS } from './caravan'
 import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES } from './expedition'
 import { ARCHIVES, ARK_STATIONS } from './story'
-import { HEIGHT, WIDTH, blockAt, blocks, isRoad, terrain, walkable, zoneAt } from './world'
+import { HEIGHT, WIDTH, blockAt, blocks, isRoad, maglevRailAt, terrain, walkable, zoneAt } from './world'
 
 function reachable() {
   const seen = new Uint8Array(WIDTH * HEIGHT)
@@ -93,5 +93,24 @@ describe('building blocks', () => {
       if (!seen[x + y * WIDTH]) lost++
     }
     expect(lost / open).toBeLessThan(0.02)
+  })
+})
+
+describe('maglev rail line', () => {
+  it('runs continuously from the terminus platform to the colony station', () => {
+    expect(maglevRailAt(5, 26)).toBe('h')
+    expect(maglevRailAt(7, 28)).toBe('v')
+    expect(maglevRailAt(18, 31)).toBe('h')
+    expect(maglevRailAt(33, 31)).toBe('h')
+    expect(maglevRailAt(34, 31)).toBe('h')
+    expect(maglevRailAt(7, 31)).toBe('cross')
+    expect(maglevRailAt(3, 31)).toBeNull()
+    expect(maglevRailAt(20, 30)).toBeNull()
+  })
+
+  it('never crosses a building block', () => {
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      if (maglevRailAt(x, y)) expect(blockAt(x, y), `${x},${y}`).toBe(false)
+    }
   })
 })

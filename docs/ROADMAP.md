@@ -947,8 +947,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Follow-up candidates**
 
-- A visible rail line across the western flats and ruins.
 - Additional maglev stops as the first true multi-sector maps.
+
+### R53 · Visible maglev rail line — completed
+
+**Goal:** make the western line readable in the world instead of implied by the ride mechanic.
+
+**Implemented**
+
+- The dead Glassline rail is baked into the ground texture: rusted rails, ties and ballast run from the terminus platform south beside the western road and east below it to the colony station, crossing the north-south road as a level crossing.
+- Once the colony station is built, cyan glow lights wake along the line at night, so powering the line is visible from the map.
 
 ### Post-launch expansion candidates
 

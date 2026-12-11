@@ -475,6 +475,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 256: Maglev Terminus expedition with line-powered cache lock (save v26)
 - [x] Task 257: Maglev ride mechanic with tier-scaled time and energy costs
 
+### Phase 61: Visible maglev rail line
+
+- [x] Task 258: Bake the dead Glassline rail into the ground texture with continuity tests
+- [x] Task 259: Wake cyan glow lights along the powered line at night
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
