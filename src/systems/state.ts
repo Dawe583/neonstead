@@ -510,6 +510,9 @@ const CREW_CAMPFIRE_STORIES: [CrewId, string][] = [
 ]
 
 const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
+  ['caravanrest', 'Someone heard the wheeltop shrine lamp still lights itself on due dusks, though no warden has walked the strand in forty years. The road remembers its own count.'],
+  ['countinghouse', 'The tally-masters weighed the salt harvest in caravan weeks because every other calendar drowned with the sea. When the last pan dried, the counting house ledger still balanced to the gram. Nobody ever found a mistake in it.'],
+  ['pumphouse', 'The pump crews swore the brine lay calmest in the first hour of light, and that a brake freed at dawn sang like a hull in a following sea. They timed their whole lives to a noise most people never hear.'],
   ['drainagepans', 'Ila tells how the saltern crews counted the sea in inches of retreat, and how the last pan harvest was banked not for profit but for whoever walked the strand after the argument ended.'],
   ['sunkendome', 'Tobin tells how the first dome did not fail—the trees simply outvoted it, and the wardens had the good grace to leave the nursery stocked for whoever the rain would bring.'],
   ['auroralmirror', 'Mira tells how the survey teams spent their last vanity on mirrors for the dancing sky, and how the quartermaster of that expedition wrote the cost down as worth it, once, in green ink.'],
