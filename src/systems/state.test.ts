@@ -1825,6 +1825,22 @@ describe('Frontier care commendations', () => {
 })
 
 describe('Campfire story evenings', () => {
+  it('adds frontier campfire stories to the rotation as strand caches are recovered', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.time = 21 * 60
+    // find the campfire action and listen across enough days to see the whole rotation
+    const listen = () => interact(s, { type: 'campfire' })
+    const baseDays = new Set<string>()
+    for (let d = 0; d < 3; d++) { s.day = d; baseDays.add(listen()) }
+    expect([...baseDays].some(t => t.includes('saltern'))).toBe(false)
+    s.sites.drainagepans = 'recovered'
+    const seen = new Set<string>()
+    for (let d = 0; d < 8; d++) { s.day = d; seen.add(listen()) }
+    expect([...seen].some(t => t.includes('saltern'))).toBe(true)
+  })
+
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
     const s = newState()
     s.time = 20 * 60

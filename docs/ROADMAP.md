@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R104 · Frontier campfire stories — completed
+
+**Implemented**
+
+- The campfire story rotation now grows with the frontier: recovering the Drainage Pans, Sunken Dome, Auroral Mirror or Sunken Galley adds a settler-told story about that expedition's people to the evening pool — the frontier's history becomes campfire canon.
+
 ### R103 · Settler arc milestones — completed
 
 **Implemented**
