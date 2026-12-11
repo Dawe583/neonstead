@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R133 · The Lightkeeper's Stair chain — completed
+
+**Implemented**
+
+- East-strand chain discovery: recovering the strandwarden bothy cache charts **The Lightkeeper's Stair** — the switchback scarp stair to the shore watch's east lamp platform. Lock-free but chained: "no lock but the climb and the keeping." Scarp-and-stair pixel art, warm lamp signal light, casebook clue.
+
 ### R132 · Counting house and pump house crew epilogues — completed
 
 **Implemented**

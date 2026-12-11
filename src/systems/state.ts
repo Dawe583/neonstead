@@ -1094,6 +1094,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.sites.drainagepans = 'charted'
       chain = ' The salt-crusted survey peg marks the drainage pans further south—they are charted on your sector map now.'
     }
+    if (a.id === 'strandwarden' && !s.sites.lightstair) {
+      s.sites.lightstair = 'charted'
+      chain = ' The rota\'s final margin note marks the lightkeeper\'s stair east along the strand—it is charted on your sector map now.'
+    }
     if (a.id === 'lanternshoal' && !s.sites.sunkengalley) {
       s.sites.sunkengalley = 'charted'
       chain = ' The tarred tide-table marks the sunken galley southeast—it is charted on your sector map now.'
