@@ -1461,7 +1461,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (!travelDestinations(s).includes(zone)) return report('The relay-guided road beacon cannot chart that route.')
     const minutes = travelTimeMinutes(s)
     advanceMinutes(s, minutes)
-    Object.assign(s, world(TRAVEL_STOPS[zone]))
+    const stop = zone === 'strand' && s.x / TILE >= 200 ? { x: 250, y: 200 } : TRAVEL_STOPS[zone]
+    Object.assign(s, world(stop))
     const patrol = zoneCarePatrol(s, zone)
     const cacheOpen = zoneCacheOpportunities(s, zone)
     const names = (ids: SiteId[]) => ids.map(id => SITES[id].name).join(' and ')
