@@ -1085,7 +1085,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       supply.readyDay = s.day + 3
       supply.accepted = false
       const milestone = supply.count % 3 === 0
-      reward(s, milestone ? 30 : 15)
+      const arc2 = supply.count % 6 === 0
+      reward(s, arc2 ? 40 : milestone ? 30 : 15)
+      if (arc2 && settler.arcBeat2) return report(`${offer.complete} ${settler.arcBeat2} +40 XP.`, 'build')
       if (milestone) return report(`${offer.complete} ${settler.arcBeat} +30 XP.`, 'build')
       return report(`${offer.complete} +15 XP.`, 'build')
     }

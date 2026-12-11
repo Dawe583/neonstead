@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R114 · Settler arc second beats — completed
+
+**Implemented**
+
+- Every **sixth** supply delivery lands a second, deeper personal beat (+40 XP): Mira opens a fresh ledger page in the quartermaster's shorthand ("not a camp with a ledger anymore—a ledger with a future"), Tobin hangs the rim that survived the cold car over the colony gate, Ila closes the blanket's edge into a full circle. Alternating with the third-delivery beats, settler arcs now reach indefinitely into the endgame.
+
 ### R113 · The cartographer's weekly review — completed
 
 **Implemented**

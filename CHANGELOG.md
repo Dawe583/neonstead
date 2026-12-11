@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Settler arc second beats: every sixth supply delivery lands a deeper personal milestone (+40 XP).
 - Post-completion depth: the overlook offers a weekly cartographer's review (+10 XP, rotating reflections) after frontier completion.
 - Crew campfire stories: recruited crew join the evening rotation with their own road stories.
 - Fixed: the auroral mirror now reads strand weather after the zone split.
