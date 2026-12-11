@@ -6,6 +6,7 @@ import { bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './ligh
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
 const LIGHT_UPSCALE = 2
+export const LIGHTING_MARGIN = 8
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -61,7 +62,13 @@ export class Lighting {
   private bloomBobs: Phaser.GameObjects.Bob[] = []
   private visibleLightBuffer: Light[] = []
   private daylightLightBuffer: Light[] = []
+  private bloomLightBuffer: Light[] = []
   private shadeKey = ''
+  private bloomKey = ''
+  private shadeDrawLeft = 0
+  private shadeDrawTop = 0
+  private lightIds = new WeakMap<Light, number>()
+  private nextLightId = 1
   private size = ''
   darkness = 0
 
@@ -76,8 +83,8 @@ export class Lighting {
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
-    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + 2
-    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + 2
+    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + LIGHTING_MARGIN
+    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + LIGHTING_MARGIN
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
@@ -85,6 +92,7 @@ export class Lighting {
     this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
       .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
     this.layer.add(this.shade)
+    this.shadeKey = ''
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -92,35 +100,53 @@ export class Lighting {
     this.darkness = darkness
     if (!this.shade) return
     const view = camera.worldView
-    const ox = Math.round(view.left) - 1
-    const oy = Math.round(view.top) - 1
+    const ox = Math.round(view.left) - LIGHTING_MARGIN
+    const oy = Math.round(view.top) - LIGHTING_MARGIN
     const visibleLights = this.visibleLightBuffer
     visibleLights.length = 0
     for (const light of lights) {
-      if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
-        && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visibleLights.push(light)
+      if (light.x + light.radius >= view.left - LIGHTING_MARGIN && light.x - light.radius <= view.right + LIGHTING_MARGIN
+        && light.y + light.radius >= view.top - LIGHTING_MARGIN && light.y - light.radius <= view.bottom + LIGHTING_MARGIN) visibleLights.push(light)
     }
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
+    const bloomLights = this.bloomLightBuffer
+    bloomLights.length = 0
+    for (const light of visibleLights) {
+      if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
+        && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) bloomLights.push(light)
+    }
     const daylightLights = this.daylightLightBuffer
     daylightLights.length = 0
-    for (const light of visibleLights) if (light.daytime) daylightLights.push(light)
+    for (const light of bloomLights) if (light.daytime) daylightLights.push(light)
     const blooming = bloomVisible(darkness, warmth, daylightLights)
     const lightingTime = Math.floor(time / 50) * 50
     if (active) {
       // Light flicker is intentionally low-frequency pixel ambience. Quantize it
-      // and skip identical render-target redraws while the camera and light set
-      // are stationary; this avoids most framebuffer work in two out of three frames.
+      // and reuse the render target whenever the cached mask can be redrawn or
+      // counter-translated without changing the visible lighting state.
       let lightHash = 0
       for (const light of visibleLights) {
-        lightHash = (lightHash * 31 + Math.round(light.x * 2)) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.y * 2)) >>> 0
+        let id = this.lightIds.get(light)
+        if (!id) {
+          id = this.nextLightId++
+          this.lightIds.set(light, id)
+        }
+        lightHash = (lightHash * 31 + id) >>> 0
+        // The 20 Hz lighting clock already refreshes moving lights; coarse
+        // positions only force earlier redraws after visibly larger movement.
+        lightHash = (lightHash * 31 + Math.round(light.x / 8)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.y / 8)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.intensity * 100)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
-      const key = [ox, oy, view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
-      if (key !== this.shadeKey) {
+      const key = [view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
+      const recenter = Math.abs(view.left - this.shadeDrawLeft) >= LIGHTING_MARGIN - 1 || Math.abs(view.top - this.shadeDrawTop) >= LIGHTING_MARGIN - 1
+      if (key !== this.shadeKey || recenter) {
         this.shadeKey = key
+        this.shadeDrawLeft = view.left
+        this.shadeDrawTop = view.top
+        this.shade.setPosition(camera.width / 2, camera.height / 2)
         this.shade.clear()
         if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
         if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
@@ -137,36 +163,67 @@ export class Lighting {
           this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
         }
         this.shade.endDraw(true)
+      } else {
+        // Reuse the previous mask while camera movement stays inside its margin.
+        // Counter-translating the screen-space texture keeps the soft light holes
+        // exactly world-aligned without redrawing and flushing the target per frame.
+        this.shade.setPosition(
+          camera.width / 2 - (view.left - this.shadeDrawLeft),
+          camera.height / 2 - (view.top - this.shadeDrawTop),
+        )
       }
     } else this.shadeKey = ''
 
     // Bloom lights are sparse batched quads instead of a full-screen additive
     // render texture. The additive texture used to shade every screen pixel even
     // where no light existed; direct quads only fill their actual glow areas.
-    let bloomIndex = 0
-    if (blooming) {
-      for (const light of visibleLights) {
-        let strength = light.intensity
-        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
-        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
-        const alpha = bloomAlpha(strength, darkness, light.daytime)
-        if (alpha <= 0) continue
-        const size = bloomFrameSize(light.radius)
-        let bob = this.bloomBobs[bloomIndex]
-        if (!bob) {
-          bob = this.bloomFx.create(0, 0, String(size), false)
-          this.bloomBobs.push(bob)
+    if (!blooming) {
+      this.bloomKey = ''
+      if (this.bloomFx.visible) {
+        for (const bob of this.bloomBobs) bob.setVisible(false)
+        this.bloomFx.setVisible(false)
+      }
+    } else {
+      // Bloom quads are world-space objects. Their positions and visibility do
+      // not need per-frame rewriting while the same quantized light set is on
+      // screen; only 20 Hz intensity/flicker changes or actual visible-set
+      // movement invalidates this cache.
+      let bloomHash = 0
+      for (const light of bloomLights) {
+        bloomHash = (bloomHash * 31 + Math.round(light.x)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.y)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.intensity * 100)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.radius * 4)) >>> 0
+        bloomHash = (bloomHash * 31 + light.color) >>> 0
+        bloomHash = (bloomHash * 31 + Number(light.daytime ?? false)) >>> 0
+      }
+      const key = [lightingTime, darkness.toFixed(2), bloomLights.length, bloomHash].join('|')
+      if (key !== this.bloomKey) {
+        this.bloomKey = key
+        let bloomIndex = 0
+        for (const light of bloomLights) {
+          let strength = light.intensity
+          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          const alpha = bloomAlpha(strength, darkness, light.daytime)
+          if (alpha <= 0) continue
+          const size = bloomFrameSize(light.radius)
+          let bob = this.bloomBobs[bloomIndex]
+          if (!bob) {
+            bob = this.bloomFx.create(0, 0, String(size), false)
+            this.bloomBobs.push(bob)
+          }
+          bob.setFrame(String(size))
+          bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
+          bob.alpha = alpha
+          bob.tint = light.color
+          bob.setVisible(true)
+          bloomIndex++
         }
-        bob.setFrame(String(size))
-        bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
-        bob.alpha = alpha
-        bob.tint = light.color
-        bob.setVisible(true)
-        bloomIndex++
+        for (let i = bloomIndex; i < this.bloomBobs.length; i++) this.bloomBobs[i].setVisible(false)
+        this.bloomFx.setVisible(bloomIndex > 0)
       }
     }
-    for (let i = bloomIndex; i < this.bloomBobs.length; i++) this.bloomBobs[i].setVisible(false)
-    this.bloomFx.setVisible(bloomIndex > 0)
   }
 
 }

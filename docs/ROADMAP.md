@@ -827,6 +827,23 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Interaction-target scans fell from 0.031 ms to 0.017 ms per moving frame.
 - Renderer smoke remains at the local 60 Hz ceiling: 90 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands.
 
+### R45 · Cached scrolling night lighting — completed
+
+**Goal:** reduce the remaining per-frame lighting CPU and render-target work during camera movement without losing world-aligned light falloff.
+
+**Implemented**
+
+- Bloom quads now rewrite position, alpha, tint, frame and visibility only when the quantized visible light set or 20 Hz lighting state changes, instead of updating every visible light every frame.
+- The half-resolution darkness mask has an 8-world-pixel safety margin and is counter-translated while the camera moves inside that margin, so existing light cutouts remain world-aligned without forcing a render-target redraw each frame.
+- Moving lights use coarse invalidation on top of the 20 Hz lighting clock, while lights inside the safety margin are included so panning edges stay correctly shaded.
+- Renderer smoke now measures deterministic day-2 neon-rain night lighting, counts only effectively visible object hierarchies and uses a night-calibrated object budget.
+
+**Measured result**
+
+- Moving production night lighting fell from 0.298 ms to 0.154 ms per frame (-48%) in the local probe; total dynamic effects fell from 0.402 ms to 0.263 ms per frame (-35%).
+- Darkness-mask redraws fell from 150 to 87 across 151 measured moving frames while the moving screenshot remained visually coherent.
+- Night-rain renderer smoke stays at the local frame ceiling: 87–90 frames per 1.5 seconds, about 4.7 WebGL flushes/frame and 87 peak dynamic effect commands.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
