@@ -2,6 +2,17 @@
 
 All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
 
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- **The deduction grid is complete**: over thirty expedition caches across the frontier now open through every dimension pair of the deduction design space—weather, time windows, calendar, inventory, colony progress, deeds, reading sequences, crew, cross-site discovery chains, patience, calibration and powered-line states—each with scanner casebook clues and live open/closed signs.
+- **The maglev frontier**: buildable colony station, western terminus, eastern line to Eastreach Halt, hollow viaduct, freight economy, dust-jam maintenance, a visible capsule on a deterministic timetable and the tithehouse siding reactivation with hop rides.
+- **The Southern Strand**: the map grows southward by 48 rows of procedurally generated frontier where the Ion Coast shallows dry out, with new roads, the Beached Buoy, Drainage Pans, Sunken Dome and Auroral Mirror expeditions.
+- **Interiors everywhere**: every colony structure is now enterable, including the maglev station and the surveyor's lodge with its frontier bunk.
+- **Settler depth**: arc milestones every third supply delivery, rail reactions, frontier campfire stories and crew affinity moments at the expedition caches.
+- **Performance**: the renderer reached the local harness ceiling—vector effects virtually eliminated, lighting CPU down three quarters, adaptive HiDPI with a player-facing quality override.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
