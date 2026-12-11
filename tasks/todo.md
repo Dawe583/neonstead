@@ -2040,3 +2040,18 @@ Renderer smoke now starts at the deterministic coastal neon-rain night location.
 ### Task 251: Stamp lighting at quarter resolution — completed
 
 Lighting masks now use quarter-resolution render targets with correctly scaled two-sided camera margins. At the measured 640×357 viewport the target falls from roughly 65.5k to 16.5k pixels (-75%), and production night screenshots remain visually coherent.
+
+
+## Phase 59 completion notes
+
+### Task 252: Batch ambient critters — completed
+
+Drones, moths, fireflies and skimmers now use pooled frames from a tiny generated atlas. Wing flutter, blink color, firefly pulse alpha and directional skimmer glints remain dynamic, but the renderer no longer tessellates their pixels as vector rectangles.
+
+### Task 253: Reduce pooled-effect update overhead — completed
+
+Water, shoreline and critter pools now hide only previously used Bobs instead of iterating their full capacities every frame. Frame changes are cached through Bob data so steady-state particles avoid repeated texture-frame lookups.
+
+### Task 254: Batch camp and interaction particles — completed
+
+Campfire embers and smoke, condenser steam, footstep puffs and interaction sparks now use pooled square/wide pixel frames. In the colony moving production probe both general dynamic-effect command buffers measure zero; only the small objective/target marker vector path remains.
