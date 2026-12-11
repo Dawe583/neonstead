@@ -2213,6 +2213,12 @@ describe('Campfire story evenings', () => {
     const beforeLyra = s.crew.lyra
     recover('eelgrasslamp')
     expect(s.crew.lyra).toBe(beforeLyra + 55)
+    s.sites.tidemill = 'charted'
+    s.time = 18 * 60
+    s.inventory.alloy = 2
+    const beforeKael2 = s.crew.kael
+    interact(s, { type: 'site-cache', id: 'tidemill' })
+    expect(s.crew.kael).toBe(beforeKael2 + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
