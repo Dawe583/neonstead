@@ -46,8 +46,6 @@ const gold = '#ffc890'
 const line = '#67566b'
 const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberRoot']
 const pad = (value: number) => String(value).padStart(2, '0')
-const VIGNETTE_EDGE_X = 10 / 256
-const VIGNETTE_EDGE_Y = 10 / 160
 
 type Control = { box: Bounds; run(): void }
 type FieldMessage = { text: string; name: string; portrait?: CrewId }
@@ -67,6 +65,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private gridColumns = 0
   private cellSize = 16
   private drawnRegions: Bounds[] = []
+  private vignetteRegions: Bounds[] = []
   private mesh!: Phaser.GameObjects.Mesh
   private occupancyKey = ''
   private hudCoverage = 0
@@ -454,12 +453,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.clearRect(0, 0, w, h)
     this.drawnRegions = []
     this.ctx.drawImage(this.vignette, 0, 0, w, h)
-    const vignetteX = w * VIGNETTE_EDGE_X
-    const vignetteY = h * VIGNETTE_EDGE_Y
-    this.markRegion({ x: 0, y: 0, w: vignetteX, h }, 0)
-    this.markRegion({ x: w - vignetteX, y: 0, w: vignetteX, h }, 0)
-    this.markRegion({ x: 0, y: 0, w, h: vignetteY }, 0)
-    this.markRegion({ x: 0, y: h - vignetteY, w, h: vignetteY }, 0)
+    for (const region of this.vignetteRegions) {
+      this.markRegion({ x: region.x * w, y: region.y * h, w: region.w * w, h: region.h * h }, 0)
+    }
     this.controls = []
     if (this.overlay !== 'title' && this.overlay !== 'confirm') {
       this.hud(this.state)
@@ -932,29 +928,46 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     canvas.width = 256
     canvas.height = 160
     const ctx = canvas.getContext('2d')!
-    // Keep the atmospheric edge darkening without making the HUD backing texture
-    // opaque across the center of the screen; sparse cell rendering can then skip it.
-    const depthX = 10
-    const depthY = 10
-    const alpha = .32
-    const horizontal = (x0: number, x1: number, flip = false) => {
-      const gradient = ctx.createLinearGradient(x0, 0, x1, 0)
-      gradient.addColorStop(flip ? 1 : 0, `rgba(20,12,32,${alpha})`)
-      gradient.addColorStop(flip ? 0 : 1, 'rgba(20,12,32,0)')
-      ctx.fillStyle = gradient
-      ctx.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), 160)
+    const gradient = ctx.createRadialGradient(128, 80, 72, 128, 80, 160)
+    gradient.addColorStop(0, 'rgba(20,12,32,0)')
+    gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 256, 160)
+
+    // The radial vignette is visually important in the corners, but its very
+    // faint center pixels previously forced the sparse HUD mesh to cover almost
+    // the whole screen. Clamp imperceptible alpha and keep a normalized mask of
+    // the remaining edge cells; scanning this tiny static bitmap once avoids any
+    // runtime readback of the large HUD canvas.
+    const image = ctx.getImageData(0, 0, 256, 160)
+    for (let i = 3; i < image.data.length; i += 4) {
+      if (image.data[i] < 32) image.data[i] = 0
     }
-    const vertical = (y0: number, y1: number, flip = false) => {
-      const gradient = ctx.createLinearGradient(0, y0, 0, y1)
-      gradient.addColorStop(flip ? 1 : 0, `rgba(20,12,32,${alpha})`)
-      gradient.addColorStop(flip ? 0 : 1, 'rgba(20,12,32,0)')
-      ctx.fillStyle = gradient
-      ctx.fillRect(0, Math.min(y0, y1), 256, Math.abs(y1 - y0))
+    ctx.putImageData(image, 0, 0)
+
+    this.vignetteRegions = []
+    const step = 8
+    for (let y = 0; y < 160; y += step) {
+      let runStart = -1
+      for (let x = 0; x <= 256; x += step) {
+        let occupied = false
+        if (x < 256) {
+          for (let py = y; py < Math.min(y + step, 160) && !occupied; py++) {
+            for (let px = x; px < Math.min(x + step, 256); px++) {
+              if (image.data[(py * 256 + px) * 4 + 3]) {
+                occupied = true
+                break
+              }
+            }
+          }
+        }
+        if (occupied && runStart < 0) runStart = x
+        if (!occupied && runStart >= 0) {
+          this.vignetteRegions.push({ x: runStart / 256, y: y / 160, w: (x - runStart) / 256, h: step / 160 })
+          runStart = -1
+        }
+      }
     }
-    horizontal(0, depthX)
-    horizontal(256, 256 - depthX, true)
-    vertical(0, depthY)
-    vertical(160, 160 - depthY, true)
     return canvas
   }
 
