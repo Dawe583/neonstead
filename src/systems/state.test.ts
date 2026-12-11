@@ -189,6 +189,33 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('pays out a daily tithe at the recovered tithehouse for fresh goods', () => {
+    const s = newState()
+    s.sites.tithehouse = 'recovered'
+    Object.assign(s, world(SITES.tithehouse.cache))
+    const target = currentTarget(s)
+    expect(target).toMatchObject({ type: 'site-cache', id: 'tithehouse' })
+
+    expect(interact(s, target!)).toContain('empty hands')
+
+    s.inventory.crop = 2
+    s.inventory.seed = 1
+    s.inventory.alloy = 0
+    s.inventory.circuit = 0
+    const report = interact(s, target!)
+    expect(report).toContain('tithe')
+    expect(s.inventory.crop).toBe(1)
+    expect(s.inventory.seed).toBe(0)
+    expect(s.inventory.alloy).toBe(2)
+    expect(s.inventory.circuit).toBe(1)
+
+    expect(interact(s, target!)).toContain('already paid')
+    s.day += 1
+    s.inventory.crop = 1
+    s.inventory.seed = 1
+    expect(interact(s, target!)).toContain('tithe')
+  })
+
   it('rides the eastern maglev between the colony and eastreach halt', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2777,13 +2804,20 @@ describe('Landmark expeditions', () => {
       const key = item as keyof State['inventory']
       expect(s.inventory[key]).toBe(before[key] + amount)
     }
+    if (id === 'tithehouse') {
+      expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
+      expect(interact(s, hatch)).not.toBe('The cache is empty.')
+    } else {
+      expect(currentTarget(s)).toBeUndefined()
+      expect(interact(s, hatch)).toBe('The cache is empty.')
+    }
     const recovered = { ...s.inventory }
-    expect(currentTarget(s)).toBeUndefined()
-    expect(interact(s, hatch)).toBe('The cache is empty.')
+    const xpAfterRecovery = s.xp
     interact(s, terminal)
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
-    expect(s.xp).toBe(30)
+    expect(s.xp).toBe(xpAfterRecovery)
+    expect(s.xp).toBe(id === 'tithehouse' ? 40 : 30)
   })
 
   it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {
