@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R86 · Siding platform visuals — completed
+
+**Goal:** the working stop should be visible in the world, not just a ride target.
+
+**Implemented**
+
+- The tithehouse site art now includes the rail-side platform: plank deck with edge stripe and lamp posts at both ends along the track south of the tollhouse. Once the cache is recovered, a warm platform light glows over the deck at night — the stop reads as live.
+
 ### R85 · Siding platform activation — completed
 
 **Goal:** the tithehouse siding returns to the rail network as a working stop.
