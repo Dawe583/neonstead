@@ -99,6 +99,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Typewriter message bodies and the top-bar clock now render as small dynamic text layers instead of forcing full-screen HUD bitmap repaints; a production long-message probe fell from 57 full-HUD repaints in 2.5 seconds to 4 structural repaints across 10 seconds, and renderer smoke guards the typewriter repaint budget.
 - The minimap player diamond now renders as a tiny live overlay instead of forcing walking-position HUD bitmap repaints; structural HUD invalidates only for visible zone, weather and route-preview changes, with zero full-HUD repaints in the warmed same-sector moving production probe.
 - Coastal water and shoreline sparkles now render through pooled texture-frame Bobs, cutting peak dynamic Graphics command-buffer entries in the deterministic coastal neon-rain smoke scene from 1,650 to 114 per frame (-93%); soft lighting masks are stamped at quarter resolution with correctly scaled margins.
+- The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
 - Settler arc milestones: every third supply delivery triggers the settler's personal arc beat with doubled XP.
