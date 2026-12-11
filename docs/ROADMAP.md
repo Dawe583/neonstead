@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R125 · Per-site expedition bakes — completed
+
+**Implemented**
+
+- The expedition art bake was a single full-map render texture (4096×4096 after the deep-south expansion — ~67MB of GPU memory, and exactly at the texture-size limit: any eastward expansion was impossible). It's now a mosaic of small per-site render textures (200×170 each, ~6MB total — a 90%+ GPU memory reduction) using the same clip-and-translate bake, still keyed on discovery states. Verified pixel-identical rendering at the counting house and the overlook sea bridge in production screenshots. **Eastward expansion is now unblocked.**
+
 ### R124 · Deep-south campfire stories — completed
 
 **Implemented**
