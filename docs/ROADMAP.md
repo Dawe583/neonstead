@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R62 · Casebook coverage for the maglev arc — completed
+
+**Goal:** index the five newest deduction sites in the scanner casebook.
+
+**Implemented**
+
+- Hollow Viaduct, Eastreach Halt, Fossil Tidepools, Mirrorlight Crag and the Cartographer’s Overlook now each emit a casebook cache clue with their deduction logic (ride discovery, dusk, cross-site ledger, midday convergence, frontier-spanning requirement) plus a live open/closed/recovered status.
+
 ### R61 · Surveyor’s Lodge — completed
 
 **Goal:** give the colony a frontier-side building that rewards expedition play inside the logic systems.

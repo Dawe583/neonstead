@@ -142,6 +142,11 @@ describe('expedition journal', () => {
     s.sites.tidewell = 'charted'
     s.sites.heliograph = 'charted'
     s.sites.bloomvault = 'charted'
+    s.sites.viaduct = 'charted'
+    s.sites.eastreach = 'charted'
+    s.sites.tidepools = 'charted'
+    s.sites.mirrorcrag = 'charted'
+    s.sites.overlook = 'charted'
     const clues = journalEntries(s).filter(entry => entry.kind === 'clue')
     expect(clues.map(entry => entry.id)).toEqual([
       'clue-relay-phase',
@@ -154,6 +159,11 @@ describe('expedition journal', () => {
       'clue-cache-tidewell',
       'clue-cache-heliograph',
       'clue-cache-bloomvault',
+      'clue-cache-viaduct',
+      'clue-cache-eastreach',
+      'clue-cache-tidepools',
+      'clue-cache-mirrorcrag',
+      'clue-cache-overlook',
       'clue-care-synergy',
       'clue-casebook-complete',
     ])
@@ -174,10 +184,15 @@ describe('expedition journal', () => {
     expect(clues[8].body).toContain('ember dust')
     expect(clues[9].body).toContain('dust-paired Emberroot')
     expect(clues[9].body).toContain('rain-paired Lumenleaf')
-    expect(clues[10].title).toBe('Stewardship weather synergies')
-    expect(clues[11].title).toBe('Casebook coverage complete')
-    expect(clues[11].meta).toBe('Scanner casebook')
-    expect(clues[11].body).toContain('not a requirement')
+    expect(clues[10].body).toContain('moving capsule')
+    expect(clues[11].body).toContain('dusk')
+    expect(clues[12].body).toContain('ledger')
+    expect(clues[13].body).toContain('midday')
+    expect(clues[14].body).toContain('heliograph')
+    expect(clues[15].title).toBe('Stewardship weather synergies')
+    expect(clues[16].title).toBe('Casebook coverage complete')
+    expect(clues[16].meta).toBe('Scanner casebook')
+    expect(clues[16].body).toContain('not a requirement')
 
     s.nurseryPaired = true
     s.plotPaired = true
