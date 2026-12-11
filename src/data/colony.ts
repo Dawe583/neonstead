@@ -160,10 +160,11 @@ export const STRUCTURES = {
   observatory: { name: 'Sky Scanner', x: 50, y: 31, cost: { alloy: 2 } },
   greenhouse: { name: 'Glowhouse', x: 46, y: 36, cost: { alloy: 2, circuit: 1 } },
   maglev: { name: 'Maglev Station', x: 34, y: 32, cost: { alloy: 4, circuit: 2 } },
+  lodge: { name: 'Surveyor’s Lodge', x: 58, y: 33, cost: { alloy: 3, circuit: 2 } },
 } as const
 export type Structure = keyof typeof STRUCTURES
 export const structureOrder: Structure[] = ['habitat', 'condenser', 'relay']
-export const facilityOrder: Structure[] = [...structureOrder, 'refinery', 'observatory', 'greenhouse', 'maglev']
+export const facilityOrder: Structure[] = [...structureOrder, 'refinery', 'observatory', 'greenhouse', 'maglev', 'lodge']
 
 export type Tier = 1 | 2 | 3
 export const tierLabel = { 1: 'I', 2: 'II', 3: 'III' } as const
@@ -190,6 +191,11 @@ export const FACILITIES = {
     'Powers the maglev line to the Glassline terminus platform.',
     'Maglev rides cost no energy and run in half the time.',
     'The terminus cache handshake stays open permanently.',
+  ],
+  lodge: [
+    'Charted cache locks reveal their hints immediately.',
+    'Frontier care cooldowns shorten by one day.',
+    'Recovered caches yield one bonus of their first supply.',
   ],
 } satisfies Record<Structure, [string, string, string]>
 
