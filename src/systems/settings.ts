@@ -5,18 +5,20 @@ import type { Language } from './i18n'
 const SETTINGS_KEY = 'neonstead.settings.v1'
 
 export type MotionSetting = 'auto' | 'on' | 'off'
+export type QualitySetting = 'auto' | 'sharp' | 'fast'
 export type Settings = {
   volume: number
   musicVolume: number
   effectsVolume: number
   hudScale: 80 | 100 | 120
   motion: MotionSetting
+  quality: QualitySetting
   language: Language
   bindings: InputBindings
   dismissedHints: string[]
 }
 
-const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', language: 'en', bindings: defaultBindings, dismissedHints: [] }
+const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', quality: 'auto', language: 'en', bindings: defaultBindings, dismissedHints: [] }
 
 let cachedStorage: unknown
 let cachedSettings: Settings | undefined
@@ -38,6 +40,7 @@ function parseSettings(raw: string | null | undefined): Settings {
       effectsVolume: volume(data.effectsVolume, defaults.effectsVolume),
       hudScale: [80, 100, 120].includes(data.hudScale) ? data.hudScale : defaults.hudScale,
       motion: ['auto', 'on', 'off'].includes(data.motion) ? data.motion : defaults.motion,
+      quality: ['auto', 'sharp', 'fast'].includes(data.quality) ? data.quality : defaults.quality,
       language: defaults.language,
       bindings: parseBindings(data.bindings),
       dismissedHints: Array.isArray(data.dismissedHints) ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && ['move', 'interact', 'quickUse', 'menu'].includes(id)) : [],

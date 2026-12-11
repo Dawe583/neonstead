@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R75 · Player-facing render quality setting — completed
+
+**Goal:** put frame-rate control in the player's hands.
+
+**Implemented**
+
+- New settings-menu **render quality** cycle: **Auto** keeps the adaptive 1.25→1.0 fallback policy, **Sharp** pins the crisp 1.25 backing store with no fallback, **Fast** pins 1.0 for maximum frame rate on weak GPUs. Switching back to Auto restores the crisp cap and re-arms adaptation. Persisted in settings v1 storage alongside volume/motion.
+
 ### R74 · Circuit rider milestone — completed
 
 **Goal:** a completionist capstone for the whole rail-arc deduction frontier.
