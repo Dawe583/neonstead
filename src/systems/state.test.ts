@@ -1849,6 +1849,17 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('charts the gristkeeper rest when the tidemill cache is recovered', () => {
+    const s = newState()
+    s.sites.tidemill = 'charted'
+    s.time = 18 * 60
+    s.inventory.alloy = 2
+    expect(s.sites.gristkeeper).toBeUndefined()
+    const out = interact(s, { type: 'site-cache', id: 'tidemill' })
+    expect(s.sites.gristkeeper).toBe('charted')
+    expect(out).toContain('gristkeeper')
+  })
+
   it('opens the tidemill cache only at dusk and keeps one alloy', () => {
     const s = newState()
     s.sites.tidemill = 'charted'
