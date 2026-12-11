@@ -38,6 +38,7 @@ export function expeditionSignalKey(s: State) {
     Number(cacheLockOpen(s, 'keepermark')),
     Number(cacheLockOpen(s, 'milepost')),
     Number(cacheLockOpen(s, 'wainwright')),
+    Number(cacheLockOpen(s, 'tollgate')),
     Number(cacheLockOpen(s, 'overlook')),
   ].join('|')
 }
@@ -69,6 +70,7 @@ export function expeditionSignalLights(s: State) {
   const keepermarkActive = cacheLockOpen(s, 'keepermark')
   const milepostActive = cacheLockOpen(s, 'milepost')
   const wainwrightActive = cacheLockOpen(s, 'wainwright')
+  const tollgateActive = cacheLockOpen(s, 'tollgate')
   const overlookActive = cacheLockOpen(s, 'overlook')
   const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
@@ -89,6 +91,7 @@ export function expeditionSignalLights(s: State) {
     keepermark: siteLight('keepermark', 2, -20, keepermarkActive ? 46 : 24, 0xf2d8b8, keepermarkActive ? .84 : .18, keepermarkActive ? 18 : undefined),
     switchtower: siteLight('switchtower', 0, -38, switchtowerActive ? 46 : 24, 0xb8d8a8, switchtowerActive ? .84 : .18, switchtowerActive ? 17 : undefined),
     tithehouse: siteLight('tithehouse', -5, -28, tithehouseActive ? 46 : 24, 0xd8c29a, tithehouseActive ? .84 : .18, tithehouseActive ? 16 : undefined),
+    tollgate: siteLight('tollgate', -12, -32, tollgateActive ? 46 : 24, 0x7ab893, tollgateActive ? .84 : .18, tollgateActive ? 21 : undefined),
     overlook: siteLight('overlook', 0, -48, overlookActive ? 50 : 24, 0xd8b8f2, overlookActive ? .85 : .18, overlookActive ? 15 : undefined),
   }
   for (const [group, ids] of [['frontier', frontierTriadSiteIds], ['outer', outerTriadSiteIds]] as const) {

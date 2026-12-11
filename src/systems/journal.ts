@@ -104,9 +104,10 @@ export function journalEntries(s: State): JournalEntry[] {
     keepermark: 'The vault latch reads blood, not bone: it opens only for a keeper’s kin walking beside you. The colony knows the vaultkeeper’s line better than the dunes do.',
     switchtower: 'The interlock cabinet believes the drilled reading order, not force: the terminus departure slate first, the switchkeeper’s card second. Memory was the only key the switch crews trusted.',
     tithehouse: 'The tollkeepers never counted coin. Their resin lock reads what you carry, not what you promise: fresh glowseed and lumenleaf together in the pack, and the tithe takes nothing.',
+    tollgate: 'The east road was never free. The verdigris scale wants two alloy carried in the pack—exact, and forfeit. The gate keeps what you pay; the strongbox pays back what the road owed.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'overlook'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'overlook'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
