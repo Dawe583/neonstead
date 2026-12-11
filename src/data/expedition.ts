@@ -186,6 +186,11 @@ export const SITES = {
     log: { x: 218, y: 131, name: 'Read the conductor\'s warning', text: 'STORMGLASS SPINE: the survey teams bolted a conductor spine to the reef where the rarest weather lands. The warning plate is scorched but legible: "The charge vault drinks lightning, not lamplight. It opens only while the stormglass is in the sky—when the air itself turns to green fire. Any lesser weather and the vault stays dead. Do not touch the spine while it sings. Sign first, then the vault trusts you."' },
     cache: { x: 220, y: 137, loot: { alloy: 1, circuit: 3, crop: 1 }, text: 'In the charge vault, still humming with borrowed lightning: one alloy band, three circuit spools wound with storm glass and a waxed lumenleaf ration—the conductor crew\'s tithe to whoever reads the sky properly.' },
   },
+  gloamlamp: {
+    zone: 'coast', x: 205, y: 123, name: 'Gloamlamp Anchorage',
+    log: { x: 204, y: 120, name: 'Read the lamplighter\'s instructions', text: 'GLOAMLAMP ANCHORAGE: the lamp-lighters pressed their own oil and lit the anchorage only at gloaming, when the water first reads as glass. The instructions are brass-plated over the oil pot: "The lamp reads the oil you carry, not the oil you promise. Carry living lumenleaf at the gloaming hour—dusk, when the light lies down on the water—and the lamp will open its oil vault. Noon glare burns the reading off; midnight is too dark to read at all."' },
+    cache: { x: 206, y: 126, loot: { alloy: 1, circuit: 1, crop: 2 }, text: 'In the oil vault, sealed in lamp-glass: one alloy band, one circuit spool and two waxed lumenleaf rations—the lamp-lighters\' reserve, pressed for whoever still lights the gloaming properly.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },

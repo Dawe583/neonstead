@@ -107,6 +107,7 @@ export function journalEntries(s: State): JournalEntry[] {
     tollgate: 'The east road was never free. The verdigris scale wants two alloy carried in the pack—exact, and forfeit. The gate keeps what you pay; the strongbox pays back what the road owed.',
     tidesap: 'The resin-tappers never used locks at all—sap does the work, and sap cannot be hurried. The seal begins to cure the day you first read the notice; three dawns must cross the water before it will know you.',
     sumplight: 'The dive crews swore by weather no lamp could counterfeit. Their locker opens only when rain is on the water after dark—neon-rain nights on the coast, while the rain is falling.',
+    gloamlamp: 'The lamp-lighters lit the anchorage only at gloaming, when the water first reads as glass. The lamp reads the oil you carry: living lumenleaf in the pack at dusk—noon burns the reading off, midnight is too dark to read at all.',
     stormglassspine: 'The conductor crews bottled the rarest weather. The charge vault drinks lightning, not lamplight: it opens only while stormglass is in the sky over the coast—green fire, no lesser weather. Sign first, then the vault trusts you.',
     riggersroost: 'The shore riggers trusted rope, not metal: the winch brake only holds wet—rain on the water swells it true. And no winch answers a landsman\'s hand: bring a rigger who knows the hitch. Jax knows.',
     canopylattice: 'The first wardens grew a receiver lattice into the vault trees, and it hears only a relay in tune. Calibrate the signal relay—the hollow opens while that day\'s tuning holds. Drift is drift; yesterday does not count.',
@@ -117,7 +118,7 @@ export function journalEntries(s: State): JournalEntry[] {
     shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  const cacheClueIds = ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine'] as const
+  const cacheClueIds = ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine', 'gloamlamp'] as const
   const chartedCaches = siteIds.filter(id => s.sites[id])
   if (chartedCaches.length && cacheClueIds.some(id => s.sites[id])) {
     const recoveredCount = siteIds.filter(id => s.sites[id] === 'recovered').length

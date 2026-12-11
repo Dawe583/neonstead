@@ -478,6 +478,19 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'duewaterbell')).toBe(true)
   })
 
+  it('opens the gloamlamp only at dusk while carrying living lumenleaf', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'gloamlamp')).toBe(false)
+    s.inventory.crop = 1
+    expect(cacheLockOpen(s, 'gloamlamp')).toBe(false)
+    s.time = 18 * 60
+    expect(cacheLockOpen(s, 'gloamlamp')).toBe(true)
+    s.time = 12 * 60
+    expect(cacheLockOpen(s, 'gloamlamp')).toBe(false)
+    s.time = 23 * 60
+    expect(cacheLockOpen(s, 'gloamlamp')).toBe(false)
+  })
+
   it('opens the stormglass spine only while green fire is in the sky', () => {
     const s = newState()
     s.time = 21 * 60
@@ -3161,6 +3174,10 @@ describe('Landmark expeditions', () => {
     if (id === 'sumplight') {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
+    if (id === 'gloamlamp') {
+      s.time = 18 * 60
+      before.crop = s.inventory.crop = 1
     }
     if (id === 'stormglassspine') {
       s.time = 21 * 60
