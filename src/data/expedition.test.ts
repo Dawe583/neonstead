@@ -5,6 +5,7 @@ import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
 describe('frontier expedition sites', () => {
   it('adds reachable expedition sites across the expanded frontier', () => {
     expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools',
+    'milepost',
     'keepermark',
     'switchtower',
     'tithehouse', 'mirrorcrag', 'overlook'])

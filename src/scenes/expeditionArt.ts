@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -179,6 +179,33 @@ function mirrorcrag(r: Ink) {
   }
 }
 
+function milepost(r: Ink) {
+  // caravan waystation: stone milepost marker, roster lectern and a brass calendar drum housing
+  r(dark, -26, -6, 52, 12)
+  r(0x6a5a52, -24, -8, 48, 12)
+  r(0x9a8474, -23, -7, 46, 2)
+  // milepost marker stone
+  r(dark, -16, -36, 8, 30)
+  r(0x8a7a68, -15, -35, 6, 28)
+  r(0xb8a88f, -15, -35, 6, 2)
+  r(dark, -14, -30, 4, 4)
+  r(0xd8a88a, -13, -29, 2, 2)
+  for (const y of [-24, -19, -14]) r(0x4a4038, -14, y, 4, 1)
+  // roster lectern
+  r(dark, 2, -18, 10, 12)
+  r(0x5c4a38, 3, -17, 8, 10)
+  r(dark, 1, -22, 12, 5)
+  r(0x8a7256, 2, -21, 10, 3)
+  r(0xfff2c8, 4, -20, 6, 1)
+  // brass calendar drum housing
+  r(dark, 12, -26, 14, 20)
+  r(0x6a5540, 13, -25, 12, 17)
+  r(0x8a7256, 13, -25, 12, 2)
+  r(0x2a3038, 15, -20, 8, 8)
+  r(0xc9a06a, 16, -19, 6, 6)
+  r(0xd8a88a, 17, -18, 4, 2)
+  r(0xfff2c8, 18, -17, 2, 1)
+}
 function keepermark(r: Ink) {
   // lone vaultkeeper shrine: standing stones, a sealed vault door and a signet standard
   r(dark, -24, -6, 48, 12)
@@ -675,7 +702,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

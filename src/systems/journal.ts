@@ -99,12 +99,13 @@ export function journalEntries(s: State): JournalEntry[] {
     eastreach: 'The crew only ever opened the Eastreach crate when the buffer-stop lamp was lit against the dark: a narrow dusk window before the last lamps went out.',
     tidepools: 'A hundred shell mirrors hide the right one. The mirror ledger kept elsewhere names which shell in which pool — the ledger, not the pools, holds the answer.',
     mirrorcrag: 'Every mirror on the crag tilts at a different hour, but at true midday they agree together for a few hours — the lectern pattern only resolves in that overlap.',
+    milepost: 'The brass calendar drum never stopped counting the old caravan circuit: the grate unlatches only on a due day—every seventh day of the count, starting the third.',
     keepermark: 'The vault latch reads blood, not bone: it opens only for a keeper’s kin walking beside you. The colony knows the vaultkeeper’s line better than the dunes do.',
     switchtower: 'The interlock cabinet believes the drilled reading order, not force: the terminus departure slate first, the switchkeeper’s card second. Memory was the only key the switch crews trusted.',
     tithehouse: 'The tollkeepers never counted coin. Their resin lock reads what you carry, not what you promise: fresh glowseed and lumenleaf together in the pack, and the tithe takes nothing.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'overlook'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'overlook'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
