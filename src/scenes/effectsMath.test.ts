@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { waterSparkleSlots } from './effectsMath'
+import { cloudVisible, waterSparkleSlots } from './effectsMath'
 
 describe('waterSparkleSlots', () => {
   it('uses a deterministic sparse subset of water tiles for animated sparkles', () => {
@@ -13,5 +13,13 @@ describe('waterSparkleSlots', () => {
     expect(active / total).toBeGreaterThan(.2)
     expect(active / total).toBeLessThan(.5)
     expect(active).toBeLessThan(total / 2)
+  })
+})
+
+describe('cloudVisible', () => {
+  it('culls clouds once night darkness makes them invisible', () => {
+    expect(cloudVisible(1)).toBe(false)
+    expect(cloudVisible(.98)).toBe(false)
+    expect(cloudVisible(.5)).toBe(true)
   })
 })

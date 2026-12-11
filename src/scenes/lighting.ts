@@ -1,12 +1,12 @@
 import Phaser from 'phaser'
 import { bayer } from './pixels'
 import type { Light } from './art'
-import { bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './lightingMath'
+import { LIGHTING_TICK, bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './lightingMath'
 
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
 const LIGHT_UPSCALE = 2
-export const LIGHTING_MARGIN = 8
+export const LIGHTING_MARGIN = 16
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -120,7 +120,7 @@ export class Lighting {
     daylightLights.length = 0
     for (const light of bloomLights) if (light.daytime) daylightLights.push(light)
     const blooming = bloomVisible(darkness, warmth, daylightLights)
-    const lightingTime = Math.floor(time / 50) * 50
+    const lightingTime = Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK
     if (active) {
       // Light flicker is intentionally low-frequency pixel ambience. Quantize it
       // and reuse the render target whenever the cached mask can be redrawn or
@@ -133,11 +133,10 @@ export class Lighting {
           this.lightIds.set(light, id)
         }
         lightHash = (lightHash * 31 + id) >>> 0
-        // The 20 Hz lighting clock already refreshes moving lights; coarse
-        // positions only force earlier redraws after visibly larger movement.
-        lightHash = (lightHash * 31 + Math.round(light.x / 8)) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.y / 8)) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.intensity * 100)) >>> 0
+        // The quantized lighting clock refreshes moving lights. Position is
+        // intentionally omitted here so slow player movement does not force
+        // extra redraws between ticks; the next tick remains the worst lag.
+        lightHash = (lightHash * 31 + Math.round(light.intensity * 10)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
       const key = [view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
