@@ -46,7 +46,7 @@ const game = new Phaser.Game({
   desynchronized: true,
   powerPreference: 'high-performance',
   audio: { noAudio: true },
-  fps: { limit: 60, smoothStep: false },
+  fps: { smoothStep: false },
   scene: [scene, ui],
   ...(plugins ? { plugins } : {}),
   callbacks: {
