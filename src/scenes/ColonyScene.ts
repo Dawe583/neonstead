@@ -127,6 +127,10 @@ export class ColonyScene extends Phaser.Scene {
   private waterSparkles: Phaser.GameObjects.Bob[] = []
   private waterGlowSparkles: Phaser.GameObjects.Bob[] = []
   private shoreSparkles: Phaser.GameObjects.Bob[] = []
+  private critterFx!: Phaser.GameObjects.Blitter
+  private critterGlow!: Phaser.GameObjects.Blitter
+  private critterBobs: Phaser.GameObjects.Bob[] = []
+  private critterGlowBobs: Phaser.GameObjects.Bob[] = []
   private stormGlowBits: Phaser.GameObjects.Bob[] = []
   private rippleRings: Phaser.GameObjects.Image[] = []
   private relayRing!: Phaser.GameObjects.Image
@@ -309,6 +313,27 @@ export class ColonyScene extends Phaser.Scene {
       const shore = this.shoreFx.create(0, 0, 'single', false)
       shore.tint = 0xf2fff8
       this.shoreSparkles.push(shore)
+    }
+    const critterTextureKey = paint(this, 'critter-effect-atlas', 16, 8, 0, 0, (r) => {
+      r(0x6f7a95, 0, 0, 1, 1, .5)
+      r(0x6f7a95, 6, 0, 1, 1, .5)
+      r(0x8f9ab5, 2, 1, 3, 1)
+      r(0x3a4152, 1, 2, 5, 3)
+      r(0x7fa2b5, 9, 0, 3, 1, .9)
+      r(0xbfd9e2, 8, 1, 5, 1, .9)
+      r(0xffffff, 15, 0, 1, 1)
+      for (let y = 3; y < 6; y++) for (let x = 12; x < 15; x++) r(0xffffff, x, y, 1, 1)
+    }, { outline: false })
+    const critterTexture = this.textures.get(critterTextureKey)
+    critterTexture.add('drone', 0, 0, 0, 7, 5)
+    critterTexture.add('skimmer', 0, 8, 0, 5, 2)
+    critterTexture.add('pixel', 0, 15, 0, 1, 1)
+    critterTexture.add('square3', 0, 12, 3, 3, 3)
+    this.critterFx = this.add.blitter(0, 0, critterTextureKey).setDepth(8500).setVisible(false)
+    this.critterGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 32; i++) {
+      this.critterBobs.push(this.critterFx.create(0, 0, 'pixel', false))
+      this.critterGlowBobs.push(this.critterGlow.create(0, 0, 'pixel', false))
     }
     this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
     this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
@@ -1153,15 +1178,38 @@ export class ColonyScene extends Phaser.Scene {
       }
     } else for (const aurora of this.auroras) aurora.setVisible(false)
 
+    const critterCount = { normal: 0, glow: 0 }
     for (const kind of crittersFor(zone, report.kind)) {
-      this.critters(time, view, g, add, kind, dark)
+      this.critters(time, view, kind, dark, critterCount)
     }
+    for (let i = critterCount.normal; i < this.critterBobs.length; i++) this.critterBobs[i].setVisible(false)
+    for (let i = critterCount.glow; i < this.critterGlowBobs.length; i++) this.critterGlowBobs[i].setVisible(false)
+    this.critterFx.setVisible(critterCount.normal > 0)
+    this.critterGlow.setVisible(critterCount.glow > 0)
   }
 
-  private critters(time: number, view: Phaser.Geom.Rectangle, g: Phaser.GameObjects.Graphics, add: Phaser.GameObjects.Graphics, kind: 'moth' | 'drone' | 'firefly' | 'skimmer', dark: number) {
+  private critters(time: number, view: Phaser.Geom.Rectangle, kind: 'moth' | 'drone' | 'firefly' | 'skimmer', dark: number, count: { normal: number; glow: number }) {
+    const normal = (frame: string, x: number, y: number, alpha = 1, tint = 0xffffff) => {
+      const bob = this.critterBobs[count.normal]
+      if (!bob) return
+      count.normal++
+      bob.setFrame(frame).setPosition(x, y)
+      bob.alpha = alpha
+      bob.tint = tint
+      bob.setVisible(true)
+    }
+    const glow = (frame: string, x: number, y: number, alpha = 1, tint = 0xffffff) => {
+      const bob = this.critterGlowBobs[count.glow]
+      if (!bob) return
+      count.glow++
+      bob.setFrame(frame).setPosition(x, y)
+      bob.alpha = alpha
+      bob.tint = tint
+      bob.setVisible(true)
+    }
     const still = this.motionReduced()
-    const count = kind === 'drone' ? 2 : 4
-    for (let i = 0; i < count; i++) {
+    const total = kind === 'drone' ? 2 : 4
+    for (let i = 0; i < total; i++) {
       const phase = hash(i, kind.length, 401)
       const spanX = view.width + 120
       const travel = still ? phase * spanX : (time / 1000 * (kind === 'skimmer' ? 55 : kind === 'drone' ? 24 : 10) + phase * spanX) % spanX
@@ -1172,27 +1220,27 @@ export class ColonyScene extends Phaser.Scene {
       const y = Math.round(baseY + bob)
       if (x < view.left - 10 || x > view.right + 10) continue
       if (kind === 'drone') {
-        g.fillStyle(0x3a4152, 1).fillRect(x - 2, y - 1, 5, 3)
-        g.fillStyle(0x8f9ab5, 1).fillRect(x - 1, y - 2, 3, 1)
+        normal('drone', x - 3, y - 3)
         const blink = Math.sin(time / 300 + i * 5) > .4
-        add.fillStyle(blink ? 0xff5f6d : 0x54181d, blink ? .9 : .5).fillRect(x + (dir > 0 ? 2 : -2), y - 1, 1, 1)
-        g.fillStyle(0x6f7a95, .5).fillRect(x - 3, y - 3, 1, 1).fillRect(x + 3, y - 3, 1, 1)
+        glow('pixel', x + (dir > 0 ? 2 : -2), y - 1, blink ? .9 : .5, blink ? 0xff5f6d : 0x54181d)
       } else if (kind === 'moth') {
         const flutter = still ? 0 : Math.round(Math.sin(time / 90 + i * 3) * 1)
-        g.fillStyle(0xd9c9a8, .85).fillRect(x - 1, y - flutter, 1, 2).fillRect(x + 1, y + flutter, 1, 2)
-        g.fillStyle(0x8a7a5c, 1).fillRect(x, y, 1, 1)
+        normal('pixel', x - 1, y - flutter, .85, 0xd9c9a8)
+        normal('pixel', x - 1, y - flutter + 1, .85, 0xd9c9a8)
+        normal('pixel', x + 1, y + flutter, .85, 0xd9c9a8)
+        normal('pixel', x + 1, y + flutter + 1, .85, 0xd9c9a8)
+        normal('pixel', x, y, 1, 0x8a7a5c)
       } else if (kind === 'firefly') {
         const pulse = Math.max(0, Math.sin(time / 800 + i * 2.6))
         if (dark > .2) {
-          add.fillStyle(0xc8ff9a, pulse * dark).fillRect(x, y, 1, 1)
-          if (pulse > .5) add.fillStyle(0xc8ff9a, .3 * pulse * dark).fillRect(x - 1, y - 1, 3, 3)
+          glow('pixel', x, y, pulse * dark, 0xc8ff9a)
+          if (pulse > .5) glow('square3', x - 1, y - 1, .3 * pulse * dark, 0xc8ff9a)
         } else {
-          g.fillStyle(0x5a6e4a, .8).fillRect(x, y, 1, 1)
+          normal('pixel', x, y, .8, 0x5a6e4a)
         }
       } else {
-        g.fillStyle(0xbfd9e2, .9).fillRect(x - 2, y, 5, 1)
-        g.fillStyle(0x7fa2b5, .9).fillRect(x - 1, y - 1, 3, 1)
-        if (dark > .3) add.fillStyle(0x9fdcff, .4 * dark).fillRect(x - dir * 3, y, 1, 1)
+        normal('skimmer', x - 2, y - 1)
+        if (dark > .3) glow('pixel', x - dir * 3, y, .4 * dark, 0x9fdcff)
       }
     }
   }
