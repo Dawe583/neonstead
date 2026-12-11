@@ -494,11 +494,13 @@ function drainagepans(r: Ink) {
 }
 function sunkendome(r: Ink) {
   // the original cultivation dome half-buried: cracked glass hexagon panels, roots growing over, airlock arch
-  r(dark, -20, -18, 40, 18)
-  r(0x2c5148, -19, -17, 38, 16)
+  r(dark, -21, -19, 42, 20)
+  r(0x0e201e, -20, -18, 40, 18)
+  r(0x1a3431, -19, -17, 38, 16)
   // hexagon glass panels, some cracked
   for (const [hx, hy] of [[-14, -14], [-4, -15], [6, -14], [-9, -9], [2, -10], [12, -9]]) {
-    r(0x9ff2cf, hx, hy, 5, 4, .35)
+    r(0x9ff2cf, hx, hy, 5, 4, .8)
+    r(0xd8fff0, hx + 1, hy + 1, 3, 2, .9)
     r(0x46805e, hx, hy, 5, 1)
   }
   for (const [cx, cy] of [[-4, -15], [2, -10]]) {
@@ -508,7 +510,7 @@ function sunkendome(r: Ink) {
   // airlock arch
   r(dark, -5, -10, 10, 10)
   r(0x182f2e, -4, -9, 8, 9)
-  r(0x9ff2cf, -4, -9, 8, 1, .5)
+  r(0xd8fff0, -4, -9, 8, 1, .9)
   // roots crawling over the shell
   for (const [rx, ry, len] of [[-18, -16, 8], [14, -15, 7], [0, -17, 6]]) {
     r(0x3b6f52, rx, ry, 2, len)
