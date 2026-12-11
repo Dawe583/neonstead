@@ -2025,3 +2025,18 @@ Structural HUD keys now use the visible zone plus exact weather and route-previe
 ### Task 248: Guard walking repaint budgets and complete docs/CI — completed
 
 Renderer smoke measures repaints while walking during an active typewriter probe and enforces a budget of two, leaving room for legitimate target-prompt changes. The warmed same-sector moving production probe records zero full-HUD paint or occupancy rebuild calls across 150 measured frames.
+
+
+## Phase 58 completion notes
+
+### Task 249: Batch water and shoreline sparkles — completed
+
+Water sparkles, night water glows and shoreline foam now reuse pooled single/double/triple pixel frames in three Blitters. The deterministic positions, phases, colors and alpha curves are unchanged, but the renderer no longer tessellates hundreds of tiny vector rectangles in coastal scenes.
+
+### Task 250: Move renderer smoke coverage to the coast — completed
+
+Renderer smoke now starts at the deterministic coastal neon-rain night location. Before batching, that scene produced 1,650 peak dynamic Graphics command-buffer entries per frame; after batching it produces 114 while remaining at the local 90-frame/1.5-second ceiling.
+
+### Task 251: Stamp lighting at quarter resolution — completed
+
+Lighting masks now use quarter-resolution render targets with correctly scaled two-sided camera margins. At the measured 640×357 viewport the target falls from roughly 65.5k to 16.5k pixels (-75%), and production night screenshots remain visually coherent.

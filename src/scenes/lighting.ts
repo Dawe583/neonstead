@@ -3,9 +3,9 @@ import { bayer } from './pixels'
 import type { Light } from './art'
 import { LIGHTING_TICK, bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './lightingMath'
 
-// Light gradients are soft, so stamping at half resolution and upscaling
+// Light gradients are soft, so stamping at quarter resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
-const LIGHT_UPSCALE = 2
+const LIGHT_UPSCALE = 4
 export const LIGHTING_MARGIN = 16
 
 const smooth = (a: number, b: number, x: number) => {
@@ -83,8 +83,8 @@ export class Lighting {
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
-    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + LIGHTING_MARGIN
-    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + LIGHTING_MARGIN
+    const w = Math.ceil((camera.displayWidth + LIGHTING_MARGIN * 2) / LIGHT_UPSCALE)
+    const h = Math.ceil((camera.displayHeight + LIGHTING_MARGIN * 2) / LIGHT_UPSCALE)
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()

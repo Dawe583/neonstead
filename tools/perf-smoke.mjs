@@ -163,6 +163,8 @@ export async function measureProduction(port = 4273) {
       window.__neonstead.ui.controls[0]?.run?.()
       window.__neonstead.scene.s.day = 2
       window.__neonstead.scene.s.time = 22.4 * 60
+      window.__neonstead.scene.s.x = 72 * 16 + 8
+      window.__neonstead.scene.s.y = 45 * 16 + 8
       setTimeout(resolve, 1700)
     }, 100))`)
     const metrics = await evaluate(cdp, `new Promise(resolve => {
