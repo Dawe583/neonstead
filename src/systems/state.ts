@@ -476,8 +476,16 @@ export const campfireStoryAvailable = (s: State) => {
   return caravanArrived(s) && (hours < 5.5 || hours >= 19.5)
 }
 
+const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
+  ['drainagepans', 'Ila tells how the saltern crews counted the sea in inches of retreat, and how the last pan harvest was banked not for profit but for whoever walked the strand after the argument ended.'],
+  ['sunkendome', 'Tobin tells how the first dome did not fail—the trees simply outvoted it, and the wardens had the good grace to leave the nursery stocked for whoever the rain would bring.'],
+  ['auroralmirror', 'Mira tells how the survey teams spent their last vanity on mirrors for the dancing sky, and how the quartermaster of that expedition wrote the cost down as worth it, once, in green ink.'],
+  ['sunkengalley', 'Ila tells how the galley\'s sister ship still keeps the reading order of the road, and how the bargemasters trusted sequence more than any lock-smith\'s metal.'],
+]
+
 function campfireStory(s: State) {
-  const story = CAMPFIRE_STORIES[(s.day + 2) % CAMPFIRE_STORIES.length]
+  const pool = [...CAMPFIRE_STORIES, ...FRONTIER_CAMPFIRE_STORIES.filter(([id]) => s.sites[id] === 'recovered').map(([, text]) => text)]
+  const story = pool[(s.day + 2) % pool.length]
   if (s.decorations.length) return `${story} Outside, lantern light from the colony decorations makes the ending feel less like survival and more like a home people chose.`
   if (s.arkProjects.length) return `${story} From the restored Ark, a clean answering light makes the ending feel less like escape and more like care.`
   return `${story} Beyond the fire, the unfinished colony listens like another settlement learning how to begin.`
