@@ -463,6 +463,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 250: Move renderer smoke coverage to the deterministic coastal neon-rain scene
 - [x] Task 251: Stamp lighting at quarter resolution, verify screenshots and complete docs/CI
 
+### Phase 59: Vector-free ambient particles
+
+- [x] Task 252: Batch ambient critters into pooled atlas frames
+- [x] Task 253: Reduce pooled-effect visibility and frame update overhead
+- [x] Task 254: Batch camp, footstep and interaction particles, verify screenshots and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

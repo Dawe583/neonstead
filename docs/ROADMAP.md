@@ -919,6 +919,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - In the same coastal neon-rain smoke scene, peak dynamic Graphics command-buffer entries fell from 1,650 to 114 per frame (-93%), while frame production remained at the 90-frame/1.5-second local ceiling and WebGL flushes stayed near 4.33 per frame.
 - The lighting render target fell from about 65.5k to 16.5k pixels at the measured 640×357 world viewport (-75%); production screenshots remain visually coherent.
 
+### R51 · Vector-free ambient particles — completed
+
+**Goal:** remove the remaining per-frame vector tessellation from small ambient and interaction effects while preserving their deterministic pixel-art motion.
+
+**Implemented**
+
+- Drones, moths, fireflies and skimmers now render through pooled frames in a tiny critter atlas; blinking lights, wing pixels and additive firefly halos remain independently animated.
+- Campfire embers and smoke, condenser steam, footstep puffs and interaction sparks use the same texture-frame particle path with correctly sized square and wide pixel frames.
+- Effect pools now hide only previously used Bobs and cache frame lookups, avoiding a fixed per-frame pool-reset cost.
+
+**Measured result**
+
+- In the deterministic coastal neon-rain smoke scene, peak dynamic Graphics command-buffer entries fell from 114 to 18 per frame (-84%); the remaining entries are the small objective/target marker path, while the general `fx` and `glow` buffers are empty.
+- In the colony moving probe, the general `fx` and `glow` command buffers fell from 48/32 entries to zero while production rendering remained at the 90-frame/1.5-second local ceiling.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
