@@ -236,6 +236,11 @@ export const SITES = {
     log: { x: 265, y: 220, name: 'Read the shore-watch rota', text: 'THE STRANDWARDEN BOTHY: shore-watch shelter of the wardens who kept the strand lights burning. The rota board still holds its last rotation: "The shore watch stands every seventh day of the drum, and the bothy keeps its stores for the watch alone. The stores hatch knows a keeper: come on a drum day carrying a provision ration for the watch, and it opens as it opened for every keeper before you. Come empty or early, and you are weather, not watch."' },
     cache: { x: 271, y: 224, loot: { crop: 2, alloy: 2, circuit: 1 }, text: 'In the stores hatch, the watch\'s laid-in provisions in waxed rows: two lumenleaf rations of the keeper\'s measure, two alloy ingots for lamp repair and a circuit spool for the signal line—the shore watch\'s stores, passed to a keeper\'s hands at last.' },
   },
+  eelgrasslamp: {
+    zone: 'strand', x: 302, y: 246, name: 'The Eelgrass Lamp',
+    log: { x: 299, y: 244, name: 'Read the lamp-tender\'s shellbook', text: 'THE EELGRASS LAMP: the last light of the southern watch, a glass lamp buoy bedded in the eelgrass where the strand turns east. The tender\'s shellbook is all oil and tide, except the final page: "The lamp drinks weather, not oil. It was hung for the boats that ran the southern dark, and it knows its weather: rain on the eelgrass after sundown, the hiss of it, the green of it. In that weather the lamp unseals its keeper\'s stores for whatever watch still walks the strand. All other nights it is only glass."' },
+    cache: { x: 305, y: 248, loot: { circuit: 2, alloy: 2, crop: 2 }, text: 'In the lamp\'s keeper stores, sealed in waxed oilcloth against the salt: two circuit spools of lamp wire, two alloy ingots of bracket plate and two lumenleaf rations—the southern watch\'s stores, yielded to the rain-dark at last.' },
+  },
   wardenswharf: {
     zone: 'coast', x: 294, y: 150, name: 'The Warden\'s Wharf',
     log: { x: 291, y: 148, name: 'Read the harbormaster\'s slate', text: 'THE WARDEN\'S WHARF: the east shore landing where the wardens\' small boats beached between watches. The harbormaster\'s slate is all mooring arithmetic, except the final line: "The landing crane answers the old arrangement: mooring tithes fell due on the drum days, one alloy weight exact, and the crane keeps the count, not the keeper. Feed the crane its due on a drum day and it will lift the stores as it lifted them for every crew that paid honest weight. The drum remembers. The crane counts."' },
@@ -393,6 +398,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   wardenswharf: {
     closed: 'The landing crane reads you and stays still. It keeps the count: one alloy weight exact, on a drum day.',
     hint: 'Hint: the harbormaster\'s slate is the clue source; carry two alloy on a caravan due day—the crane takes one as tithe.',
+  },
+  eelgrasslamp: {
+    closed: 'The lamp stays sealed glass. It knows its weather: rain on the eelgrass after sundown.',
+    hint: 'Hint: the shellbook is the clue source; come when neon-rain falls on the strand after dark.',
   },
 }
 

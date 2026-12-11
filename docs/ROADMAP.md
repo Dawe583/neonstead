@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R138 · The Eelgrass Lamp — completed
+
+**Implemented**
+
+- Deep-southeast strand expedition **The Eelgrass Lamp** — the last light of the southern watch — with a zonal **strand neon-rain after dark** weather+time lock ("the lamp drinks weather, not oil"). Lamp pixel art bedded in eelgrass, glow signal light, casebook clue, and a planning-board advisory scanning fourteen nights ahead.
+
 ### R137 · The Warden's Wharf — completed
 
 **Implemented**

@@ -1849,6 +1849,20 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
+    const s = newState()
+    s.sites.eelgrasslamp = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'eelgrasslamp' })
+    expect(open()).toContain('sealed glass')
+    s.time = 21 * 60
+    let guard = 0
+    while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
+    expect(guard).toBeLessThan(600)
+    const out = open()
+    expect(out).toContain('keeper stores')
+    expect(s.sites.eelgrasslamp).toBe('recovered')
+  })
+
   it('opens the wardenswharf cache only on a drum day and keeps one alloy', () => {
     const s = newState()
     s.sites.wardenswharf = 'charted'
@@ -1977,6 +1991,26 @@ describe('Campfire story evenings', () => {
     const out = open()
     expect(out).toContain('final balance')
     expect(s.sites.countinghouse).toBe('recovered')
+  })
+
+  it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.eelgrasslamp = 'charted'
+    s.scannedDay = s.day
+    let guard = 0
+    while (guard++ < 40) {
+      const out = interact(s, { type: 'forecast' })
+      if (out.includes('Eelgrass lamp')) {
+        expect(out).toContain('the lamp unseals')
+        break
+      }
+      s.day++
+      s.scannedDay = s.day
+    }
+    expect(guard).toBeLessThan(40)
+    s.sites.eelgrasslamp = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Eelgrass lamp')
   })
 
   it('forecasts raincatch neon-rain windows on the planning board', () => {
@@ -3610,6 +3644,11 @@ describe('Landmark expeditions', () => {
     if (id === 'pumphouse') {
       s.crew.kael = 0
       s.time = 6 * 60
+    }
+    if (id === 'eelgrasslamp') {
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
     }
     if (id === 'wardenswharf') {
       s.day = 10
