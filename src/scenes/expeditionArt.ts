@@ -439,15 +439,22 @@ function tidemill(r: Ink) {
   // door
   r(dark, 8, -6, 7, 11)
   r(0x3a2e22, 9, -5, 5, 10)
-  // waterwheel: big ring with paddles half in the millpond
-  r(dark, -24, -20, 24, 24)
-  r(0x6a4e33, -23, -19, 22, 22)
-  r(0x8a6a4a, -21, -17, 18, 18)
-  r(0x46403a, -13, -11, 2, 2)
-  for (const a of [0, 45, 90, 135]) {
-    const rad = a * Math.PI / 180
-    r(0x4a3524, -12 + Math.round(Math.cos(rad) * 9) - 1, -8 + Math.round(Math.sin(rad) * 9) - 1, 3, 3)
-  }
+  // waterwheel: rounded rim ring + paddles, half in the millpond
+  r(dark, -24, -20, 22, 26)
+  r(dark, -26, -18, 26, 22)
+  r(0x4a3e32, -22, -18, 18, 22)
+  r(0x4a3e32, -24, -16, 22, 18)
+  r(0x2e2620, -20, -15, 14, 16)
+  r(0x2e2620, -22, -13, 18, 12)
+  // paddles and spokes
+  r(0x8a6a4a, -21, -9, 20, 2)
+  r(0x8a6a4a, -12, -16, 2, 16)
+  r(0x8a6a4a, -18, -13, 3, 2)
+  r(0x8a6a4a, -6, -13, 3, 2)
+  r(0x8a6a4a, -18, -5, 3, 2)
+  r(0x8a6a4a, -6, -5, 3, 2)
+  r(dark, -14, -10, 5, 4)
+  r(0xa8926a, -13, -9, 3, 2)
   // millpond water over the wheel bottom
   r(0x2e5c6e, -26, 0, 28, 5)
   r(0x6ac8e8, -24, 1, 24, 1, .7)
