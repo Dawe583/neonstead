@@ -312,6 +312,26 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'shrine')).toBe(true)
   })
 
+  it('charts the sump light from the dredger float cache as a chain discovery', () => {
+    const s = newState()
+    s.sites.dredgerfloat = 'charted'
+    Object.assign(s, world(SITES.dredgerfloat.cache))
+    expect(s.sites.sumplight).toBeUndefined()
+    const out = interact(s, { type: 'site-cache', id: 'dredgerfloat' })
+    expect(s.sites.sumplight).toBe('charted')
+    expect(out).toContain('tide-chart marks the sump light')
+  })
+
+  it('opens the sump light cache only on a neon-rain night', () => {
+    const s = newState()
+    s.time = 21 * 60
+    while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    expect(cacheLockOpen(s, 'sumplight')).toBe(true)
+    s.time = 12 * 60
+    while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    expect(cacheLockOpen(s, 'sumplight')).toBe(false)
+  })
+
   it('opens the bargemaster reserve only after a tithe has been paid', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'bargereserve')).toBe(false)
@@ -2959,6 +2979,10 @@ describe('Landmark expeditions', () => {
     if (id === 'tollgate') before.alloy = s.inventory.alloy = 2
     if (id === 'shrine') for (const cid of ['mira', 'tobin', 'ila'] as const) s.caravan.requests[cid] = 'done'
     if (id === 'bargereserve') s.tithedDay = 1
+    if (id === 'sumplight') {
+      s.time = 21 * 60
+      while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'

@@ -136,6 +136,16 @@ export const SITES = {
     log: { x: 80, y: 27, name: 'Read the tollkeeper’s plate', text: 'VERDIGRIS TOLLGATE: the east road was never free. Toll machines outlived the currency they counted, so the keepers re-keyed them to the one metal that still mattered. The plate is green with verdigris but legible: “TOLL: TWO ALLOY, EXACT, NO CREDIT. The scale reads what you carry. The gate keeps what you pay. The strongbox pays back in what the road owed us.”' },
     cache: { x: 84, y: 27, loot: { circuit: 2, seed: 1, crop: 1 }, text: 'The toll strongbox counts out the road’s back-pay: two clean circuit spools, a waxed glowseed and a lumenleaf ration, weighed exact against the alloy the scale just kept.' },
   },
+  dredgerfloat: {
+    zone: 'coast', x: 193, y: 100, name: 'Dredger’s Float',
+    log: { x: 190, y: 99, name: 'Read the dredger’s manifest', text: 'DREDGER’S FLOAT: the salvage rafts worked the shallows in pairs—one crew skimmed the surface drift, one crew dove the sump below. Their manifest ends mid-route: “We banked the skim-share here in the float locker for any crew still working. The dive-share stays at the sump light southeast—it answers only rain on the water after dark, when the divers’ lamp could not lie about the weather.”' },
+    cache: { x: 194, y: 103, loot: { alloy: 2, seed: 1, crop: 1 }, text: 'The float locker holds the skim-share: two salt-cured alloy bands, a waxed glowseed and a lumenleaf ration—wrapped around a tarred tide-chart marking the sump light southeast.' },
+  },
+  sumplight: {
+    zone: 'coast', x: 228, y: 155, name: 'Sump Light',
+    log: { x: 225, y: 156, name: 'Read the divers’ lamp oath', text: 'SUMP LIGHT: the dive crews moored their lamp raft over the sump and swore by weather they could not fake. The oath is barnacled into the lamp post: “Our share opens only when rain is on the water after dark—the hours no lamp could counterfeit. Skimmers and fair-weather hands need not knock.”' },
+    cache: { x: 228, y: 158, loot: { circuit: 2, alloy: 1, seed: 1 }, text: 'The sump light locker holds the dive-share: two pressure-sealed circuit spools, one alloy band and a waxed glowseed, dry beneath three generations of barnacles.' },
+  },
   mirrorcrag: {
     zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag',
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
@@ -210,6 +220,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   bargereserve: {
     closed: 'The reserve coffer stays tarred shut. The mooring stone bond says it opens only for a traveler the road already trusts—one who has laid a tithe at the siding tithehouse.',
     hint: 'Hint: pay a daily tithe at the recovered Siding Tithehouse first, then return.',
+  },
+  sumplight: {
+    closed: 'The sump locker stays pressure-sealed. The barnacled oath says it opens only when rain is on the water after dark.',
+    hint: 'Hint: return on a neon-rain night on the coast—after dark, while the rain is falling.',
   },
   tollgate: {
     closed: 'The toll scale rocks and refuses. Its verdigris plate says the gate wants two alloy in the traveler’s pack—carried, exact, and forfeit to the scale.',

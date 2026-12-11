@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -236,6 +236,63 @@ function bargereserve(r: Ink) {
   r(0x3e4a44, -13, -9, 10, 5)
   r(0x6ab8a8, -10, -9, 4, 2)
   r(0xfff2c8, -9, -8, 2, 1)
+}
+
+function dredgerfloat(r: Ink) {
+  // dredger raft: lashed plank platform, crane arm with hook and the float locker
+  r(dark, -24, -6, 48, 12)
+  r(0x5c5248, -22, -8, 44, 12)
+  r(0x8a7a64, -21, -7, 42, 2)
+  // lashed planks
+  for (const y of [-5, -2, 1]) r(0x6a5a48, -20, y, 40, 1)
+  for (const x of [-18, -6, 6, 18]) r(dark, x, -6, 1, 10)
+  // crane post and angled arm
+  r(dark, 8, -26, 4, 20)
+  r(0x5c4a3c, 9, -25, 2, 18)
+  r(dark, -2, -28, 14, 3)
+  r(0x6a584a, -1, -27, 12, 1)
+  r(dark, -3, -26, 2, 8)
+  r(0x8a7258, -2, -25, 1, 6)
+  r(dark, -4, -18, 3, 3)
+  r(0xd8b87a, -3, -17, 1, 1)
+  // float locker on deck
+  r(dark, 12, -14, 12, 8)
+  r(0x4a4038, 13, -13, 10, 6)
+  r(0xd8b87a, 16, -13, 4, 3)
+  r(0xfff2c8, 17, -12, 2, 1)
+  // barrel buoys
+  for (const bx of [-16, -10]) {
+    r(dark, bx, -12, 5, 6)
+    r(0x7a5c3c, bx + 1, -11, 3, 4)
+  }
+}
+
+function sumplight(r: Ink) {
+  // sump lamp raft: barnacled lamp post, dive cage frame and the pressure locker
+  r(dark, -24, -6, 48, 12)
+  r(0x46565c, -22, -8, 44, 12)
+  r(0x6e8a92, -21, -7, 42, 2)
+  // lamp post with caged lamp head
+  r(dark, -4, -34, 6, 28)
+  r(0x5c6a6e, -3, -33, 4, 26)
+  r(dark, -6, -40, 10, 8)
+  r(0x3e4a50, -5, -39, 8, 6)
+  r(0x7ad8e8, -3, -38, 4, 3)
+  r(0xfff2c8, -2, -37, 2, 1)
+  r(0x7ad8e8, -5, -39, 8, 6, .18)
+  // barnacle clusters on the post
+  for (const [bx, by] of [[-5, -20], [2, -14], [-5, -10]]) {
+    r(0x9ab8b0, bx, by, 2, 2)
+    r(0xc8dcd4, bx + 1, by - 1, 1, 1)
+  }
+  // dive cage frame
+  r(dark, 8, -18, 12, 12)
+  for (const [fx, fy, fw, fh] of [[9, -17, 10, 1], [9, -7, 10, 1], [9, -17, 1, 11], [18, -17, 1, 11], [13, -17, 1, 11]] as const) r(0x4a5a60, fx, fy, fw, fh)
+  // pressure locker
+  r(dark, -20, -13, 12, 8)
+  r(0x3a464c, -19, -12, 10, 6)
+  r(0x7ad8e8, -16, -12, 4, 3)
+  r(0xfff2c8, -15, -11, 2, 1)
 }
 
 function shrine(r: Ink) {
@@ -828,7 +885,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
