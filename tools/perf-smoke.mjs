@@ -155,6 +155,8 @@ export async function measureProduction(port = 4273) {
     await waitForExpression(cdp, 'Boolean(window.__neonstead && window.__neonstead.game && window.__neonstead.scene)')
     await evaluate(cdp, `new Promise(resolve => setTimeout(() => {
       window.__neonstead.ui.controls[0]?.run?.()
+      window.__neonstead.scene.s.day = 2
+      window.__neonstead.scene.s.time = 22.4 * 60
       setTimeout(resolve, 1700)
     }, 100))`)
     const metrics = await evaluate(cdp, `new Promise(resolve => {
@@ -175,8 +177,10 @@ export async function measureProduction(port = 4273) {
         current.effectCommands = Math.max(current.effectCommands, countEffectCommands())
       }
       ns.game.events.on('postrender', frame)
-      const countVisible = list => list.reduce((count, object) =>
-        count + (object.visible && object.type !== 'Layer' ? 1 : 0) + (object.list ? countVisible(object.list) : 0), 0)
+      const countVisible = (list, parentVisible = true) => list.reduce((count, object) => {
+        const visible = parentVisible && object.visible
+        return count + (visible && object.type !== 'Layer' ? 1 : 0) + (object.list ? countVisible(object.list, visible) : 0)
+      }, 0)
       const wait = ms => new Promise(done => setTimeout(done, ms))
       ;(async () => {
         const samples = []
