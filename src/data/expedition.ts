@@ -236,6 +236,11 @@ export const SITES = {
     log: { x: 265, y: 220, name: 'Read the shore-watch rota', text: 'THE STRANDWARDEN BOTHY: shore-watch shelter of the wardens who kept the strand lights burning. The rota board still holds its last rotation: "The shore watch stands every seventh day of the drum, and the bothy keeps its stores for the watch alone. The stores hatch knows a keeper: come on a drum day carrying a provision ration for the watch, and it opens as it opened for every keeper before you. Come empty or early, and you are weather, not watch."' },
     cache: { x: 271, y: 224, loot: { crop: 2, alloy: 2, circuit: 1 }, text: 'In the stores hatch, the watch\'s laid-in provisions in waxed rows: two lumenleaf rations of the keeper\'s measure, two alloy ingots for lamp repair and a circuit spool for the signal line—the shore watch\'s stores, passed to a keeper\'s hands at last.' },
   },
+  wardenswharf: {
+    zone: 'coast', x: 294, y: 150, name: 'The Warden\'s Wharf',
+    log: { x: 291, y: 148, name: 'Read the harbormaster\'s slate', text: 'THE WARDEN\'S WHARF: the east shore landing where the wardens\' small boats beached between watches. The harbormaster\'s slate is all mooring arithmetic, except the final line: "The landing crane answers the old arrangement: mooring tithes fell due on the drum days, one alloy weight exact, and the crane keeps the count, not the keeper. Feed the crane its due on a drum day and it will lift the stores as it lifted them for every crew that paid honest weight. The drum remembers. The crane counts."' },
+    cache: { x: 297, y: 152, loot: { alloy: 3, circuit: 2, crop: 1 }, text: 'In the crane-lifted stores, the harbormaster\'s reserve in waxed rows: three alloy ingots of boat plate, two circuit spools of signal wire and a lumenleaf ration—the tithe returned threefold, as the old arrangement always promised honest weight.' },
+  },
   raincatch: {
     zone: 'dunes', x: 300, y: 8, name: 'The Raincatch Repeater',
     log: { x: 297, y: 6, name: 'Read the catchment log', text: 'THE RAINCATCH REPEATER: a catchment tower of the east line survey, built where the dunes almost never drink. The keeper\'s log is a century of dust entries, except the last: "Rain is the one signal this desert cannot noise out. The repeater drinks only when the sky does—when neon-rain falls on these dunes, the catchment gates open and the tower remembers it was built for water, not waiting. Come in the rain. There is no other key, because there is no other weather that matters here."' },
@@ -384,6 +389,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   raincatch: {
     closed: 'The catchment gates stay shut. The tower drinks only when the sky does—neon-rain on these dunes.',
     hint: 'Hint: the catchment log is the clue source; come when neon-rain falls on the dunes.',
+  },
+  wardenswharf: {
+    closed: 'The landing crane reads you and stays still. It keeps the count: one alloy weight exact, on a drum day.',
+    hint: 'Hint: the harbormaster\'s slate is the clue source; carry two alloy on a caravan due day—the crane takes one as tithe.',
   },
 }
 
