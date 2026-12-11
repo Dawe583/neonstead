@@ -216,6 +216,11 @@ export const SITES = {
     log: { x: 85, y: 190, name: 'Read the trail warden\'s vespers', text: 'THE CARAVANER\'S REST: where the coastal detour caravans made their strand camp, nothing left but a wheeltop shrine the wardens kept lit. The vesper plate is rubbed smooth by a century of thumbs: "The lamp is not for the dark—it is for the count. Light it when the drum says a caravan is due AND the day is folding into night. Dusk on a due day, no sooner, no later. The wheel keeps what the road promised."' },
     cache: { x: 91, y: 194, loot: { alloy: 1, crop: 1, seed: 1 }, text: 'Under the wheeltop shrine, in the warden\'s oilskin wrap: one alloy band, a waxed lumenleaf ration and a glowseed in a twist of lantern paper—the road\'s promise, kept for whoever read both the drum and the dusk.' },
   },
+  countinghouse: {
+    zone: 'strand', x: 150, y: 240, name: 'The Counting House',
+    log: { x: 147, y: 238, name: 'Read the tally-master\'s credo', text: 'THE COUNTING HOUSE: deep in the southern pans stands the saltern\'s counting house, where the harvest was weighed in caravan weeks because no other calendar survived the retreat. The tally-master\'s credo is nailed inside the door frame: "The count is a living thing and rusts in unpracticed hands. The door reads the drum\'s due days, and it opens only for a counter who keeps counts of their own—bring me a chartkeeper whose living is the count, or do not knock."' },
+    cache: { x: 153, y: 242, loot: { alloy: 2, circuit: 1, crop: 1 }, text: 'In the counting house strongbox, weighed and entered in a ledger no rust ever reached: two alloy bands, one circuit spool and a waxed lumenleaf ration—the tally-master\'s final balance, paid to a counter the drum still counts for.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -325,6 +330,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   caravanrest: {
     closed: 'The wheeltop shrine lamp stays dark and the offering drawer will not slide. The vesper plate is explicit: the lamp is for the count—dusk on a caravan due day, no sooner, no later.',
     hint: 'Hint: the vesper plate is the clue source; return at dusk (17:00–19:30) on a day the caravan drum counts as due.',
+  },
+  countinghouse: {
+    closed: 'The counting house door reads the air and finds nothing: no drum-due day, no keeper of counts at your shoulder. The tally-master\'s credo is explicit about both.',
+    hint: 'Hint: the credo is the clue source; return on a caravan due day with a chartkeeper in your crew—Lyra keeps counts for a living.',
   },
 }
 
