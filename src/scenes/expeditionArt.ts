@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -179,6 +179,35 @@ function mirrorcrag(r: Ink) {
   }
 }
 
+function wainwright(r: Ink) {
+  // wainwright camp: broken wagon silhouette, axle trestles and the trader’s strongbox
+  r(dark, -28, -6, 56, 12)
+  r(0x6a5a4c, -26, -8, 52, 12)
+  r(0x9a8474, -25, -7, 50, 2)
+  // broken wagon bed
+  r(dark, -24, -18, 26, 12)
+  r(0x7a5c3c, -23, -17, 24, 9)
+  r(0x9a7e5c, -23, -17, 24, 2)
+  for (const x of [-20, -12, -4]) r(0x5c4a38, x, -14, 2, 6)
+  // wagon wheel leaning against the bed
+  r(dark, 0, -18, 12, 12)
+  r(0x6a4e3a, 1, -17, 10, 10)
+  r(0x4a382c, 3, -15, 6, 6)
+  r(0x8a6a4e, 5, -17, 2, 10)
+  r(0x8a6a4e, 1, -13, 10, 2)
+  // axle trestles
+  for (const tx of [14, 22]) {
+    r(dark, tx, -14, 4, 8)
+    r(0x5c4a38, tx + 1, -13, 2, 6)
+  }
+  r(dark, 12, -17, 14, 4)
+  r(0x7a5c3c, 13, -16, 12, 2)
+  // strongbox on the trestle side
+  r(dark, 15, -26, 12, 9)
+  r(0x4a4038, 16, -25, 10, 7)
+  r(0xa8c8d8, 19, -25, 4, 3)
+  r(0xfff2c8, 20, -24, 2, 1)
+}
 function milepost(r: Ink) {
   // caravan waystation: stone milepost marker, roster lectern and a brass calendar drum housing
   r(dark, -26, -6, 52, 12)
@@ -702,7 +731,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R73 · Wainwright’s Rest — completed
+
+**Goal:** prove the deduction system composes — the first compound lock.
+
+**Implemented**
+
+- New northern dunes expedition: **Wainwright’s Rest**, the wagon-maker’s camp. Its strongbox is the frontier's first compound lock, requiring both deduction planes at once: a caravan due day (calendar) and fresh goods in the pack (inventory). Broken wagon, wheel, trestles and strongbox pixel art, signal light, casebook entry.
+
 ### R72 · Caravan drum advisory — completed
 
 **Goal:** make the calendar lock plannable.
