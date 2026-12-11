@@ -499,6 +499,15 @@ function tithehouse(r: Ink) {
   r(dark, 20, -14, 14, 9)
   r(0x6a4e3a, 21, -13, 12, 7)
   r(0xd8c29a, 25, -13, 4, 3)
+  // siding platform along the track south of the tollhouse: plank deck, edge stripe, lamp posts at both ends
+  r(dark, -14, 40, 52, 12)
+  r(0x6a5646, -13, 41, 50, 10)
+  for (let x = -12; x < 36; x += 6) r(0x85705c, x, 42, 4, 8)
+  r(0xd8c29a, -13, 41, 50, 1)
+  for (const px of [-12, 34]) {
+    r(dark, px, 28, 2, 14)
+    r(0xd8c29a, px - 1, 26, 4, 3)
+  }
 }
 function eastreach(r: Ink) {
   // small dunes halt: open platform, lamp mast and a canvas windbreak shelter

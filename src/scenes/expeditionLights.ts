@@ -99,6 +99,7 @@ export function expeditionSignalLights(s: State) {
     keepermark: siteLight('keepermark', 2, -20, keepermarkActive ? 46 : 24, 0xf2d8b8, keepermarkActive ? .84 : .18, keepermarkActive ? 18 : undefined),
     switchtower: siteLight('switchtower', 0, -38, switchtowerActive ? 46 : 24, 0xb8d8a8, switchtowerActive ? .84 : .18, switchtowerActive ? 17 : undefined),
     tithehouse: siteLight('tithehouse', -5, -28, tithehouseActive ? 46 : 24, 0xd8c29a, tithehouseActive ? .84 : .18, tithehouseActive ? 16 : undefined),
+    ...(s.sites.tithehouse === 'recovered' ? { tithehousePlatform: siteLight('tithehouse', 10, 34, 30, 0xd8c29a, .5) } : {}),
     tollgate: siteLight('tollgate', -12, -32, tollgateActive ? 46 : 24, 0x7ab893, tollgateActive ? .84 : .18, tollgateActive ? 21 : undefined),
     shrine: siteLight('shrine', 0, -30, shrineActive ? 46 : 24, 0xf2b88a, shrineActive ? .84 : .18, shrineActive ? 22 : undefined),
     bargereserve: siteLight('bargereserve', -10, -24, bargereserveActive ? 46 : 24, 0x6ab8a8, bargereserveActive ? .84 : .18, bargereserveActive ? 23 : undefined),
