@@ -189,6 +189,27 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('completes the circuit rider milestone once all seven rail-arc caches are recovered', () => {
+    const s = newState()
+    s.sites.keepermark = 'charted'
+    s.crew.nova = 0
+    Object.assign(s, world(SITES.keepermark.cache))
+    const target = currentTarget(s)!
+    expect(interact(s, target)).not.toContain('circuit rider')
+
+    for (const id of ['viaduct', 'eastreach', 'switchtower', 'tithehouse', 'milepost', 'wainwright'] as const) s.sites[id] = 'recovered'
+    s.sites.keepermark = 'charted'
+    Object.assign(s, world(SITES.keepermark.cache))
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('circuit rider')
+    expect(s.railArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 50 + 30)
+
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-rail-arc' && entry.body.includes('circuit rider'))).toBe(true)
+  })
+
   it('opens the wainwright cache only for a due-day trader carrying fresh goods', () => {
     const s = newState()
     s.day = 10

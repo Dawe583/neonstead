@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R74 · Circuit rider milestone — completed
+
+**Goal:** a completionist capstone for the whole rail-arc deduction frontier.
+
+**Implemented**
+
+- Recovering all seven rail-arc caches (Hollow Viaduct, Eastreach Halt, Glassline Switchtower, Siding Tithehouse, Milepost Seven, Keeper’s Mark, Wainwright’s Rest) now completes the **circuit rider** milestone once: +50 XP on the final recovery, persisted as `railArcDay` in save v30, plus a scanner casebook entry.
+
 ### R73 · Wainwright’s Rest — completed
 
 **Goal:** prove the deduction system composes — the first compound lock.
