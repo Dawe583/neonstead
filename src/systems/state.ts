@@ -1112,6 +1112,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'drainagepans' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'pumphouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'raincatch' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'eelgrasslamp' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2

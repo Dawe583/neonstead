@@ -2157,6 +2157,35 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('saltern'))).toBe(true)
   })
 
+  it('awards crew practice for east affinity sites', () => {
+    const s = newState()
+    s.crew.jax = 0
+    s.crew.kael = 0
+    s.crew.lyra = 0
+    const recover = (id: 'wardenswharf' | 'raincatch' | 'eelgrasslamp') => {
+      s.sites[id] = 'charted'
+      s.day = 10
+      s.inventory.alloy = 2
+      s.time = 21 * 60
+      let guard = 0
+      while ((id === 'raincatch' ? weatherAt('dunes', s.day, s.time).kind : weatherAt('strand', s.day, s.time).kind) !== 'neon-rain' && guard++ < 600) s.day++
+      interact(s, { type: 'site-cache', id })
+    }
+    const beforeJax = s.crew.jax
+    s.sites.wardenswharf = 'charted'
+    s.day = 10
+    s.inventory.alloy = 2
+    interact(s, { type: 'site-cache', id: 'wardenswharf' })
+    expect(s.sites.wardenswharf).toBe('recovered')
+    expect(s.crew.jax).toBe(beforeJax + 55)
+    const beforeKael = s.crew.kael
+    recover('raincatch')
+    expect(s.crew.kael).toBe(beforeKael + 55)
+    const beforeLyra = s.crew.lyra
+    recover('eelgrasslamp')
+    expect(s.crew.lyra).toBe(beforeLyra + 55)
+  })
+
   it('surfaces settler east reactions once the east caches are recovered', () => {
     const s = newState()
     s.story = 'epilogue'
