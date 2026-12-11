@@ -1893,3 +1893,17 @@ The animated campfire sprite now carries the flame without duplicate vector rect
 ### Task 220: Verify cached effects production rendering and complete docs/CI — completed
 
 Production rendering was inspected in the rain-heavy baseline. Renderer smoke measures 89–91 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands locally; documentation, changelog, full local cloud CI, PR and merge complete the phase.
+
+## Phase 51 completion notes
+
+### Task 221: Add sustained-low-FPS adaptive HiDPI resolution fallback — completed
+
+The renderer keeps the sharper 1.25 backing-store cap while frame production is healthy, then falls back one-way to 1.0 after sustained low FPS. Hidden-tab sampling gaps are ignored. Browser validation at emulated devicePixelRatio 2 confirmed the canvas backing width falling from 1600 to 1280 CSS-width pixels under forced sustained low frame production.
+
+### Task 222: Omit unnecessary walking position from HUD repaint keys — completed
+
+Walking position no longer invalidates the HUD key when the minimap is collapsed, hidden or in photo mode. Expanded minimaps use coarser 32-world-pixel movement buckets, while target, inventory, structure and time changes still repaint immediately.
+
+### Task 223: Measure HUD repaint reduction and complete docs/CI — completed
+
+Production movement profiling reduced full-screen HUD repaints from 19 to 5 per 2.5 seconds and measured HUD paint CPU time from 39.1 ms to 16.7 ms (-57%). Full local cloud CI passed 409 tests, production audit, build and renderer smoke; documentation, changelog, PR and merge complete the phase.

@@ -408,6 +408,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 219: Remove redundant campfire vector flames and tighten renderer guards
 - [x] Task 220: Verify cached effects production rendering and complete docs/CI
 
+### Phase 51: Adaptive resolution and HUD repaint reduction
+
+- [x] Task 221: Add sustained-low-FPS adaptive HiDPI resolution fallback
+- [x] Task 222: Omit unnecessary walking position from HUD repaint keys
+- [x] Task 223: Measure HUD repaint reduction and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
