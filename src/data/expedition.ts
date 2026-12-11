@@ -126,6 +126,11 @@ export const SITES = {
     log: { x: 56, y: 36, name: 'Read the shrinekeeper’s vow', text: 'HOMESTEAD SHRINE: when the first wagons stopped here, the shrinekeeper swore the camp would never count its own hunger as wealth. Her vow is cut into the roadstone: “This shrine does not open for the strong or the clever. It opens for the traveler whose camp is kept—every settler sheltered, every promise to them paid. Bring me a kept hearth, not a heavy pack.”' },
     cache: { x: 57, y: 38, loot: { alloy: 1, circuit: 1, seed: 2, crop: 2 }, text: 'The shrine coffer holds one alloy band, one circuit spool and two each of waxed glowseed and lumenleaf—a starter tithe for a camp that keeps its people, left by the first wagons for whoever keeps the next one.' },
   },
+  bargereserve: {
+    zone: 'coast', x: 206, y: 32, name: 'Bargemaster’s Reserve',
+    log: { x: 209, y: 32, name: 'Read the bargemaster’s bond', text: 'BARGEMASTER’S RESERVE: where the toll road met the water, the bargemasters ferried the tithe chests across. Their bond is tarred into the mooring stone: “The reserve does not open for readers or riders. It opens for the traveler the road already trusts—one who has laid a tithe on the siding seal and been paid exact. Deeds, not words.”' },
+    cache: { x: 207, y: 35, loot: { alloy: 2, circuit: 2, crop: 1 }, text: 'The bargemaster’s reserve coffer holds two tar-sealed alloy bands, two circuit spools and a lumenleaf ration—the ferrymen’s share, banked against a tithe already paid.' },
+  },
   tollgate: {
     zone: 'dunes', x: 82, y: 26, name: 'Verdigris Tollgate',
     log: { x: 80, y: 27, name: 'Read the tollkeeper’s plate', text: 'VERDIGRIS TOLLGATE: the east road was never free. Toll machines outlived the currency they counted, so the keepers re-keyed them to the one metal that still mattered. The plate is green with verdigris but legible: “TOLL: TWO ALLOY, EXACT, NO CREDIT. The scale reads what you carry. The gate keeps what you pay. The strongbox pays back in what the road owed us.”' },
@@ -201,6 +206,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   shrine: {
     closed: 'The shrine coffer stays shuttered. The roadstone vow says it opens only for a traveler whose camp is kept—every caravan settler’s first promise paid in full.',
     hint: 'Hint: complete the initial request of each of the three caravan settlers—Mira, Tobin and Ila—then return.',
+  },
+  bargereserve: {
+    closed: 'The reserve coffer stays tarred shut. The mooring stone bond says it opens only for a traveler the road already trusts—one who has laid a tithe at the siding tithehouse.',
+    hint: 'Hint: pay a daily tithe at the recovered Siding Tithehouse first, then return.',
   },
   tollgate: {
     closed: 'The toll scale rocks and refuses. Its verdigris plate says the gate wants two alloy in the traveler’s pack—carried, exact, and forfeit to the scale.',

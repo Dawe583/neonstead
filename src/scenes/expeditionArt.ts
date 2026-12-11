@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -208,6 +208,36 @@ function wainwright(r: Ink) {
   r(0xa8c8d8, 19, -25, 4, 3)
   r(0xfff2c8, 20, -24, 2, 1)
 }
+function bargereserve(r: Ink) {
+  // bargemaster mooring: tarred stone, rope posts, a beached skiff silhouette and the reserve coffer
+  r(dark, -26, -6, 52, 12)
+  r(0x4e5c58, -24, -8, 48, 12)
+  r(0x7a9a8e, -23, -7, 46, 2)
+  // mooring stone with the tarred bond plate
+  r(dark, -18, -26, 10, 20)
+  r(0x6a6e66, -17, -25, 8, 18)
+  r(0x9aa898, -17, -25, 8, 2)
+  r(dark, -15, -21, 5, 6)
+  r(0x2e2a26, -14, -20, 3, 4)
+  r(0x6ab8a8, -13, -19, 1, 1)
+  // rope posts with sagging line
+  for (const px of [4, 14]) {
+    r(dark, px, -16, 3, 10)
+    r(0x5c4a3c, px + 1, -15, 1, 8)
+  }
+  for (let i = 0; i < 9; i++) r(0x8a7258, 5 + i, -15 + Math.abs(4 - i) / 3, 1, 1)
+  // beached skiff silhouette
+  r(dark, -6, -10, 18, 6)
+  r(0x4a3e36, -5, -9, 16, 4)
+  r(0x6a584a, -4, -9, 14, 1)
+  r(dark, 10, -11, 3, 3)
+  // reserve coffer under the stone’s lee
+  r(dark, -14, -10, 12, 7)
+  r(0x3e4a44, -13, -9, 10, 5)
+  r(0x6ab8a8, -10, -9, 4, 2)
+  r(0xfff2c8, -9, -8, 2, 1)
+}
+
 function shrine(r: Ink) {
   // homestead shrine: votive roadstone arch, small offering niches and the shrine coffer
   r(dark, -24, -6, 48, 12)
@@ -798,7 +828,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

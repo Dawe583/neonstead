@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R78 · Bargemaster’s Reserve expedition — completed
+
+**Goal:** the first deed lock — proof of action, not knowledge.
+
+**Implemented**
+
+- New coast expedition **Bargemaster’s Reserve** on the inlet’s north shore where the road causeway meets the water: tarred mooring stone, rope posts, beached skiff and reserve coffer art, teal signal light, casebook entry. Its cache is the frontier’s first **deed lock**: it opens only for a traveler who has already paid a tithe at the siding tithehouse (`tithedDay > 0`) — "Deeds, not words." The optional tithe trade now unlocks further frontier content, and locks can read what the player *has done*, not just what they carry or when they arrive.
+
 ### R77 · Homestead Shrine expedition — completed
 
 **Goal:** the first colony-progress lock — a cache that reads the state of the camp, not the traveler.
