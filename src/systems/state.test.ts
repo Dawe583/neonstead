@@ -313,13 +313,22 @@ describe('Chapter 01', () => {
   })
 
   it('rewards crew practice at their affinity caches', () => {
-    for (const [id, crew] of [['dredgerfloat', 'jax'], ['switchtower', 'kael'], ['mirrorcrag', 'lyra']] as const) {
+    for (const [id, crew] of [['dredgerfloat', 'jax'], ['switchtower', 'kael'], ['mirrorcrag', 'lyra'], ['sunkendome', 'nova'], ['beachedbuoy', 'lyra'], ['drainagepans', 'kael'], ['auroralmirror', 'jax']] as const) {
       const s = newState()
       s.crew[crew] = 1
       s.sites[id] = 'charted'
       Object.assign(s, world(SITES[id].cache))
       if (id === 'mirrorcrag') s.time = 12 * 60
       if (id === 'switchtower') s.logTrail.push('terminus', 'switchtower')
+      if (id === 'sunkendome') {
+        while (weatherAt('canopy', s.day, s.time).kind !== 'neon-rain') s.day++
+        s.inventory.seed = 1
+      }
+      if (id === 'auroralmirror') {
+        s.time = 21 * 60
+        let guard = 0
+        while (weatherAt('strand', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+      }
       const beforeXp = s.crew[crew]
       interact(s, { type: 'site-cache', id })
       expect(s.crew[crew]!).toBeGreaterThanOrEqual(beforeXp! + 25)
@@ -495,7 +504,7 @@ describe('Chapter 01', () => {
     const s = newState()
     s.time = 21 * 60
     let guard = 0
-    while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+    while (weatherAt('strand', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
     expect(cacheLockOpen(s, 'auroralmirror')).toBe(true)
     s.time = 12 * 60
     expect(cacheLockOpen(s, 'auroralmirror')).toBe(false)
@@ -3286,7 +3295,7 @@ describe('Landmark expeditions', () => {
     if (id === 'auroralmirror') {
       s.time = 21 * 60
       let guard = 0
-      while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+      while (weatherAt('strand', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
     }
     if (id === 'sunkendome') {
       while (weatherAt('canopy', s.day, s.time).kind !== 'neon-rain') s.day++

@@ -413,7 +413,7 @@ function auroraAdvice(s: State) {
   if (!s.sites.auroralmirror || s.sites.auroralmirror === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
     const day = s.day + offset
-    const dancing = Array.from({ length: 24 }, (_, h) => weatherAt('coast', day, h * 60)).some(w => w.kind === 'aurora')
+    const dancing = Array.from({ length: 24 }, (_, h) => weatherAt('strand', day, h * 60)).some(w => w.kind === 'aurora')
     if (!dancing) continue
     return `Auroral mirror: the sky dances ${offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} days`}.`
   }
@@ -701,7 +701,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const read = s.logDays[id]
     return typeof read === 'number' && s.day >= read + 3
   }
-  if (id === 'auroralmirror') return weatherAt('coast', s.day, s.time).kind === 'aurora'
+  if (id === 'auroralmirror') return weatherAt('strand', s.day, s.time).kind === 'aurora'
   if (id === 'sunkendome') return weatherAt('canopy', s.day, s.time).kind === 'neon-rain' && s.inventory.seed >= 1
   if (id === 'gloamlamp') {
     const hours = s.time / 60
@@ -994,6 +994,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'dredgerfloat' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'switchtower' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'mirrorcrag' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
+    if (a.id === 'sunkendome' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
+    if (a.id === 'beachedbuoy' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
+    if (a.id === 'drainagepans' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2
@@ -1143,6 +1147,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'lyra' && s.sites.viaduct === 'recovered') lines.push('A lock you can only read from a moving capsule window—the survey crews designed the answer into the journey itself. That is the neatest sign on the frontier.')
         if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
         if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')
+        if (a.id === 'nova' && s.sites.sunkendome === 'recovered') lines.push('The vault trees did not escape that dome—they graduated from it. I found my grandmother\'s row numbers in the nursery cradle pattern. The first wardens taught the trees, and the trees taught us.')
+        if (a.id === 'lyra' && s.sites.beachedbuoy === 'recovered') lines.push('A channel marker moored in forty fathoms, beached in forty years—the sea redrew that chart faster than any survey team could. The keeper left the light cage stocked anyway. That is cartography by faith.')
+        if (a.id === 'kael' && s.sites.drainagepans === 'recovered') lines.push('Salt-cured circuits, forty years in a sluice crib, still sound. Brine is the worst corrosion there is, and those saltern crews beat it with patience and wax. I am copying their wrap recipe.')
+        if (a.id === 'jax' && s.sites.auroralmirror === 'recovered') lines.push('Mirrors on gimbals waiting for a sky that only dances sometimes—rigged to catch light, not cargo. First rig I ever saw that was patient instead of strong. The mirror keeper knew the difference.')
         if (a.id === 'kael' && s.sites.switchtower === 'recovered') lines.push('An interlock that reads the order of your reading—the switchkeepers built proof of attention into the hardware. I have stripped a hundred cabinets and never seen one trust the operator that much.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }

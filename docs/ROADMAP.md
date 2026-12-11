@@ -952,6 +952,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R111 · Crew strand affinities — completed
+
+**Implemented**
+
+- Crew affinity moments for the southern caches: Nova recognizes her grandmother's row numbers in the sunken dome's nursery cradle, Lyra on the buoy's cartography by faith, Kael copying the saltern brine-proof wrap recipe, Jax on the mirror array's patience instead of strength — each +25 practice on recovery plus epilogue lines.
+- Fixed a regression introduced in R110: the auroral mirror lock and advisory now read **strand** weather rather than coast weather after the zone split (caught by the affinity test).
+
 ### R110 · Saltstrand Flats — the sixth zone — completed
 
 **Implemented**
