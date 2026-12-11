@@ -131,6 +131,14 @@ export class ColonyScene extends Phaser.Scene {
   private critterGlow!: Phaser.GameObjects.Blitter
   private critterBobs: Phaser.GameObjects.Bob[] = []
   private critterGlowBobs: Phaser.GameObjects.Bob[] = []
+  private particleFx!: Phaser.GameObjects.Blitter
+  private particleGlow!: Phaser.GameObjects.Blitter
+  private particleBobs: Phaser.GameObjects.Bob[] = []
+  private particleGlowBobs: Phaser.GameObjects.Bob[] = []
+  private particleNormalCount = 0
+  private particleGlowCount = 0
+  private particleNormalVisible = 0
+  private particleGlowVisible = 0
   private waterSparkleVisible = 0
   private waterGlowVisible = 0
   private shoreSparkleVisible = 0
@@ -319,7 +327,7 @@ export class ColonyScene extends Phaser.Scene {
       shore.tint = 0xf2fff8
       this.shoreSparkles.push(shore)
     }
-    const critterTextureKey = paint(this, 'critter-effect-atlas', 16, 8, 0, 0, (r) => {
+    const critterTextureKey = paint(this, 'critter-effect-atlas', 24, 12, 0, 0, (r) => {
       r(0x6f7a95, 0, 0, 1, 1, .5)
       r(0x6f7a95, 6, 0, 1, 1, .5)
       r(0x8f9ab5, 2, 1, 3, 1)
@@ -327,18 +335,34 @@ export class ColonyScene extends Phaser.Scene {
       r(0x7fa2b5, 9, 0, 3, 1, .9)
       r(0xbfd9e2, 8, 1, 5, 1, .9)
       r(0xffffff, 15, 0, 1, 1)
+      for (let y = 0; y < 2; y++) for (let x = 16; x < 18; x++) r(0xffffff, x, y, 1, 1)
+      r(0xffffff, 20, 0, 2, 1)
       for (let y = 3; y < 6; y++) for (let x = 12; x < 15; x++) r(0xffffff, x, y, 1, 1)
+      for (let y = 3; y < 7; y++) for (let x = 16; x < 20; x++) r(0xffffff, x, y, 1, 1)
+      for (let y = 6; y < 11; y++) for (let x = 0; x < 5; x++) r(0xffffff, x, y, 1, 1)
+      for (let y = 6; y < 12; y++) for (let x = 6; x < 12; x++) r(0xffffff, x, y, 1, 1)
     }, { outline: false })
     const critterTexture = this.textures.get(critterTextureKey)
     critterTexture.add('drone', 0, 0, 0, 7, 5)
     critterTexture.add('skimmer', 0, 8, 0, 5, 2)
     critterTexture.add('pixel', 0, 15, 0, 1, 1)
+    critterTexture.add('square2', 0, 16, 0, 2, 2)
+    critterTexture.add('wide2', 0, 20, 0, 2, 1)
     critterTexture.add('square3', 0, 12, 3, 3, 3)
+    critterTexture.add('square4', 0, 16, 3, 4, 4)
+    critterTexture.add('square5', 0, 0, 6, 5, 5)
+    critterTexture.add('square6', 0, 6, 6, 6, 6)
     this.critterFx = this.add.blitter(0, 0, critterTextureKey).setDepth(8500).setVisible(false)
     this.critterGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 32; i++) {
       this.critterBobs.push(this.critterFx.create(0, 0, 'pixel', false))
       this.critterGlowBobs.push(this.critterGlow.create(0, 0, 'pixel', false))
+    }
+    this.particleFx = this.add.blitter(0, 0, critterTextureKey).setDepth(8500).setVisible(false)
+    this.particleGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 80; i++) {
+      this.particleBobs.push(this.particleFx.create(0, 0, 'pixel', false))
+      this.particleGlowBobs.push(this.particleGlow.create(0, 0, 'pixel', false))
     }
     this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
     this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
@@ -1195,6 +1219,34 @@ export class ColonyScene extends Phaser.Scene {
     this.critterGlow.setVisible(critterCount.glow > 0)
   }
 
+  private particle(frame: string, x: number, y: number, alpha: number, tint: number, additive = false) {
+    const pool = additive ? this.particleGlowBobs : this.particleBobs
+    const index = additive ? this.particleGlowCount : this.particleNormalCount
+    const bob = pool[index]
+    if (!bob) return
+    if (additive) this.particleGlowCount++
+    else this.particleNormalCount++
+    const data = bob.data as { frameName?: string }
+    if (data.frameName !== frame) {
+      bob.setFrame(frame)
+      data.frameName = frame
+    }
+    bob.x = x
+    bob.y = y
+    bob.alpha = alpha
+    bob.tint = tint
+    bob.setVisible(true)
+  }
+
+  private finishParticles() {
+    for (let i = this.particleNormalCount; i < this.particleNormalVisible; i++) this.particleBobs[i].setVisible(false)
+    for (let i = this.particleGlowCount; i < this.particleGlowVisible; i++) this.particleGlowBobs[i].setVisible(false)
+    this.particleNormalVisible = this.particleNormalCount
+    this.particleGlowVisible = this.particleGlowCount
+    this.particleFx.setVisible(this.particleNormalCount > 0)
+    this.particleGlow.setVisible(this.particleGlowCount > 0)
+  }
+
   private critters(time: number, view: Phaser.Geom.Rectangle, kind: 'moth' | 'drone' | 'firefly' | 'skimmer', dark: number, count: { normal: number; glow: number }) {
     const normal = (frame: string, x: number, y: number, alpha = 1, tint = 0xffffff) => {
       const bob = this.critterBobs[count.normal]
@@ -1393,6 +1445,9 @@ export class ColonyScene extends Phaser.Scene {
     this.shoreSparkleVisible = shoreSparkleCount
     this.shoreFx.setVisible(shoreSparkleCount > 0)
 
+    this.particleNormalCount = 0
+    this.particleGlowCount = 0
+
     const camp = world(CAMP)
     const fx = camp.x + 6
     const fy = camp.y + 2
@@ -1402,14 +1457,14 @@ export class ColonyScene extends Phaser.Scene {
         const life = (time / 1800 + hash(i, 0, 50)) % 1
         const sx = fx + Math.sin(life * 9 + i) * 3 + (hash(i, 1, 50) - .5) * 6
         const sy = fy - 6 - life * 34
-        add.fillStyle(i % 3 ? 0xffb050 : 0xffe9a0, (1 - life) * .9).fillRect(Math.round(sx), Math.round(sy), 1, 1)
+        this.particle('pixel', Math.round(sx), Math.round(sy), (1 - life) * .9, i % 3 ? 0xffb050 : 0xffe9a0, true)
       }
       for (let i = 0; i < 2; i++) {
         const life = (time / 4200 + i / 2) % 1
         const sx = fx + life * 14 + Math.sin(life * 6 + i) * 2
         const sy = fy - 10 - life * 42
         const r = 2 + Math.floor(life * 4)
-        g.fillStyle(0x9a8ea4, .28 * (1 - life)).fillRect(Math.round(sx - r / 2), Math.round(sy - r / 2), r, r)
+        this.particle(`square${r}`, Math.round(sx - r / 2), Math.round(sy - r / 2), .28 * (1 - life), 0x9a8ea4)
       }
     }
 
@@ -1417,7 +1472,7 @@ export class ColonyScene extends Phaser.Scene {
       const c = world(STRUCTURES.condenser)
       for (let i = 0; i < 4; i++) {
         const life = (time / 1600 + i / 4) % 1
-        g.fillStyle(0xd8f3ff, .45 * (1 - life)).fillRect(c.x - 6 + i * 4, c.y - 44 - life * 18, 2, 2)
+        this.particle('square2', c.x - 6 + i * 4, c.y - 44 - life * 18, .45 * (1 - life), 0xd8f3ff)
       }
     }
     const relayBuilt = this.s.structures.includes('relay')
@@ -1433,8 +1488,8 @@ export class ColonyScene extends Phaser.Scene {
     for (const p of this.puffs) {
       const life = (time - p.born) / 420
       const color = zoneAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === 'canopy' ? 0x6f8a72 : 0xc9a484
-      g.fillStyle(color, .5 * (1 - life)).fillRect(Math.round(p.x - 1 - life * 3), Math.round(p.y - life * 3), 2, 1)
-      g.fillStyle(color, .4 * (1 - life)).fillRect(Math.round(p.x + life * 3), Math.round(p.y - 1 - life * 2), 1, 1)
+      this.particle('wide2', Math.round(p.x - 1 - life * 3), Math.round(p.y - life * 3), .5 * (1 - life), color)
+      this.particle('pixel', Math.round(p.x + life * 3), Math.round(p.y - 1 - life * 2), .4 * (1 - life), color)
     }
 
     const moteDriftX = this.motionReduced() ? 0 : time / 1000 * 3.2
@@ -1476,9 +1531,9 @@ export class ColonyScene extends Phaser.Scene {
     for (const spark of this.sparks) {
       const age = Math.max(0, time - spark.birth)
       const seconds = age / 1000
-      add.fillStyle(spark.color, 1 - age / spark.life)
-        .fillRect(Math.round(spark.x + spark.vx * seconds), Math.round(spark.y + spark.vy * seconds + 36 * seconds ** 2), 2, 2)
+      this.particle('square2', Math.round(spark.x + spark.vx * seconds), Math.round(spark.y + spark.vy * seconds + 36 * seconds ** 2), 1 - age / spark.life, spark.color, true)
     }
+    this.finishParticles()
     if (!this.activePlay || this.panelOpen) return
     if (this.target) {
       const { x, y } = world(this.target)
