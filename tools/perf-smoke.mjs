@@ -6,10 +6,11 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const BUDGET = {
-  minFrames: 5,
+  minFrames: 75,
   maxFlushesPerFrame: 10,
   maxVisibleObjects: 260,
   maxHudVisibleObjects: 30,
+  maxEffectCommands: 1200,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -19,6 +20,7 @@ export function evaluateBudget(metrics, budget = BUDGET) {
   if (flushesPerFrame > budget.maxFlushesPerFrame) failures.push(`flushes/frame ${flushesPerFrame.toFixed(2)} > ${budget.maxFlushesPerFrame}`)
   if (metrics.visibleObjects > budget.maxVisibleObjects) failures.push(`visible objects ${metrics.visibleObjects} > ${budget.maxVisibleObjects}`)
   if (metrics.hudVisibleObjects > budget.maxHudVisibleObjects) failures.push(`HUD visible objects ${metrics.hudVisibleObjects} > ${budget.maxHudVisibleObjects}`)
+  if (metrics.effectCommands > budget.maxEffectCommands) failures.push(`effect commands ${metrics.effectCommands} > ${budget.maxEffectCommands}`)
   return failures
 }
 
@@ -175,6 +177,7 @@ export async function measureProduction(port = 4273) {
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
         stats.visibleObjects = countVisible(ns.scene.children.list)
         stats.hudVisibleObjects = countVisible(ns.ui.children.list)
+        stats.effectCommands = ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
         resolve(stats)
       }, 1500)
     })`)
@@ -199,7 +202,7 @@ if (isMain) {
   try {
     const metrics = await measureProduction()
     const failures = evaluateBudget(metrics)
-    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects`)
+    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands`)
     if (failures.length) {
       console.error('renderer smoke budget failed: ' + failures.join('; '))
       process.exit(1)

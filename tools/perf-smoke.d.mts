@@ -3,6 +3,7 @@ export interface RendererSmokeMetrics {
   flushes: number
   visibleObjects: number
   hudVisibleObjects?: number
+  effectCommands?: number
 }
 
 export interface RendererSmokeBudget {
@@ -10,6 +11,7 @@ export interface RendererSmokeBudget {
   maxFlushesPerFrame: number
   maxVisibleObjects: number
   maxHudVisibleObjects: number
+  maxEffectCommands: number
 }
 
 export const BUDGET: RendererSmokeBudget
