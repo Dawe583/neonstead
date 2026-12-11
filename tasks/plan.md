@@ -451,6 +451,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 244: Coarsen minimap and clock-driven structural HUD invalidation
 - [x] Task 245: Guard typewriter repaint budgets and complete docs/CI
 
+### Phase 57: Position-independent structural HUD
+
+- [x] Task 246: Move the minimap player marker off the full-screen HUD bitmap
+- [x] Task 247: Invalidate structural HUD only for visible zone/weather/route changes
+- [x] Task 248: Guard walking repaint budgets and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

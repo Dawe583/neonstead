@@ -889,6 +889,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - In the stationary production probe, injecting a long typewriter message caused 57 full-HUD repaints in 2.5 seconds before the architecture change. The final implementation causes only 4 full-HUD repaints across 10 seconds; remaining repaints come from structural state changes rather than glyph ticks or minute updates.
 - HiDPI production screenshots remain aligned and readable, and renderer smoke stays at the local frame ceiling with 2 measured typewriter repaints against a budget of 8.
 
+### R49 · Position-independent structural HUD — completed
+
+**Goal:** remove ordinary walking from the structural HUD invalidation path while keeping the minimap player position live.
+
+**Implemented**
+
+- The minimap player diamond is a tiny nearest-neighbor Phaser image layered over the static sector-map card and updated from live state independently of full-HUD repaints.
+- Structural HUD keys no longer bucket raw walking position or clock time; they invalidate on the visible zone, exact weather kind and visible route-preview values instead.
+- Renderer smoke now measures full-HUD repaints while walking during an active typewriter probe and enforces a small budget that still allows legitimate target-prompt repaints.
+
+**Measured result**
+
+- In the warmed same-sector moving production probe, full-HUD `paint` and occupancy rebuild calls fell to zero across 150 measured frames; the minimap marker remains live and aligned in the expanded sector map.
+- Renderer smoke remains at 90 frames per 1.5 seconds with 1 typewriter repaint and 1 walking repaint against a budget of 2.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
