@@ -3,7 +3,7 @@ import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
 import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, STRUCTURES, WRECKS, crewOrder, decorationOrder } from '../data/colony'
 import type { CrewId, DecorationId } from '../data/colony'
-import { SITES } from '../data/expedition'
+import { SITES, siteIds } from '../data/expedition'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
 import type { SkillId } from '../data/skills'
@@ -100,7 +100,7 @@ export class ColonyScene extends Phaser.Scene {
   private settlers = {} as Record<SettlerId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
   private expedition!: Phaser.GameObjects.Graphics
-  private expeditionBaked?: Phaser.GameObjects.RenderTexture
+  private expeditionBaked: Phaser.GameObjects.RenderTexture[] = []
   private expeditionBakeKey = ''
   private records!: Phaser.GameObjects.Graphics
   private ark!: Phaser.GameObjects.Graphics
@@ -836,19 +836,25 @@ export class ColonyScene extends Phaser.Scene {
 
   private bakeExpeditionArt() {
     const key = Object.values(this.s.sites).join(',')
-    if (this.expeditionBaked && this.expeditionBakeKey === key) return
+    if (this.expeditionBaked.length && this.expeditionBakeKey === key) return
     this.expeditionBakeKey = key
-    let baked = this.expeditionBaked
-    if (!baked) {
-      baked = this.add.renderTexture(0, 0, WIDTH * TILE, HEIGHT * TILE).setOrigin(0).setDepth(-4)
-      this.exterior.add(baked)
-      this.expeditionBaked = baked
+    if (!this.expeditionBaked.length) {
+      for (const id of siteIds) {
+        const anchor = world(SITES[id])
+        const baked = this.add.renderTexture(anchor.x - 100, anchor.y - 70, 200, 170).setOrigin(0).setDepth(-4)
+        this.exterior.add(baked)
+        this.expeditionBaked.push(baked)
+      }
       this.expedition.setVisible(false)
       this.records.setVisible(false)
     }
-    baked.clear()
-    baked.draw(this.expedition)
-    baked.draw(this.records)
+    for (const [i, id] of siteIds.entries()) {
+      const anchor = world(SITES[id])
+      const baked = this.expeditionBaked[i]
+      baked.clear()
+      baked.draw(this.expedition, 100 - anchor.x, 70 - anchor.y)
+      baked.draw(this.records, 100 - anchor.x, 70 - anchor.y)
+    }
   }
 
   private bakeArk() {
