@@ -121,6 +121,12 @@ export class ColonyScene extends Phaser.Scene {
   private stormGlow!: Phaser.GameObjects.Blitter
   private dustBits: Phaser.GameObjects.Bob[] = []
   private stormBits: Phaser.GameObjects.Bob[] = []
+  private waterFx!: Phaser.GameObjects.Blitter
+  private waterGlow!: Phaser.GameObjects.Blitter
+  private shoreFx!: Phaser.GameObjects.Blitter
+  private waterSparkles: Phaser.GameObjects.Bob[] = []
+  private waterGlowSparkles: Phaser.GameObjects.Bob[] = []
+  private shoreSparkles: Phaser.GameObjects.Bob[] = []
   private stormGlowBits: Phaser.GameObjects.Bob[] = []
   private rippleRings: Phaser.GameObjects.Image[] = []
   private relayRing!: Phaser.GameObjects.Image
@@ -289,6 +295,20 @@ export class ColonyScene extends Phaser.Scene {
       bob.tint = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
       bob.alpha = .3 + .25 * hash(i, 4, 324)
       this.dustBits.push(bob)
+    }
+    this.waterFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    this.waterGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.shoreFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    for (let i = 0; i < 192; i++) {
+      const sparkle = this.waterFx.create(0, 0, 'single', false)
+      sparkle.tint = 0xe8fff8
+      this.waterSparkles.push(sparkle)
+      const glow = this.waterGlow.create(0, 0, 'double', false)
+      glow.tint = 0x7fe6d0
+      this.waterGlowSparkles.push(glow)
+      const shore = this.shoreFx.create(0, 0, 'single', false)
+      shore.tint = 0xf2fff8
+      this.shoreSparkles.push(shore)
     }
     this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
     this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
@@ -1247,6 +1267,8 @@ export class ColonyScene extends Phaser.Scene {
     const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
     const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
     // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
+    let waterSparkleCount = 0
+    let waterGlowCount = 0
     if (x1 >= FIRST_WATER_TILE_X) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (terrain(tx, ty) !== 'water') continue
       const slots = waterSparkleSlots(tx, ty)
@@ -1258,10 +1280,28 @@ export class ColonyScene extends Phaser.Scene {
         const px = tx * TILE + Math.floor(hash(tx, ty, 30 + k) * 14)
         const py = ty * TILE + Math.floor(hash(tx, ty, 40 + k) * 14)
         const a = Math.sin(phase / .18 * Math.PI)
-        g.fillStyle(0xe8fff8, .75 * a).fillRect(px, py, phase < .09 ? 1 : 3, 1)
-        if (dark > .3) add.fillStyle(0x7fe6d0, .5 * a * dark).fillRect(px, py, 2, 1)
+        const sparkle = this.waterSparkles[waterSparkleCount]
+        if (sparkle) {
+          waterSparkleCount++
+          sparkle.setFrame(phase < .09 ? 'single' : 'triple').setPosition(px, py)
+          sparkle.alpha = .75 * a
+          sparkle.setVisible(true)
+        }
+        const glowSparkle = this.waterGlowSparkles[waterGlowCount]
+        if (dark > .3 && glowSparkle) {
+          waterGlowCount++
+          glowSparkle.setPosition(px, py)
+          glowSparkle.alpha = .5 * a * dark
+          glowSparkle.setVisible(true)
+        }
       }
     }
+    for (let i = waterSparkleCount; i < this.waterSparkles.length; i++) this.waterSparkles[i].setVisible(false)
+    for (let i = waterGlowCount; i < this.waterGlowSparkles.length; i++) this.waterGlowSparkles[i].setVisible(false)
+    this.waterFx.setVisible(waterSparkleCount > 0)
+    this.waterGlow.setVisible(waterGlowCount > 0)
+
+    let shoreSparkleCount = 0
     for (let cy = Math.floor((view.top - 4) / SHORELINE_CELL); cy <= Math.floor((view.bottom + 4) / SHORELINE_CELL); cy++) {
       for (let cx = Math.floor((view.left - 4) / SHORELINE_CELL); cx <= Math.floor((view.right + 4) / SHORELINE_CELL); cx++) {
         const cell = shorelineCells.get(cx + cy * 64)
@@ -1270,10 +1310,18 @@ export class ColonyScene extends Phaser.Scene {
           if (!visible(p.x, p.y, 4)) continue
           const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
           if (wave < .2) continue
-          g.fillStyle(0xf2fff8, .55 * (wave - .2)).fillRect(p.x, p.y + Math.round(wave), 1, 1)
+          const shore = this.shoreSparkles[shoreSparkleCount]
+          if (!shore) continue
+          shoreSparkleCount++
+          shore.setPosition(p.x, p.y + Math.round(wave))
+          shore.alpha = .55 * (wave - .2)
+          shore.setVisible(true)
         }
       }
     }
+
+    for (let i = shoreSparkleCount; i < this.shoreSparkles.length; i++) this.shoreSparkles[i].setVisible(false)
+    this.shoreFx.setVisible(shoreSparkleCount > 0)
 
     const camp = world(CAMP)
     const fx = camp.x + 6
