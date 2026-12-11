@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R136 · Lightstair and raincatch campfire stories — completed
+
+**Implemented**
+
+- Two more campfire stories join the rotation: the lightkeeper's forty-one years of unmissed oil entries, and Kael on the raincatch keepers' faith with a torque wrench.
+
 ### R135 · Settler east reactions — completed
 
 **Implemented**

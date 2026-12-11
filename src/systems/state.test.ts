@@ -2164,6 +2164,12 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('warden-general'))).toBe(true)
     expect([...seen].some(t => t.includes('convoy nursery hands'))).toBe(true)
     expect([...seen].some(t => t.includes('shore watch'))).toBe(true)
+    s.sites.lightstair = 'recovered'
+    s.sites.raincatch = 'recovered'
+    const seen2 = new Set<string>()
+    for (let d = 0; d < 30; d++) { s.day = d; seen2.add(listen()) }
+    expect([...seen2].some(t => t.includes('forty-one years of oil measurements'))).toBe(true)
+    expect([...seen2].some(t => t.includes('water tower in a desert'))).toBe(true)
   })
 
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
