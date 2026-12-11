@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R143 · East strand fast-travel stop — completed
+
+**Implemented**
+
+- Fast travel to the Saltstrand Flats is position-aware: travelers coming from the eastern half of the map land at the east stop (x250 on the lateral road) instead of walking 130 tiles back east.
+
 ### R142 · Mill reactions and the verdant wall affinity — completed
 
 **Implemented**
