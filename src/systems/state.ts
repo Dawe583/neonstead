@@ -629,6 +629,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     return last > 0 && s.logTrail.slice(0, last).includes('terminus')
   }
   if (id === 'tithehouse') return s.inventory.seed >= 1 && s.inventory.crop >= 1
+  if (id === 'tollgate') return s.inventory.alloy >= 2
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
@@ -853,6 +854,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       bonus = ` The lodge survey notes reveal one bonus ${ITEMS[first].name.toLowerCase()}.`
     }
     if (a.id === 'keepermark' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
+    let toll = ''
+    if (a.id === 'tollgate') {
+      s.inventory.alloy -= 2
+      toll = ' The toll scale keeps two alloy, exact as the plate promised.'
+    }
     reward(s, 30)
     let completion = ''
     const railArcSites = ['viaduct', 'eastreach', 'switchtower', 'tithehouse', 'milepost', 'keepermark', 'wainwright'] as const
@@ -861,7 +867,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion = ' Every lock on the old line has now answered you—the frontier reads you as a circuit rider. +50 XP.'
     }
-    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + bonus + completion, 'salvage')
+    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + toll + bonus + completion, 'salvage')
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')

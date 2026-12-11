@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -208,6 +208,36 @@ function wainwright(r: Ink) {
   r(0xa8c8d8, 19, -25, 4, 3)
   r(0xfff2c8, 20, -24, 2, 1)
 }
+function tollgate(r: Ink) {
+  // road tollgate: verdigris scale housing, beam barrier across the road and the toll strongbox
+  r(dark, -26, -6, 52, 12)
+  r(0x5c6658, -24, -8, 48, 12)
+  r(0x8a9a84, -23, -7, 46, 2)
+  // scale housing on the near verge
+  r(dark, -20, -30, 14, 24)
+  r(0x4e6a58, -19, -29, 12, 22)
+  r(0x7ab893, -19, -29, 12, 3)
+  r(dark, -17, -24, 8, 8)
+  r(0x3a4a40, -16, -23, 6, 6)
+  r(0x7ab893, -14, -22, 2, 2)
+  r(0xfff2c8, -13, -21, 1, 1)
+  for (const y of [-14, -11]) r(0x33443a, -18, y, 10, 1)
+  // barrier beam slanting across the road
+  r(dark, -8, -22, 34, 4)
+  r(0x8a4a3c, -7, -21, 32, 2)
+  for (const x of [-4, 2, 8, 14, 20]) r(0xd8c8a8, x, -21, 3, 2)
+  r(dark, 24, -24, 5, 18)
+  r(0x5c4a44, 25, -23, 3, 16)
+  // toll strongbox bolted beside the scale
+  r(dark, -2, -14, 13, 8)
+  r(0x3e4a42, -1, -13, 11, 6)
+  r(0x7ab893, 2, -13, 4, 3)
+  r(0xfff2c8, 3, -12, 2, 1)
+  // coin-slot slot plate
+  r(dark, -19, -34, 12, 4)
+  r(0x5e7a66, -18, -33, 10, 2)
+}
+
 function milepost(r: Ink) {
   // caravan waystation: stone milepost marker, roster lectern and a brass calendar drum housing
   r(dark, -26, -6, 52, 12)
@@ -731,7 +761,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

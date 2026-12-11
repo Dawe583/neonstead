@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R76 · Verdigris Tollgate expedition — completed
+
+**Goal:** the first cost lock — inventory locks so far only read the pack; this one collects.
+
+**Implemented**
+
+- New dunes expedition **Verdigris Tollgate** beside the east road: verdigris scale housing, striped barrier beam and bolted toll strongbox art, green signal light, scanner casebook entry. Its cache is the frontier's first **cost lock**: the scale opens only for a traveler carrying at least two Alloy — and *keeps* them as the toll when the strongbox pays out (2 Circuit, 1 Glowseed, 1 Lumenleaf). Alloy becomes a key you spend, not just hold: the player weighs the toll against the back-pay.
+
 ### R75 · Player-facing render quality setting — completed
 
 **Goal:** put frame-rate control in the player's hands.

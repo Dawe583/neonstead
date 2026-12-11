@@ -287,6 +287,21 @@ describe('Chapter 01', () => {
     expect(s.logTrail.every(id => id === 'lantern')).toBe(true)
   })
 
+  it('opens the tollgate cache only while carrying two alloy and keeps them as the toll', () => {
+    const s = newState()
+    s.inventory.alloy = 1
+    expect(cacheLockOpen(s, 'tollgate')).toBe(false)
+    s.inventory.alloy = 2
+    expect(cacheLockOpen(s, 'tollgate')).toBe(true)
+    s.sites.tollgate = 'charted'
+    Object.assign(s, world(SITES.tollgate.cache))
+    const alloyBefore = s.inventory.alloy
+    const reportOut = interact(s, { type: 'site-cache', id: 'tollgate' })
+    expect(s.inventory.alloy).toBe(alloyBefore - 2)
+    expect(reportOut).toContain('toll scale keeps two alloy')
+    expect(s.inventory.circuit).toBeGreaterThan(0)
+  })
+
   it('pays out a daily tithe at the recovered tithehouse for fresh goods', () => {
     const s = newState()
     s.sites.tithehouse = 'recovered'
@@ -2924,6 +2939,7 @@ describe('Landmark expeditions', () => {
       before.seed = s.inventory.seed = 1
       before.crop = s.inventory.crop = 1
     }
+    if (id === 'tollgate') before.alloy = s.inventory.alloy = 2
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'

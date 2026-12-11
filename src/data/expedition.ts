@@ -121,6 +121,11 @@ export const SITES = {
     log: { x: 66, y: 29, name: 'Read the tollkeeper’s slate', text: 'SIDING TITHEHOUSE: rail-age tollkeepers never took coin—there was none worth counting. Their resin lock read the cargo you carried, not the credit you promised. “The tithe chest opens for travelers carrying fresh goods: glowseed and lumenleaf together, green and living. It reads the resin and takes nothing.”' },
     cache: { x: 70, y: 29, loot: { alloy: 2, circuit: 1, seed: 1 }, text: 'The tithe chest holds two rail-braced alloy straps, one tollkeeper’s circuit spool and a waxed glowseed pressed flat as a receipt for tithes never taken.' },
   },
+  tollgate: {
+    zone: 'dunes', x: 82, y: 26, name: 'Verdigris Tollgate',
+    log: { x: 80, y: 27, name: 'Read the tollkeeper’s plate', text: 'VERDIGRIS TOLLGATE: the east road was never free. Toll machines outlived the currency they counted, so the keepers re-keyed them to the one metal that still mattered. The plate is green with verdigris but legible: “TOLL: TWO ALLOY, EXACT, NO CREDIT. The scale reads what you carry. The gate keeps what you pay. The strongbox pays back in what the road owed us.”' },
+    cache: { x: 84, y: 27, loot: { circuit: 2, seed: 1, crop: 1 }, text: 'The toll strongbox counts out the road’s back-pay: two clean circuit spools, a waxed glowseed and a lumenleaf ration, weighed exact against the alloy the scale just kept.' },
+  },
   mirrorcrag: {
     zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag',
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
@@ -187,6 +192,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   switchtower: {
     closed: 'The interlock cabinet stays shut on its memory latch. The switchkeeper’s card says it believes only the drilled reading order: the terminus departure slate first, then this card.',
     hint: 'Hint: the switchkeeper’s card is the clue source; read the Maglev Terminus departure slate first, then read this card again, and return.',
+  },
+  tollgate: {
+    closed: 'The toll scale rocks and refuses. Its verdigris plate says the gate wants two alloy in the traveler’s pack—carried, exact, and forfeit to the scale.',
+    hint: 'Hint: carry at least two Alloy in your pack when you open the cache; the scale will keep them as the toll.',
   },
   tithehouse: {
     closed: 'The tithe chest stays resin-sealed. The tollkeeper’s slate says it reads carried cargo, not promises: fresh glowseed and lumenleaf together, and it takes nothing.',
