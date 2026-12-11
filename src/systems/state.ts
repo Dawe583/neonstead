@@ -564,6 +564,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['strandwarden', 'Jax tells how the shore watch stood their rotation in all weathers for one reason: the strand lights were the only stars the small boats ever trusted. Being mistaken for weather, he says, is the oldest insult on the water.'],
   ['lightstair', 'Someone counted the lightkeeper\'s ledger once: forty-one years of oil measurements, and not one entry missed. The stair wore smooth in the middle because she climbed it in every weather the sea could invent.'],
   ['raincatch', 'Kael tells how the east line survey built a water tower in a desert that rains maybe twice a year, and how the keepers logged a century of dust without ever writing the word pointless. That, he says, is what faith looks like with a torque wrench.'],
+  ['wardenswharf', 'Jax tells how the harbormaster\'s crane never once lifted for a short weight in forty years, and how the boat crews used to say you could calibrate your own scales against it. Nobody ever tried to cheat it twice.'],
+  ['eelgrasslamp', 'Lyra tells how the southern watch hung their last lamp in the eelgrass because glass outlives keepers, and how the tenders swore the lamp knew the difference between weather and noise. The small boats are gone, but the lamp still keeps their hours.'],
 ]
 
 function campfireStory(s: State) {
@@ -1112,6 +1114,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'drainagepans' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'pumphouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'raincatch' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'eelgrasslamp' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2
@@ -1281,6 +1286,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.switchtower === 'recovered') lines.push('An interlock that reads the order of your reading—the switchkeepers built proof of attention into the hardware. I have stripped a hundred cabinets and never seen one trust the operator that much.')
         if (a.id === 'lyra' && s.sites.countinghouse === 'recovered') lines.push('A ledger that balanced to the gram for forty years of nobody reading it—the tally-masters kept accounts the way surveyors keep datums: not for credit, but because a true count is its own kind of map. I checked their closing column twice. There is not a mistake in it.')
         if (a.id === 'kael' && s.sites.pumphouse === 'recovered') lines.push('A flywheel brake that only frees at first light—those pump crews timed their whole maintenance to the calmest water of the day. I have fought a hundred stuck brakes. None of them ever asked me to be patient before.')
+        if (a.id === 'jax' && s.sites.wardenswharf === 'recovered') lines.push('A crane that keeps its own count and lifts only for honest weight—I have seen a hundred harbor crews try to build that into a ledger and fail. The harbormaster built it into the hardware instead.')
+        if (a.id === 'kael' && s.sites.raincatch === 'recovered') lines.push('A catchment tower with no key but the rain itself—that is not a lock, that is a schedule written in weather. The survey crews trusted the desert to keep their stores better than any metal could.')
+        if (a.id === 'lyra' && s.sites.eelgrasslamp === 'recovered') lines.push('A lamp that unseals only in the weather it was hung for—the southern watch did not chart their light on paper. They charted it in rain-dark, and the chart still reads true a hundred years on.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
