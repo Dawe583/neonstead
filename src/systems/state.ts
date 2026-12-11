@@ -1074,6 +1074,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (s.arkProjects.includes(settler.arkReaction.id)) lines.push(settler.arkReaction.text)
       const rail = (settler as { railReaction?: { id: 'powered' | 'ride' | 'eastreach'; text: string } }).railReaction
       if (rail && (rail.id === 'powered' ? built(s, 'maglev') : rail.id === 'ride' ? s.maglevRideDay > 0 : Boolean(s.sites.eastreach))) lines.push(rail.text)
+      const strand = (settler as { strandReaction?: string }).strandReaction
+      const strandSite = a.id === 'mira' ? 'beachedbuoy' : a.id === 'tobin' ? 'drainagepans' : 'auroralmirror'
+      if (strand && s.sites[strandSite] === 'recovered') lines.push(strand)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')

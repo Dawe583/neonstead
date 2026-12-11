@@ -2562,6 +2562,26 @@ describe('Settler requests', () => {
     expect(s.inventory[settler.request.item]).toBe(settler.request.amount)
     expect(s.xp).toBe(repeatXp)
   })
+  it('adds settler strand reactions to epilogue dialogue once the southern caches are recovered', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.time = 8 * 60
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    const clearDays = Array.from({ length: 30 }, (_, i) => i + 1).filter(day => weatherAt('flats', day, 8 * 60).kind === 'clear')
+    // mira is index 0; with only the chapter line the rotation always hits it
+    s.day = clearDays[0]
+    expect(interact(s, { type: 'settler', id: 'mira' })).not.toContain('frontier ledger')
+    s.sites.beachedbuoy = 'recovered'
+    // now lines = [chapter, strand]; odd clear days hit index 1
+    const strandDay = clearDays.find(day => day % 2 === 1)!
+    s.day = strandDay
+    expect(interact(s, { type: 'settler', id: 'mira' })).toContain('frontier ledger')
+    const chapterDay = clearDays.find(day => day % 2 === 0)!
+    s.day = chapterDay
+    expect(interact(s, { type: 'settler', id: 'mira' })).not.toContain('frontier ledger')
+  })
+
   it('pays a settler arc milestone every third supply delivery', () => {
     const s = newState()
     s.story = 'sample'
