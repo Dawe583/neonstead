@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -179,6 +179,32 @@ function mirrorcrag(r: Ink) {
   }
 }
 
+function keepermark(r: Ink) {
+  // lone vaultkeeper shrine: standing stones, a sealed vault door and a signet standard
+  r(dark, -24, -6, 48, 12)
+  r(0x6a5a4c, -22, -8, 44, 12)
+  r(0x9a8474, -21, -7, 42, 2)
+  // standing stones
+  for (const [sx, h] of [[-18, 18], [-10, 24], [10, 21], [17, 15]] as const) {
+    r(dark, sx, -h - 4, 5, h + 4)
+    r(0x8a7a68, sx + 1, -h - 3, 3, h + 2)
+    r(0xb8a88f, sx + 1, -h - 3, 3, 1)
+  }
+  // vault door set into a stone face
+  r(dark, -5, -30, 16, 24)
+  r(0x7a6a58, -4, -29, 14, 21)
+  r(0x9a8a74, -4, -29, 14, 2)
+  r(dark, -2, -24, 10, 15)
+  r(0x4a4038, -1, -23, 8, 13)
+  r(0xf2d8b8, 1, -18, 4, 4)
+  r(0xfff2c8, 2, -17, 2, 2)
+  // signet standard
+  r(dark, 14, -34, 2, 28)
+  r(0x5c4a38, 14, -33, 1, 26)
+  r(dark, 10, -34, 8, 7)
+  r(0xf2d8b8, 11, -33, 6, 5)
+  r(0xc9a06a, 12, -32, 4, 3)
+}
 function switchtower(r: Ink) {
   // rail switchtower: brick base, timber upper cabin with window band and a signal lever frame
   r(dark, -20, -6, 40, 12)
@@ -649,7 +675,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

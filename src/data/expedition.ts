@@ -96,6 +96,11 @@ export const SITES = {
     log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
     cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
   },
+  keepermark: {
+    zone: 'dunes', x: 178, y: 8, name: 'Keeper’s Mark',
+    log: { x: 176, y: 9, name: 'Read the keeper’s epitaph', text: 'KEEPER’S MARK: a lone shrine above the northern driftline, raised for the last vaultkeeper of the glassline. Her signet ring was never buried with her—it was passed to a daughter, then a granddaughter. “The vault latch reads blood, not bone. It opens only for a keeper’s kin walking beside you. The colony knows her line better than the dunes do.”' },
+    cache: { x: 180, y: 9, loot: { circuit: 2, seed: 2 }, text: 'The keeper’s vault holds two circuit spools wrapped in vault vellum and two glowseeds in a keeper’s waxed pouch, sealed for kin and no one else.' },
+  },
   switchtower: {
     zone: 'ruins', x: 14, y: 24, name: 'Glassline Switchtower',
     log: { x: 12, y: 25, name: 'Read the switchkeeper’s card', text: 'GLASSLINE SWITCHTOWER: every freight consist was weighed here before the western climb. The interlock cabinet is not keyed to metal but to memory. “The cabinet opens for the reading order the switchkeepers drilled: departure slate first, switch card second. Read the terminus departure slate, then this card, and the interlock believes you know the work.”' },
@@ -156,6 +161,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  keepermark: {
+    closed: 'The vault latch stays shut beneath the signet seal. The epitaph says it reads blood, not bone: it opens only for a keeper’s kin walking beside you.',
+    hint: 'Hint: the keeper’s epitaph is the clue source; the keeper’s granddaughter is one of your crew—recruit Nova and return with her line in the colony.',
   },
   switchtower: {
     closed: 'The interlock cabinet stays shut on its memory latch. The switchkeeper’s card says it believes only the drilled reading order: the terminus departure slate first, then this card.',
