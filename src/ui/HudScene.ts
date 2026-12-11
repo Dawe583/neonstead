@@ -966,9 +966,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     const scale = this.layout?.scale ?? 1
     const rows = this.lines(this.revealedText(message.text), box.width, 14)
+    if (this.messageText.lineSpacing !== 5 * scale) this.messageText.setLineSpacing(5 * scale)
     this.messageText
       .setFontSize(14 * scale)
-      .setLineSpacing(5 * scale)
       .setPosition(box.x * scale, box.y * scale)
       .setText(rows.join('\n'))
       .setVisible(true)
