@@ -51,6 +51,17 @@ for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
   roadCache[x + y * WIDTH] = roadAt(x, y) ? 1 : 0
 }
 
+// The dead Glassline maglev line leaves the terminus platform, drops south
+// beside the western road and runs east below it until the colony station.
+export function maglevRailAt(x: number, y: number): 'h' | 'v' | 'cross' | null {
+  const h = (y === 26 && x >= 4 && x <= 7) || (y === 31 && x >= 7 && x <= 34)
+  const v = x === 7 && y >= 26 && y <= 31
+  if (h && v) return 'cross'
+  if (h) return 'h'
+  if (v) return 'v'
+  return null
+}
+
 export function isRoad(x: number, y: number) {
   if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return roadAt(x, y)
   return roadCache[x + y * WIDTH] === 1

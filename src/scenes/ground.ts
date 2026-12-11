@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { HEIGHT, WIDTH, decoration, landmarks, roads, terrain, zoneAt } from '../data/world'
+import { HEIGHT, WIDTH, decoration, landmarks, maglevRailAt, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE } from '../systems/state'
 import { applyRelief, shoreEdge } from './depth'
@@ -240,6 +240,31 @@ export function drawGround(scene: Phaser.Scene) {
       const py = y * TILE + Math.floor(hash(x, y, 97) * 12)
       r(0x1f1b28, px, py, 4, 1, .6)
       r(0x1f1b28, px + 3, py + 1, 3, 1, .6)
+    }
+  }
+
+  for (let ty = 0; ty < HEIGHT; ty++) for (let tx = 0; tx < WIDTH; tx++) {
+    const rail = maglevRailAt(tx, ty)
+    if (!rail) continue
+    const x = tx * TILE
+    const y = ty * TILE
+    const rust = hash(tx, ty, 120)
+    const metal = rust < .3 ? 0x8a6248 : 0x847a98
+    if (rail === 'h' || rail === 'cross') {
+      r(0x241f30, x, y + 3, 16, 10, .7)
+      for (let k = 0; k < 16; k += 4) r(0x453a4c, x + k, y + 4, 2, 8)
+      r(metal, x, y + 5, 16, 2)
+      r(0xc8bce0, x, y + 5, 16, 1, .8)
+      r(metal, x, y + 9, 16, 2)
+      r(0xc8bce0, x, y + 9, 16, 1, .8)
+    }
+    if (rail === 'v' || rail === 'cross') {
+      r(0x241f30, x + 3, y, 10, 16, .7)
+      for (let k = 0; k < 16; k += 4) r(0x453a4c, x + 4, y + k, 8, 2)
+      r(metal, x + 5, y, 2, 16)
+      r(0xc8bce0, x + 5, y, 1, 16, .8)
+      r(metal, x + 9, y, 2, 16)
+      r(0xc8bce0, x + 9, y, 1, 16, .8)
     }
   }
 
