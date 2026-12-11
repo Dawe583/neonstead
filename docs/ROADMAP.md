@@ -859,6 +859,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Summed additive bloom quad area fell from about 190,000 to 128,000 world pixels (-33%) in the deterministic neon-rain night scene.
 - Renderer smoke remains at 90 frames per 1.5 seconds, 4.67 WebGL flushes/frame and 87 peak dynamic effect commands.
 
+### R47 · Lighting ticks and HiDPI HUD bandwidth — completed
+
+**Goal:** reduce repeated renderer work in the dense night scene without changing gameplay or the intended pixel-art presentation.
+
+**Implemented**
+
+- Ambient lighting and relay pulses now share a 100 ms `LIGHTING_TICK`; small player/light movement no longer invalidates the cached shade mask between ticks, and the scrolling mask uses a wider 16 px reuse margin.
+- Clouds are culled whenever night darkness makes their alpha effectively invisible.
+- HUD canvases remain at logical resolution and use nearest-neighbor upscale, preserving the pixel-font look while avoiding HiDPI supersampled bitmap uploads.
+
+**Measured result**
+
+- Moving night shade redraws fell from a median of 83 to 55 across 150 frames (-34%), with light stamps down from 3,924 to 2,943 (-25%) and median lighting CPU from 0.138 ms to 0.104 ms/frame (-25%).
+- In the 3,840×2,160 HiDPI stress probe, HUD texture storage/upload size fell from 8.30 million to 2.78 million pixels (-67%) while the production screenshot remained visually coherent.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

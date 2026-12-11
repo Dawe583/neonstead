@@ -438,6 +438,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 237: Tighten bloom frames without visible lighting regression
 - [x] Task 238: Guard bloom fill area in renderer smoke and complete docs/CI
 
+### Phase 55: Lighting ticks and HiDPI HUD bandwidth
+
+- [x] Task 239: Coarsen ambient lighting invalidation without visible animation regression
+- [x] Task 240: Cull effectively invisible night clouds
+- [x] Task 241: Reduce HiDPI HUD texture upload bandwidth and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

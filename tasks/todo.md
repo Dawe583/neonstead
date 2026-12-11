@@ -1976,3 +1976,18 @@ Bloom frames now use a 1.1× radius factor rather than 1.4×. Before/after produ
 ### Task 238: Guard bloom fill area in renderer smoke and complete docs/CI — completed
 
 Renderer smoke now samples visible bloom quad area every frame and enforces a 150,000-world-pixel night budget. Full local cloud CI, documentation, changelog, PR and merge complete the phase.
+
+
+## Phase 55 completion notes
+
+### Task 239: Coarsen ambient lighting invalidation without visible animation regression — completed
+
+Ambient lighting and relay pulses now share a 100 ms lighting tick. Small positional changes no longer force extra shade redraws between ticks; moving night measurements showed median lighting CPU down 25% and shade redraws down 34%.
+
+### Task 240: Cull effectively invisible night clouds — completed
+
+Cloud sprites are hidden when darkness reduces their alpha below the imperceptible visibility threshold. At full night they previously remained large transparent fill sources despite zero effective opacity.
+
+### Task 241: Reduce HiDPI HUD texture upload bandwidth and complete docs/CI — completed
+
+The pixel-font HUD now remains at logical resolution and uses nearest-neighbor upscale. In the 3,840×2,160 stress probe the HUD bitmap fell from 8.30 million to 2.78 million pixels (-67%) while remaining visually coherent.
