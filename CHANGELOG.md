@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Map expansion: 64 new columns east (+25% area) — the Copper Expanse and Saltstrand Flats now reach a full 320×256 tiles, 1.8× the original release.
 - Engine: expedition art now bakes into small per-site textures (90%+ less GPU memory), unblocking eastward map expansion.
 - Campfire stories for the deep-south caches.
 - New expedition: the Pump House — a crew+time compound lock (Kael at first light) in the western deep south.
