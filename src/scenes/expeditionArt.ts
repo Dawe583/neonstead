@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -179,6 +179,33 @@ function mirrorcrag(r: Ink) {
   }
 }
 
+function switchtower(r: Ink) {
+  // rail switchtower: brick base, timber upper cabin with window band and a signal lever frame
+  r(dark, -20, -6, 40, 12)
+  r(0x5a4a44, -18, -8, 36, 12)
+  // brick base
+  r(dark, -12, -26, 24, 20)
+  r(0x7a4a3c, -11, -25, 22, 17)
+  for (const y of [-21, -16, -11]) r(0x8a5a48, -11, y, 22, 1)
+  r(0xd8b08a, -11, -25, 22, 2)
+  // timber upper cabin
+  r(dark, -15, -42, 30, 16)
+  r(0x6a5540, -14, -41, 28, 13)
+  r(0x8a7256, -14, -41, 28, 2)
+  for (const x of [-10, -3, 4]) {
+    r(0x2a3038, x, -38, 5, 6)
+    r(0xb8d8a8, x + 1, -37, 3, 4)
+  }
+  r(dark, -16, -44, 32, 4)
+  r(0x4a382c, -15, -43, 30, 2)
+  // lever frame beside the base
+  r(dark, 16, -20, 10, 14)
+  r(0x5c4a38, 17, -19, 8, 12)
+  for (const lx of [18, 21, 24]) r(0xc9a06a, lx, -17, 1, 8)
+  r(0xb8d8a8, 21, -19, 2, 2)
+  // ladder
+  for (const y of [-24, -20, -16, -12]) r(0x8a7256, -15, y, 3, 1)
+}
 function tithehouse(r: Ink) {
   // rail-age tollhouse beside the line: stone kiosk, beam gate arm and resin-sealed tithe chest
   r(dark, -30, -6, 60, 12)
@@ -622,7 +649,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

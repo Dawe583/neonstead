@@ -96,6 +96,11 @@ export const SITES = {
     log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
     cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
   },
+  switchtower: {
+    zone: 'ruins', x: 14, y: 24, name: 'Glassline Switchtower',
+    log: { x: 12, y: 25, name: 'Read the switchkeeper’s card', text: 'GLASSLINE SWITCHTOWER: every freight consist was weighed here before the western climb. The interlock cabinet is not keyed to metal but to memory. “The cabinet opens for the reading order the switchkeepers drilled: departure slate first, switch card second. Read the terminus departure slate, then this card, and the interlock believes you know the work.”' },
+    cache: { x: 16, y: 25, loot: { alloy: 2, circuit: 2 }, text: 'The interlock cabinet holds two switch-tongue alloy blanks and a pair of circuit spools once used to trim the weighing relays.' },
+  },
   tithehouse: {
     zone: 'dunes', x: 68, y: 28, name: 'Siding Tithehouse',
     log: { x: 66, y: 29, name: 'Read the tollkeeper’s slate', text: 'SIDING TITHEHOUSE: rail-age tollkeepers never took coin—there was none worth counting. Their resin lock read the cargo you carried, not the credit you promised. “The tithe chest opens for travelers carrying fresh goods: glowseed and lumenleaf together, green and living. It reads the resin and takes nothing.”' },
@@ -151,6 +156,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  switchtower: {
+    closed: 'The interlock cabinet stays shut on its memory latch. The switchkeeper’s card says it believes only the drilled reading order: the terminus departure slate first, then this card.',
+    hint: 'Hint: the switchkeeper’s card is the clue source; read the Maglev Terminus departure slate first, then read this card again, and return.',
   },
   tithehouse: {
     closed: 'The tithe chest stays resin-sealed. The tollkeeper’s slate says it reads carried cargo, not promises: fresh glowseed and lumenleaf together, and it takes nothing.',
