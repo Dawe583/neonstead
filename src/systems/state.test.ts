@@ -1849,6 +1849,29 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('grants the weekly cartographer review at the overlook after frontier completion', () => {
+    const s = newState()
+    s.sites.overlook = 'charted'
+    s.logDays.overlook = 1
+    const read = () => interact(s, { type: 'site-log', id: 'overlook' })
+    expect(read()).toBe(SITES.overlook.log.text)
+    const complete = { ...s.sites }
+    for (const id of Object.keys(complete) as (keyof typeof complete)[]) complete[id] = 'recovered'
+    s.sites = complete
+    s.frontierCompleteDay = 2
+    s.day = 8
+    const xpBefore = s.xp
+    const first = read()
+    expect(first).toContain('review')
+    expect(first).toContain('+10 XP')
+    expect(s.xp).toBe(xpBefore + 10)
+    expect(read()).toContain('fresh eyes')
+    s.day = 15
+    expect(read()).toContain('+10 XP')
+    s.day = 15
+    expect(s.reviewDay).toBe(15)
+  })
+
   it('adds frontier campfire stories to the rotation as strand caches are recovered', () => {
     const s = newState()
     s.story = 'epilogue'
