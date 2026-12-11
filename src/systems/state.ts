@@ -681,6 +681,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const read = s.logDays[id]
     return typeof read === 'number' && s.day >= read + 3
   }
+  if (id === 'auroralmirror') return weatherAt('coast', s.day, s.time).kind === 'aurora'
   if (id === 'sunkendome') return weatherAt('canopy', s.day, s.time).kind === 'neon-rain' && s.inventory.seed >= 1
   if (id === 'gloamlamp') {
     const hours = s.time / 60

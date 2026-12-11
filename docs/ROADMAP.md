@@ -948,6 +948,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R101 · The Auroral Mirror and south-canopy roads — completed
+
+**Implemented**
+
+- **The Auroral Mirror** (southeast strand): first **aurora lock** — the last unused weather kind becomes a deduction plane. The mirror array's charge cell drinks only the aurora; the green-cold curtains or nothing. Custom mirror-petal array art, lock-driven signal light, casebook clue.
+- South-canopy road connectivity: the x18 road now runs south to y210 and links into the strand road at y200, closing the southern loop.
+
 ### R100 · The Sunken Dome — weather+inventory lock — completed
 
 **Implemented**

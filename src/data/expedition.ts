@@ -206,6 +206,11 @@ export const SITES = {
     log: { x: 28, y: 203, name: 'Read the dome warden\'s creed', text: 'THE SUNKEN DOME: the original cultivation dome the vault trees escaped, half-buried now under their roots. The warden\'s creed is etched where the airlock was: "The resin only drinks in the rain—water is the catalyst, not the key. And it reads what you carry: bring a living glowseed and the resin knows the vault\'s own blood. Dry hands, empty hands—the dome keeps its nursery."' },
     cache: { x: 32, y: 208, loot: { seed: 2, crop: 1, circuit: 1 }, text: 'In the dome\'s nursery cradle, resin-sealed and alive: two glowseeds in a warden\'s wrap, a waxed lumenleaf ration and one circuit spool—the first vault\'s inheritance, paid to whoever carries its blood in the rain.' },
   },
+  auroralmirror: {
+    zone: 'coast', x: 210, y: 210, name: 'The Auroral Mirror',
+    log: { x: 208, y: 208, name: 'Read the mirror keeper\'s testament', text: 'THE AURORAL MIRror: the survey teams\' last vanity—a mirror array meant to catch the sky\'s rarest lantern and hold it. The keeper\'s testament is bolted to the array frame: "The array only drinks aurora. Not rain, not stormglass fire, not honest daylight—the green-cold curtains or nothing. When the sky dances, the mirrors feed the charge cell. Anything less and the cell stays as dead as the sea we came to measure."' },
+    cache: { x: 212, y: 212, loot: { alloy: 1, circuit: 2, seed: 1 }, text: 'In the charge cell, still humming with borrowed skyfire: one alloy band, two circuit spools wound in mirror-silver and a glowseed in a dark-tin—the mirror keeper\'s tithe to whoever waited for the sky to dance.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },

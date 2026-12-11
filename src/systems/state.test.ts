@@ -491,6 +491,16 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'sunkendome')).toBe(false)
   })
 
+  it('opens the auroral mirror only while the aurora dances', () => {
+    const s = newState()
+    s.time = 21 * 60
+    let guard = 0
+    while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+    expect(cacheLockOpen(s, 'auroralmirror')).toBe(true)
+    s.time = 12 * 60
+    expect(cacheLockOpen(s, 'auroralmirror')).toBe(false)
+  })
+
   it('opens the gloamlamp only at dusk while carrying living lumenleaf', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'gloamlamp')).toBe(false)
@@ -3198,6 +3208,11 @@ describe('Landmark expeditions', () => {
     if (id === 'sumplight') {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
+    if (id === 'auroralmirror') {
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
     }
     if (id === 'sunkendome') {
       while (weatherAt('canopy', s.day, s.time).kind !== 'neon-rain') s.day++
