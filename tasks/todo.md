@@ -2110,3 +2110,14 @@ Ember-dust dawns set `maglevJammed` once the station stands. While jammed, freig
 ### Task 264: Sweep interaction — completed
 
 A `sweep` target spawns at the colony station only while jammed: 15 minutes, +5 XP, clears the jam. Tests cover clearing and freight resumption on the next even dust-free morning.
+
+
+## Phase 65 completion notes
+
+### Task 265: Viaduct site — completed
+
+`viaduct` joins the expedition registry in the ruins mid-line: inspection plate at the road, hatch beneath the arches. `cacheLockOpen` gates the cache on `maglevRideDay > 0` — one capsule ride permanently reveals what only motion shows. Tests pin the lock states and the it.each setup; walkability was re-verified after the site reshuffled the procedural ruins block layout.
+
+### Task 266: Viaduct art — completed
+
+Custom arches/piers/deck silhouette with a warm amber accent and mirror-lamp glint, plus the dim-to-amber signal light once unlocked. Verified in the production build screenshot.

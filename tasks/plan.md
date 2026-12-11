@@ -494,6 +494,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 263: Jam maglev freight and rides behind ember-dust dawns (save v27)
 - [x] Task 264: Sweep-the-line interaction to clear the jam
 
+### Phase 65: Hollow Viaduct
+
+- [x] Task 265: Hollow Viaduct expedition site with capsule-revealed cache lock
+- [x] Task 266: Viaduct pixel art and unlock signal light
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

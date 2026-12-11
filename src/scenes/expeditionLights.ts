@@ -29,6 +29,7 @@ export function expeditionSignalKey(s: State) {
     Number(s.plotPaired),
     Number(s.structures.includes('maglev')),
     Number(cacheLockOpen(s, 'terminus')),
+    Number(cacheLockOpen(s, 'viaduct')),
   ].join('|')
 }
 
@@ -50,6 +51,7 @@ export function expeditionSignalLights(s: State) {
   const bloomvaultActive = cacheLockOpen(s, 'bloomvault')
   const terminusActive = cacheLockOpen(s, 'terminus')
   const terminusPowered = !terminusActive && s.structures.includes('maglev')
+  const viaductActive = cacheLockOpen(s, 'viaduct')
   const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
     rootvault: siteLight('rootvault', 0, -30, rootActive ? 51 : rootNetwork ? 38 : 30, 0x8ed0a2, rootActive ? .86 : rootNetwork ? .49 : .22, rootActive ? 5 : undefined),
@@ -60,6 +62,7 @@ export function expeditionSignalLights(s: State) {
     heliograph: siteLight('heliograph', 0, -38, heliographActive ? 52 : 30, 0xe9a66f, heliographActive ? .9 : .22, heliographActive ? 8 : undefined),
     bloomvault: siteLight('bloomvault', 0, -34, bloomvaultActive ? 51 : 30, 0xa9dfa5, bloomvaultActive ? .88 : .22, bloomvaultActive ? 9 : undefined),
     terminus: siteLight('terminus', 0, -30, terminusActive ? 50 : terminusPowered ? 36 : 28, 0xb9a6ff, terminusActive ? .88 : terminusPowered ? .48 : .22, terminusActive ? 10 : undefined),
+    viaduct: siteLight('viaduct', 0, -14, viaductActive ? 44 : 24, 0xc9a06a, viaductActive ? .82 : .18, viaductActive ? 11 : undefined),
   }
   for (const [group, ids] of [['frontier', frontierTriadSiteIds], ['outer', outerTriadSiteIds]] as const) {
     if (!frontierNetworkResonance(s, group)) continue

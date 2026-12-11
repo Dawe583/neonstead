@@ -949,6 +949,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Additional maglev stops as the first true multi-sector maps.
 
+### R57 · Hollow Viaduct — completed
+
+**Goal:** make riding the capsule reveal world content, not just move the player.
+
+**Implemented**
+
+- New ruins expedition **Hollow Viaduct** mid-line: crumbling brick arches carry the west road over the rail cutting, with the inspection plate beside the road and a hatch beneath the arches.
+- The cache is a discovery lock: it stays a flush seam in the brickwork until you have ridden the maglev line at least once — the hatch is only readable from the moving capsule.
+- Custom pixel art (three arches, piers, crumbled deck, mirror-lamp glint) plus an amber signal light once unlocked.
+
 ### R56 · Dust-jam line maintenance — completed
 
 **Goal:** tie the maglev line into the weather logic so it needs occasional care, not just construction.

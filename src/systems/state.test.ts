@@ -84,6 +84,15 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'terminus')).toBe(true)
   })
 
+  it('locks the hollow viaduct cache until the capsule reveals it', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'viaduct')).toBe(false)
+    s.structures.push('maglev')
+    expect(cacheLockOpen(s, 'viaduct')).toBe(false)
+    s.maglevRideDay = 1
+    expect(cacheLockOpen(s, 'viaduct')).toBe(true)
+  })
+
   it('rides the maglev between the colony station and the terminus platform', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2602,6 +2611,9 @@ describe('Landmark expeditions', () => {
     if (id === 'terminus') {
       s.structures.push('maglev')
       s.maglevRideDay = s.day
+    }
+    if (id === 'viaduct') {
+      s.maglevRideDay = s.day || 1
     }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!

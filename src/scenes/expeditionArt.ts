@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -96,6 +96,40 @@ function station(r: Ink) {
   r(0xa48bad, -89, 24, 20, 2)
   r(0xb8768c, -87, 19, 3, 8)
   lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function viaduct(r: Ink) {
+  // crumbling brick arches carrying the west road over the rail cutting
+  for (const ax of [-34, -2, 30]) {
+    r(dark, ax - 12, -34, 28, 12)
+    r(0x7a5c50, ax - 11, -33, 26, 10)
+    r(0x9a7460, ax - 10, -32, 24, 2)
+    // arch opening
+    r(dark, ax - 5, -26, 14, 20, .9)
+    r(0x241f30, ax - 4, -25, 12, 19)
+    // arch rim
+    r(0x8a6858, ax - 6, -27, 16, 3)
+    r(0xc9a06a, ax - 6, -27, 16, 1, .7)
+  }
+  // piers
+  for (const px of [-38, -14, 18, 42]) {
+    r(dark, px, -34, 6, 36)
+    r(0x6a4e44, px + 1, -33, 4, 34)
+    r(0x8a6858, px + 1, -33, 4, 2)
+  }
+  // road deck with crumbled edge
+  r(dark, -44, -40, 92, 8)
+  r(0x5c4a4e, -43, -39, 90, 6)
+  r(0x84707a, -43, -38, 90, 1)
+  for (let x = -40; x < 44; x += 8) r(0x3a3038, x, -34, 3, 2)
+  // mirror-lamp glint beneath the middle arch
+  r(0xc9a06a, -3, -12, 3, 2, .9)
+  r(0xffe4b2, -2, -11, 1, 1)
+  // scattered brick debris
+  for (const [dx, dy] of [[-30, 2], [24, 3], [-8, 4], [38, 1]] as const) {
+    r(0x6a4e44, dx, dy, 4, 2)
+    r(0x8a6858, dx, dy, 4, 1, .8)
+  }
 }
 
 function terminus(r: Ink) {
@@ -447,7 +481,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
@@ -457,7 +491,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(dark, -14, -15, 9, 4)
     r(0xbd8b78, -13, -14, 6, 1)
     r(0x9e746c, -6, -5, 2, 3)
-  } else if (id === 'station' || id === 'signalhive' || id === 'terminus') {
+  } else if (id === 'station' || id === 'signalhive' || id === 'terminus' || id === 'viaduct') {
     r(dark, -15, -10, 30, 6)
     r(0xad86a7, -14, -11, 23, 2)
     r(dark, -15, -16, 4, 12)
