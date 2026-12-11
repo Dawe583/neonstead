@@ -10,7 +10,7 @@ export const BUDGET = {
   maxFlushesPerFrame: 10,
   maxVisibleObjects: 260,
   maxHudVisibleObjects: 30,
-  maxEffectCommands: 1200,
+  maxEffectCommands: 300,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -168,7 +168,11 @@ export async function measureProduction(port = 4273) {
           return originals[index].apply(this, args)
         }
       })
-      const frame = () => stats.frames++
+      const countEffectCommands = () => ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
+      const frame = () => {
+        stats.frames++
+        stats.effectCommands = Math.max(stats.effectCommands || 0, countEffectCommands())
+      }
       ns.game.events.on('postrender', frame)
       const countVisible = list => list.reduce((count, object) =>
         count + (object.visible && object.type !== 'Layer' ? 1 : 0) + (object.list ? countVisible(object.list) : 0), 0)
@@ -177,7 +181,6 @@ export async function measureProduction(port = 4273) {
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
         stats.visibleObjects = countVisible(ns.scene.children.list)
         stats.hudVisibleObjects = countVisible(ns.ui.children.list)
-        stats.effectCommands = ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
         resolve(stats)
       }, 1500)
     })`)
