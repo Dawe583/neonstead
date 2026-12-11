@@ -189,6 +189,13 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('opens the keepermark cache only with the keeper’s kin in the colony', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'keepermark')).toBe(false)
+    s.crew.nova = 0
+    expect(cacheLockOpen(s, 'keepermark')).toBe(true)
+  })
+
   it('opens the switchtower cache only after reading the departure slate before the switch card', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'switchtower')).toBe(false)
@@ -2812,6 +2819,9 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'switchtower') {
       s.logTrail = ['terminus', 'switchtower']
+    }
+    if (id === 'keepermark') {
+      s.crew.nova = 0
     }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'

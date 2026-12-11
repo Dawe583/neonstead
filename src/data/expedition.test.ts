@@ -5,6 +5,7 @@ import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
 describe('frontier expedition sites', () => {
   it('adds reachable expedition sites across the expanded frontier', () => {
     expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools',
+    'keepermark',
     'switchtower',
     'tithehouse', 'mirrorcrag', 'overlook'])
     expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array' })

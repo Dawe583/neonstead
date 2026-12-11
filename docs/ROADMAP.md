@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R69 · Keeper’s Mark — completed
+
+**Goal:** a new deduction type — who walks with you.
+
+**Implemented**
+
+- New far-northern dunes expedition: the **Keeper’s Mark** shrine. Its vault latch is the first crew-based lock on the frontier — it opens only with the vaultkeeper’s kin in the colony, which means recruiting Nova. Standing stones, sealed vault door and signet standard pixel art, signal light, casebook entry, in previously empty northern terrain.
+
 ### R68 · Glassline Switchtower — completed
 
 **Goal:** a new deduction type — reading order as the key.
