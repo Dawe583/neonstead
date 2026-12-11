@@ -414,6 +414,16 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 222: Omit unnecessary walking position from HUD repaint keys
 - [x] Task 223: Measure HUD repaint reduction and complete docs/CI
 
+### Phase 52: Sparse HUD and night-lighting fill reduction
+
+- [x] Task 224: Batch remaining weather particles and reduce overlay fill
+- [x] Task 225: Sparse-render the full-screen HUD overlay without seams
+- [x] Task 226: Restore a perceptual radial vignette with bounded coverage
+- [x] Task 227: Batch bloom lights and cull static lights spatially
+- [x] Task 228: Throttle static lighting mask redraws and cache interaction scans
+- [x] Task 229: Reduce redundant HUD occupancy regions and accelerate cell merging
+- [x] Task 230: Measure production CPU/coverage, verify screenshots and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

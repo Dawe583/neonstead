@@ -806,6 +806,27 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Moving through the production baseline now repaints the full-screen HUD 5 times per 2.5 seconds instead of 19, reducing measured HUD paint CPU time from 39.1 ms to 16.7 ms (-57%).
 - Full local cloud CI passes 409 tests with renderer smoke at 89 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands.
 
+### R44 · Sparse HUD and night-lighting fill reduction — completed
+
+**Goal:** reduce the remaining full-screen canvas/GPU fill and repeated CPU work in weather, HUD and night lighting without changing gameplay or losing the pixel-art atmosphere.
+
+**Implemented**
+
+- Rain, dust and stormglass particles are sparse batched Blitter quads instead of full-screen overlays or per-particle vector generation.
+- The HUD canvas composites once per structural repaint but uploads only merged occupied cells through a continuous-UV mesh; redundant primitive regions are coalesced at panel/button level and complete row-major grids merge through direct index math.
+- The vignette remains radial, but imperceptible alpha is clamped away and its occupied shape is pre-scanned once instead of forcing full-screen coverage.
+- Static scene lights are spatially indexed, dynamic bloom uses one additive Blitter with a small frame atlas, and the half-resolution darkness mask redraws only when camera, weather or quantized lighting state changes.
+- Interaction-target scans reuse pixel-scale movement and short time buckets instead of rebuilding target lists every frame.
+
+**Measured result**
+
+- Stationary production night lighting fell from 0.292 ms to 0.075 ms per frame; moving lighting remained about 0.17 ms because camera movement correctly invalidates the mask cache.
+- Visible static-light candidates in the measured night view fell from 2,384 collected lights to about 56 input lights before exact culling.
+- HUD occupancy conversion fell from 8.9 ms to 0.8 ms across five measured structural repaints after region reduction and fast merging; total measured HUD paint fell from 26.3 ms to 17.0 ms in the same production probe.
+- The radial-vignette gameplay HUD covers about 42% of the screen instead of 100%, while preserving the continuous-pixel look without mesh seams.
+- Interaction-target scans fell from 0.031 ms to 0.017 ms per moving frame.
+- Renderer smoke remains at the local 60 Hz ceiling: 90 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

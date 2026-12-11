@@ -39,6 +39,7 @@ import { hash, paint } from './pixels'
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const CULL = 128
+const LIGHT_CELL = 256
 function decorationOrderKey(s: State) {
   return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
 }
@@ -106,10 +107,20 @@ export class ColonyScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
   private auroras: Phaser.GameObjects.TileSprite[] = []
-  private rainFx!: Phaser.GameObjects.TileSprite
-  private rainGlow!: Phaser.GameObjects.TileSprite
-  private motesFx!: Phaser.GameObjects.TileSprite
-  private motesGlow!: Phaser.GameObjects.TileSprite
+  private rainFx!: Phaser.GameObjects.Blitter
+  private rainGlow!: Phaser.GameObjects.Blitter
+  private motesFx!: Phaser.GameObjects.Blitter
+  private motesGlow!: Phaser.GameObjects.Blitter
+  private rainDrops: Phaser.GameObjects.Bob[] = []
+  private rainGlowDrops: Phaser.GameObjects.Bob[] = []
+  private moteDust: Phaser.GameObjects.Bob[] = []
+  private moteGlows: Phaser.GameObjects.Bob[] = []
+  private dustFx!: Phaser.GameObjects.Blitter
+  private stormFx!: Phaser.GameObjects.Blitter
+  private stormGlow!: Phaser.GameObjects.Blitter
+  private dustBits: Phaser.GameObjects.Bob[] = []
+  private stormBits: Phaser.GameObjects.Bob[] = []
+  private stormGlowBits: Phaser.GameObjects.Bob[] = []
   private rippleRings: Phaser.GameObjects.Image[] = []
   private relayRing!: Phaser.GameObjects.Image
   private targetRingBack!: Phaser.GameObjects.Image
@@ -123,6 +134,9 @@ export class ColonyScene extends Phaser.Scene {
   private lastEffectsTime = 0
   private actorTextureKeys = new WeakMap<Phaser.GameObjects.Image, string>()
   private sceneLights: Light[] = []
+  private sceneLightCells = new Map<number, Light[]>()
+  private sceneLightLookup = new Set<Light>()
+  private visibleSceneLights: Light[] = []
   private lightBuffer: Light[] = []
   private dynamicLightCache: Light[] = []
   private dynamicLightKey = ''
@@ -144,6 +158,8 @@ export class ColonyScene extends Phaser.Scene {
   private autosave = 0
   private uiTimer = 0
   private target?: Action & Point
+  private targetScanKey = ''
+  private targetScanAt = 0
   private sparks: Spark[] = []
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
@@ -185,6 +201,18 @@ export class ColonyScene extends Phaser.Scene {
       })
       image.setVisible(false)
     }
+    for (const light of this.sceneLights) {
+      const x0 = Math.floor((light.x - light.radius) / LIGHT_CELL)
+      const x1 = Math.floor((light.x + light.radius) / LIGHT_CELL)
+      const y0 = Math.floor((light.y - light.radius) / LIGHT_CELL)
+      const y1 = Math.floor((light.y + light.radius) / LIGHT_CELL)
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const key = x + y * 64
+        const cell = this.sceneLightCells.get(key)
+        if (cell) cell.push(light)
+        else this.sceneLightCells.set(key, [light])
+      }
+    }
     this.expedition = this.add.graphics().setDepth(-5)
     drawExpedition(this.expedition)
     this.objects = new ObjectLayer(this)
@@ -216,26 +244,66 @@ export class ColonyScene extends Phaser.Scene {
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
-    const rainTexture = paint(this, 'neon-rain-streaks', 256, 256, 0, 0, (r) => {
-      for (let i = 0; i < 8; i++) {
-        const x = Math.floor(hash(i, 1, 501) * 256)
-        const y = Math.floor(hash(i, 2, 502) * 256)
-        const color = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
-        for (let dy = 0; dy < 7; dy++) r(color, x, (y + dy) % 256, 1, 1, .5)
-      }
+    const rainTexture = paint(this, 'neon-rain-streak', 1, 7, 0, 0, (r) => {
+      for (let y = 0; y < 7; y++) r(0xffffff, 0, y, 1, 1, .5)
     }, { outline: false })
-    this.rainFx = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(8500).setVisible(false)
-    this.rainGlow = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
-    const moteTexture = paint(this, 'ambient-motes', 96, 96, 0, 0, (r) => {
-      for (let i = 0; i < 30; i++) {
-        const x = Math.floor(hash(i, 1, 511) * 96)
-        const y = Math.floor(hash(i, 2, 512) * 96)
-        const color = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
-        r(color, x, y, 1, 1, .22 + hash(i, 3, 513) * .22)
+    this.rainFx = this.add.blitter(0, 0, rainTexture).setDepth(8500).setVisible(false)
+    this.rainGlow = this.add.blitter(0, 0, rainTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 90; i++) {
+      const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
+      const bob = this.rainFx.create(0, 0)
+      bob.tint = tint
+      bob.alpha = 1
+      this.rainDrops.push(bob)
+      if (i % 3 === 0) {
+        const glowBob = this.rainGlow.create(0, 0)
+        glowBob.tint = tint
+        glowBob.alpha = .55
+        this.rainGlowDrops.push(glowBob)
       }
-    }, { outline: false })
-    this.motesFx = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(8500).setVisible(false)
-    this.motesGlow = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    }
+    const moteTexture = paint(this, 'ambient-mote', 1, 1, 0, 0, (r) => r(0xffffff, 0, 0, 1, 1, .7), { outline: false })
+    this.motesFx = this.add.blitter(0, 0, moteTexture).setDepth(8500).setVisible(false)
+    this.motesGlow = this.add.blitter(0, 0, moteTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 60; i++) {
+      const bob = this.motesFx.create(0, 0)
+      bob.tint = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
+      bob.alpha = .32 + hash(i, 3, 513) * .3
+      this.moteDust.push(bob)
+      if (i < 42) {
+        const glowBob = this.motesGlow.create(0, 0)
+        glowBob.tint = i % 4 === 0 ? 0xb6ffda : i % 3 === 0 ? 0x9fdcff : 0xffe08a
+        glowBob.alpha = .5
+        this.moteGlows.push(glowBob)
+      }
+    }
+    const weatherTextureKey = paint(this, 'weather-particle', 3, 1, 0, 0, (r) => r(0xffffff, 0, 0, 3, 1, 1), { outline: false })
+    const weatherTexture = this.textures.get(weatherTextureKey)
+    weatherTexture.add('single', 0, 0, 0, 1, 1)
+    weatherTexture.add('double', 0, 0, 0, 2, 1)
+    weatherTexture.add('triple', 0, 0, 0, 3, 1)
+    this.dustFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    for (let i = 0; i < 70; i++) {
+      const bob = this.dustFx.create(0, 0, i % 5 === 0 ? 'double' : 'single')
+      bob.tint = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
+      bob.alpha = .3 + .25 * hash(i, 4, 324)
+      this.dustBits.push(bob)
+    }
+    this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    for (let i = 0; i < 55; i++) {
+      const cyan = i % 3 === 0
+      const bob = this.stormFx.create(0, 0, cyan && i % 9 === 0 ? 'triple' : 'single')
+      bob.tint = cyan ? 0x86f4ff : i % 3 === 1 ? 0xffc069 : 0xe98659
+      bob.alpha = .34 + .24 * hash(i, 4, 334)
+      this.stormBits.push(bob)
+    }
+    for (let i = 0; i < 19; i++) {
+      const bob = this.stormGlow.create(0, 0, 'double')
+      bob.tint = 0x86f4ff
+      bob.alpha = .18
+      this.stormGlowBits.push(bob)
+    }
     const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
     for (let band = 0; band < auroraColors.length; band++) {
       const key = paint(this, `aurora-${band}`, 256, 44, 0, 0, (r) => {
@@ -613,7 +681,19 @@ export class ColonyScene extends Phaser.Scene {
     return this.room && Math.abs(this.room.point.x - ROOM_EXIT.x) <= 13 && this.room.point.y >= ROOM_EXIT.y - 13
   }
 
-  private syncTarget() {
+  private syncTarget(time?: number) {
+    // Interaction targets only need pixel-scale responsiveness. Rescanning the
+    // full target list every frame allocates dozens of temporary objects; coarse
+    // 4px/150ms keys keep prompts responsive without the garbage churn.
+    if (time !== undefined) {
+      const key = [
+        Math.round(this.s.x / 4), Math.round(this.s.y / 4),
+        this.activePlay, this.transitioning, this.photoMode, this.room?.id ?? '', nearbyInterior(this.s) ?? '',
+      ].join('|')
+      if (key === this.targetScanKey && time - this.targetScanAt < 150) return
+      this.targetScanKey = key
+      this.targetScanAt = time
+    } else this.targetScanKey = ''
     this.target = undefined
     if (!this.activePlay || this.transitioning || this.photoMode || this.room || nearbyInterior(this.s)) return
     this.target = currentTarget(this.s)
@@ -809,7 +889,7 @@ export class ColonyScene extends Phaser.Scene {
       const plot = this.s.plot
       tick(this.s, dt)
       this.objects.syncCampAmbience(this.s)
-      this.syncTarget()
+      this.syncTarget(time)
       if (this.s.plot !== plot) this.refresh()
       this.autosave += dt
       if (this.autosave > 2) {
@@ -901,7 +981,7 @@ export class ColonyScene extends Phaser.Scene {
       const playerLight = lights[lights.length - 1]
       playerLight.x = this.s.x
       playerLight.y = this.s.y - 4
-      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(time / 300)
+      if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(Math.floor(time / 50) * 50 / 300)
       return lights
     }
     const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
@@ -919,7 +999,7 @@ export class ColonyScene extends Phaser.Scene {
     const relay = structureTier(this.s, 'relay')
     if (relay) {
       at(STRUCTURES.relay, 0, -56, 40, 0xff8fc7, 1)
-      at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(time / 300))
+      at(STRUCTURES.relay, 0, -4, 50, 0xbba6d9, .7 + .3 * Math.sin(Math.floor(time / 50) * 50 / 300))
       this.relayPulseLight = lights[lights.length - 1]
     }
     if (this.s.story === 'arkManifest' || this.s.story === 'arkOpen') at(ARK, 0, -37, 78, 0x91e1e3, .9)
@@ -960,20 +1040,35 @@ export class ColonyScene extends Phaser.Scene {
     for (const sprite of this.rippleRings) sprite.setVisible(false)
     this.rainFx.setVisible(raining)
     this.rainGlow.setVisible(raining && dark > .25)
+    const storming = report.kind === 'stormglass'
+    this.dustFx.setVisible(report.kind === 'ember-dust')
+    this.stormFx.setVisible(storming)
+    this.stormGlow.setVisible(storming && dark > .25)
     if (raining) {
-      const width = view.width + 80
-      const height = view.height + 72
-      const drift = still ? 19 : time / 1000 * 128
-      const fall = still ? 31 : time / 1000 * 390
-      for (const [layer, offset, alpha] of [
-        [this.rainFx, 0, .92 * report.intensity],
-        [this.rainGlow, 43, .34 * dark * report.intensity],
-      ] as const) {
-        layer.setPosition(view.left - 40, view.top - 64)
-        layer.setSize(width, height)
-        layer.tilePositionX = -view.left + drift + offset
-        layer.tilePositionY = -view.top + fall + offset * 1.7
-        layer.setAlpha(alpha)
+      const span = 64
+      const cycle = view.height + span
+      this.rainFx.setAlpha(.92 * report.intensity)
+      this.rainGlow.setAlpha(.5 * dark * report.intensity)
+      const count = weatherParticleCount(90, report.intensity, view.width, view.height)
+      const glowCount = Math.ceil(count / 3)
+      for (const [i, bob] of this.rainDrops.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const speed = 340 + hash(i, 2, 302) * 130
+        const drift = speed * .34
+        const fall = still ? hash(i, 3, 303) * cycle : (time / 1000 * speed + hash(i, 3, 303) * cycle) % cycle
+        const x = view.left - 40 + ((hash(i, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        bob.setPosition(Math.round(x), Math.round(view.top - span + fall))
+      }
+      for (const [i, bob] of this.rainGlowDrops.entries()) {
+        bob.setVisible(i < glowCount)
+        if (i >= glowCount) continue
+        const source = i * 3
+        const speed = 340 + hash(source, 2, 302) * 130
+        const drift = speed * .34
+        const fall = still ? hash(source, 3, 303) * cycle : (time / 1000 * speed + hash(source, 3, 303) * cycle) % cycle
+        const x = view.left - 40 + ((hash(source, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
+        bob.setPosition(Math.round(x), Math.round(view.top - span + fall))
       }
       let rippleIndex = 0
       for (let i = 0; i < 8; i++) {
@@ -988,14 +1083,15 @@ export class ColonyScene extends Phaser.Scene {
       }
     } else if (report.kind === 'ember-dust') {
       const count = weatherParticleCount(70, report.intensity, view.width, view.height)
-      for (let i = 0; i < count; i++) {
+      for (const [i, bob] of this.dustBits.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
         const speed = 12 + hash(i, 1, 321) * 26
         const sway = still ? 0 : Math.sin(time / 900 + i) * 6
         const wx = (hash(i, 2, 322) * (view.width + 80) + (still ? hash(i, 7, 327) * 200 : time / 1000 * speed)) % (view.width + 80)
         const x = Math.round(view.left - 40 + wx + sway)
         const y = Math.round(view.top + hash(i, 3, 323) * view.height + (still ? 0 : Math.sin(time / 1300 + i * 2) * 5))
-        const color = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
-        g.fillStyle(color, .3 + .25 * hash(i, 4, 324)).fillRect(x, y, i % 5 === 0 ? 2 : 1, 1)
+        bob.setPosition(x, y)
       }
       if (report.intensity > .6) {
         g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
@@ -1011,17 +1107,27 @@ export class ColonyScene extends Phaser.Scene {
       }
       if (stormglass) {
         const count = weatherParticleCount(55, report.intensity, view.width, view.height)
-        for (let i = 0; i < count; i++) {
+        for (const [i, bob] of this.stormBits.entries()) {
+          bob.setVisible(i < count)
+          if (i >= count) continue
           const speed = 8 + hash(i, 1, 331) * 18
           const sway = still ? 0 : Math.sin(time / 700 + i) * 4
           const wx = (hash(i, 2, 332) * (view.width + 80) + (still ? hash(i, 7, 337) * 160 : time / 1000 * speed)) % (view.width + 80)
           const x = Math.round(view.left - 40 + wx + sway)
           const y = Math.round(view.top + hash(i, 3, 333) * view.height + (still ? 0 : Math.sin(time / 1100 + i * 2) * 4))
-          const cyan = i % 3 === 0
-          const color = cyan ? 0x86f4ff : i % 3 === 1 ? 0xffc069 : 0xe98659
-          const alpha = .34 + .24 * hash(i, 4, 334)
-          g.fillStyle(color, alpha).fillRect(x, y, cyan && i % 9 === 0 ? 3 : 1, 1)
-          if (dark > .25 && cyan) add.fillStyle(color, .18 * dark).fillRect(x, y, 2, 1)
+          bob.setPosition(x, y)
+        }
+        for (const [i, bob] of this.stormGlowBits.entries()) {
+          const source = i * 3
+          bob.setVisible(dark > .25 && source < count)
+          if (dark <= .25 || source >= count) continue
+          const speed = 8 + hash(source, 1, 331) * 18
+          const sway = still ? 0 : Math.sin(time / 700 + source) * 4
+          const wx = (hash(source, 2, 332) * (view.width + 80) + (still ? hash(source, 7, 337) * 160 : time / 1000 * speed)) % (view.width + 80)
+          const x = Math.round(view.left - 40 + wx + sway)
+          const y = Math.round(view.top + hash(source, 3, 333) * view.height + (still ? 0 : Math.sin(time / 1100 + source * 2) * 4))
+          bob.alpha = .18 * dark
+          bob.setPosition(x, y)
         }
       }
     } else for (const aurora of this.auroras) aurora.setVisible(false)
@@ -1090,6 +1196,27 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  private visibleStaticLights(view: Phaser.Geom.Rectangle) {
+    const visible = this.visibleSceneLights
+    visible.length = 0
+    this.sceneLightLookup.clear()
+    const x0 = Math.floor(view.left / LIGHT_CELL)
+    const x1 = Math.floor(view.right / LIGHT_CELL)
+    const y0 = Math.floor(view.top / LIGHT_CELL)
+    const y1 = Math.floor(view.bottom / LIGHT_CELL)
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const cell = this.sceneLightCells.get(x + y * 64)
+      if (!cell) continue
+      for (const light of cell) {
+        if (this.sceneLightLookup.has(light)) continue
+        this.sceneLightLookup.add(light)
+        if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
+          && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visible.push(light)
+      }
+    }
+    return visible
+  }
+
   private effects(time: number) {
     const camera = this.cameras.main
     const view = camera.worldView
@@ -1098,7 +1225,7 @@ export class ColonyScene extends Phaser.Scene {
     const hours = this.s.time / 60
     const lights = this.lightBuffer
     lights.length = 0
-    for (const light of this.sceneLights) lights.push(light)
+    for (const light of this.visibleStaticLights(view)) lights.push(light)
     for (const light of this.dynamicLights(time)) lights.push(light)
     this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
@@ -1193,16 +1320,33 @@ export class ColonyScene extends Phaser.Scene {
 
     const moteDriftX = this.motionReduced() ? 0 : time / 1000 * 3.2
     const moteDriftY = this.motionReduced() ? 0 : time / 1000 * 1.7
-    for (const [layer, offset, alpha] of [
-      [this.motesFx, 0, .58 * Math.max(0, 1 - dark * 1.25)],
-      [this.motesGlow, 37, .34 * dark * (.82 + .18 * Math.sin(time / 800))],
-    ] as const) {
-      layer.setVisible(alpha > .025)
-      layer.setPosition(view.left - 24, view.top - 24)
-      layer.setSize(view.width + 48, view.height + 48)
-      layer.tilePositionX = -view.left + moteDriftX + offset
-      layer.tilePositionY = -view.top + moteDriftY + offset * 1.3
-      layer.setAlpha(alpha)
+    const dustAlpha = .58 * Math.max(0, 1 - dark * 1.25)
+    this.motesFx.setVisible(dustAlpha > .025)
+    this.motesFx.setAlpha(dustAlpha)
+    if (dustAlpha > .025) {
+      const count = weatherParticleCount(60, 1, view.width, view.height)
+      for (const [i, bob] of this.moteDust.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const x = view.left - 12 + ((hash(i, 1, 511) * (view.width + 24) + moteDriftX) % (view.width + 24))
+        const y = view.top - 12 + ((hash(i, 2, 512) * (view.height + 24) + moteDriftY) % (view.height + 24))
+        bob.setPosition(Math.round(x), Math.round(y))
+      }
+    }
+    const glowAlpha = .34 * dark * (.82 + .18 * Math.sin(time / 800))
+    this.motesGlow.setVisible(glowAlpha > .025)
+    this.motesGlow.setAlpha(glowAlpha)
+    if (glowAlpha > .025) {
+      const count = weatherParticleCount(42, 1, view.width, view.height)
+      for (const [i, bob] of this.moteGlows.entries()) {
+        bob.setVisible(i < count)
+        if (i >= count) continue
+        const seed = i + 37
+        const x = view.left - 12 + ((hash(seed, 1, 511) * (view.width + 24) + moteDriftX * 1.4) % (view.width + 24))
+        const y = view.top - 12 + ((hash(seed, 2, 512) * (view.height + 24) + moteDriftY * 1.2) % (view.height + 24))
+        bob.alpha = .25 + .55 * Math.max(0, Math.sin(time / 900 + i * 1.7))
+        bob.setPosition(Math.round(x), Math.round(y))
+      }
     }
 
     const m = this.marker.clear()

@@ -27,6 +27,8 @@ import type { Action, Point, State } from '../systems/state'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
+import { mergeOccupiedCells, occupiedCellsInRegions } from './hudCells'
+import type { CanvasCell } from './hudCells'
 import { APP_VERSION } from '../version'
 
 declare global {
@@ -47,11 +49,26 @@ const pad = (value: number) => String(value).padStart(2, '0')
 
 type Control = { box: Bounds; run(): void }
 type FieldMessage = { text: string; name: string; portrait?: CrewId }
+type HudCell = CanvasCell & {
+  gridX: number
+  gridY: number
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
 
 export class HudScene extends Phaser.Scene implements ColonyUI {
   private colony!: ColonyScene
   private texture?: Phaser.Textures.CanvasTexture
-  private image!: Phaser.GameObjects.Image
+  private cells: HudCell[] = []
+  private gridColumns = 0
+  private cellSize = 16
+  private drawnRegions: Bounds[] = []
+  private vignetteRegions: Bounds[] = []
+  private mesh!: Phaser.GameObjects.Mesh
+  private occupancyKey = ''
+  private hudCoverage = 0
   private map!: HTMLCanvasElement
   private vignette!: HTMLCanvasElement
   private portraits = new Map<CrewId, HTMLCanvasElement>()
@@ -120,7 +137,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
     this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
-    this.image = this.add.image(0, 0, this.texture).setOrigin(0)
+    this.mesh = this.add.mesh(0, 0, this.texture)
+    this.mesh.hideCCW = false
+    this.mesh.setVisible(false)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
@@ -230,9 +249,113 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (pixels > maxPixels) renderScale = Math.max(1, Math.sqrt(maxPixels / (this.layout.w * this.layout.h)))
     this.renderScale = renderScale
     this.texture!.setSize(Math.round(this.layout.w * this.renderScale), Math.round(this.layout.h * this.renderScale))
-    this.image.setDisplaySize(this.layout.w * this.layout.scale, this.layout.h * this.layout.scale)
+    this.rebuildCells()
     this.pressed = -1
     this.paint()
+  }
+
+  private markRegion({ x, y, w, h }: Bounds, padding = 1) {
+    if (w <= 0 || h <= 0) return
+    this.drawnRegions.push({ x: x - padding, y: y - padding, w: w + padding * 2, h: h + padding * 2 })
+  }
+
+  private rebuildCells() {
+    if (!this.texture || !this.layout) return
+    this.cells = []
+    this.occupancyKey = ''
+    const size = this.cellSize
+    for (let y = 0; y < this.layout.h; y += size) {
+      for (let x = 0; x < this.layout.w; x += size) {
+        const x0 = Math.max(0, Math.floor(x * this.renderScale))
+        const y0 = Math.max(0, Math.floor(y * this.renderScale))
+        const x1 = Math.min(this.texture.width, Math.ceil(Math.min(x + size, this.layout.w) * this.renderScale))
+        const y1 = Math.min(this.texture.height, Math.ceil(Math.min(y + size, this.layout.h) * this.renderScale))
+        if (x1 <= x0 || y1 <= y0) continue
+        this.cells.push({
+          x0, y0, x1, y1,
+          gridX: Math.floor(x / size), gridY: Math.floor(y / size),
+          left: x, top: y,
+          right: Math.min(x + size, this.layout.w),
+          bottom: Math.min(y + size, this.layout.h),
+        })
+      }
+    }
+    this.gridColumns = Math.ceil(this.layout.w / size)
+    const { width, height } = this.scale.gameSize
+    this.mesh.setSize(width, height)
+    this.mesh.setOrtho(width, height)
+    this.mesh.setPosition(width / 2, height / 2)
+    this.mesh.clear()
+    this.mesh.setVisible(false)
+  }
+
+  private structuralOccupancyKey() {
+    const hint = this.state ? activeHint(this.state, loadSettings().dismissedHints) : undefined
+    return [
+      this.layout?.w, this.layout?.h, this.renderScale,
+      this.overlay ?? 'play', [...this.collapsedPanels].sort().join(','),
+      this.hudHidden, this.photoMode,
+      this.fieldMessage ? `${this.fieldMessage.name}|${this.fieldMessage.portrait ?? ''}|${this.fieldMessage.text}` : '',
+      Boolean(this.targetText), hint ?? '', this.location ?? '',
+    ].join('|')
+  }
+
+  private updateCellVisibility() {
+    if (!this.texture || !this.cells.length) return
+    const texture = this.texture
+    const centerX = this.mesh.width / 2
+    const centerY = this.mesh.height / 2
+    const scale = this.layout.scale
+    const vertices: number[] = []
+    const uvs: number[] = []
+    const indices: number[] = []
+    const addQuad = (cell: Pick<HudCell, 'x0' | 'y0' | 'x1' | 'y1' | 'left' | 'top' | 'right' | 'bottom'>) => {
+      const base = vertices.length / 2
+      const left = cell.left * scale - centerX
+      const right = cell.right * scale - centerX
+      const top = centerY - cell.top * scale
+      const bottom = centerY - cell.bottom * scale
+      vertices.push(left, top, right, top, left, bottom, right, bottom)
+      const u0 = cell.x0 / texture.width
+      const u1 = cell.x1 / texture.width
+      const v0 = cell.y0 / texture.height
+      const v1 = cell.y1 / texture.height
+      uvs.push(u0, v0, u1, v0, u0, v1, u1, v1)
+      indices.push(base, base + 2, base + 1, base + 2, base + 3, base + 1)
+    }
+
+    // The animated title can place embers anywhere. Keep it as one quad rather
+    // than repeatedly reading back the large canvas; gameplay uses sparse cells.
+    if (this.overlay === 'title') {
+      if (this.occupancyKey === 'title') return
+      this.occupancyKey = 'title'
+      this.hudCoverage = 1
+      this.mesh.clear()
+      addQuad({
+        x0: 0, y0: 0, x1: texture.width, y1: texture.height,
+        left: 0, top: 0, right: this.layout.w, bottom: this.layout.h,
+      })
+      this.mesh.addVertices(vertices, uvs, indices)
+      this.mesh.setVisible(true)
+      return
+    }
+
+    // Gameplay HUD geometry is stable between structural changes. Avoid reading
+    // back the large canvas for every typewriter tick or clock refresh.
+    const structuralKey = this.structuralOccupancyKey()
+    if (structuralKey === this.occupancyKey) return
+    this.occupancyKey = structuralKey
+    const visible = occupiedCellsInRegions(this.cells, this.gridColumns, this.drawnRegions, this.cellSize)
+    this.mesh.clear()
+    const merged = mergeOccupiedCells(this.cells, visible, this.gridColumns)
+    this.hudCoverage = merged.reduce((total, cell) => total + (cell.right - cell.left) * (cell.bottom - cell.top), 0) / (this.layout.w * this.layout.h)
+    for (const cell of merged) addQuad(cell)
+    if (!indices.length) {
+      this.mesh.setVisible(false)
+      return
+    }
+    this.mesh.addVertices(vertices, uvs, indices)
+    this.mesh.setVisible(true)
   }
 
   private hit(pointer: Phaser.Input.Pointer) {
@@ -328,7 +451,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { w, h } = this.layout
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
+    this.drawnRegions = []
     this.ctx.drawImage(this.vignette, 0, 0, w, h)
+    for (const region of this.vignetteRegions) {
+      this.markRegion({ x: region.x * w, y: region.y * h, w: region.w * w, h: region.h * h }, 0)
+    }
     this.controls = []
     if (this.overlay !== 'title' && this.overlay !== 'confirm') {
       this.hud(this.state)
@@ -340,6 +467,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.modal(this.state, this.overlay)
     }
     if (this.focus >= this.controls.length) this.focus = -1
+    this.updateCellVisibility()
     this.texture.refresh()
   }
 
@@ -364,6 +492,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private rect({ x, y, w, h }: Bounds, color: string) {
+    this.markRegion({ x, y, w, h })
     this.ctx.fillStyle = color
     this.ctx.fillRect(x, y, w, h)
   }
@@ -469,6 +598,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private panel(box: Bounds, accent = mint) {
     const { x, y, w, h } = box
+    this.markRegion({ x, y, w: w + 3, h: h + 4 }, 1)
     const cut = Math.min(8, w / 5, h / 3)
     this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(3, 2, 6, .58)')
     this.fillChamfer(box, cut, '#090811')
@@ -497,12 +627,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private accentDiamond(x: number, y: number, color = gold, scale = 1) {
+    this.markRegion({ x: x - 6 * scale, y: y - 5 * scale, w: 12 * scale, h: 10 * scale })
     this.ctx.fillStyle = color
     const widths = [2, 6, 10, 6, 2]
     widths.forEach((width, row) => this.ctx.fillRect(x - width * scale / 2, y - 4 * scale + row * 2 * scale, width * scale, 2 * scale))
   }
 
   private pixelChevron(x: number, y: number, down: boolean, color = muted) {
+    this.markRegion({ x, y, w: 10, h: 10 })
     this.ctx.fillStyle = color
     if (down) for (const [width, row] of [[10, 0], [6, 1], [2, 2]] as const) {
       this.ctx.fillRect(x + (10 - width) / 2, y + row * 3, width, 2)
@@ -547,6 +679,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
     const { x, y, w, h } = box
+    this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
     const cut = Math.min(6, h / 3, w / 5)
     this.fillChamfer({ x: x + 2, y: y + 3, w, h }, cut, 'rgba(3, 2, 7, .48)')
@@ -602,6 +735,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       ctx.strokeStyle = 'rgba(245, 233, 221, .34)'
       ctx.lineWidth = 2
       for (const [x, y, sx, sy] of [[24, 24, 1, 1], [w - 24, 24, -1, 1], [24, h - 24, 1, -1], [w - 24, h - 24, -1, -1]] as const) {
+        this.markRegion({ x: Math.min(x, x + sx * 28) - 2, y: Math.min(y, y + sy * 28) - 2, w: 32, h: 32 })
         ctx.beginPath()
         ctx.moveTo(x, y + sy * 28)
         ctx.lineTo(x, y)
@@ -796,6 +930,41 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     gradient.addColorStop(1, 'rgba(20,12,32,0.42)')
     ctx.fillStyle = gradient
     ctx.fillRect(0, 0, 256, 160)
+
+    // The radial vignette is visually important in the corners, but its very
+    // faint center pixels previously forced the sparse HUD mesh to cover almost
+    // the whole screen. Clamp imperceptible alpha and keep a normalized mask of
+    // the remaining edge cells; scanning this tiny static bitmap once avoids any
+    // runtime readback of the large HUD canvas.
+    const image = ctx.getImageData(0, 0, 256, 160)
+    for (let i = 3; i < image.data.length; i += 4) {
+      if (image.data[i] < 32) image.data[i] = 0
+    }
+    ctx.putImageData(image, 0, 0)
+
+    this.vignetteRegions = []
+    const step = 8
+    for (let y = 0; y < 160; y += step) {
+      let runStart = -1
+      for (let x = 0; x <= 256; x += step) {
+        let occupied = false
+        if (x < 256) {
+          for (let py = y; py < Math.min(y + step, 160) && !occupied; py++) {
+            for (let px = x; px < Math.min(x + step, 256); px++) {
+              if (image.data[(py * 256 + px) * 4 + 3]) {
+                occupied = true
+                break
+              }
+            }
+          }
+        }
+        if (occupied && runStart < 0) runStart = x
+        if (!occupied && runStart >= 0) {
+          this.vignetteRegions.push({ x: runStart / 256, y: y / 160, w: (x - runStart) / 256, h: step / 160 })
+          runStart = -1
+        }
+      }
+    }
     return canvas
   }
 
