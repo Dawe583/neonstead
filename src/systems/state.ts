@@ -1230,6 +1230,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       const east = (settler as { eastReaction?: string }).eastReaction
       const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
       if (east && s.sites[eastSite] === 'recovered') lines.push(east)
+      const mill = (settler as { millReaction?: string }).millReaction
+      if (mill && s.sites.tidemill === 'recovered') lines.push(mill)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')

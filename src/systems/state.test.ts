@@ -2242,6 +2242,10 @@ describe('Campfire story evenings', () => {
     }
     expect([...mira].some(t => t.includes('never once let the light go out'))).toBe(true)
     expect([...tobin].some(t => t.includes('Six wagons of seedstock'))).toBe(true)
+    s.sites.tidemill = 'recovered'
+    const tobin2 = new Set<string>()
+    for (let d = 40; d < 80; d++) { s.day = d; tobin2.add(interact(s, { type: 'settler', id: 'tobin' })) }
+    expect([...tobin2].some(t => t.includes('ground for every crew but its own'))).toBe(true)
     expect([...ila].some(t => t.includes('read and kept before it opens'))).toBe(true)
   })
 
