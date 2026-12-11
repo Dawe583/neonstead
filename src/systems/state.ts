@@ -408,6 +408,17 @@ function milepostAdvice(s: State) {
   return `Caravan drum: ${when}.`
 }
 
+function auroraAdvice(s: State) {
+  if (!s.sites.auroralmirror || s.sites.auroralmirror === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    const dancing = Array.from({ length: 24 }, (_, h) => weatherAt('coast', day, h * 60)).some(w => w.kind === 'aurora')
+    if (!dancing) continue
+    return `Auroral mirror: the sky dances ${offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} days`}.`
+  }
+  return ''
+}
+
 function stormglassAdvice(s: State) {
   if (!s.sites.stormglassspine || s.sites.stormglassspine === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -1437,7 +1448,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const tideAdvice = tidesapAdvice(s)
     const dueAdvice = duewaterAdvice(s)
     const stormAdvice = stormglassAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}`, 'signal')
+    const auroraWindow = auroraAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

@@ -557,6 +557,17 @@ describe('Chapter 01', () => {
     expect(interact(s, { type: 'forecast' })).not.toContain('Duewater bell:')
   })
 
+  it('forecasts auroral mirror windows on the weather planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Auroral mirror:')
+    s.sites.auroralmirror = 'charted'
+    expect(interact(s, { type: 'forecast' })).toContain('Auroral mirror: the sky dances')
+    s.sites.auroralmirror = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Auroral mirror:')
+  })
+
   it('charts the drainage pans when the beached buoy cache is recovered', () => {
     const s = newState()
     s.sites.beachedbuoy = 'charted'
