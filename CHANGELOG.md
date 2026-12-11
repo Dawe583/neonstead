@@ -99,6 +99,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - Typewriter message bodies and the top-bar clock now render as small dynamic text layers instead of forcing full-screen HUD bitmap repaints; a production long-message probe fell from 57 full-HUD repaints in 2.5 seconds to 4 structural repaints across 10 seconds, and renderer smoke guards the typewriter repaint budget.
 - The minimap player diamond now renders as a tiny live overlay instead of forcing walking-position HUD bitmap repaints; structural HUD invalidates only for visible zone, weather and route-preview changes, with zero full-HUD repaints in the warmed same-sector moving production probe.
 - Coastal water and shoreline sparkles now render through pooled texture-frame Bobs, cutting peak dynamic Graphics command-buffer entries in the deterministic coastal neon-rain smoke scene from 1,650 to 114 per frame (-93%); soft lighting masks are stamped at quarter resolution with correctly scaled margins.
+- The planning board forecasts auroral mirror windows up to 14 days ahead.
 - The Auroral Mirror expedition: the first aurora lock—the charge cell drinks only the dancing sky. South-canopy roads close the southern loop.
 - The Sunken Dome expedition: the first weather+inventory compound lock—neon-rain and a living glowseed in the pack.
 - The Drainage Pans expedition: the southern strand's discovery chain—the beached buoy's cache charts the saltern pans.

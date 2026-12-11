@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R102 · Auroral mirror windows on the planning board — completed
+
+**Implemented**
+
+- The weather planning board now scans 14 days ahead for aurora nights on the coast and reports the next mirror-feeding window while the charge cell is charted and unrecovered — completing the advisory pattern for every forecastable lock.
+
 ### R101 · The Auroral Mirror and south-canopy roads — completed
 
 **Implemented**
