@@ -111,6 +111,13 @@ export function crittersFor(zone: Zone, weather: Weather): CritterKind[] {
   return ambientCritters[zone]
 }
 
+const WEATHER_REFERENCE_AREA = 1024 * 648
+
+export function weatherParticleCount(base: number, intensity: number, viewWidth: number, viewHeight: number) {
+  const scale = Math.max(0, viewWidth * viewHeight) / WEATHER_REFERENCE_AREA
+  return Math.max(6, Math.round(base * intensity * scale))
+}
+
 export function decorationLightScale(kind: Weather) {
   if (kind === 'stormglass') return { radius: 1.22, intensity: 1.25 }
   if (kind === 'aurora') return { radius: 1.12, intensity: 1.16 }

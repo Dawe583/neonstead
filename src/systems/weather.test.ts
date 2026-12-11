@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { crittersFor, decorationLightScale, weatherAt } from './weather'
+import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from './weather'
 
 it('cycles biome weather across days with labels and intensity', () => {
   const seen = new Set<string>()
@@ -73,4 +73,13 @@ it('scales decoration glow subtly with deterministic weather', () => {
   expect(decorationLightScale('stormglass').radius).toBeGreaterThan(decorationLightScale('aurora').radius)
   expect(decorationLightScale('ember-dust').intensity).toBeLessThan(1)
   expect(decorationLightScale('neon-rain').radius).toBeLessThanOrEqual(1)
+})
+
+it('keeps weather particle density constant across camera view sizes', () => {
+  expect(weatherParticleCount(90, 1, 1024, 648)).toBe(90)
+  expect(weatherParticleCount(90, .7, 1024, 648)).toBe(63)
+  const small = weatherParticleCount(90, 1, 640, 357)
+  expect(small).toBeLessThan(35)
+  expect(small / 90).toBeCloseTo((640 * 357) / (1024 * 648), 1)
+  expect(weatherParticleCount(90, .1, 100, 100)).toBe(6)
 })

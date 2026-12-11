@@ -395,6 +395,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 212: Add compact route marker legend
 - [x] Task 213: Verify legend rendering and complete docs/CI
 
+### Phase 49: Native frame pacing and effect batching
+
+- [x] Task 214: Remove redundant frame pacing skips
+- [x] Task 215: Scale and sparse-out dynamic effect particles
+- [x] Task 216: Guard frame and effect budgets in renderer smoke
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
