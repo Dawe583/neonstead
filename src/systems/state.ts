@@ -595,6 +595,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'heliograph') return hours >= 5.5 && hours < 12 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust'
   if (id === 'bloomvault') return s.nurseryPaired && s.plotPaired
   if (id === 'terminus') return structureTier(s, 'maglev') >= 3 || (s.structures.includes('maglev') && s.maglevRideDay === s.day)
+  if (id === 'viaduct') return s.maglevRideDay > 0
   return true
 }
 

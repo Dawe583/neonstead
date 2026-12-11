@@ -81,6 +81,11 @@ export const SITES = {
     log: { x: 42, y: 157, name: 'Read the bloomvault seed ledger', text: 'BLOOMVAULT SEED CIPHER: the vault does not count stored harvests; it listens for living charge. “Bring no basket. Keep one Emberroot dust-paired in the nursery and one Lumenleaf rain-paired in the colony bed. While both still grow, the cipher opens.”' },
     cache: { x: 37, y: 159, loot: { crop: 2, emberRoot: 1 }, text: 'Two tonic leaf bundles and a living Emberroot cutting rest inside a moss-sealed cipher drawer.' },
   },
+  viaduct: {
+    zone: 'ruins', x: 21, y: 30, name: 'Hollow Viaduct',
+    log: { x: 18, y: 30, name: 'Read the viaduct inspection plate', text: 'HOLLOW VIADUCT: the old service arches still carry the west road over the Glassline. Inspectors rode the capsule with a mirror lamp and marked what only motion reveals. “The inspection hatch beneath the arches is invisible from the ground. You have to read it from the moving line.”' },
+    cache: { x: 22, y: 31, loot: { alloy: 2, circuit: 1 }, text: 'Inside the hollow arch, a line-inspector’s mirror lamp, two alloy braces and one sealed coil wait in a dust-dry inspection hatch.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
@@ -117,6 +122,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   terminus: {
     closed: 'The platform drawer listens for the line’s hum and hears nothing. The departure slate says a settlement maglev station must power the line today—or a master station must keep its pilot signal burning.',
     hint: 'Hint: the departure slate is the clue source; ride the colony maglev line today, or raise the station to tier III.',
+  },
+  viaduct: {
+    closed: 'The inspection hatch is a flush seam in the arch brickwork — invisible from the ground. The plate says only a rider on the moving line can read where it sits.',
+    hint: 'Hint: the inspection plate is the clue source; ride the colony maglev line once, then return.',
   },
   bloomvault: {
     closed: 'The cipher drawer stays moss-sealed. The seed ledger says it listens for two living charges at once: a dust-paired Emberroot still growing in the nursery and a rain-paired Lumenleaf still growing in the colony bed.',
