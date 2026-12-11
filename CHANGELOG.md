@@ -113,6 +113,7 @@ All notable player-facing changes are documented here. This project uses semanti
 - The Surveyor's Lodge is now enterable: chart table, telescope corner and a bunk to sleep in—every colony structure has an interior.
 - The Maglev Station is now enterable: benches, timetable board, line console and an indoor sweep station.
 - Frontier campfire stories: recovering strand expeditions adds their stories to the campfire rotation.
+- Crew campfire stories: recruited crew join the evening rotation with their own road stories.
 - Fixed: the auroral mirror now reads strand weather after the zone split.
 - Crew strand affinities: Nova, Lyra, Kael and Jax have personal moments at the southern caches.
 - Saltstrand Flats: the southern strand becomes the sixth zone—own palette, weather, critters, minimap identity and a fast-travel stop.

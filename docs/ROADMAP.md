@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R112 · Crew campfire stories — completed
+
+**Implemented**
+
+- The campfire becomes a full community space: recruited crew members join the evening story rotation — Lyra on lantern-light cartography, Nova on her grandmother's numbered nursery rows, Kael on the three screws of attention, Jax on reading storms in taut rope. Verified the strand expedition visuals against the new zone palette in production screenshots while at it — no contrast fixes needed.
+
 ### R111 · Crew strand affinities — completed
 
 **Implemented**
