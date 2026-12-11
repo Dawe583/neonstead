@@ -6,6 +6,7 @@ import { bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './ligh
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
 const LIGHT_UPSCALE = 2
+const SHADE_MARGIN = 8
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -63,6 +64,10 @@ export class Lighting {
   private daylightLightBuffer: Light[] = []
   private shadeKey = ''
   private bloomKey = ''
+  private shadeDrawLeft = 0
+  private shadeDrawTop = 0
+  private lightIds = new WeakMap<Light, number>()
+  private nextLightId = 1
   private size = ''
   darkness = 0
 
@@ -77,8 +82,8 @@ export class Lighting {
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
-    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + 2
-    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + 2
+    const w = Math.ceil(camera.displayWidth / LIGHT_UPSCALE) + SHADE_MARGIN
+    const h = Math.ceil(camera.displayHeight / LIGHT_UPSCALE) + SHADE_MARGIN
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
@@ -86,6 +91,7 @@ export class Lighting {
     this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
       .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
     this.layer.add(this.shade)
+    this.shadeKey = ''
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -93,8 +99,8 @@ export class Lighting {
     this.darkness = darkness
     if (!this.shade) return
     const view = camera.worldView
-    const ox = Math.round(view.left) - 1
-    const oy = Math.round(view.top) - 1
+    const ox = Math.round(view.left) - SHADE_MARGIN
+    const oy = Math.round(view.top) - SHADE_MARGIN
     const visibleLights = this.visibleLightBuffer
     visibleLights.length = 0
     for (const light of lights) {
@@ -114,14 +120,24 @@ export class Lighting {
       // are stationary; this avoids most framebuffer work in two out of three frames.
       let lightHash = 0
       for (const light of visibleLights) {
-        lightHash = (lightHash * 31 + Math.round(light.x * 2)) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.y * 2)) >>> 0
+        let id = this.lightIds.get(light)
+        if (!id) {
+          id = this.nextLightId++
+          this.lightIds.set(light, id)
+        }
+        lightHash = (lightHash * 31 + id) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.x / 4)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.y / 4)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.intensity * 100)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
-      const key = [ox, oy, view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
-      if (key !== this.shadeKey) {
+      const key = [view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
+      const recenter = Math.abs(view.left - this.shadeDrawLeft) >= SHADE_MARGIN - 1 || Math.abs(view.top - this.shadeDrawTop) >= SHADE_MARGIN - 1
+      if (key !== this.shadeKey || recenter) {
         this.shadeKey = key
+        this.shadeDrawLeft = view.left
+        this.shadeDrawTop = view.top
+        this.shade.setPosition(camera.width / 2, camera.height / 2)
         this.shade.clear()
         if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
         if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
@@ -138,6 +154,14 @@ export class Lighting {
           this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
         }
         this.shade.endDraw(true)
+      } else {
+        // Reuse the previous mask while camera movement stays inside its margin.
+        // Counter-translating the screen-space texture keeps the soft light holes
+        // exactly world-aligned without redrawing and flushing the target per frame.
+        this.shade.setPosition(
+          camera.width / 2 - (view.left - this.shadeDrawLeft),
+          camera.height / 2 - (view.top - this.shadeDrawTop),
+        )
       }
     } else this.shadeKey = ''
 
