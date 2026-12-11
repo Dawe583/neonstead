@@ -95,8 +95,13 @@ export function journalEntries(s: State): JournalEntry[] {
     tidewell: 'The receiver lens reads only a charged sky. An aurora is enough, and rare stormglass writes the pattern even more clearly.',
     heliograph: 'The mirror drawer reads only first light crossing ember dust. Clear dawn shows nothing, and afternoon glare blinds the pattern.',
     bloomvault: 'The cipher listens for two living crop charges at once: a dust-paired Emberroot still growing in the nursery and a rain-paired Lumenleaf still growing in the colony bed. Harvest either one and the pattern collapses.',
+    viaduct: 'The inspection shaft under the Hollow Viaduct was never visible from the ground. Only a moving capsule window reads the service markings stamped across its face.',
+    eastreach: 'The crew only ever opened the Eastreach crate when the buffer-stop lamp was lit against the dark: a narrow dusk window before the last lamps went out.',
+    tidepools: 'A hundred shell mirrors hide the right one. The mirror ledger kept elsewhere names which shell in which pool — the ledger, not the pools, holds the answer.',
+    mirrorcrag: 'Every mirror on the crag tilts at a different hour, but at true midday they agree together for a few hours — the lectern pattern only resolves in that overlap.',
+    overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'overlook'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,
