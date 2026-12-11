@@ -21,6 +21,7 @@ import type { InputAction } from '../systems/input'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
+import { capsulePose } from '../systems/maglev'
 import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from '../systems/weather'
@@ -127,6 +128,8 @@ export class ColonyScene extends Phaser.Scene {
   private waterSparkles: Phaser.GameObjects.Bob[] = []
   private waterGlowSparkles: Phaser.GameObjects.Bob[] = []
   private shoreSparkles: Phaser.GameObjects.Bob[] = []
+  private capsule!: Phaser.GameObjects.Image
+  private capsuleGlow!: Phaser.GameObjects.Image
   private critterFx!: Phaser.GameObjects.Blitter
   private critterGlow!: Phaser.GameObjects.Blitter
   private critterBobs: Phaser.GameObjects.Bob[] = []
@@ -364,6 +367,17 @@ export class ColonyScene extends Phaser.Scene {
       this.particleBobs.push(this.particleFx.create(0, 0, 'pixel', false))
       this.particleGlowBobs.push(this.particleGlow.create(0, 0, 'pixel', false))
     }
+    const capsuleKey = paint(this, 'maglev-capsule', 14, 7, 7, 3, (r) => {
+      r(0x3a3050, 1, 1, 12, 5)
+      r(0x584a78, 2, 0, 10, 7, .9)
+      r(0x76d8e0, 3, 2, 6, 2)
+      r(0xb9a6ff, 10, 2, 2, 2)
+      r(0xff8fb0, 0, 2, 1, 3)
+      r(0x241f30, 2, 5, 10, 1, .8)
+    }, { outline: false })
+    this.capsule = this.add.image(0, 0, capsuleKey).setVisible(false)
+    this.capsuleGlow = this.add.image(0, 0, capsuleKey).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.5).setVisible(false)
+
     this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
     this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 55; i++) {
@@ -988,6 +1002,7 @@ export class ColonyScene extends Phaser.Scene {
     } else {
       this.cull()
       this.effects(time)
+      this.updateCapsule(time)
     }
   }
 
@@ -1243,6 +1258,29 @@ export class ColonyScene extends Phaser.Scene {
     bob.alpha = alpha
     bob.tint = tint
     bob.setVisible(true)
+  }
+
+  private updateCapsule(time: number) {
+    const powered = this.s.structures.includes('maglev')
+    if (!powered || this.motionReduced()) {
+      this.capsule.setVisible(false)
+      this.capsuleGlow.setVisible(false)
+      return
+    }
+    const pose = capsulePose(time / 1000)
+    const view = this.cameras.main.worldView
+    const visible = pose.x > view.left - 32 && pose.x < view.right + 32 && pose.y > view.top - 32 && pose.y < view.bottom + 32
+    this.capsule.setVisible(visible)
+    this.capsuleGlow.setVisible(visible)
+    if (!visible) return
+    this.capsule.setPosition(Math.round(pose.x), Math.round(pose.y - 2))
+    this.capsule.setAngle(pose.angle)
+    this.capsule.setDepth(pose.y + 4)
+    const bob = pose.moving ? Math.sin(time / 90) * .6 : 0
+    this.capsuleGlow.setPosition(Math.round(pose.x), Math.round(pose.y - 2 + bob))
+    this.capsuleGlow.setAngle(pose.angle)
+    this.capsuleGlow.setDepth(9200)
+    this.capsuleGlow.setAlpha(pose.moving ? .5 : .3)
   }
 
   private finishParticles() {

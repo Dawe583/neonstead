@@ -949,6 +949,15 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Additional maglev stops as the first true multi-sector maps.
 
+### R54 · Maglev capsule — completed
+
+**Goal:** make the powered line feel alive instead of static infrastructure.
+
+**Implemented**
+
+- A violet capsule glides the line on a deterministic schedule: docked at the colony station, a slow glide west to the terminus, a dwell, and the return leg. Corners follow the rail path exactly.
+- The capsule is a single batched-cost image with an additive glow, hidden when powered down, off-screen or in reduced-motion mode — effectively free per frame.
+
 ### R53 · Visible maglev rail line — completed
 
 **Goal:** make the western line readable in the world instead of implied by the ride mechanic.

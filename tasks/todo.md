@@ -2081,3 +2081,14 @@ Ride targets sit at the colony platform end and the terminus platform. Tier I co
 ### Task 259: Powered line glow — completed
 
 Building the colony Maglev Station now wakes four small cyan pulsing lights along the rail at night, so the line visibly answers the station without any dynamic ground repaint.
+
+
+## Phase 62 completion notes
+
+### Task 260: Capsule schedule — completed
+
+`capsulePose` in `src/systems/maglev.ts` parametrises the line by arc length: dwell at the colony, outbound glide to the terminus, dwell, inbound return. Unit tests pin docking positions, corner-following motion, the full period and determinism.
+
+### Task 261: Capsule rendering — completed
+
+A single generated-texture image plus one additive copy, repositioned per frame from the deterministic pose. Verified in the production build: the capsule glides westbound along the horizontal line, turns onto the vertical drop and reaches the terminus.
