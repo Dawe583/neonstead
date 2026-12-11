@@ -221,6 +221,11 @@ export const SITES = {
     log: { x: 147, y: 238, name: 'Read the tally-master\'s credo', text: 'THE COUNTING HOUSE: deep in the southern pans stands the saltern\'s counting house, where the harvest was weighed in caravan weeks because no other calendar survived the retreat. The tally-master\'s credo is nailed inside the door frame: "The count is a living thing and rusts in unpracticed hands. The door reads the drum\'s due days, and it opens only for a counter who keeps counts of their own—bring me a chartkeeper whose living is the count, or do not knock."' },
     cache: { x: 153, y: 242, loot: { alloy: 2, circuit: 1, crop: 1 }, text: 'In the counting house strongbox, weighed and entered in a ledger no rust ever reached: two alloy bands, one circuit spool and a waxed lumenleaf ration—the tally-master\'s final balance, paid to a counter the drum still counts for.' },
   },
+  pumphouse: {
+    zone: 'strand', x: 76, y: 246, name: 'The Pump House',
+    log: { x: 73, y: 244, name: 'Read the pump-keeper\'s roster', text: 'THE PUMP HOUSE: the tide pumps that drained the first pans, crewed only at first light because the brine was calmest before the wind rose. The pump-keeper\'s roster is bolted to the flywheel housing: "The brake sets hard as soon as the sun is up—an hour past dawn and no hand alive can free it. And the flywheel is no landsman\'s machine: bring a mechanic who knows brine-crusted bearings, come with the first light, or do not come at all."' },
+    cache: { x: 79, y: 248, loot: { alloy: 2, seed: 1, circuit: 1 }, text: 'In the flywheel housing, greased against a century of brine: two alloy bands, a glowseed in a pump-keeper\'s wrap and one circuit spool—the morning shift\'s last pay, banked for whoever frees the brake at first light.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -334,6 +339,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   countinghouse: {
     closed: 'The counting house door reads the air and finds nothing: no drum-due day, no keeper of counts at your shoulder. The tally-master\'s credo is explicit about both.',
     hint: 'Hint: the credo is the clue source; return on a caravan due day with a chartkeeper in your crew—Lyra keeps counts for a living.',
+  },
+  pumphouse: {
+    closed: 'The pump brake will not free. The roster is explicit: the brake sets hard an hour past dawn, and the flywheel is no landsman\'s machine.',
+    hint: 'Hint: the roster is the clue source; come at first light (5:30–8:00) with a mechanic in your crew—Kael knows brine-crusted bearings.',
   },
 }
 

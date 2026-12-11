@@ -756,6 +756,10 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const hours = s.time / 60
     return hours >= 17 && hours < 19.5 && s.day >= 3 && (s.day - 3) % 7 === 0
   }
+  if (id === 'pumphouse') {
+    const hours = s.time / 60
+    return hours >= 5.5 && hours < 8 && hasCrew(s, 'kael')
+  }
   if (id === 'countinghouse') return hasCrew(s, 'lyra') && s.day >= 3 && (s.day - 3) % 7 === 0
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
@@ -1048,6 +1052,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'sunkendome' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
     if (a.id === 'beachedbuoy' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'drainagepans' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'pumphouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     let toll = ''
     if (a.id === 'tollgate') {
