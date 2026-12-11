@@ -2062,6 +2062,26 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('saltern'))).toBe(true)
   })
 
+  it('surfaces countinghouse and pumphouse epilogue lines for Lyra and Kael', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.crew.lyra = 0
+    s.crew.kael = 0
+    s.crew.nova = 0
+    s.crew.jax = 0
+    s.sites.countinghouse = 'recovered'
+    s.sites.pumphouse = 'recovered'
+    const lyraLines = new Set<string>()
+    const kaelLines = new Set<string>()
+    for (let d = 0; d < 40; d++) {
+      s.day = d
+      lyraLines.add(interact(s, { type: 'crew', id: 'lyra' }))
+      kaelLines.add(interact(s, { type: 'crew', id: 'kael' }))
+    }
+    expect([...lyraLines].some(t => t.includes('balanced to the gram'))).toBe(true)
+    expect([...kaelLines].some(t => t.includes('only frees at first light'))).toBe(true)
+  })
+
   it('adds east-frontier campfire stories to the rotation as east caches are recovered', () => {
     const s = newState()
     s.story = 'epilogue'

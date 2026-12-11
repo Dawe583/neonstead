@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R132 · Counting house and pump house crew epilogues — completed
+
+**Implemented**
+
+- Lyra and Kael gain epilogue lines for their practice sites: Lyra on the tally-masters' mistake-free ledger ("a true count is its own kind of map"), Kael on the brake that only frees at first light ("none of them ever asked me to be patient before").
+
 ### R131 · Strandwarden due-day advisory — completed
 
 **Implemented**
