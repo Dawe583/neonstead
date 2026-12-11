@@ -71,6 +71,19 @@ describe('Chapter 01', () => {
     expect(structureTier(s, 'maglev')).toBe(1)
   })
 
+  it('locks the maglev terminus cache behind the powered line', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'terminus')).toBe(false)
+    s.structures.push('maglev')
+    expect(cacheLockOpen(s, 'terminus')).toBe(false)
+    s.maglevRideDay = s.day
+    expect(cacheLockOpen(s, 'terminus')).toBe(true)
+    s.maglevRideDay = 0
+    expect(cacheLockOpen(s, 'terminus')).toBe(false)
+    s.upgrades.maglev = 3
+    expect(cacheLockOpen(s, 'terminus')).toBe(true)
+  })
+
   it('awards and spends skill points only on level gain', () => {
     const s = newState()
     expect(spendSkill(s)).toBe(false)
@@ -2448,6 +2461,10 @@ describe('Landmark expeditions', () => {
     if (id === 'bloomvault') {
       s.nurseryPaired = true
       s.plotPaired = true
+    }
+    if (id === 'terminus') {
+      s.structures.push('maglev')
+      s.maglevRideDay = s.day
     }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!
