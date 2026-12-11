@@ -949,6 +949,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Additional maglev stops as the first true multi-sector maps.
 
+### R56 · Dust-jam line maintenance — completed
+
+**Goal:** tie the maglev line into the weather logic so it needs occasional care, not just construction.
+
+**Implemented**
+
+- Ember-dust dawns jam the powered line: freight stalls and rides take +10 minutes while the capsule pushes through drifts. Save v27 migrates `maglevJammed`.
+- Sweeping the rail bed at the colony station (15 minutes, +5 XP) clears the jam; the sweep target only appears while the line is jammed.
+- Dawn feedback names the jam so the stalled freight is attributable.
+
 ### R55 · Maglev freight logistics — completed
 
 **Goal:** give the powered line a persistent economic role, not just transport.

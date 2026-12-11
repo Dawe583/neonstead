@@ -151,6 +151,7 @@ const en = {
   'production.propagatedGlowseed': '+1 propagated Glowseed',
   'production.signalNetwork': '+1 Alloy from the Signal Hive network',
   'production.maglevFreight': '+1 Alloy hauled in by the maglev line',
+  'production.maglevJam': 'Dust drifts jam the maglev line — freight stalls until you sweep the rail bed',
   'production.maglevFreightCircuit': '+1 Circuit inspection crate from the maglev line',
   'production.sporeNetwork': '+1 Lumenleaf from the Sporeloom network',
   'production.tideNetwork': '+1 Circuit from the Tidewell network',
