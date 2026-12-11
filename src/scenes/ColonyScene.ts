@@ -101,6 +101,7 @@ export class ColonyScene extends Phaser.Scene {
   private objects!: ObjectLayer
   private expedition!: Phaser.GameObjects.Graphics
   private expeditionBaked?: Phaser.GameObjects.RenderTexture
+  private expeditionBakeKey = ''
   private records!: Phaser.GameObjects.Graphics
   private ark!: Phaser.GameObjects.Graphics
   private arkBaked?: Phaser.GameObjects.RenderTexture
@@ -834,6 +835,9 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private bakeExpeditionArt() {
+    const key = Object.values(this.s.sites).join(',')
+    if (this.expeditionBaked && this.expeditionBakeKey === key) return
+    this.expeditionBakeKey = key
     let baked = this.expeditionBaked
     if (!baked) {
       baked = this.add.renderTexture(0, 0, WIDTH * TILE, HEIGHT * TILE).setOrigin(0).setDepth(-4)
