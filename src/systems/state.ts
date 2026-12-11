@@ -681,6 +681,10 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const read = s.logDays[id]
     return typeof read === 'number' && s.day >= read + 3
   }
+  if (id === 'gloamlamp') {
+    const hours = s.time / 60
+    return hours >= 17 && hours < 19.5 && s.inventory.crop >= 1
+  }
   if (id === 'stormglassspine') return weatherAt('coast', s.day, s.time).kind === 'stormglass'
   if (id === 'riggersroost') return weatherAt('coast', s.day, s.time).kind === 'neon-rain' && hasCrew(s, 'jax')
   if (id === 'canopylattice') return s.calibratedDay === s.day

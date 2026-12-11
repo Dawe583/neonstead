@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R95 · Gloamlamp Anchorage — completed
+
+**Goal:** close out the deduction grid with the last unused compound plane.
+
+**Implemented**
+
+- **Gloamlamp Anchorage** (coast shore): first **time+inventory compound lock** — the oil vault opens only at the gloaming hour (dusk, 17:00–19:30) while carrying living lumenleaf: the lamp reads the oil you carry, not the oil you promise. Custom pixel art (fluted lamp standard with glass reservoir, press wheel, oil pot and vault), signal light, casebook clue, lock tests. Every deduction dimension pair in the design grid is now represented somewhere on the frontier.
+
 ### R94 · Stormglass Spine — completed
 
 **Goal:** make the rarest weather a deduction input, not just a light show.
