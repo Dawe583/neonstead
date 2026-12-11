@@ -398,6 +398,13 @@ function maglevDustAdvice(s: State) {
   return ''
 }
 
+function milepostAdvice(s: State) {
+  if (!s.sites.milepost || s.sites.milepost === 'recovered') return ''
+  const delta = ((3 - s.day) % 7 + 7) % 7
+  const when = delta === 0 ? 'due today' : delta === 1 ? 'due tomorrow' : `due in ${delta} days`
+  return `Caravan drum: ${when}.`
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -1281,7 +1288,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const patternAdvice = grandPatternAdvice(s)
     const dustAdvice = dustglassAdvice(s)
     const railAdvice = maglevDustAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}`, 'signal')
+    const drumAdvice = milepostAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

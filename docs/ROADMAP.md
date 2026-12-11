@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R72 · Caravan drum advisory — completed
+
+**Goal:** make the calendar lock plannable.
+
+**Implemented**
+
+- The weather planning board now prints `Caravan drum: due today / tomorrow / in N days` while the milepost cache is charted and unrecovered — the calendar deduction becomes schedulable at a glance.
+
 ### R71 · Milepost Seven — completed
 
 **Goal:** a new deduction type — the calendar itself.
