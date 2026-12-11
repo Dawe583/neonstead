@@ -200,6 +200,16 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+  if (s.railArcDay) {
+    entries.push({
+      id: 'clue-rail-arc',
+      kind: 'clue',
+      title: 'Circuit rider',
+      meta: 'Scanner casebook',
+      body: 'Every lock on the old glassline arc has answered: viaduct, halt, switchtower, tithehouse, milepost, keeper’s vault and the wainwright’s box. The line reads you as a circuit rider—the kind of traveler it was built to carry.',
+    })
+  }
+
   if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
     && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault'] as const).every(id => s.sites[id])) {
     entries.push({

@@ -59,6 +59,7 @@ export type State = {
   maglevJammed: boolean
   tithedDay: number
   logTrail: string[]
+  railArcDay: number
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -77,7 +78,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 29
+export const SAVE_VERSION = 30
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -87,7 +88,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], railArcDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -853,7 +854,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     if (a.id === 'keepermark' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
     reward(s, 30)
-    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + bonus, 'salvage')
+    let completion = ''
+    const railArcSites = ['viaduct', 'eastreach', 'switchtower', 'tithehouse', 'milepost', 'keepermark', 'wainwright'] as const
+    if (!s.railArcDay && railArcSites.every(id => s.sites[id] === 'recovered')) {
+      s.railArcDay = s.day
+      reward(s, 50)
+      completion = ' Every lock on the old line has now answered you—the frontier reads you as a circuit rider. +50 XP.'
+    }
+    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + bonus + completion, 'salvage')
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
@@ -1696,6 +1704,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   28: state => {
     state.logTrail = Array.isArray(state.logTrail) ? state.logTrail : []
+  },
+  29: state => {
+    state.railArcDay = typeof state.railArcDay === 'number' ? state.railArcDay : 0
   },
 }
 
