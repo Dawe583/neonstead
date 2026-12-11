@@ -127,6 +127,7 @@ export function expeditionSignalLights(s: State) {
     seedstock: siteLight('seedstock', -28, -12, 24, 0xd8a86a, .35),
     strandwarden: siteLight('strandwarden', 26, -26, 26, 0xffe8a8, .4),
     lightstair: siteLight('lightstair', 37, -52, 40, 0xffe8a8, .5),
+    duneanchor: siteLight('duneanchor', 0, -10, 24, 0xe8a86a, .4),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),
     eelgrasslamp: siteLight('eelgrasslamp', 0, -26, 30, 0x6ae8c8, .45),

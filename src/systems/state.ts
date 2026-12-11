@@ -493,6 +493,22 @@ function raincatchAdvice(s: State) {
   return ''
 }
 
+function duneanchorAdvice(s: State) {
+  if (!s.sites.duneanchor || s.sites.duneanchor === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    for (const hours of [8, 12, 16, 20]) {
+      if (weatherAt('dunes', day, hours * 60).kind !== 'ember-dust') continue
+      if (offset === 0 && s.time >= hours * 60) continue
+      const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `in ${offset} days`
+      return (s.inventory.alloy ?? 0) >= 1
+        ? `Dune anchor: ember-dust on the dunes ${when}—your storm due is in the pack.`
+        : `Dune anchor: ember-dust on the dunes ${when}, but the stone wants its storm due—carry alloy.`
+    }
+  }
+  return ''
+}
+
 function strandwardenAdvice(s: State) {
   if (!s.sites.strandwarden || s.sites.strandwarden === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -826,6 +842,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'duneanchor') return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && s.inventory.alloy >= 1
   if (id === 'raincatch') return weatherAt('dunes', s.day, s.time).kind === 'neon-rain'
   if (id === 'strandwarden') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.crop >= 1
   if (id === 'seedstock') return hasCrew(s, 'nova') && s.inventory.seed >= 1
@@ -1142,6 +1159,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'tidemill') {
       s.inventory.alloy -= 1
       toll = ' The wheel keeps one alloy weight, exact as the wheelbook promised.'
+    }
+    if (a.id === 'duneanchor') {
+      s.inventory.alloy -= 1
+      toll = ' The anchor stone keeps one alloy weight, exact as the mooring log promised.'
     }
     reward(s, 30)
     let chain = ''
@@ -1635,12 +1656,13 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const restAdvice = caravanrestAdvice(s)
     const countAdvice = countinghouseAdvice(s)
     const wardenAdvice = strandwardenAdvice(s)
+    const anchorAdvice = duneanchorAdvice(s)
     const rainAdvice2 = raincatchAdvice(s)
     const eelAdvice = eelgrassAdvice(s)
     const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
