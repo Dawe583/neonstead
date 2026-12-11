@@ -105,6 +105,25 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'eastreach')).toBe(false)
   })
 
+  it('chains the fossil tidepools cache behind the mirrorlight crag record', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'tidepools')).toBe(false)
+    s.sites.mirrorcrag = 'charted'
+    expect(cacheLockOpen(s, 'tidepools')).toBe(true)
+    s.sites.mirrorcrag = 'recovered'
+    expect(cacheLockOpen(s, 'tidepools')).toBe(true)
+  })
+
+  it('aligns the mirrorlight crag cache only at midday', () => {
+    const s = newState()
+    s.time = 8 * 60
+    expect(cacheLockOpen(s, 'mirrorcrag')).toBe(false)
+    s.time = 12 * 60
+    expect(cacheLockOpen(s, 'mirrorcrag')).toBe(true)
+    s.time = 15 * 60
+    expect(cacheLockOpen(s, 'mirrorcrag')).toBe(false)
+  })
+
   it('rides the eastern maglev between the colony and eastreach halt', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2647,6 +2666,12 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'eastreach') {
       s.time = 18 * 60
+    }
+    if (id === 'mirrorcrag') {
+      s.time = 12 * 60
+    }
+    if (id === 'tidepools') {
+      s.sites.mirrorcrag = 'charted'
     }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!

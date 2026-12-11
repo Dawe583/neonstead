@@ -948,6 +948,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R59 · Twin frontier — Fossil Tidepools and Mirrorlight Crag — completed
+
+**Goal:** introduce cross-site deduction — caches that depend on other expeditions, not just weather or time.
+
+**Implemented**
+
+- Two new far-southeast coast expeditions: the terraced **Fossil Tidepools** and the sun-facing **Mirrorlight Crag** shelf with survey mirrors.
+- Cross-site cache chain: the tidepools fossil hollow is indistinguishable without the crag's mirror ledger — the cache only answers once Mirrorlight Crag is charted.
+- The crag's own cache introduces midday alignment: it opens only between 10:00 and 14:00, when every mirror face agrees.
+
 ### R58 · Eastern line extension — completed
 
 **Goal:** extend the maglev fantasy east and open the dunes frontier by rail.

@@ -505,6 +505,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 268: Eastreach Halt expedition with the dusk-locked cache
 - [x] Task 269: Pairwise east ride logic and the full-line capsule schedule
 
+### Phase 67: Twin frontier
+
+- [x] Task 270: Fossil Tidepools with the cross-site cache chain behind Mirrorlight Crag
+- [x] Task 271: Mirrorlight Crag with the midday mirror alignment cache
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

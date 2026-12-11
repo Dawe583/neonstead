@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -96,6 +96,54 @@ function station(r: Ink) {
   r(0xa48bad, -89, 24, 20, 2)
   r(0xb8768c, -87, 19, 3, 8)
   lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function tidepools(r: Ink) {
+  // terraced fossil pools stepping down toward the water
+  for (const [ty, tw] of [[-26, 84], [-14, 100], [-2, 116]] as const) {
+    r(dark, -tw / 2, ty, tw, 10)
+    r(0x5c6a62, -tw / 2 + 1, ty + 1, tw - 2, 8)
+    r(0x3a4a52, -tw / 2 + 4, ty + 3, tw - 8, 4)
+    r(0x8ad8c8, -tw / 2 + 4, ty + 3, tw - 8, 1, .8)
+  }
+  // fossil shell arcs embedded in the terraces
+  for (const [fx, fy] of [[-28, -24], [12, -13], [-8, -1], [30, -25]] as const) {
+    r(0xd8e8dc, fx, fy, 6, 4)
+    r(0x5c6a62, fx + 1, fy + 1, 4, 2)
+    r(0xd8e8dc, fx + 1, fy, 1, 1)
+  }
+  // survey placard post
+  r(dark, -46, -30, 3, 22)
+  r(0x6a5a44, -45, -29, 1, 20)
+  r(dark, -52, -34, 14, 8)
+  r(0x7a6a52, -51, -33, 12, 6)
+  r(0x8ad8c8, -49, -32, 8, 1)
+}
+
+function mirrorcrag(r: Ink) {
+  // sun-facing crag shelf studded with survey mirrors
+  r(dark, -40, -40, 80, 34)
+  r(0x6a6258, -38, -38, 76, 30)
+  r(0x8a8274, -37, -37, 74, 3)
+  r(0x4a443c, -38, -14, 76, 6)
+  // tilted mirror faces catching the sun
+  for (const [mx, my] of [[-28, -30], [-6, -34], [18, -28], [32, -33]] as const) {
+    r(dark, mx, my, 10, 8)
+    r(0xc8ccd8, mx + 1, my + 1, 8, 5)
+    r(0xffffff, mx + 2, my + 1, 5, 1)
+    r(0xf2e4b8, mx + 2, my + 2, 3, 2, .8)
+    r(0x4a443c, mx + 3, my + 6, 3, 6)
+  }
+  // ledger lectern
+  r(dark, -4, -14, 12, 10)
+  r(0x6a5a44, -3, -13, 10, 8)
+  r(0xd8e0e8, -1, -12, 6, 4)
+  r(0xf2e4b8, 0, -11, 4, 1)
+  // crumbled base rocks
+  for (const [bx, by] of [[-34, -4], [-12, -2], [22, -4], [36, -3]] as const) {
+    r(0x5c5548, bx, by, 7, 4)
+    r(0x8a8274, bx, by, 7, 1, .8)
+  }
 }
 
 function eastreach(r: Ink) {
@@ -514,7 +562,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
