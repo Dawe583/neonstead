@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R122 · Counting house advisory — completed
+
+**Implemented**
+
+- The planning board scans 14 days ahead for the counting house drum-due windows and reports whether Lyra keeps the count or must be recruited first. Every forecastable lock on the frontier again has an advisory.
+
 ### R121 · Expedition bake caching — completed
 
 **Implemented**

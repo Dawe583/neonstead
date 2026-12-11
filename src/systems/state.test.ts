@@ -1849,6 +1849,22 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('forecasts countinghouse due days on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.countinghouse = 'charted'
+    s.scannedDay = s.day = 4
+    expect(interact(s, { type: 'forecast' })).toContain('recruit Lyra first')
+    s.crew.lyra = 0
+    expect(interact(s, { type: 'forecast' })).toContain('Lyra keeps the count')
+    s.day = 10
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).toContain('due day today')
+    s.sites.countinghouse = 'recovered'
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Counting house')
+  })
+
   it('opens the countinghouse cache only for Lyra on a caravan due day', () => {
     const s = newState()
     s.sites.countinghouse = 'charted'

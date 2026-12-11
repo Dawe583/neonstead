@@ -455,6 +455,19 @@ function caravanrestAdvice(s: State) {
   return ''
 }
 
+function countinghouseAdvice(s: State) {
+  if (!s.sites.countinghouse || s.sites.countinghouse === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    if (day < 3 || (day - 3) % 7 !== 0) continue
+    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `in ${offset} days`
+    return hasCrew(s, 'lyra')
+      ? `Counting house: the drum counts a due day ${when}—Lyra keeps the count.`
+      : `Counting house: the drum counts a due day ${when}, but the door wants a keeper of counts—recruit Lyra first.`
+  }
+  return ''
+}
+
 function tidesapAdvice(s: State) {
   if (!s.sites.tidesap || s.sites.tidesap === 'recovered') return ''
   const read = s.logDays.tidesap
@@ -1510,9 +1523,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const tideAdvice = tidesapAdvice(s)
     const dueAdvice = duewaterAdvice(s)
     const restAdvice = caravanrestAdvice(s)
+    const countAdvice = countinghouseAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
