@@ -457,6 +457,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 247: Invalidate structural HUD only for visible zone/weather/route changes
 - [x] Task 248: Guard walking repaint budgets and complete docs/CI
 
+### Phase 58: Batched coastal effects and lower-resolution lighting
+
+- [x] Task 249: Batch water and shoreline sparkles into pooled texture-frame Bobs
+- [x] Task 250: Move renderer smoke coverage to the deterministic coastal neon-rain scene
+- [x] Task 251: Stamp lighting at quarter resolution, verify screenshots and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

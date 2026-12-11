@@ -904,6 +904,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - In the warmed same-sector moving production probe, full-HUD `paint` and occupancy rebuild calls fell to zero across 150 measured frames; the minimap marker remains live and aligned in the expanded sector map.
 - Renderer smoke remains at 90 frames per 1.5 seconds with 1 typewriter repaint and 1 walking repaint against a budget of 2.
 
+### R50 · Batched coastal effects and quarter-resolution lighting — completed
+
+**Goal:** eliminate the remaining heavy vector tessellation in coastal night scenes and reduce intermittent lighting render-target fill without changing the pixel-art presentation.
+
+**Implemented**
+
+- Water sparkles, their night glows and shoreline foam pixels now render through pooled texture-frame Bobs instead of per-frame Graphics rectangles.
+- Production renderer smoke now starts in the deterministic neon-rain coastal scene so water, shoreline, rain, lighting and HUD costs are all covered by the same guard.
+- Soft lighting masks are stamped at quarter resolution with correctly sized camera-safety margins and upscaled back to the screen.
+
+**Measured result**
+
+- In the same coastal neon-rain smoke scene, peak dynamic Graphics command-buffer entries fell from 1,650 to 114 per frame (-93%), while frame production remained at the 90-frame/1.5-second local ceiling and WebGL flushes stayed near 4.33 per frame.
+- The lighting render target fell from about 65.5k to 16.5k pixels at the measured 640×357 world viewport (-75%); production screenshots remain visually coherent.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:
