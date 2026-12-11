@@ -61,6 +61,7 @@ export class Lighting {
   private bloomBobs: Phaser.GameObjects.Bob[] = []
   private visibleLightBuffer: Light[] = []
   private daylightLightBuffer: Light[] = []
+  private shadeKey = ''
   private size = ''
   darkness = 0
 
@@ -105,24 +106,39 @@ export class Lighting {
     daylightLights.length = 0
     for (const light of visibleLights) if (light.daytime) daylightLights.push(light)
     const blooming = bloomVisible(darkness, warmth, daylightLights)
+    const lightingTime = Math.floor(time / 50) * 50
     if (active) {
-      this.shade.clear()
-      if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
-      if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
-      // Keep all light cutouts in one render-target batch. Individual stamp() calls
-      // flush the WebGL pipeline and rebind the framebuffer once per light.
-      this.shade.beginDraw()
+      // Light flicker is intentionally low-frequency pixel ambience. Quantize it
+      // and skip identical render-target redraws while the camera and light set
+      // are stationary; this avoids most framebuffer work in two out of three frames.
+      let lightHash = 0
       for (const light of visibleLights) {
-        let strength = light.intensity
-        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
-        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
-        const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
-        const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
-        const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-        this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+        lightHash = (lightHash * 31 + Math.round(light.x * 2)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.y * 2)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.intensity * 100)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
-      this.shade.endDraw(true)
-    }
+      const key = [ox, oy, view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
+      if (key !== this.shadeKey) {
+        this.shadeKey = key
+        this.shade.clear()
+        if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
+        if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
+        // Keep all light cutouts in one render-target batch. Individual stamp() calls
+        // flush the WebGL pipeline and rebind the framebuffer once per light.
+        this.shade.beginDraw()
+        for (const light of visibleLights) {
+          let strength = light.intensity
+          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+          const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+          const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
+          this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+        }
+        this.shade.endDraw(true)
+      }
+    } else this.shadeKey = ''
 
     // Bloom lights are sparse batched quads instead of a full-screen additive
     // render texture. The additive texture used to shade every screen pixel even
@@ -131,8 +147,8 @@ export class Lighting {
     if (blooming) {
       for (const light of visibleLights) {
         let strength = light.intensity
-        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
-        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
+        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
         const alpha = bloomAlpha(strength, darkness, light.daytime)
         if (alpha <= 0) continue
         const size = bloomFrameSize(light.radius)
