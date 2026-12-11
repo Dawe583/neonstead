@@ -3,7 +3,7 @@ import { SITES, siteBlocked, siteGround } from './expedition'
 import { ARCHIVES, ARK } from './story'
 
 export const WIDTH = 256
-export const HEIGHT = 176
+export const HEIGHT = 224
 
 export const ZONES = {
   flats: { name: 'Ember Flats', color: '#e4a27e', text: 'The warmth of the last campfire. Home starts here.' },

@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R97 · The Southern Strand — map expansion, first slice — completed
+
+**Goal:** begin the map-expansion epic the player asked for: the world grows beyond its original bounds.
+
+**Implemented**
+
+- `HEIGHT` 176 → 224 (+48 rows, +27% map area): the world generation is fully procedural and dimension-agnostic, so the new southern rows generate coast and canopy terrain, scatter blocks, decorations and shoreline automatically. The Ion Coast shallows dry out southward — a new walkable southern strand emerges where the sea ends. Terrain, walkability, pathfinding, minimap and camera bounds all derive from the dimension constants, so no save migration is needed. GPU budget check: the ground canvas stays inside the 4096px texture limit (now 4096×3584); wider expansion will require chunked ground baking, planned as a later slice.
+
 ### R95 · Gloamlamp Anchorage — completed
 
 **Goal:** close out the deduction grid with the last unused compound plane.
