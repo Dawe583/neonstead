@@ -2008,6 +2008,20 @@ describe('Campfire story evenings', () => {
     expect(s.sites.countinghouse).toBe('recovered')
   })
 
+  it('advises the tidemill dusk window on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.tidemill = 'charted'
+    s.scannedDay = s.day
+    s.time = 10 * 60
+    s.inventory.alloy = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry two alloy')
+    s.inventory.alloy = 2
+    expect(interact(s, { type: 'forecast' })).toContain('your alloy weight is ready')
+    s.sites.tidemill = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Tidemill')
+  })
+
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')

@@ -455,6 +455,15 @@ function caravanrestAdvice(s: State) {
   return ''
 }
 
+function tidemillAdvice(s: State) {
+  if (!s.sites.tidemill || s.sites.tidemill === 'recovered') return ''
+  if (s.time / 60 >= 17 && s.time / 60 < 19.5) return ''
+  if (s.time / 60 < 17) return s.inventory.alloy >= 1
+    ? 'Tidemill: the strait turns at dusk today—your alloy weight is ready for the wheel.'
+    : 'Tidemill: the strait turns at dusk today, but the wheel wants its due—carry two alloy.'
+  return 'Tidemill: the strait turns at dusk tomorrow—the wheel waits for its due.'
+}
+
 function eelgrassAdvice(s: State) {
   if (!s.sites.eelgrasslamp || s.sites.eelgrasslamp === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -1616,9 +1625,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const wardenAdvice = strandwardenAdvice(s)
     const rainAdvice2 = raincatchAdvice(s)
     const eelAdvice = eelgrassAdvice(s)
+    const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
