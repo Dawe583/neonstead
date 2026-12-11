@@ -189,6 +189,21 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('opens the wainwright cache only for a due-day trader carrying fresh goods', () => {
+    const s = newState()
+    s.day = 10
+    expect(cacheLockOpen(s, 'wainwright')).toBe(false)
+    s.inventory.seed = 1
+    s.inventory.crop = 1
+    expect(cacheLockOpen(s, 'wainwright')).toBe(true)
+    s.day = 11
+    expect(cacheLockOpen(s, 'wainwright')).toBe(false)
+    s.day = 17
+    expect(cacheLockOpen(s, 'wainwright')).toBe(true)
+    s.inventory.crop = 0
+    expect(cacheLockOpen(s, 'wainwright')).toBe(false)
+  })
+
   it('opens the milepost cache only on caravan due days of the count', () => {
     const s = newState()
     s.day = 1
@@ -2882,6 +2897,11 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'milepost') {
       s.day = 10
+    }
+    if (id === 'wainwright') {
+      s.day = 10
+      before.seed = s.inventory.seed = 1
+      before.crop = s.inventory.crop = 1
     }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'

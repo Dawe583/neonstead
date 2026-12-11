@@ -621,6 +621,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'mirrorcrag') return hours >= 10 && hours < 14
   if (id === 'tidepools') return Boolean(s.sites.mirrorcrag)
   if (id === 'milepost') return s.day >= 3 && (s.day - 3) % 7 === 0
+  if (id === 'wainwright') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.seed >= 1 && s.inventory.crop >= 1
   if (id === 'keepermark') return hasCrew(s, 'nova')
   if (id === 'switchtower') {
     const last = s.logTrail.lastIndexOf('switchtower')

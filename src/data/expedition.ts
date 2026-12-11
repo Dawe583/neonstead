@@ -96,6 +96,11 @@ export const SITES = {
     log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
     cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
   },
+  wainwright: {
+    zone: 'dunes', x: 117, y: 4, name: 'Wainwright’s Rest',
+    log: { x: 115, y: 5, name: 'Read the wainwright’s tally', text: 'WAINWRIGHT’S REST: the wagon-maker who mended half the circuit’s axles camped here above the driftline, and his strongbox outlived the wagons. His tally is carved deep: “I never opened the box for debtors or braggarts. It opens for a trader running the circuit proper—arriving on a due day of the caravan count with fresh goods in the pack, glowseed and lumenleaf together. Proof of work, not promises.”' },
+    cache: { x: 119, y: 5, loot: { alloy: 2, circuit: 1, crop: 1 }, text: 'The wainwright’s strongbox holds two axle-brace alloy blanks, one circuit spool and a waxed lumenleaf ration stamped with the wainwright’s own seal.' },
+  },
   milepost: {
     zone: 'ruins', x: 4, y: 7, name: 'Milepost Seven',
     log: { x: 2, y: 8, name: 'Read the waystation roster', text: 'MILEPOST SEVEN: the seventh waystation of the old caravan circuit, where drivers signed the roster and split the water tally. The supply grate is latched to a brass calendar drum that still counts the circuit. “The drum never stopped turning. The caravan was due every seventh day of the count, starting the third. Sign on a due day and the grate believes the circuit still runs.”' },
@@ -166,6 +171,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  wainwright: {
+    closed: 'The strongbox stays shut on its double latch. The wainwright’s tally says it opens only for a trader running the circuit proper: a due day of the caravan count and fresh goods in the pack, glowseed and lumenleaf together.',
+    hint: 'Hint: the wainwright’s tally is the clue source; carry at least one Glowseed and one Lumenleaf and return on a caravan due day—every seventh day of the count, starting the third.',
   },
   milepost: {
     closed: 'The supply grate stays latched to the brass calendar drum. The waystation roster says the caravan was due every seventh day of the count, starting the third—and the drum never stopped turning.',
