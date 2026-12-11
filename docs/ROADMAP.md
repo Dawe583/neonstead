@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R65 · Settler rail reactions — completed
+
+**Goal:** let the caravan notice the rail frontier too.
+
+**Implemented**
+
+- Mira, Tobin and Ila each gained an optional rail reaction in epilogue rotation: the quartermaster on freight timetables once the line is powered, Tobin on the uncanny smoothness of the first capsule ride, Ila on the last lamp burning at Eastreach before the green wall.
+
 ### R64 · Crew reactions to the maglev arc — completed
 
 **Goal:** let the colony notice the rail frontier.

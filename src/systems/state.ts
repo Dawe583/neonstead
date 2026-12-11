@@ -866,6 +866,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       const lines: string[] = [chapterLine]
       if (s.decorations.includes(settler.decorationReaction.id)) lines.push(settler.decorationReaction.text)
       if (s.arkProjects.includes(settler.arkReaction.id)) lines.push(settler.arkReaction.text)
+      const rail = (settler as { railReaction?: { id: 'powered' | 'ride' | 'eastreach'; text: string } }).railReaction
+      if (rail && (rail.id === 'powered' ? built(s, 'maglev') : rail.id === 'ride' ? s.maglevRideDay > 0 : Boolean(s.sites.eastreach))) lines.push(rail.text)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')
