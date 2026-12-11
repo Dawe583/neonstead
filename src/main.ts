@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { GameAudio } from './systems/audio'
+import { nextRenderResolutionCap } from './systems/renderResolution'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import { APP_VERSION } from './version'
@@ -32,7 +33,8 @@ const plugins = import.meta.env.DEV
 // Above 1.25 device pixels the marginal sharpness is small compared with the large
 // framebuffer cost of a full-screen WebGL game, especially for nearest-neighbor pixel art.
 const MAX_RENDER_PIXEL_RATIO = 1.25
-const pixelRatio = () => Math.min(MAX_RENDER_PIXEL_RATIO, Math.max(1, window.devicePixelRatio || 1))
+let renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
+const pixelRatio = () => Math.min(renderPixelRatioCap, Math.max(1, window.devicePixelRatio || 1))
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -64,6 +66,42 @@ const fitToWindow = () => {
   game.canvas.style.height = `${height}px`
 }
 window.addEventListener('resize', fitToWindow)
+
+// HiDPI rendering is the largest full-screen fill-cost multiplier. Keep the
+// sharper 1.25 cap when the machine holds frame production, but make a one-way
+// fallback to 1.0 after sustained low FPS instead of letting the game remain
+// GPU-bound on weaker displays.
+let adaptiveResolutionArmed = false
+let adaptiveResolutionLowMs = 0
+let adaptiveSampleStart = 0
+let adaptiveSampleFrame = 0
+setTimeout(() => {
+  adaptiveSampleStart = performance.now()
+  adaptiveSampleFrame = game.loop.frame
+  adaptiveResolutionArmed = true
+}, 3000)
+game.events.on('postrender', () => {
+  if (!adaptiveResolutionArmed || renderPixelRatioCap <= 1 || window.devicePixelRatio <= 1) return
+  const now = performance.now()
+  const elapsed = now - adaptiveSampleStart
+  if (elapsed < 1000) return
+  if (elapsed > 2000) {
+    adaptiveSampleStart = now
+    adaptiveSampleFrame = game.loop.frame
+    adaptiveResolutionLowMs = 0
+    return
+  }
+  const fps = (game.loop.frame - adaptiveSampleFrame) * 1000 / elapsed
+  const next = nextRenderResolutionCap(renderPixelRatioCap, fps, adaptiveResolutionLowMs, elapsed)
+  adaptiveResolutionLowMs = next.lowMs
+  adaptiveSampleStart = now
+  adaptiveSampleFrame = game.loop.frame
+  if (next.cap !== renderPixelRatioCap) {
+    renderPixelRatioCap = next.cap
+    fitToWindow()
+  }
+})
+
 // Track displays with a different pixel ratio (moving the window across monitors).
 const watchPixelRatio = () => {
   const query = window.matchMedia(`(resolution: ${pixelRatio()}dppx)`)

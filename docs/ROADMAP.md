@@ -791,6 +791,21 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - The production rain-heavy baseline now records 89–91 frames per 1.5 seconds in the local 60 Hz harness, 4.00 WebGL flushes/frame and only 87 peak dynamic effect commands.
 - Internal shape instrumentation fell from roughly 175 dynamic vector shapes/frame before the optimization series to about 12 shapes/frame in the same baseline.
 
+### R43 · Adaptive resolution and HUD repaint reduction — completed
+
+**Goal:** reduce real-device GPU fill cost and full-screen HUD repaint/upload cost without changing gameplay or visual layout.
+
+**Implemented**
+
+- Added a pure adaptive-resolution controller: the renderer keeps the sharper 1.25 HiDPI backing-store cap while frame production is healthy, then makes a one-way fallback to 1.0 after sustained low FPS.
+- The fallback ignores tab-hidden sampling gaps and was browser-validated at emulated devicePixelRatio 2: sustained forced low frame production resized the canvas from 1600px to 1280px CSS-width backing pixels as intended.
+- HUD keys now omit walking position whenever the minimap is collapsed, hidden or in photo mode; expanded minimaps use coarser 32-world-pixel movement buckets while target/inventory/time changes still repaint immediately.
+
+**Measured result**
+
+- Moving through the production baseline now repaints the full-screen HUD 5 times per 2.5 seconds instead of 19, reducing measured HUD paint CPU time from 39.1 ms to 16.7 ms (-57%).
+- Full local cloud CI passes 409 tests with renderer smoke at 89 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

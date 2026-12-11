@@ -157,7 +157,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   updateHud(s: State, location?: string, target?: Action & Point) {
     this.targetText = target ? actionLabel(s, target) : undefined
-    const key = hudKey(s) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
+    const trackPosition = !this.collapsedPanels.has('map') && !this.hudHidden && !this.photoMode
+    const key = hudKey(s, trackPosition) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
     this.state = s
     this.location = location
     if (key === this.lastHudKey) return

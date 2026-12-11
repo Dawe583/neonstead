@@ -1,15 +1,16 @@
 import type { State } from '../systems/state'
 
-// One minimap pixel represents roughly eight world pixels at typical HUD sizes,
-// so finer movement cannot change the rendered minimap marker.
-const POSITION_STEP = 8
+// Position only needs enough precision for the low-resolution minimap. Coarser
+// movement steps avoid repainting/uploading the full-screen HUD canvas several
+// times per second while the player is simply walking.
+const POSITION_STEP = 32
 
-export function hudKey(s: State) {
+export function hudKey(s: State, includePosition = true) {
   const { x, y, time, ...rest } = s
   return JSON.stringify([
     rest,
-    Math.floor(x / POSITION_STEP),
-    Math.floor(y / POSITION_STEP),
+    includePosition ? Math.floor(x / POSITION_STEP) : 0,
+    includePosition ? Math.floor(y / POSITION_STEP) : 0,
     Math.floor(time / 10),
   ])
 }
