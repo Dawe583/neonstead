@@ -123,6 +123,7 @@ export function expeditionSignalLights(s: State) {
     caravanrest: siteLight('caravanrest', 0, -31, 26, 0xe8b87a, .4),
     countinghouse: siteLight('countinghouse', 0, -28, 26, 0xd8c89a, .38),
     pumphouse: siteLight('pumphouse', 22, -8, 24, 0x9ac8d8, .4),
+    verdantwall: siteLight('verdantwall', 0, -14, 34, 0x7ae8a8, .4),
     drainagepans: siteLight('drainagepans', 22, -12, 30, 0xe8d8a8, .35),
     auroralmirror: siteLight('auroralmirror', 0, -14, Number(cacheLockOpen(s, 'auroralmirror')) ? 46 : 26, 0xa8e8f2, Number(cacheLockOpen(s, 'auroralmirror')) ? .85 : .16, Number(cacheLockOpen(s, 'auroralmirror')) ? 17 : undefined),
     sunkendome: siteLight('sunkendome', 0, -8, Number(cacheLockOpen(s, 'sunkendome')) ? 44 : 26, 0x8ae8c8, Number(cacheLockOpen(s, 'sunkendome')) ? .8 : .18, Number(cacheLockOpen(s, 'sunkendome')) ? 16 : undefined),
