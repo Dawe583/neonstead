@@ -126,8 +126,10 @@ export class Lighting {
           this.lightIds.set(light, id)
         }
         lightHash = (lightHash * 31 + id) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.x / 4)) >>> 0
-        lightHash = (lightHash * 31 + Math.round(light.y / 4)) >>> 0
+        // The 20 Hz lighting clock already refreshes moving lights; coarse
+        // positions only force earlier redraws after visibly larger movement.
+        lightHash = (lightHash * 31 + Math.round(light.x / 8)) >>> 0
+        lightHash = (lightHash * 31 + Math.round(light.y / 8)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.intensity * 100)) >>> 0
         lightHash = (lightHash * 31 + Math.round(light.radius * 4)) >>> 0
       }
