@@ -194,7 +194,12 @@ export const SITES = {
   beachedbuoy: {
     zone: 'coast', x: 150, y: 204, name: 'The Beached Buoy',
     log: { x: 147, y: 202, name: 'Read the channel keeper\'s plate', text: 'THE BEACHED BUOY: a channel marker the sea left behind when the shallows dried. The keeper\'s plate is bolted below the light cage, salt-crowned but legible: "Moored in forty fathoms, beached in forty years. The tide doesn\'t owe anyone an explanation. Left the cache in the cage for whoever walks the strand when the water is done with it."' },
-    cache: { x: 152, y: 206, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the buoy\'s light cage, dry since before the colony: one alloy band, two circuit spools and a waxed lumenleaf ration—the channel keeper\'s last moorage fee, paid to the strand itself.' },
+    cache: { x: 152, y: 206, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the buoy\'s light cage, dry since before the colony: one alloy band, two circuit spools and a waxed lumenleaf ration—the channel keeper\'s last moorage fee, paid to the strand itself—and a salt-crusted survey peg that marks the old drainage pans further south, charted on your sector map now.' },
+  },
+  drainagepans: {
+    zone: 'coast', x: 168, y: 214, name: 'The Drainage Pans',
+    log: { x: 165, y: 212, name: 'Read the saltern keeper\'s tally', text: 'THE DRAINAGE PANS: when the sea began its long retreat, the saltern crews dug evaporation pans to harvest what it left behind. The keeper\'s tally is brined stiff: "Last pan dried the same year the buoy beached. Banked the final harvest in the sluice crib—salt-cured, so it keeps forever. Whoever reads this is standing where the tide used to argue with the land, and the argument is over."' },
+    cache: { x: 170, y: 216, loot: { crop: 2, alloy: 1, seed: 1 }, text: 'In the sluice crib, salt-cured and sound: two waxed lumenleaf rations, one alloy band and a glowseed in a brine-proof tin—the final harvest of the saltern crews, banked against the sea\'s retreat.' },
   },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',

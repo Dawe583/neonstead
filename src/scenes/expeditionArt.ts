@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -468,6 +468,29 @@ function beachedbuoy(r: Ink) {
   r(dark, 10, -8, 10, 8)
   r(0x6a4e3a, 11, -7, 8, 6)
   r(0xe86a5a, 13, -7, 4, 2)
+}
+function drainagepans(r: Ink) {
+  // saltern evaporation pans: low dividing walls in a grid, salt crust, a sluice crib on stilts
+  for (const [px, py] of [[-24, -4], [-24, 2], [-6, -4], [-6, 2]]) {
+    r(0x8a7a64, px, py, 18, 1)
+    r(0x8a7a64, px, py + 4, 18, 1)
+    r(0x8a7a64, px, py, 1, 5)
+    r(0x8a7a64, px + 17, py, 1, 5)
+    r(0xe8f2e8, px + 2, py + 1, 14, 2, .6)
+    r(0xffffff, px + 4, py + 2, 8, 1, .8)
+  }
+  // sluice crib on stilts
+  for (const sx of [16, 26]) r(0x4a4038, sx, -2, 2, 8)
+  r(dark, 13, -14, 18, 12)
+  r(0x6a5a48, 14, -13, 16, 10)
+  r(0x8a7a64, 15, -12, 14, 2)
+  r(dark, 12, -16, 20, 3)
+  r(0xe8d8a8, 19, -9, 6, 3)
+  // salt piles
+  for (const [sx, sy] of [[-2, 7], [4, 8], [-8, 8]]) {
+    r(0xffffff, sx, sy, 4, 1)
+    r(0xe8f2e8, sx + 1, sy - 1, 2, 1)
+  }
 }
 function lanternshoal(r: Ink) {
   // lanternfish marker float: tethered plank raft, lantern mast and a small counting crate
@@ -1156,7 +1179,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

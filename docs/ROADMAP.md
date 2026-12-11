@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R99 · The Drainage Pans — strand chain completion — completed
+
+**Implemented**
+
+- **The Drainage Pans** (deep south strand): the strand's own discovery chain — the Beached Buoy's cache now banks a salt-crusted survey peg that charts the pans. Saltern evaporation pans custom art (dividing-wall grid, salt crust, stilted sluice crib), constant light, lock-free cache: the final harvest of the crews who harvested the sea's retreat.
+
 ### R98 · Strand roads and the Beached Buoy — completed
 
 **Implemented**
