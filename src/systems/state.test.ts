@@ -2213,6 +2213,12 @@ describe('Campfire story evenings', () => {
     const beforeLyra = s.crew.lyra
     recover('eelgrasslamp')
     expect(s.crew.lyra).toBe(beforeLyra + 55)
+    s.sites.tidemill = 'charted'
+    s.time = 18 * 60
+    s.inventory.alloy = 2
+    const beforeKael2 = s.crew.kael
+    interact(s, { type: 'site-cache', id: 'tidemill' })
+    expect(s.crew.kael).toBe(beforeKael2 + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
@@ -2270,6 +2276,12 @@ describe('Campfire story evenings', () => {
     expect([...jaxLines].some(t => t.includes('honest weight'))).toBe(true)
     expect([...kaelLines].some(t => t.includes('schedule written in weather'))).toBe(true)
     expect([...lyraLines].some(t => t.includes('charted it in rain-dark'))).toBe(true)
+    s.sites.tidemill = 'recovered'
+    for (let d = 80; d < 120; d++) {
+      s.day = d
+      kaelLines.add(interact(s, { type: 'crew', id: 'kael' }))
+    }
+    expect([...kaelLines].some(t => t.includes('patience into the sluice'))).toBe(true)
   })
 
   it('adds east-frontier campfire stories to the rotation as east caches are recovered', () => {
@@ -2296,6 +2308,10 @@ describe('Campfire story evenings', () => {
     for (let d = 0; d < 30; d++) { s.day = d; seen3.add(listen()) }
     expect([...seen3].some(t => t.includes('never once lifted for a short weight'))).toBe(true)
     expect([...seen3].some(t => t.includes('glass outlives keepers'))).toBe(true)
+    s.sites.tidemill = 'recovered'
+    const seen4 = new Set<string>()
+    for (let d = 0; d < 30; d++) { s.day = d; seen4.add(listen()) }
+    expect([...seen4].some(t => t.includes('never once for herself'))).toBe(true)
   })
 
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {

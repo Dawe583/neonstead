@@ -575,6 +575,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['raincatch', 'Kael tells how the east line survey built a water tower in a desert that rains maybe twice a year, and how the keepers logged a century of dust without ever writing the word pointless. That, he says, is what faith looks like with a torque wrench.'],
   ['wardenswharf', 'Jax tells how the harbormaster\'s crane never once lifted for a short weight in forty years, and how the boat crews used to say you could calibrate your own scales against it. Nobody ever tried to cheat it twice.'],
   ['eelgrasslamp', 'Lyra tells how the southern watch hung their last lamp in the eelgrass because glass outlives keepers, and how the tenders swore the lamp knew the difference between weather and noise. The small boats are gone, but the lamp still keeps their hours.'],
+  ['tidemill', 'Kael tells how the miller ground for every crew on the shore and never once for herself, and how the wheelbook\'s last measure was left unground on purpose—for whoever the tide would bring. Some people, he says, keep faith by leaving the machine ready.'],
 ]
 
 function campfireStory(s: State) {
@@ -1127,6 +1128,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'raincatch' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'eelgrasslamp' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
+    if (a.id === 'tidemill' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2
@@ -1303,6 +1305,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'jax' && s.sites.wardenswharf === 'recovered') lines.push('A crane that keeps its own count and lifts only for honest weight—I have seen a hundred harbor crews try to build that into a ledger and fail. The harbormaster built it into the hardware instead.')
         if (a.id === 'kael' && s.sites.raincatch === 'recovered') lines.push('A catchment tower with no key but the rain itself—that is not a lock, that is a schedule written in weather. The survey crews trusted the desert to keep their stores better than any metal could.')
         if (a.id === 'lyra' && s.sites.eelgrasslamp === 'recovered') lines.push('A lamp that unseals only in the weather it was hung for—the southern watch did not chart their light on paper. They charted it in rain-dark, and the chart still reads true a hundred years on.')
+        if (a.id === 'kael' && s.sites.tidemill === 'recovered') lines.push('A mill wheel that only grinds for the turning tide, and exacts its due in honest weight—no gears stripped, no bearings fought. The miller built patience into the sluice itself. I have never respected a machine more.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
