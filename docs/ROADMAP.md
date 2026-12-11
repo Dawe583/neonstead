@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R126 · Eastward expansion — completed
+
+**Implemented**
+
+- The map grows 64 columns east (WIDTH 256→320, +25% area; the map is now 320×256 tiles — 1.8× the original release). No terrain changes needed: the expansion is organic — northeast extends the Copper Expanse dunes, the eastern sea fills the middle coast rows as a natural barrier, and the southeast extends the Saltstrand Flats, all walkable around the north and south. Procedural blocks, clutter and terrain fill automatically; every walkability/connectivity test passes unmodified. Verified rendering in production screenshots at the far-east dunes and strand.
+
 ### R125 · Per-site expedition bakes — completed
 
 **Implemented**

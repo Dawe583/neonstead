@@ -2,7 +2,7 @@ import { CAMP, CREW, PLOT, START, STRUCTURES, SUPPLY, WRECKS } from './colony'
 import { SITES, siteBlocked, siteGround } from './expedition'
 import { ARCHIVES, ARK } from './story'
 
-export const WIDTH = 256
+export const WIDTH = 320
 export const HEIGHT = 256
 
 export const ZONES = {
