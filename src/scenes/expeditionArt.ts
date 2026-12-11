@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, overlook: 0xd8b8f2,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -179,6 +179,33 @@ function mirrorcrag(r: Ink) {
   }
 }
 
+function tithehouse(r: Ink) {
+  // rail-age tollhouse beside the line: stone kiosk, beam gate arm and resin-sealed tithe chest
+  r(dark, -30, -6, 60, 12)
+  r(0x6a5a4c, -28, -8, 56, 12)
+  r(0x9a8474, -27, -7, 54, 2)
+  // kiosk
+  r(dark, -22, -40, 34, 34)
+  r(0x7a6248, -21, -39, 32, 31)
+  r(0x9a7e5c, -20, -38, 30, 3)
+  for (const x of [-16, -8, 0]) r(0x5c4a38, x, -34, 2, 24)
+  r(dark, -24, -43, 38, 5)
+  r(0x4a382c, -23, -42, 36, 3)
+  r(0xffe4b2, -14, -28, 8, 6)
+  r(0xfff2c8, -12, -27, 5, 2)
+  r(dark, -2, -24, 8, 16)
+  r(0x382c22, -1, -23, 6, 14)
+  // beam gate arm on a post
+  r(dark, 16, -30, 4, 24)
+  r(0x5c4a38, 17, -29, 2, 22)
+  r(dark, -14, -33, 34, 5)
+  r(0x8a6a4e, -13, -32, 32, 3)
+  for (const x of [-9, -2, 5, 12]) r(0xd8c29a, x, -32, 3, 3)
+  // tithe chest at the kiosk door
+  r(dark, 20, -14, 14, 9)
+  r(0x6a4e3a, 21, -13, 12, 7)
+  r(0xd8c29a, 25, -13, 4, 3)
+}
 function eastreach(r: Ink) {
   // small dunes halt: open platform, lamp mast and a canvas windbreak shelter
   r(dark, -52, -6, 104, 12)
@@ -595,7 +622,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, overlook,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

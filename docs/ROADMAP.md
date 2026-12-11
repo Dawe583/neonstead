@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R66 · Siding Tithehouse — completed
+
+**Goal:** a new deduction type — what you carry, not when you arrive.
+
+**Implemented**
+
+- New dunes expedition beside the eastern line: the rail-age **Siding Tithehouse** toll kiosk. Its cache is the first inventory-based lock on the frontier — the resin seal reads carried cargo and opens only while the pack holds at least one Glowseed and one Lumenleaf together, taking nothing. Stone kiosk, beam gate arm and tithe chest pixel art, active-state signal light, scanner casebook entry.
+
 ### R65 · Settler rail reactions — completed
 
 **Goal:** let the caravan notice the rail frontier too.

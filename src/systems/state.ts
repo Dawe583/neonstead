@@ -611,6 +611,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'eastreach') return hours >= 17 && hours < 19.5
   if (id === 'mirrorcrag') return hours >= 10 && hours < 14
   if (id === 'tidepools') return Boolean(s.sites.mirrorcrag)
+  if (id === 'tithehouse') return s.inventory.seed >= 1 && s.inventory.crop >= 1
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
