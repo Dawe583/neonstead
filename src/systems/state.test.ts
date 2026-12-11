@@ -2008,6 +2008,24 @@ describe('Campfire story evenings', () => {
     expect(s.sites.countinghouse).toBe('recovered')
   })
 
+  it('lands eastern travelers at the east strand stop', () => {
+    const s = newState()
+    s.structures.push('relay')
+    s.discovered = ['flats', 'strand', 'coast']
+    s.x = 46 * 16 + 8
+    s.y = 29 * 16 + 8
+    interact(s, { type: 'travel', zone: 'strand' })
+    expect(Math.floor(s.x / 16)).toBe(120)
+    expect(Math.floor(s.y / 16)).toBe(200)
+    // travel back out, then approach from the east
+    s.x = 250 * 16 + 8
+    s.y = 120 * 16 + 8
+    s.time = 8 * 60
+    interact(s, { type: 'travel', zone: 'strand' })
+    expect(Math.floor(s.x / 16)).toBe(250)
+    expect(Math.floor(s.y / 16)).toBe(200)
+  })
+
   it('advises the tidemill dusk window on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
