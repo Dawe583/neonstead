@@ -45,6 +45,7 @@ export function expeditionSignalKey(s: State) {
     Number(cacheLockOpen(s, 'tidesap')),
     Number(cacheLockOpen(s, 'overlook')),
     Number(cacheLockOpen(s, 'sunkengalley')),
+    Number(cacheLockOpen(s, 'duewaterbell')),
   ].join('|')
 }
 
@@ -80,6 +81,7 @@ export function expeditionSignalLights(s: State) {
   const bargereserveActive = cacheLockOpen(s, 'bargereserve')
   const sumplightActive = cacheLockOpen(s, 'sumplight')
   const sunkengalleyActive = cacheLockOpen(s, 'sunkengalley')
+  const duewaterbellActive = cacheLockOpen(s, 'duewaterbell')
   const tidesapActive = cacheLockOpen(s, 'tidesap')
   const overlookActive = cacheLockOpen(s, 'overlook')
   const lights = {
@@ -108,6 +110,7 @@ export function expeditionSignalLights(s: State) {
     dredgerfloat: siteLight('dredgerfloat', 10, -22, 30, 0xd8b87a, .3),
     lanternshoal: siteLight('lanternshoal', 0, -28, 30, 0xf2d87a, .35),
     sunkengalley: siteLight('sunkengalley', 2, -33, sunkengalleyActive ? 44 : 22, 0x8aa8b8, sunkengalleyActive ? .82 : .16, sunkengalleyActive ? 25 : undefined),
+    duewaterbell: siteLight('duewaterbell', -1, -26, duewaterbellActive ? 42 : 22, 0xd8b8e8, duewaterbellActive ? .84 : .16, duewaterbellActive ? 26 : undefined),
     sumplight: siteLight('sumplight', 0, -38, sumplightActive ? 48 : 24, 0x7ad8e8, sumplightActive ? .86 : .18, sumplightActive ? 24 : undefined),
     tidesap: siteLight('tidesap', 4, -26, tidesapActive ? 46 : 24, 0xe8a858, tidesapActive ? .84 : .18, tidesapActive ? 25 : undefined),
     overlook: siteLight('overlook', 0, -48, overlookActive ? 50 : 24, 0xd8b8f2, overlookActive ? .85 : .18, overlookActive ? 15 : undefined),
