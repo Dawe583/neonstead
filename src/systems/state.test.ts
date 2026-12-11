@@ -452,6 +452,25 @@ describe('Chapter 01', () => {
     expect(Math.floor(s.y / TILE)).toBe(STRUCTURES.maglev.y)
   })
 
+  it('hops the eastern maglev through the siding platform once the tithehouse is recovered', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.energy = 10
+    s.sites.tithehouse = 'recovered'
+    Object.assign(s, world({ x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y }))
+    interact(s, currentTarget(s)!)
+    expect(Math.abs(Math.floor(s.x / TILE) - 68)).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(31)
+
+    // walk across the platform to the east end and ride onward
+    Object.assign(s, world({ x: 70, y: 31 }))
+    const east = currentTarget(s)
+    expect(east).toMatchObject({ type: 'maglev' })
+    interact(s, east!)
+    expect(Math.abs(Math.floor(s.x / TILE) - 97)).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(31)
+  })
+
   it('rides the maglev between the colony station and the terminus platform', () => {
     const s = newState()
     s.structures.push('maglev')

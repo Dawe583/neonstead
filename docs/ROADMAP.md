@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R85 · Siding platform activation — completed
+
+**Goal:** the tithehouse siding returns to the rail network as a working stop.
+
+**Implemented**
+
+- Recovering the tithehouse cache re-energizes the tollkeepers' platform coupling: the siding becomes a two-ended maglev stop (west end rides to the colony, east end rides onward to Eastreach Halt), splitting the eastern line into two hops. Before recovery the direct colony↔Eastreach pair is unchanged. The platform endpoints avoid the cache interaction radius, and boarding is directionally unambiguous — same two-ended pattern as the colony station.
+
 ### R84 · Tidesap cure countdown — completed
 
 **Goal:** make the patience lock legible instead of a guessing game.
