@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ambientMoteDensity, waterSparkleSlots } from './effectsMath'
+import { waterSparkleSlots } from './effectsMath'
 
 describe('waterSparkleSlots', () => {
   it('uses a deterministic sparse subset of water tiles for animated sparkles', () => {
@@ -13,16 +13,5 @@ describe('waterSparkleSlots', () => {
     expect(active / total).toBeGreaterThan(.2)
     expect(active / total).toBeLessThan(.5)
     expect(active).toBeLessThan(total / 2)
-  })
-})
-
-describe('ambientMoteDensity', () => {
-  it('keeps ambient motes sparse enough for batched software vertex generation', () => {
-    expect(ambientMoteDensity('canopy')).toBeGreaterThan(ambientMoteDensity('flats'))
-    expect(ambientMoteDensity('canopy')).toBeLessThanOrEqual(.45)
-    for (const zone of ['flats', 'ruins', 'dunes', 'coast'] as const) {
-      expect(ambientMoteDensity(zone)).toBeLessThanOrEqual(.18)
-      expect(ambientMoteDensity(zone)).toBeGreaterThan(0)
-    }
   })
 })

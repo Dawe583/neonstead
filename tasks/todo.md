@@ -1875,3 +1875,21 @@ Scaled rain, ember-dust and stormglass particles by visible world area, then red
 ### Task 216: Guard frame and effect budgets in renderer smoke — completed
 
 Renderer smoke now records effect command counts and enforces minimum frame production plus maximum dynamic effect command generation in addition to the existing WebGL flush and object-count budgets.
+
+## Phase 50 completion notes
+
+### Task 217: Batch neon rain and ambient motes into scrolling textures — completed
+
+Neon rain moved from dozens of per-frame streak rectangles to camera-compensated scrolling tile layers, and ambient motes moved from per-cell vector generation to subtle scrolling day/night mote textures. Reduced-motion mode preserves static offsets.
+
+### Task 218: Replace tessellated pulse rings with cached pixel sprites — completed
+
+Rain ripples, relay pulses, interaction target rings and story markers now reuse cached pixel-ring sprites that are repositioned, tinted and scaled instead of tessellating ellipse strokes every frame.
+
+### Task 219: Remove redundant campfire vector flames and tighten renderer guards — completed
+
+The animated campfire sprite now carries the flame without duplicate vector rectangles; only sparse ember/smoke accents remain. Renderer smoke medians three consecutive frame-production windows, samples peak dynamic effect commands each frame and enforces a stricter 300-command budget.
+
+### Task 220: Verify cached effects production rendering and complete docs/CI — completed
+
+Production rendering was inspected in the rain-heavy baseline. Renderer smoke measures 89–91 frames per 1.5 seconds, 4.00 WebGL flushes/frame and 87 peak dynamic effect commands locally; documentation, changelog, full local cloud CI, PR and merge complete the phase.

@@ -32,7 +32,7 @@ import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
-import { ambientMoteDensity, waterSparkleSlots } from './effectsMath'
+import { waterSparkleSlots } from './effectsMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
 
@@ -106,6 +106,15 @@ export class ColonyScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics
   private clouds: Phaser.GameObjects.Image[] = []
   private auroras: Phaser.GameObjects.TileSprite[] = []
+  private rainFx!: Phaser.GameObjects.TileSprite
+  private rainGlow!: Phaser.GameObjects.TileSprite
+  private motesFx!: Phaser.GameObjects.TileSprite
+  private motesGlow!: Phaser.GameObjects.TileSprite
+  private rippleRings: Phaser.GameObjects.Image[] = []
+  private relayRing!: Phaser.GameObjects.Image
+  private targetRingBack!: Phaser.GameObjects.Image
+  private targetRingFront!: Phaser.GameObjects.Image
+  private storyRing!: Phaser.GameObjects.Image
   private lighting!: Lighting
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
   private cullBounds = new WeakMap<Phaser.GameObjects.Image, { left: number; right: number; top: number; bottom: number }>()
@@ -207,6 +216,26 @@ export class ColonyScene extends Phaser.Scene {
         .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
     }
     this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
+    const rainTexture = paint(this, 'neon-rain-streaks', 256, 256, 0, 0, (r) => {
+      for (let i = 0; i < 8; i++) {
+        const x = Math.floor(hash(i, 1, 501) * 256)
+        const y = Math.floor(hash(i, 2, 502) * 256)
+        const color = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
+        for (let dy = 0; dy < 7; dy++) r(color, x, (y + dy) % 256, 1, 1, .5)
+      }
+    }, { outline: false })
+    this.rainFx = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(8500).setVisible(false)
+    this.rainGlow = this.add.tileSprite(0, 0, 1, 1, rainTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    const moteTexture = paint(this, 'ambient-motes', 96, 96, 0, 0, (r) => {
+      for (let i = 0; i < 30; i++) {
+        const x = Math.floor(hash(i, 1, 511) * 96)
+        const y = Math.floor(hash(i, 2, 512) * 96)
+        const color = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
+        r(color, x, y, 1, 1, .22 + hash(i, 3, 513) * .22)
+      }
+    }, { outline: false })
+    this.motesFx = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(8500).setVisible(false)
+    this.motesGlow = this.add.tileSprite(0, 0, 1, 1, moteTexture).setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     const auroraColors = [0x64ffc8, 0x9d8cff, 0x6fd7ff]
     for (let band = 0; band < auroraColors.length; band++) {
       const key = paint(this, `aurora-${band}`, 256, 44, 0, 0, (r) => {
@@ -221,6 +250,25 @@ export class ColonyScene extends Phaser.Scene {
       this.auroras.push(this.add.tileSprite(0, 0, 1, 44, key)
         .setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false))
     }
+    const ellipseTexture = (key: string, width: number, height: number) => paint(this, key, width, height, 0, 0, (r) => {
+      const cx = (width - 1) / 2
+      const cy = (height - 1) / 2
+      const rx = width / 2 - 1
+      const ry = height / 2 - 1
+      for (let step = 0; step < 360; step++) {
+        const angle = step / 180 * Math.PI
+        r(0xffffff, Math.round(cx + Math.cos(angle) * rx), Math.round(cy + Math.sin(angle) * ry), 1, 1, .82)
+      }
+    }, { outline: false })
+    const smallRing = ellipseTexture('pixel-ring-small', 20, 10)
+    const largeRing = ellipseTexture('pixel-ring-large', 64, 32)
+    for (let i = 0; i < 8; i++) {
+      this.rippleRings.push(this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(8500).setVisible(false))
+    }
+    this.relayRing = this.add.image(0, 0, largeRing).setOrigin(.5).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.targetRingBack = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
+    this.targetRingFront = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
+    this.storyRing = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
     this.createPixelEffects()
@@ -908,29 +956,35 @@ export class ColonyScene extends Phaser.Scene {
     const zone = zoneAt(Math.floor(this.s.x / TILE), Math.floor(this.s.y / TILE))
     const report = weatherAt(zone, this.s.day, this.s.time)
     const still = this.motionReduced()
-    if (report.kind === 'neon-rain') {
-      const count = weatherParticleCount(90, report.intensity, view.width, view.height)
-      const span = 64
-      for (let i = 0; i < count; i++) {
-        const seed = hash(i, this.s.day, 301)
-        const speed = 340 + hash(i, 2, 302) * 130
-        const drift = speed * .34
-        const cycle = view.height + span
-        const fall = still ? hash(i, 3, 303) * cycle : (time / 1000 * speed + hash(i, 3, 303) * cycle) % cycle
-        const rx = view.left - 40 + ((hash(i, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
-        const ry = view.top - span + fall
-        const x = Math.round(rx)
-        const y = Math.round(ry)
-        const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
-        g.fillStyle(tint, .5).fillRect(x, y, 1, 7)
-        if (dark > .25) add.fillStyle(tint, .3 * dark).fillRect(x, y, 1, 7)
+    const raining = report.kind === 'neon-rain'
+    for (const sprite of this.rippleRings) sprite.setVisible(false)
+    this.rainFx.setVisible(raining)
+    this.rainGlow.setVisible(raining && dark > .25)
+    if (raining) {
+      const width = view.width + 80
+      const height = view.height + 72
+      const drift = still ? 19 : time / 1000 * 128
+      const fall = still ? 31 : time / 1000 * 390
+      for (const [layer, offset, alpha] of [
+        [this.rainFx, 0, .92 * report.intensity],
+        [this.rainGlow, 43, .34 * dark * report.intensity],
+      ] as const) {
+        layer.setPosition(view.left - 40, view.top - 64)
+        layer.setSize(width, height)
+        layer.tilePositionX = -view.left + drift + offset
+        layer.tilePositionY = -view.top + fall + offset * 1.7
+        layer.setAlpha(alpha)
       }
+      let rippleIndex = 0
       for (let i = 0; i < 8; i++) {
         const seed = hash(i, this.s.day, 311)
         const px = Math.round(view.left + hash(i, 5, 312) * view.width)
         const py = Math.round(view.top + hash(i, 6, 313) * view.height)
         const ripple = (time / 700 + seed * 4) % 1
-        if (ripple < .3) g.lineStyle(1, 0x9fdcff, .35 * (1 - ripple / .3)).strokeEllipse(px, py, 3 + ripple * 22, 1 + ripple * 8)
+        if (ripple >= .3) continue
+        const sprite = this.rippleRings[rippleIndex++]
+        sprite.setVisible(true).setPosition(px, py).setTint(0x9fdcff).setAlpha(.35 * (1 - ripple / .3))
+          .setScale((3 + ripple * 22) / 20, (1 + ripple * 8) / 10)
       }
     } else if (report.kind === 'ember-dust') {
       const count = weatherParticleCount(70, report.intensity, view.width, view.height)
@@ -1097,21 +1151,15 @@ export class ColonyScene extends Phaser.Scene {
     const fx = camp.x + 6
     const fy = camp.y + 2
     if (visible(fx, fy, 40)) {
-      for (let i = 0; i < 6; i++) {
-        const f = (time / 90 + i * 1.7) % 1
-        const h = 2 + Math.floor((Math.sin(time / 70 + i * 2) + 1) * 2)
-        g.fillStyle(i % 2 ? 0xffd06a : 0xff8a4a, 1).fillRect(fx - 3 + i, fy - 4 - h + Math.round(f), 1, h)
-      }
-      g.fillStyle(0xfff4c0, 1).fillRect(fx - 1, fy - 5, 2, 2)
-      add.fillStyle(0xff9a50, .25 + .1 * Math.sin(time / 60)).fillRect(fx - 4, fy - 9, 9, 7)
-      for (let i = 0; i < 10; i++) {
+      // The animated campfire sprite already carries the flame; these sparse motes only add drift.
+      for (let i = 0; i < 3; i++) {
         const life = (time / 1800 + hash(i, 0, 50)) % 1
         const sx = fx + Math.sin(life * 9 + i) * 3 + (hash(i, 1, 50) - .5) * 6
         const sy = fy - 6 - life * 34
         add.fillStyle(i % 3 ? 0xffb050 : 0xffe9a0, (1 - life) * .9).fillRect(Math.round(sx), Math.round(sy), 1, 1)
       }
-      for (let i = 0; i < 5; i++) {
-        const life = (time / 4200 + i / 5) % 1
+      for (let i = 0; i < 2; i++) {
+        const life = (time / 4200 + i / 2) % 1
         const sx = fx + life * 14 + Math.sin(life * 6 + i) * 2
         const sy = fy - 10 - life * 42
         const r = 2 + Math.floor(life * 4)
@@ -1126,10 +1174,13 @@ export class ColonyScene extends Phaser.Scene {
         g.fillStyle(0xd8f3ff, .45 * (1 - life)).fillRect(c.x - 6 + i * 4, c.y - 44 - life * 18, 2, 2)
       }
     }
-    if (this.s.structures.includes('relay')) {
+    const relayBuilt = this.s.structures.includes('relay')
+    this.relayRing.setVisible(relayBuilt)
+    if (relayBuilt) {
       const r = world(STRUCTURES.relay)
       const life = (time / 1600) % 1
-      add.lineStyle(1, 0xff8fc7, .7 * (1 - life)).strokeEllipse(r.x, r.y - 58, 8 + life * 70, 4 + life * 30)
+      this.relayRing.setPosition(r.x, r.y - 58).setTint(0xff8fc7).setAlpha(.7 * (1 - life))
+        .setScale((8 + life * 70) / 64, (4 + life * 30) / 32)
     }
 
     compact(this.puffs, p => time - p.born < 420)
@@ -1140,30 +1191,24 @@ export class ColonyScene extends Phaser.Scene {
       g.fillStyle(color, .4 * (1 - life)).fillRect(Math.round(p.x + life * 3), Math.round(p.y - 1 - life * 2), 1, 1)
     }
 
-    const cell = 48
-    for (let cy = Math.floor(view.top / cell); cy <= Math.floor(view.bottom / cell); cy++) {
-      for (let cx = Math.floor(view.left / cell); cx <= Math.floor(view.right / cell); cx++) {
-        const z = zoneAt(Math.floor(cx * cell / TILE), Math.floor(cy * cell / TILE))
-        const density = ambientMoteDensity(z)
-        for (let k = 0; k < 2; k++) {
-          if (hash(cx, cy, 60 + k) > density) continue
-          const t = time / (2600 + hash(cx, cy, 70 + k) * 2000)
-          const px = cx * cell + hash(cx, cy, 80 + k) * cell + Math.sin(t * 2.3 + k) * 10
-          const py = cy * cell + hash(cx, cy, 90 + k) * cell + Math.cos(t * 1.7 + k) * 7
-          if (dark > .35 && z !== 'dunes') {
-            const blink = Math.max(0, Math.sin(t * 9 + cx * 3 + cy))
-            const color = z === 'canopy' ? 0xb6ffda : z === 'coast' ? 0x9fdcff : 0xffe08a
-            add.fillStyle(color, .9 * blink * dark).fillRect(Math.round(px), Math.round(py), 1, 1)
-            add.fillStyle(color, .25 * blink * dark).fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3)
-          } else if (dark < .5) {
-            const color = z === 'canopy' ? 0xd8ffd0 : z === 'coast' ? 0xffffff : 0xffe2b8
-            g.fillStyle(color, .35 * (1 - dark)).fillRect(Math.round(px), Math.round(py + Math.sin(t * 5) * 2), 1, 1)
-          }
-        }
-      }
+    const moteDriftX = this.motionReduced() ? 0 : time / 1000 * 3.2
+    const moteDriftY = this.motionReduced() ? 0 : time / 1000 * 1.7
+    for (const [layer, offset, alpha] of [
+      [this.motesFx, 0, .58 * Math.max(0, 1 - dark * 1.25)],
+      [this.motesGlow, 37, .34 * dark * (.82 + .18 * Math.sin(time / 800))],
+    ] as const) {
+      layer.setVisible(alpha > .025)
+      layer.setPosition(view.left - 24, view.top - 24)
+      layer.setSize(view.width + 48, view.height + 48)
+      layer.tilePositionX = -view.left + moteDriftX + offset
+      layer.tilePositionY = -view.top + moteDriftY + offset * 1.3
+      layer.setAlpha(alpha)
     }
 
     const m = this.marker.clear()
+    this.targetRingBack.setVisible(false)
+    this.targetRingFront.setVisible(false)
+    this.storyRing.setVisible(false)
     compact(this.sparks, spark => time - spark.birth < spark.life)
     for (const spark of this.sparks) {
       const age = Math.max(0, time - spark.birth)
@@ -1177,8 +1222,8 @@ export class ColonyScene extends Phaser.Scene {
       const lockedCache = this.target.type === 'site-cache' && !cacheLockOpen(this.s, this.target.id)
       const ring = lockedCache ? 0x9de6e2 : 0xf7d29a
       const center = lockedCache ? 0xd9ffff : 0xfff4e0
-      m.lineStyle(3, 0x1d1826, .82).strokeEllipse(x, y + 5, 18, 8)
-      m.lineStyle(1, ring, .72 + .2 * Math.sin(time / 300)).strokeEllipse(x, y + 5, 18, 8)
+      this.targetRingBack.setVisible(true).setPosition(x, y + 5).setTint(0x1d1826).setAlpha(.82).setScale(1.02, .9)
+      this.targetRingFront.setVisible(true).setPosition(x, y + 5).setTint(ring).setAlpha(.72 + .2 * Math.sin(time / 300)).setScale(.9, .8)
       m.fillStyle(center, .95).fillRect(x - 1, y + 4, 2, 2)
       if (lockedCache) m.fillStyle(0x9de6e2, .88).fillRect(x - 3, y + 2, 1, 1).fillRect(x + 2, y + 2, 1, 1)
     }
@@ -1205,7 +1250,8 @@ export class ColonyScene extends Phaser.Scene {
       m.fillStyle(0xfff4e0, 1).fillRect(x - 3, top - 5, 3, 1)
       add.fillStyle(0xffd38a, .35).fillRect(x - 5, top - 7, 11, 11)
       const ring = (time / 1100) % 1
-      m.lineStyle(1, 0xffd38a, .6 * (1 - ring)).strokeEllipse(x, y + 3, 10 + ring * 14, 4 + ring * 6)
+      this.storyRing.setVisible(true).setPosition(x, y + 3).setTint(0xffd38a).setAlpha(.6 * (1 - ring))
+        .setScale((10 + ring * 14) / 20, (4 + ring * 6) / 10)
     }
   }
 }

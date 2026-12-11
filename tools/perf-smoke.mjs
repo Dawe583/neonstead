@@ -10,7 +10,7 @@ export const BUDGET = {
   maxFlushesPerFrame: 10,
   maxVisibleObjects: 260,
   maxHudVisibleObjects: 30,
-  maxEffectCommands: 1200,
+  maxEffectCommands: 300,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -160,26 +160,43 @@ export async function measureProduction(port = 4273) {
     const metrics = await evaluate(cdp, `new Promise(resolve => {
       const ns = window.__neonstead
       const entries = Object.values(ns.game.renderer.pipelines.pipelines.entries)
-      const stats = { frames: 0, flushes: 0 }
       const originals = entries.map(pipeline => pipeline.flush)
+      let current = null
       entries.forEach((pipeline, index) => {
         pipeline.flush = function (...args) {
-          if (this.vertexCount > 0) stats.flushes++
+          if (current && this.vertexCount > 0) current.flushes++
           return originals[index].apply(this, args)
         }
       })
-      const frame = () => stats.frames++
+      const countEffectCommands = () => ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
+      const frame = () => {
+        if (!current) return
+        current.frames++
+        current.effectCommands = Math.max(current.effectCommands, countEffectCommands())
+      }
       ns.game.events.on('postrender', frame)
       const countVisible = list => list.reduce((count, object) =>
         count + (object.visible && object.type !== 'Layer' ? 1 : 0) + (object.list ? countVisible(object.list) : 0), 0)
-      setTimeout(() => {
+      const wait = ms => new Promise(done => setTimeout(done, ms))
+      ;(async () => {
+        const samples = []
+        for (let sample = 0; sample < 3; sample++) {
+          current = { frames: 0, flushes: 0, effectCommands: 0 }
+          await wait(1500)
+          samples.push(current)
+        }
+        current = null
         ns.game.events.off('postrender', frame)
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
-        stats.visibleObjects = countVisible(ns.scene.children.list)
-        stats.hudVisibleObjects = countVisible(ns.ui.children.list)
-        stats.effectCommands = ['fx', 'glow', 'marker'].reduce((total, key) => total + (ns.scene[key]?.commandBuffer.length || 0), 0)
-        resolve(stats)
-      }, 1500)
+        const median = samples.slice().sort((a, b) => a.frames - b.frames)[1]
+        resolve({
+          frames: median.frames,
+          flushes: median.flushes,
+          effectCommands: Math.max(...samples.map(sample => sample.effectCommands)),
+          visibleObjects: countVisible(ns.scene.children.list),
+          hudVisibleObjects: countVisible(ns.ui.children.list),
+        })
+      })()
     })`)
     return metrics
   } finally {

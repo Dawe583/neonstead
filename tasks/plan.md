@@ -401,6 +401,13 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 215: Scale and sparse-out dynamic effect particles
 - [x] Task 216: Guard frame and effect budgets in renderer smoke
 
+### Phase 50: Cached dynamic effect sprites
+
+- [x] Task 217: Batch neon rain and ambient motes into scrolling textures
+- [x] Task 218: Replace tessellated pulse rings with cached pixel sprites
+- [x] Task 219: Remove redundant campfire vector flames and tighten renderer guards
+- [x] Task 220: Verify cached effects production rendering and complete docs/CI
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
