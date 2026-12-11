@@ -210,12 +210,15 @@ export async function measureProduction(port = 4273) {
           return originalPaint.apply(this, args)
         }
         ns.ui.message('Typewriter performance probe: the beacon archive is broadcasting a long routing message for the colony network.', 'Probe')
+        await wait(400)
+        repaintCount = 0
         await wait(1000)
         const typewriterRepaints = repaintCount
+        repaintCount = 0
         ns.scene.keys.right.isDown = true
         await wait(1500)
         ns.scene.keys.right.isDown = false
-        const walkingRepaints = repaintCount - typewriterRepaints
+        const walkingRepaints = repaintCount
         ns.ui.paint = originalPaint
         resolve({
           typewriterRepaints,
