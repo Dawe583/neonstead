@@ -48,6 +48,7 @@ export function expeditionSignalKey(s: State) {
     Number(cacheLockOpen(s, 'duewaterbell')),
     Number(cacheLockOpen(s, 'canopylattice')),
     Number(cacheLockOpen(s, 'riggersroost')),
+    Number(cacheLockOpen(s, 'stormglassspine')),
   ].join('|')
 }
 
@@ -86,6 +87,7 @@ export function expeditionSignalLights(s: State) {
   const duewaterbellActive = cacheLockOpen(s, 'duewaterbell')
   const canopylatticeActive = cacheLockOpen(s, 'canopylattice')
   const riggersroostActive = cacheLockOpen(s, 'riggersroost')
+  const stormglassspineActive = cacheLockOpen(s, 'stormglassspine')
   const tidesapActive = cacheLockOpen(s, 'tidesap')
   const overlookActive = cacheLockOpen(s, 'overlook')
   const lights = {
@@ -117,6 +119,7 @@ export function expeditionSignalLights(s: State) {
     duewaterbell: siteLight('duewaterbell', -1, -26, duewaterbellActive ? 42 : 22, 0xd8b8e8, duewaterbellActive ? .84 : .16, duewaterbellActive ? 26 : undefined),
     canopylattice: siteLight('canopylattice', 0, -20, canopylatticeActive ? 46 : 24, 0xa8e8c8, canopylatticeActive ? .85 : .18, canopylatticeActive ? 27 : undefined),
     riggersroost: siteLight('riggersroost', 4, -22, riggersroostActive ? 42 : 22, 0xd8a878, riggersroostActive ? .84 : .16, riggersroostActive ? 28 : undefined),
+    stormglassspine: siteLight('stormglassspine', 0, -34, stormglassspineActive ? 50 : 22, 0x9ae8b8, stormglassspineActive ? .88 : .16, stormglassspineActive ? 29 : undefined),
     sumplight: siteLight('sumplight', 0, -38, sumplightActive ? 48 : 24, 0x7ad8e8, sumplightActive ? .86 : .18, sumplightActive ? 24 : undefined),
     tidesap: siteLight('tidesap', 4, -26, tidesapActive ? 46 : 24, 0xe8a858, tidesapActive ? .84 : .18, tidesapActive ? 25 : undefined),
     overlook: siteLight('overlook', 0, -48, overlookActive ? 50 : 24, 0xd8b8f2, overlookActive ? .85 : .18, overlookActive ? 15 : undefined),
