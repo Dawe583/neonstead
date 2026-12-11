@@ -67,6 +67,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private drawnRegions: Bounds[] = []
   private vignetteRegions: Bounds[] = []
   private mesh!: Phaser.GameObjects.Mesh
+  private messageText!: Phaser.GameObjects.Text
+  private messageTextBox?: { x: number; y: number; width: number }
   private occupancyKey = ''
   private hudCoverage = 0
   private map!: HTMLCanvasElement
@@ -136,10 +138,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
-    this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+    this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
     this.mesh = this.add.mesh(0, 0, this.texture)
     this.mesh.hideCCW = false
     this.mesh.setVisible(false)
+    this.messageText = this.add.text(0, 0, '', {
+      fontFamily: bodyFont,
+      fontSize: '14px',
+      color: ink,
+      lineSpacing: 5,
+    }).setOrigin(0, 0).setVisible(false)
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
@@ -222,10 +230,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count === this.revealCount || count >= msg.text.length + 4) return
     if (count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
-    // The typewriter changes every 16ms, but repainting the full-screen HUD
-    // texture at display refresh rate is expensive. Half-rate updates are
-    // visually indistinguishable for monospace glyph reveals.
-    if (count % 2 === 0) this.paint()
+    // The typewriter only changes the small Phaser text layer. Repainting the
+    // full-screen HUD texture here used to re-rasterize and reupload the whole
+    // bitmap twice per glyph tick.
+    if (count % 2 === 0) this.syncMessageText()
   }
 
   ending(chapter: Chapter) {
@@ -468,6 +476,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.updateCellVisibility()
+    if (!this.fieldMessage || this.overlay || this.photoMode) this.messageText.setVisible(false)
     this.texture.refresh()
   }
 
@@ -916,8 +925,27 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
     }
     this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
-    this.wrap(this.revealedText(text), textX, y + 29, width)
+    this.messageTextBox = { x: textX, y: y + 29, width }
+    this.syncMessageText()
     this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
+  }
+
+  private syncMessageText() {
+    const message = this.fieldMessage
+    const box = this.messageTextBox
+    const visible = Boolean(message && box && !this.overlay && !this.photoMode)
+    if (!visible || !message || !box) {
+      this.messageText.setVisible(false)
+      return
+    }
+    const scale = this.layout?.scale ?? 1
+    const rows = this.lines(this.revealedText(message.text), box.width, 14)
+    this.messageText
+      .setFontSize(14 * scale)
+      .setLineSpacing(5 * scale)
+      .setPosition(box.x * scale, box.y * scale)
+      .setText(rows.join('\n'))
+      .setVisible(true)
   }
 
   private buildVignette() {
