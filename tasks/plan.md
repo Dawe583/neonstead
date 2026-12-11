@@ -485,6 +485,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 260: Deterministic capsule schedule along the rail path with tests
 - [x] Task 261: Render the capsule and glow only when the line is powered and on-screen
 
+### Phase 63: Maglev freight logistics
+
+- [x] Task 262: Haul bounded terminus salvage into dawn production with tier scaling
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

@@ -2092,3 +2092,10 @@ Building the colony Maglev Station now wakes four small cyan pulsing lights alon
 ### Task 261: Capsule rendering — completed
 
 A single generated-texture image plus one additive copy, repositioned per frame from the deterministic pose. Verified in the production build: the capsule glides westbound along the horizontal line, turns onto the vertical drop and reaches the terminus.
+
+
+## Phase 63 completion notes
+
+### Task 262: Maglev freight — completed
+
+`nextDay` now adds +1 Alloy on even mornings for any built maglev station and +1 Circuit on odd mornings at tier III, with named dawn feedback. Tests pin the parity gating, the tier requirement and the zero-income baseline without the station.
