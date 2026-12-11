@@ -658,6 +658,13 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const read = s.logDays[id]
     return typeof read === 'number' && s.day >= read + 3
   }
+  if (id === 'sunkengalley') {
+    const last = s.logTrail.lastIndexOf('sunkengalley')
+    if (last <= 0) return false
+    const before = s.logTrail.slice(0, last)
+    const tithe = before.lastIndexOf('tithehouse')
+    return tithe >= 0 && before.slice(0, tithe).includes('milepost')
+  }
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
@@ -943,6 +950,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'dredgerfloat' && !s.sites.sumplight) {
       s.sites.sumplight = 'charted'
       chain = ' The tarred tide-chart marks the sump light southeast—it is charted on your sector map now.'
+    }
+    if (a.id === 'lanternshoal' && !s.sites.sunkengalley) {
+      s.sites.sunkengalley = 'charted'
+      chain = ' The tarred tide-table marks the sunken galley southeast—it is charted on your sector map now.'
     }
     let completion = ''
     const railArcSites = ['viaduct', 'eastreach', 'switchtower', 'tithehouse', 'milepost', 'keepermark', 'wainwright'] as const

@@ -156,6 +156,16 @@ export const SITES = {
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
     cache: { x: 234, y: 167, loot: { alloy: 2, circuit: 1 }, text: 'A mirror-strapped survey case holds two polished alloy ribs and one lens-clean coil beneath a cracked heliograph shutter.' },
   },
+  lanternshoal: {
+    zone: 'coast', x: 210, y: 117, name: 'Lanternfish Shoal',
+    log: { x: 207, y: 117, name: 'Read the lightkeeper\'s float card', text: 'LANTERNFISH SHOAL: a tethered marker float where the lanternfish still run at dusk. The lightkeepers moored here to count the shoals, and their card is salt-stiff but legible: "We sank the galley\'s strongbox where the deep shelf drops, southeast of the shoal. Her manifest opens only for a traveler who reads the road the way the bargemasters did—the milepost roster first, the tithehouse slate second, then her own manifest. The float\'s tide-table marks the wreck on your map."' },
+    cache: { x: 209, y: 120, loot: { alloy: 1, crop: 1, circuit: 1 }, text: 'Under the marker float, a waxed strongbox holds one alloy band, a lumenleaf ration and a barnacled circuit spool—and a tarred tide-table that marks the sunken galley southeast, charted on your sector map now.' },
+  },
+  sunkengalley: {
+    zone: 'coast', x: 229, y: 129, name: 'Sunken Galley',
+    log: { x: 227, y: 131, name: 'Read the galley manifest', text: 'SUNKEN GALLEY: the hull of the tithe barge\'s sister ship, ribs above the tide-line since before the colony. Her manifest is nailed to the mast and ends in the bargemaster\'s hand: "The strongbox answers the reading order of the road: milepost roster, tithehouse slate, then this manifest. Read them in order and the seal believes you crew the circuit still."' },
+    cache: { x: 231, y: 131, loot: { alloy: 2, circuit: 2, crop: 1 }, text: 'In the galley\'s ribs, a tarred strongbox holds two hull-plate alloy bands, two circuit spools and a waxed lumenleaf ration—the sister ship\'s share, banked against the reading order of the road.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },

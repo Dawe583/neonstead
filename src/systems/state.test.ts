@@ -452,6 +452,31 @@ describe('Chapter 01', () => {
     expect(Math.floor(s.y / TILE)).toBe(STRUCTURES.maglev.y)
   })
 
+  it('opens the sunken galley strongbox only for the three-reading order of the road', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'sunkengalley')).toBe(false)
+    s.logTrail = ['sunkengalley']
+    expect(cacheLockOpen(s, 'sunkengalley')).toBe(false)
+    s.logTrail = ['tithehouse', 'sunkengalley']
+    expect(cacheLockOpen(s, 'sunkengalley')).toBe(false)
+    s.logTrail = ['tithehouse', 'milepost', 'sunkengalley']
+    expect(cacheLockOpen(s, 'sunkengalley')).toBe(false)
+    s.logTrail = ['milepost', 'tithehouse', 'sunkengalley']
+    expect(cacheLockOpen(s, 'sunkengalley')).toBe(true)
+  })
+
+  it('charts the sunken galley when the lanternshoal cache is recovered', () => {
+    const s = newState()
+    s.sites.lanternshoal = 'charted'
+    s.story = 'epilogue'
+    Object.assign(s, world(SITES.lanternshoal.cache))
+    const hatch = currentTarget(s)!
+    expect(hatch).toMatchObject({ type: 'site-cache', id: 'lanternshoal' })
+    const text = interact(s, hatch)
+    expect(s.sites.sunkengalley).toBe('charted')
+    expect(text).toContain('sunken galley')
+  })
+
   it('labels maglev rides with their destinations', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -3082,6 +3107,7 @@ describe('Landmark expeditions', () => {
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
     }
     if (id === 'tidesap') s.day += 3
+    if (id === 'sunkengalley') s.logTrail = ['milepost', 'tithehouse', 'sunkengalley']
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'

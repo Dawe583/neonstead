@@ -948,6 +948,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R88 · Lanternfish Shoal and the Sunken Galley — completed
+
+**Goal:** fill the empty southeast coast with a second discovery chain and a fresh deduction twist.
+
+**Implemented**
+
+- **Lanternfish Shoal** (coast shallows): a lock-free tethered marker float whose cache holds a tarred tide-table that charts the **Sunken Galley** — second chain discovery after dredger→sump.
+- **Sunken Galley**: first **three-reading sequence lock** — the strongbox opens only when the log trail shows the milepost roster read first, the tithehouse slate second, and the galley's own manifest last. A deeper twist on the switchtower's two-reading interlock, no new save state (rides on `logTrail`).
+- Custom pixel art for both (lantern float with schooling fish, hull ribs + tilted mast), signal lights, casebook clues, sequence lock and chain tests.
+
 ### R87 · Directional ride labels — completed
 
 **Goal:** the two-ended platform system should be legible without guessing.
