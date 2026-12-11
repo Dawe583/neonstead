@@ -45,26 +45,68 @@ function poseAt(distance: number, outbound: boolean): { x: number, y: number, an
   return { x: end[0], y: end[1], angle: outbound ? 0 : 180 }
 }
 
-// Deterministic capsule pose for a time in seconds. The capsule starts docked
-// at the colony station, glides out to the terminus, dwells, and returns.
-export function capsulePose(time: number): { x: number, y: number, angle: number, moving: boolean } {
-  const t = ((time % CAPSULE_PERIOD) + CAPSULE_PERIOD) % CAPSULE_PERIOD
-  if (t < DWELL) {
-    const [x, y] = WAYPOINTS[WAYPOINTS.length - 1]
-    return { x, y, angle: 180, moving: false }
+// Arc distance of the siding platform along the line: the junction at (7,31) is
+// 48+80 px in, the colony station turn at (34,31) adds 27 tiles, then 35 tiles to x69.
+const SIDING_ARC = 48 + 80 + 27 * TILE + 35 * TILE
+
+type TimelineBit =
+  | { kind: 'dwell', arc: number, start: number, end: number, angle: number }
+  | { kind: 'glide', fromArc: number, toArc: number, start: number, end: number, outbound: boolean }
+
+// Build the round-trip timeline: the capsule dwells at each endpoint and, when the
+// siding platform is live, pauses there in both directions like a real local service.
+function buildTimeline(siding: boolean) {
+  const bits: TimelineBit[] = []
+  let t = 0
+  const dwell = (arc: number, angle: number) => {
+    bits.push({ kind: 'dwell', arc, start: t, end: t + DWELL, angle })
+    t += DWELL
   }
-  if (t < CAPSULE_LEG) {
-    // outbound: colony (arc LINE) to terminus (arc 0)
-    const distance = LINE - (t - DWELL) * SPEED
-    const pose = poseAt(distance, false)
+  const glide = (fromArc: number, toArc: number, outbound: boolean) => {
+    const dur = Math.abs(toArc - fromArc) / SPEED
+    bits.push({ kind: 'glide', fromArc, toArc, start: t, end: t + dur, outbound })
+    t += dur
+  }
+  // starts docked at eastreach (arc LINE), outbound toward the terminus (arc 0)
+  dwell(LINE, 180)
+  if (siding) {
+    glide(LINE, SIDING_ARC, false)
+    dwell(SIDING_ARC, 180)
+    glide(SIDING_ARC, 0, false)
+  } else {
+    glide(LINE, 0, false)
+  }
+  dwell(0, 0)
+  if (siding) {
+    glide(0, SIDING_ARC, true)
+    dwell(SIDING_ARC, 0)
+    glide(SIDING_ARC, LINE, true)
+  } else {
+    glide(0, LINE, true)
+  }
+  return { bits, period: t }
+}
+
+const TIMELINE_PLAIN = buildTimeline(false)
+const TIMELINE_SIDING = buildTimeline(true)
+
+// Deterministic capsule pose for a time in seconds. The capsule starts docked
+// at Eastreach, glides to the terminus, dwells, and returns—pausing at the
+// siding platform in both directions once the tollkeepers' platform is live.
+export function capsulePose(time: number, siding = false): { x: number, y: number, angle: number, moving: boolean } {
+  const { bits, period } = siding ? TIMELINE_SIDING : TIMELINE_PLAIN
+  const t = ((time % period) + period) % period
+  for (const bit of bits) {
+    if (t >= bit.end) continue
+    if (bit.kind === 'dwell') {
+      const pose = poseAt(bit.arc, bit.angle === 0)
+      return { x: pose.x, y: pose.y, angle: bit.angle, moving: false }
+    }
+    const span = bit.end - bit.start
+    const arc = bit.fromArc + (bit.toArc - bit.fromArc) * ((t - bit.start) / span)
+    const pose = poseAt(arc, bit.outbound)
     return { ...pose, moving: true }
   }
-  if (t < CAPSULE_LEG + DWELL) {
-    const [x, y] = WAYPOINTS[0]
-    return { x, y, angle: 0, moving: false }
-  }
-  // inbound: terminus to colony
-  const distance = (t - CAPSULE_LEG - DWELL) * SPEED
-  const pose = poseAt(distance, true)
-  return { ...pose, moving: true }
+  const end = WAYPOINTS[WAYPOINTS.length - 1]
+  return { x: end[0], y: end[1], angle: 180, moving: false }
 }

@@ -49,6 +49,34 @@ describe('maglev capsule', () => {
     expect(docked.moving).toBe(false)
   })
 
+  it('pauses at the siding platform in both directions when the stop is live', () => {
+    const [sx, sy] = center(69, 31)
+    let dweltOutbound = false
+    let dweltInbound = false
+    let sawMoving = false
+    for (let t = 0; t < 200; t += 0.05) {
+      const pose = capsulePose(t, true)
+      if (pose.moving) sawMoving = true
+      if (pose.moving) continue
+      if (Math.abs(pose.x - sx) < 1 && Math.abs(pose.y - sy) < 1) {
+        if (t < 40) dweltOutbound = true
+        else dweltInbound = true
+      }
+    }
+    expect(sawMoving).toBe(true)
+    expect(dweltOutbound).toBe(true)
+    expect(dweltInbound).toBe(true)
+  })
+
+  it('never dwells at the siding while the platform is dead', () => {
+    const [sx, sy] = center(69, 31)
+    for (let t = 0; t < CAPSULE_PERIOD; t += 0.1) {
+      const pose = capsulePose(t)
+      if (pose.moving) continue
+      expect(Math.abs(pose.x - sx) < 1 && Math.abs(pose.y - sy) < 1).toBe(false)
+    }
+  })
+
   it('is deterministic', () => {
     expect(capsulePose(123.456)).toEqual(capsulePose(123.456))
     expect(capsulePose(123.456)).toEqual(capsulePose(123.456 + CAPSULE_PERIOD))
