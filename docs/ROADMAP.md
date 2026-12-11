@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R87 · Directional ride labels — completed
+
+**Goal:** the two-ended platform system should be legible without guessing.
+
+**Implemented**
+
+- The maglev interaction label now names the destination for the platform you're standing at: `Ride west to the terminus`, `Ride east to the siding platform`, `Ride west to the colony station`, and so on. The pair table is shared between the label and the ride itself (`maglevPairs`), so labels can't drift from behavior; ride reports use the same shortened direction strings.
+
 ### R86 · Siding platform visuals — completed
 
 **Goal:** the working stop should be visible in the world, not just a ride target.
