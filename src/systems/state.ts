@@ -728,6 +728,10 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const tithe = before.lastIndexOf('tithehouse')
     return tithe >= 0 && before.slice(0, tithe).includes('milepost')
   }
+  if (id === 'caravanrest') {
+    const hours = s.time / 60
+    return hours >= 17 && hours < 19.5 && s.day >= 3 && (s.day - 3) % 7 === 0
+  }
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }

@@ -211,6 +211,11 @@ export const SITES = {
     log: { x: 208, y: 208, name: 'Read the mirror keeper\'s testament', text: 'THE AURORAL MIRror: the survey teams\' last vanity—a mirror array meant to catch the sky\'s rarest lantern and hold it. The keeper\'s testament is bolted to the array frame: "The array only drinks aurora. Not rain, not stormglass fire, not honest daylight—the green-cold curtains or nothing. When the sky dances, the mirrors feed the charge cell. Anything less and the cell stays as dead as the sea we came to measure."' },
     cache: { x: 212, y: 212, loot: { alloy: 1, circuit: 2, seed: 1 }, text: 'In the charge cell, still humming with borrowed skyfire: one alloy band, two circuit spools wound in mirror-silver and a glowseed in a dark-tin—the mirror keeper\'s tithe to whoever waited for the sky to dance.' },
   },
+  caravanrest: {
+    zone: 'strand', x: 88, y: 192, name: 'The Caravaner\'s Rest',
+    log: { x: 85, y: 190, name: 'Read the trail warden\'s vespers', text: 'THE CARAVANER\'S REST: where the coastal detour caravans made their strand camp, nothing left but a wheeltop shrine the wardens kept lit. The vesper plate is rubbed smooth by a century of thumbs: "The lamp is not for the dark—it is for the count. Light it when the drum says a caravan is due AND the day is folding into night. Dusk on a due day, no sooner, no later. The wheel keeps what the road promised."' },
+    cache: { x: 91, y: 194, loot: { alloy: 1, crop: 1, seed: 1 }, text: 'Under the wheeltop shrine, in the warden\'s oilskin wrap: one alloy band, a waxed lumenleaf ration and a glowseed in a twist of lantern paper—the road\'s promise, kept for whoever read both the drum and the dusk.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -316,6 +321,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   bloomvault: {
     closed: 'The cipher drawer stays moss-sealed. The seed ledger says it listens for two living charges at once: a dust-paired Emberroot still growing in the nursery and a rain-paired Lumenleaf still growing in the colony bed.',
     hint: 'Hint: the seed ledger is the clue source; do not harvest either paired crop before returning here.',
+  },
+  caravanrest: {
+    closed: 'The wheeltop shrine lamp stays dark and the offering drawer will not slide. The vesper plate is explicit: the lamp is for the count—dusk on a caravan due day, no sooner, no later.',
+    hint: 'Hint: the vesper plate is the clue source; return at dusk (17:00–19:30) on a day the caravan drum counts as due.',
   },
 }
 

@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R115 · The Caravaner's Rest — completed
+
+**Implemented**
+
+- New west-strand expedition with the last missing deduction grid cell: a **time+calendar compound lock**. The wheeltop shrine's offering drawer opens only at dusk (17:00–19:30) on a caravan due day — "the lamp is not for the dark, it is for the count". Wheeltop shrine pixel art, signal light, casebook clue.
+
 ### R114 · Settler arc second beats — completed
 
 **Implemented**
