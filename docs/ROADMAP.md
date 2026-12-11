@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R68 · Glassline Switchtower — completed
+
+**Goal:** a new deduction type — reading order as the key.
+
+**Implemented**
+
+- New ruins expedition beside the rail corner: the **Glassline Switchtower**. Its interlock cabinet is the first sequence lock on the frontier — it opens only after the terminus departure slate has been read before the switchkeeper's card, tracked in the new `logTrail` (last four field-record reads, save v29). Reading order is repeatable, so a wrong order is never a dead end. Brick-and-timber tower art, signal light, casebook entry.
+
 ### R67 · The tithe still pays — completed
 
 **Goal:** give the tithehouse a post-cache economic life.

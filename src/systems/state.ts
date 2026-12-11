@@ -58,6 +58,7 @@ export type State = {
   maglevRideDay: number
   maglevJammed: boolean
   tithedDay: number
+  logTrail: string[]
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -76,7 +77,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 28
+export const SAVE_VERSION = 29
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -86,7 +87,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -612,6 +613,10 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'eastreach') return hours >= 17 && hours < 19.5
   if (id === 'mirrorcrag') return hours >= 10 && hours < 14
   if (id === 'tidepools') return Boolean(s.sites.mirrorcrag)
+  if (id === 'switchtower') {
+    const last = s.logTrail.lastIndexOf('switchtower')
+    return last > 0 && s.logTrail.slice(0, last).includes('terminus')
+  }
   if (id === 'tithehouse') return s.inventory.seed >= 1 && s.inventory.crop >= 1
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
@@ -803,6 +808,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-log') {
     const firstVisit = !s.sites[a.id]
     if (firstVisit) s.sites[a.id] = 'charted'
+    s.logTrail.push(a.id)
+    if (s.logTrail.length > 4) s.logTrail.splice(0, s.logTrail.length - 4)
     return report(SITES[a.id].log.text, firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
@@ -1673,6 +1680,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   27: state => {
     state.tithedDay = typeof state.tithedDay === 'number' ? state.tithedDay : 0
+  },
+  28: state => {
+    state.logTrail = Array.isArray(state.logTrail) ? state.logTrail : []
   },
 }
 

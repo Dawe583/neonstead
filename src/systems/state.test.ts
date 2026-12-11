@@ -189,6 +189,27 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('opens the switchtower cache only after reading the departure slate before the switch card', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'switchtower')).toBe(false)
+    s.logTrail = ['switchtower']
+    expect(cacheLockOpen(s, 'switchtower')).toBe(false)
+    s.logTrail = ['switchtower', 'terminus']
+    expect(cacheLockOpen(s, 'switchtower')).toBe(false)
+    s.logTrail = ['terminus', 'switchtower']
+    expect(cacheLockOpen(s, 'switchtower')).toBe(true)
+    s.logTrail = ['terminus', 'lantern', 'switchtower']
+    expect(cacheLockOpen(s, 'switchtower')).toBe(true)
+  })
+
+  it('trims the log trail to the four most recent reads', () => {
+    const s = newState()
+    Object.assign(s, world(SITES.lantern.log))
+    for (let i = 0; i < 5; i++) interact(s, { type: 'site-log', id: 'lantern' })
+    expect(s.logTrail.length).toBe(4)
+    expect(s.logTrail.every(id => id === 'lantern')).toBe(true)
+  })
+
   it('pays out a daily tithe at the recovered tithehouse for fresh goods', () => {
     const s = newState()
     s.sites.tithehouse = 'recovered'
@@ -2788,6 +2809,9 @@ describe('Landmark expeditions', () => {
     if (id === 'tithehouse') {
       s.inventory.seed = 1
       s.inventory.crop = 1
+    }
+    if (id === 'switchtower') {
+      s.logTrail = ['terminus', 'switchtower']
     }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
