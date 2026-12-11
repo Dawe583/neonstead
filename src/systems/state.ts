@@ -597,6 +597,8 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'terminus') return structureTier(s, 'maglev') >= 3 || (s.structures.includes('maglev') && s.maglevRideDay === s.day)
   if (id === 'viaduct') return s.maglevRideDay > 0
   if (id === 'eastreach') return hours >= 17 && hours < 19.5
+  if (id === 'mirrorcrag') return hours >= 10 && hours < 14
+  if (id === 'tidepools') return Boolean(s.sites.mirrorcrag)
   return true
 }
 

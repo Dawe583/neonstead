@@ -91,6 +91,16 @@ export const SITES = {
     log: { x: 96, y: 31, name: 'Read the halt lamp card', text: 'EASTREACH HALT: end of the eastern line, last platform before the green wall. The halt lamp was the only light the dust never learned to fake. “The lamp keeper’s tin opens at dusk, when the lamp is lit and the line hums home. Noon glare and midnight both leave it shut.”' },
     cache: { x: 100, y: 31, loot: { alloy: 2, seed: 1 }, text: 'A lamp keeper’s tin holds two eastern alloy braces and one waxed seed packet saved for whoever still rides the line.' },
   },
+  tidepools: {
+    zone: 'coast', x: 233, y: 160, name: 'Fossil Tidepools',
+    log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
+    cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
+  },
+  mirrorcrag: {
+    zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag',
+    log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
+    cache: { x: 234, y: 167, loot: { alloy: 2, circuit: 1 }, text: 'A mirror-strapped survey case holds two polished alloy ribs and one lens-clean coil beneath a cracked heliograph shutter.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
@@ -131,6 +141,14 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  tidepools: {
+    closed: 'The fossil hollow is indistinguishable from a hundred other shell mirrors. The placard says only the mirror ledger on the crag remembers where the cache was sunk.',
+    hint: 'Hint: the placard is the clue source; find and read the Mirrorlight Crag ledger southeast of the pools first.',
+  },
+  mirrorcrag: {
+    closed: 'The mirror-strapped case stays dark; the mirror faces disagree and the latch pattern scatters. The ledger says the cache answers the sun only at true midday.',
+    hint: 'Hint: the mirror ledger is the clue source; return between late morning and early afternoon.',
   },
   viaduct: {
     closed: 'The inspection hatch is a flush seam in the arch brickwork — invisible from the ground. The plate says only a rider on the moving line can read where it sits.',

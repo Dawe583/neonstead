@@ -2136,3 +2136,14 @@ New dunes expedition at the line end above the water inlet: lamp card field reco
 ### Task 269: East rides — completed
 
 Ride pairs are inferred from the nearest platform: west platform ↔ terminus, east platform ↔ Eastreach. Capsule waypoints extend to Eastreach, so the gliding capsule now crosses the entire powered line; tests updated for the new endpoints.
+
+
+## Phase 67 completion notes
+
+### Task 270: Fossil Tidepools — completed
+
+Terraced fossil pools in the far southeast coast with shell-arc detail. The cache is the first cross-site deduction: it stays hidden among the shell mirrors until the Mirrorlight Crag ledger is charted, permanently linking two expeditions into one chain.
+
+### Task 271: Mirrorlight Crag — completed
+
+Sun-facing crag shelf with tilted mirror faces and the ledger lectern. Its cache opens only at true midday (10:00–14:00) — morning and afternoon split the mirror pattern. Both sites verified walkable after the procedural block reshuffle and screenshot-verified in the production build.
