@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { bayer } from './pixels'
 import type { Light } from './art'
-import { bloomAlpha, bloomVisible, lightingActive } from './lightingMath'
+import { bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './lightingMath'
 
 // Light gradients are soft, so stamping at half resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
@@ -20,6 +20,7 @@ export function ambient(hours: number) {
 }
 
 function lightTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists('light')) return
   const size = 96
   const texture = scene.textures.createCanvas('light', size, size)!
   const ctx = texture.getContext()
@@ -36,14 +37,41 @@ function lightTexture(scene: Phaser.Scene) {
   texture.refresh()
 }
 
+function bloomAtlasTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists('light-bloom-atlas')) return
+  const source = scene.textures.get('light').getSourceImage() as HTMLCanvasElement
+  const sizes: number[] = []
+  for (let size = 24; size <= 112; size += 4) sizes.push(size)
+  const width = sizes.reduce((total, size) => total + size, 0)
+  const texture = scene.textures.createCanvas('light-bloom-atlas', width, 112)!
+  const ctx = texture.getContext()
+  ctx.imageSmoothingEnabled = true
+  let x = 0
+  for (const size of sizes) {
+    ctx.drawImage(source, 0, 0, source.width, source.height, x, 0, size, size)
+    texture.add(String(size), 0, x, 0, size, size)
+    x += size
+  }
+  texture.refresh()
+}
+
 export class Lighting {
   private shade!: Phaser.GameObjects.RenderTexture
-  private bloom!: Phaser.GameObjects.RenderTexture
+  private bloomFx!: Phaser.GameObjects.Blitter
+  private bloomBobs: Phaser.GameObjects.Bob[] = []
+  private visibleLightBuffer: Light[] = []
+  private daylightLightBuffer: Light[] = []
   private size = ''
   darkness = 0
 
   constructor(private scene: Phaser.Scene, private layer: Phaser.GameObjects.Layer) {
     lightTexture(scene)
+    bloomAtlasTexture(scene)
+    this.bloomFx = scene.add.blitter(0, 0, 'light-bloom-atlas')
+      .setDepth(9100)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setVisible(false)
+    layer.add(this.bloomFx)
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
@@ -52,14 +80,10 @@ export class Lighting {
     if (this.size === `${w}x${h}`) return
     this.size = `${w}x${h}`
     this.shade?.destroy()
-    this.bloom?.destroy()
     // Fresh textures: resizing a RenderTexture leaves a stale WebGL viewport on some drivers (ANGLE), dropping every stamp.
     this.shade = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
       .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
-    this.bloom = this.scene.add.renderTexture(camera.width / 2, camera.height / 2, w, h)
-      .setScrollFactor(0).setDepth(9100).setScale(LIGHT_UPSCALE).setBlendMode(Phaser.BlendModes.ADD)
     this.layer.add(this.shade)
-    this.layer.add(this.bloom)
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -69,14 +93,18 @@ export class Lighting {
     const view = camera.worldView
     const ox = Math.round(view.left) - 1
     const oy = Math.round(view.top) - 1
+    const visibleLights = this.visibleLightBuffer
+    visibleLights.length = 0
+    for (const light of lights) {
+      if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
+        && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visibleLights.push(light)
+    }
     const active = lightingActive(darkness, warmth)
     this.shade.setVisible(active)
-    const daylightLights = lights.filter(light => light.daytime
-      && light.x + light.radius >= view.left && light.x - light.radius <= view.right
-      && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom)
-    this.bloom.setVisible(bloomVisible(darkness, warmth, daylightLights))
-    const daylightBloom = daylightLights.length > 0
-    if (!active && !daylightBloom) return
+    const daylightLights = this.daylightLightBuffer
+    daylightLights.length = 0
+    for (const light of visibleLights) if (light.daytime) daylightLights.push(light)
+    const blooming = bloomVisible(darkness, warmth, daylightLights)
     if (active) {
       this.shade.clear()
       if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
@@ -84,9 +112,7 @@ export class Lighting {
       // Keep all light cutouts in one render-target batch. Individual stamp() calls
       // flush the WebGL pipeline and rebind the framebuffer once per light.
       this.shade.beginDraw()
-      for (const light of lights) {
-        if (light.x + light.radius < view.left || light.x - light.radius > view.right
-          || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
+      for (const light of visibleLights) {
         let strength = light.intensity
         if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
         if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
@@ -97,25 +123,34 @@ export class Lighting {
       }
       this.shade.endDraw(true)
     }
-    if (!bloomVisible(darkness, warmth, daylightLights)) return
-    this.bloom.clear()
-    this.bloom.beginDraw()
-    for (const light of lights) {
-      if (light.x + light.radius < view.left || light.x - light.radius > view.right
-        || light.y + light.radius < view.top || light.y - light.radius > view.bottom) continue
-      let strength = light.intensity
-      if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
-      if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
-      const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
-      const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
-      const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-      this.bloom.stamp('light', undefined, x, y, {
-        scale: scale * .7,
-        alpha: bloomAlpha(strength, darkness, light.daytime),
-        tint: light.color,
-        skipBatch: true,
-      })
+
+    // Bloom lights are sparse batched quads instead of a full-screen additive
+    // render texture. The additive texture used to shade every screen pixel even
+    // where no light existed; direct quads only fill their actual glow areas.
+    let bloomIndex = 0
+    if (blooming) {
+      for (const light of visibleLights) {
+        let strength = light.intensity
+        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(time / 47 + light.x) * Math.sin(time / 113 + light.y))
+        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(time / 700 + light.pulse)
+        const alpha = bloomAlpha(strength, darkness, light.daytime)
+        if (alpha <= 0) continue
+        const size = bloomFrameSize(light.radius)
+        let bob = this.bloomBobs[bloomIndex]
+        if (!bob) {
+          bob = this.bloomFx.create(0, 0, String(size), false)
+          this.bloomBobs.push(bob)
+        }
+        bob.setFrame(String(size))
+        bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
+        bob.alpha = alpha
+        bob.tint = light.color
+        bob.setVisible(true)
+        bloomIndex++
+      }
     }
-    this.bloom.endDraw()
+    for (let i = bloomIndex; i < this.bloomBobs.length; i++) this.bloomBobs[i].setVisible(false)
+    this.bloomFx.setVisible(bloomIndex > 0)
   }
+
 }
