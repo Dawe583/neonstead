@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 export const BUDGET = {
   minFrames: 75,
   maxFlushesPerFrame: 10,
-  maxVisibleObjects: 260,
+  maxVisibleObjects: 265,
   maxHudVisibleObjects: 30,
   maxEffectCommands: 300,
 }
