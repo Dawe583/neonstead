@@ -947,7 +947,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 **Follow-up candidates**
 
-- Additional maglev stops as the first true multi-sector maps.
+
+### R58 · Eastern line extension — completed
+
+**Goal:** extend the maglev fantasy east and open the dunes frontier by rail.
+
+**Implemented**
+
+- The Glassline rail now continues east from the colony station along the northern colony edge through the flats into the dunes, ending at the new **Eastreach Halt** platform above the water inlet — the last stop before the green wall.
+- The ride logic is pairwise: west platform ↔ terminus, east platform ↔ Eastreach, inferred from the nearest platform so no menu UI is needed.
+- The capsule now glides the full line end to end, terminus to Eastreach, passing the colony mid-line.
+- Eastreach cache uses a new deduction dimension — time of day: the lamp keeper's tin opens only at dusk (17:00–19:30), when the halt lamp is lit.
 
 ### R57 · Hollow Viaduct — completed
 

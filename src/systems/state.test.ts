@@ -93,6 +93,36 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'viaduct')).toBe(true)
   })
 
+  it('opens the eastreach halt cache only at dusk', () => {
+    const s = newState()
+    s.time = 12 * 60
+    expect(cacheLockOpen(s, 'eastreach')).toBe(false)
+    s.time = 18 * 60
+    expect(cacheLockOpen(s, 'eastreach')).toBe(true)
+    s.time = 21 * 60
+    expect(cacheLockOpen(s, 'eastreach')).toBe(false)
+    s.time = 5 * 60
+    expect(cacheLockOpen(s, 'eastreach')).toBe(false)
+  })
+
+  it('rides the eastern maglev between the colony and eastreach halt', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.energy = 10
+    Object.assign(s, world({ x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y }))
+    const target = currentTarget(s)
+    expect(target).toMatchObject({ type: 'maglev' })
+    interact(s, target!)
+    expect(Math.abs(Math.floor(s.x / TILE) - 97)).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(31)
+
+    const back = currentTarget(s)
+    expect(back).toMatchObject({ type: 'maglev' })
+    interact(s, back!)
+    expect(Math.abs(Math.floor(s.x / TILE) - (STRUCTURES.maglev.x + 2))).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(STRUCTURES.maglev.y)
+  })
+
   it('rides the maglev between the colony station and the terminus platform', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2614,6 +2644,9 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'viaduct') {
       s.maglevRideDay = s.day || 1
+    }
+    if (id === 'eastreach') {
+      s.time = 18 * 60
     }
     Object.assign(s, world(cache))
     const hatch = currentTarget(s)!

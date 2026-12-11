@@ -106,6 +106,10 @@ describe('maglev rail line', () => {
     expect(maglevRailAt(7, 31)).toBe('cross')
     expect(maglevRailAt(3, 31)).toBeNull()
     expect(maglevRailAt(20, 30)).toBeNull()
+    expect(maglevRailAt(50, 31)).toBe('h')
+    expect(maglevRailAt(80, 31)).toBe('h')
+    expect(maglevRailAt(100, 31)).toBe('h')
+    expect(maglevRailAt(103, 31)).toBeNull()
   })
 
   it('never crosses a building block', () => {

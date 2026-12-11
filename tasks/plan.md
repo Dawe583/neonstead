@@ -499,6 +499,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 265: Hollow Viaduct expedition site with capsule-revealed cache lock
 - [x] Task 266: Viaduct pixel art and unlock signal light
 
+### Phase 66: Eastern line extension
+
+- [x] Task 267: Extend the rail east through the flats into the dunes with continuity tests
+- [x] Task 268: Eastreach Halt expedition with the dusk-locked cache
+- [x] Task 269: Pairwise east ride logic and the full-line capsule schedule
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

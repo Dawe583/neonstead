@@ -596,6 +596,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'bloomvault') return s.nurseryPaired && s.plotPaired
   if (id === 'terminus') return structureTier(s, 'maglev') >= 3 || (s.structures.includes('maglev') && s.maglevRideDay === s.day)
   if (id === 'viaduct') return s.maglevRideDay > 0
+  if (id === 'eastreach') return hours >= 17 && hours < 19.5
   return true
 }
 
@@ -1023,14 +1024,35 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const energyCost = tier >= 2 ? 0 : 2
     if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
     const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
-    const colonyPlatform = world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y })
-    const nearColony = Math.hypot(s.x - colonyPlatform.x, s.y - colonyPlatform.y) < 5 * TILE
+    const pairs = [
+      {
+        a: { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
+        b: { x: 10, y: 25 },
+        out: 'west to the Glassline terminus',
+        back: 'east back to the colony station',
+      },
+      {
+        a: { x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y },
+        b: { x: 97, y: 31 },
+        out: 'east along the dunes line to Eastreach Halt',
+        back: 'west back to the colony station',
+      },
+    ]
+    let best: { pair: typeof pairs[number], fromA: boolean, distance: number } | undefined
+    for (const pair of pairs) {
+      for (const [end, fromA] of [[pair.a, true], [pair.b, false]] as const) {
+        const point = world(end)
+        const distance = Math.hypot(s.x - point.x, s.y - point.y)
+        if (!best || distance < best.distance) best = { pair, fromA, distance }
+      }
+    }
+    if (!best || best.distance >= 5 * TILE) return report('Stand at a maglev platform to ride the line.')
     s.energy -= energyCost
     advanceMinutes(s, minutes)
-    const destination = nearColony ? { x: 10, y: 25 } : { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
+    const destination = best.fromA ? best.pair.b : best.pair.a
     Object.assign(s, world(destination))
     s.maglevRideDay = s.day
-    const direction = nearColony ? 'west to the Glassline terminus' : 'east back to the colony station'
+    const direction = best.fromA ? best.pair.out : best.pair.back
     const hum = cacheLockOpen(s, 'terminus') && s.sites.terminus === 'charted' ? ' The platform cache is listening.' : ''
     const drift = s.maglevJammed ? ' The capsule pushes through low dust drifts.' : ''
     return report(`The maglev capsule glides ${direction}. ${minutes} minutes pass.${drift}${hum}`, 'signal')
@@ -1364,7 +1386,9 @@ export function targets(s: State): Array<Action & Point> {
     ...(campfireStoryAvailable(s) ? [{ type: 'campfire' as const, x: CAMP.x + 2, y: CAMP.y }] : []),
     ...(s.structures.includes('maglev') ? [
       { type: 'maglev' as const, x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
+      { type: 'maglev' as const, x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y },
       { type: 'maglev' as const, x: 10, y: 25 },
+      { type: 'maglev' as const, x: 97, y: 31 },
       ...(s.maglevJammed ? [{ type: 'sweep' as const, x: STRUCTURES.maglev.x, y: STRUCTURES.maglev.y }] : []),
     ] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
