@@ -384,6 +384,18 @@ function dustglassAdvice(s: State) {
   return `Dustglass window: ${when}.`
 }
 
+function maglevDustAdvice(s: State) {
+  if (structureTier(s, 'maglev') < 1) return ''
+  if (s.maglevJammed) return 'Rail report: the line is jammed — sweep the drifts off the rail bed to restart freight.'
+  for (let offset = 1; offset <= 7; offset++) {
+    if (weatherAt('flats', s.day + offset, 8 * 60).kind === 'ember-dust') {
+      const when = offset === 1 ? 'tomorrow morning' : `in ${offset} mornings`
+      return `Rail report: ember dust drifts ${when} — plan a sweep visit before the freight runs stall.`
+    }
+  }
+  return ''
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -1237,7 +1249,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.scannedDay !== s.day) return report('The weather planning board is still blank. Scan today’s sky currents first.')
     const patternAdvice = grandPatternAdvice(s)
     const dustAdvice = dustglassAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}`, 'signal')
+    const railAdvice = maglevDustAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

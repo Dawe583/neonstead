@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R63 · Rail dust advisory — completed
+
+**Goal:** make maglev maintenance plannable instead of reactive.
+
+**Implemented**
+
+- The weather planning board now prints a deterministic rail report once the line is powered: it scans the next seven mornings for ember dust over the flats and warns when a drift is due, and while the line is jammed it reminds the player to sweep before freight resumes.
+
 ### R62 · Casebook coverage for the maglev arc — completed
 
 **Goal:** index the five newest deduction sites in the scanner casebook.
