@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R129 · The Strandwarden Bothy and east-strand wrecks — completed
+
+**Implemented**
+
+- East strand content: expedition **The Strandwarden Bothy** — the shore-watch shelter — with the first **calendar+inventory compound lock**: the stores hatch knows a keeper only on a drum day (caravan due day) carrying a provision ration for the watch. Bothy pixel art, signal light, casebook clue. Two more drift wrecks bring the salvage economy onto the eastern strand.
+
 ### R128 · The Seedstock Convoy — completed
 
 **Implemented**

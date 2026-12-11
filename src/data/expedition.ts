@@ -226,6 +226,11 @@ export const SITES = {
     log: { x: 73, y: 244, name: 'Read the pump-keeper\'s roster', text: 'THE PUMP HOUSE: the tide pumps that drained the first pans, crewed only at first light because the brine was calmest before the wind rose. The pump-keeper\'s roster is bolted to the flywheel housing: "The brake sets hard as soon as the sun is up—an hour past dawn and no hand alive can free it. And the flywheel is no landsman\'s machine: bring a mechanic who knows brine-crusted bearings, come with the first light, or do not come at all."' },
     cache: { x: 79, y: 248, loot: { alloy: 2, seed: 1, circuit: 1 }, text: 'In the flywheel housing, greased against a century of brine: two alloy bands, a glowseed in a pump-keeper\'s wrap and one circuit spool—the morning shift\'s last pay, banked for whoever frees the brake at first light.' },
   },
+  strandwarden: {
+    zone: 'strand', x: 268, y: 222, name: 'The Strandwarden Bothy',
+    log: { x: 265, y: 220, name: 'Read the shore-watch rota', text: 'THE STRANDWARDEN BOTHY: shore-watch shelter of the wardens who kept the strand lights burning. The rota board still holds its last rotation: "The shore watch stands every seventh day of the drum, and the bothy keeps its stores for the watch alone. The stores hatch knows a keeper: come on a drum day carrying a provision ration for the watch, and it opens as it opened for every keeper before you. Come empty or early, and you are weather, not watch."' },
+    cache: { x: 271, y: 224, loot: { crop: 2, alloy: 2, circuit: 1 }, text: 'In the stores hatch, the watch\'s laid-in provisions in waxed rows: two lumenleaf rations of the keeper\'s measure, two alloy ingots for lamp repair and a circuit spool for the signal line—the shore watch\'s stores, passed to a keeper\'s hands at last.' },
+  },
   seedstock: {
     zone: 'dunes', x: 302, y: 20, name: 'The Seedstock Convoy',
     log: { x: 299, y: 18, name: 'Read the convoy master\'s tally', text: 'THE SEEDSTOCK CONVOY: the east line\'s last train, six wagons heavy with nursery seedstock bound for the verdant wall, frozen mid-dune when the line failed. The convoy master\'s tally ends mid-column: "The seed vault is no strongbox. It answers the way all nursery things answer—it knows its own. Bring the vault a living glowseed carried by hands that raise living things, and it will open as it opened for us every morning of the march."' },
@@ -361,6 +366,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   seedstock: {
     closed: 'The seed vault stays shut. Its resin reader is nursery logic—it knows its own: a living glowseed, carried by hands that raise living things.',
     hint: 'Hint: the tally names the terms; bring a glowseed in the pack with Nova in the crew.',
+  },
+  strandwarden: {
+    closed: 'The stores hatch reads you and stays shut. It knows a keeper: a drum day, and a provision ration carried for the watch.',
+    hint: 'Hint: the rota is the clue source; come on a caravan due day with a lumenleaf ration in the pack.',
   },
 }
 

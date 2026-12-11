@@ -1849,6 +1849,20 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the strandwarden cache only on a drum day with a ration in the pack', () => {
+    const s = newState()
+    s.sites.strandwarden = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'strandwarden' })
+    s.inventory.crop = 0
+    expect(open()).toContain('stores hatch')
+    s.inventory.crop = 1
+    expect(open()).toContain('stores hatch')
+    s.day = 10
+    const out = open()
+    expect(out).toContain('stores hatch')
+    expect(s.sites.strandwarden).toBe('recovered')
+  })
+
   it('opens the seedstock cache only for Nova carrying a living glowseed', () => {
     const s = newState()
     s.sites.seedstock = 'charted'
@@ -3454,6 +3468,10 @@ describe('Landmark expeditions', () => {
     if (id === 'pumphouse') {
       s.crew.kael = 0
       s.time = 6 * 60
+    }
+    if (id === 'strandwarden') {
+      s.day = 10
+      before.crop = s.inventory.crop = 1
     }
     if (id === 'seedstock') {
       s.crew.nova = 0
