@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R142 · Mill reactions and the verdant wall affinity — completed
+
+**Implemented**
+
+- Tobin gains a settler reaction for the tidemill ("you do not do it for thanks—you do it so that the shore stays a shore") and Nova reads the verdant wall (+25 practice) with an epilogue line tying the wall's row numbers to her grandmother's seed lists.
+
 ### R141 · Tidemill depth — completed
 
 **Implemented**
