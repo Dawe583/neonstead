@@ -23,7 +23,7 @@ import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
-import { crittersFor, decorationLightScale, weatherAt } from '../systems/weather'
+import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
@@ -32,6 +32,7 @@ import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting } from './lighting'
+import { ambientMoteDensity, waterSparkleSlots } from './effectsMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
 
@@ -908,7 +909,7 @@ export class ColonyScene extends Phaser.Scene {
     const report = weatherAt(zone, this.s.day, this.s.time)
     const still = this.motionReduced()
     if (report.kind === 'neon-rain') {
-      const count = Math.round(90 * report.intensity)
+      const count = weatherParticleCount(90, report.intensity, view.width, view.height)
       const span = 64
       for (let i = 0; i < count; i++) {
         const seed = hash(i, this.s.day, 301)
@@ -932,7 +933,7 @@ export class ColonyScene extends Phaser.Scene {
         if (ripple < .3) g.lineStyle(1, 0x9fdcff, .35 * (1 - ripple / .3)).strokeEllipse(px, py, 3 + ripple * 22, 1 + ripple * 8)
       }
     } else if (report.kind === 'ember-dust') {
-      const count = Math.round(70 * report.intensity)
+      const count = weatherParticleCount(70, report.intensity, view.width, view.height)
       for (let i = 0; i < count; i++) {
         const speed = 12 + hash(i, 1, 321) * 26
         const sway = still ? 0 : Math.sin(time / 900 + i) * 6
@@ -955,7 +956,7 @@ export class ColonyScene extends Phaser.Scene {
         aurora.setAlpha((stormglass ? .22 : .32) * report.intensity * (1 - band * .22))
       }
       if (stormglass) {
-        const count = Math.round(55 * report.intensity)
+        const count = weatherParticleCount(55, report.intensity, view.width, view.height)
         for (let i = 0; i < count; i++) {
           const speed = 8 + hash(i, 1, 331) * 18
           const sway = still ? 0 : Math.sin(time / 700 + i) * 4
@@ -1066,7 +1067,9 @@ export class ColonyScene extends Phaser.Scene {
     // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
     if (x1 >= FIRST_WATER_TILE_X) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (terrain(tx, ty) !== 'water') continue
-      for (let k = 0; k < 2; k++) {
+      const slots = waterSparkleSlots(tx, ty)
+      if (!slots) continue
+      for (let k = 0; k < slots; k++) {
         const seed = hash(tx, ty, 20 + k)
         const phase = (time / 1400 + seed * 7) % 1
         if (phase > .18) continue
@@ -1141,8 +1144,9 @@ export class ColonyScene extends Phaser.Scene {
     for (let cy = Math.floor(view.top / cell); cy <= Math.floor(view.bottom / cell); cy++) {
       for (let cx = Math.floor(view.left / cell); cx <= Math.floor(view.right / cell); cx++) {
         const z = zoneAt(Math.floor(cx * cell / TILE), Math.floor(cy * cell / TILE))
+        const density = ambientMoteDensity(z)
         for (let k = 0; k < 2; k++) {
-          if (hash(cx, cy, 60 + k) > (z === 'canopy' ? .9 : .45)) continue
+          if (hash(cx, cy, 60 + k) > density) continue
           const t = time / (2600 + hash(cx, cy, 70 + k) * 2000)
           const px = cx * cell + hash(cx, cy, 80 + k) * cell + Math.sin(t * 2.3 + k) * 10
           const py = cy * cell + hash(cx, cy, 90 + k) * cell + Math.cos(t * 1.7 + k) * 7
