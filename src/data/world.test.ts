@@ -29,7 +29,7 @@ describe('building blocks', () => {
 
   it('expands the world east and south while preserving legacy zone placement', () => {
     expect(WIDTH).toBe(256)
-    expect(HEIGHT).toBe(176)
+    expect(HEIGHT).toBe(224)
     expect(zoneAt(21, 16)).toBe('ruins')
     expect(zoneAt(60, 25)).toBe('flats')
     expect(zoneAt(99, 13)).toBe('dunes')
