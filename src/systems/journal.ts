@@ -105,9 +105,10 @@ export function journalEntries(s: State): JournalEntry[] {
     switchtower: 'The interlock cabinet believes the drilled reading order, not force: the terminus departure slate first, the switchkeeper’s card second. Memory was the only key the switch crews trusted.',
     tithehouse: 'The tollkeepers never counted coin. Their resin lock reads what you carry, not what you promise: fresh glowseed and lumenleaf together in the pack, and the tithe takes nothing.',
     tollgate: 'The east road was never free. The verdigris scale wants two alloy carried in the pack—exact, and forfeit. The gate keeps what you pay; the strongbox pays back what the road owed.',
+    shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'overlook'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'overlook'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,

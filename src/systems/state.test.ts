@@ -302,6 +302,16 @@ describe('Chapter 01', () => {
     expect(s.inventory.circuit).toBeGreaterThan(0)
   })
 
+  it('opens the homestead shrine cache only once every settler’s first request is done', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'shrine')).toBe(false)
+    s.caravan.requests.mira = 'done'
+    s.caravan.requests.tobin = 'done'
+    expect(cacheLockOpen(s, 'shrine')).toBe(false)
+    s.caravan.requests.ila = 'done'
+    expect(cacheLockOpen(s, 'shrine')).toBe(true)
+  })
+
   it('pays out a daily tithe at the recovered tithehouse for fresh goods', () => {
     const s = newState()
     s.sites.tithehouse = 'recovered'
@@ -2940,6 +2950,7 @@ describe('Landmark expeditions', () => {
       before.crop = s.inventory.crop = 1
     }
     if (id === 'tollgate') before.alloy = s.inventory.alloy = 2
+    if (id === 'shrine') for (const cid of ['mira', 'tobin', 'ila'] as const) s.caravan.requests[cid] = 'done'
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'

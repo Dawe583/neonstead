@@ -630,6 +630,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   }
   if (id === 'tithehouse') return s.inventory.seed >= 1 && s.inventory.crop >= 1
   if (id === 'tollgate') return s.inventory.alloy >= 2
+  if (id === 'shrine') return caravanOrder.every(cid => s.caravan.requests[cid] === 'done')
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
