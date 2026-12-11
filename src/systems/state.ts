@@ -22,7 +22,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
-  | { type: 'maglev' }
+  | { type: 'maglev'; x?: number; y?: number }
   | { type: 'sweep' }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
@@ -734,6 +734,47 @@ export function nextDustglassMorning(day: number, time: number, horizon = 14) {
   return 0
 }
 
+function maglevPairs(s: State) {
+  const colonyWest = { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
+  const colonyEast = { x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y }
+  const sidingWest = { x: 68, y: 31 }
+  const sidingEast = { x: 70, y: 31 }
+  const eastreach = { x: 97, y: 31 }
+  const east = s.sites.tithehouse === 'recovered'
+    ? [
+        {
+          a: colonyEast,
+          b: sidingWest,
+          out: 'east to the siding platform',
+          back: 'west to the colony station',
+        },
+        {
+          a: sidingEast,
+          b: eastreach,
+          out: 'east to Eastreach Halt',
+          back: 'west to the siding platform',
+        },
+      ]
+    : [
+        {
+          a: colonyEast,
+          b: eastreach,
+          out: 'east to Eastreach Halt',
+          back: 'west to the colony station',
+        },
+      ]
+  return [
+    {
+      a: colonyWest,
+      b: { x: 10, y: 25 },
+      out: 'west to the terminus',
+      back: 'east to the colony station',
+    },
+    ...east,
+  ]
+}
+
+
 export function actionLabel(s: State, a: Action): string {
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
@@ -792,7 +833,12 @@ export function actionLabel(s: State, a: Action): string {
     const tier = structureTier(s, 'maglev')
     const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
     const energy = tier >= 2 ? 0 : 2
-    return `Ride the maglev line · ${minutes} min${energy ? ` · ${energy} energy` : ''}${s.maglevJammed ? ' · dust drifts' : ''}`
+    let direction = 'the maglev line'
+    if (a.x !== undefined) for (const pair of maglevPairs(s)) {
+      if (pair.a.x === a.x && pair.a.y === a.y) direction = pair.out
+      if (pair.b.x === a.x && pair.b.y === a.y) direction = pair.back
+    }
+    return `Ride ${direction} · ${minutes} min${energy ? ` · ${energy} energy` : ''}${s.maglevJammed ? ' · dust drifts' : ''}`
   }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -1148,43 +1194,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const energyCost = tier >= 2 ? 0 : 2
     if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
     const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
-    const colonyWest = { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
-    const colonyEast = { x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y }
-    const sidingWest = { x: 68, y: 31 }
-    const sidingEast = { x: 70, y: 31 }
-    const eastreach = { x: 97, y: 31 }
-    const sidingLive = s.sites.tithehouse === 'recovered'
-    const pairs = [
-      {
-        a: colonyWest,
-        b: { x: 10, y: 25 },
-        out: 'west to the Glassline terminus',
-        back: 'east back to the colony station',
-      },
-      ...(sidingLive
-        ? [
-            {
-              a: colonyEast,
-              b: sidingWest,
-              out: 'east along the dunes line to the siding platform',
-              back: 'west back to the colony station',
-            },
-            {
-              a: sidingEast,
-              b: eastreach,
-              out: 'east along the dunes line to Eastreach Halt',
-              back: 'west back to the siding platform',
-            },
-          ]
-        : [
-            {
-              a: colonyEast,
-              b: eastreach,
-              out: 'east along the dunes line to Eastreach Halt',
-              back: 'west back to the colony station',
-            },
-          ]),
-    ]
+    const pairs = maglevPairs(s)
     let best: { pair: typeof pairs[number], fromA: boolean, distance: number } | undefined
     for (const pair of pairs) {
       for (const [end, fromA] of [[pair.a, true], [pair.b, false]] as const) {

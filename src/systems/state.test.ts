@@ -452,6 +452,17 @@ describe('Chapter 01', () => {
     expect(Math.floor(s.y / TILE)).toBe(STRUCTURES.maglev.y)
   })
 
+  it('labels maglev rides with their destinations', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    const labelAt = (x: number, y: number) => actionLabel(s, { type: 'maglev', x, y } as never)
+    expect(labelAt(STRUCTURES.maglev.x - 2, STRUCTURES.maglev.y)).toContain('Ride west to the terminus')
+    expect(labelAt(97, 31)).toContain('Ride west to the colony station')
+    s.sites.tithehouse = 'recovered'
+    expect(labelAt(STRUCTURES.maglev.x + 2, STRUCTURES.maglev.y)).toContain('to the siding platform')
+    expect(labelAt(70, 31)).toContain('to Eastreach Halt')
+  })
+
   it('hops the eastern maglev through the siding platform once the tithehouse is recovered', () => {
     const s = newState()
     s.structures.push('maglev')
