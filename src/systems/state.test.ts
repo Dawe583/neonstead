@@ -1938,6 +1938,23 @@ describe('Campfire story evenings', () => {
     expect(s.sites.countinghouse).toBe('recovered')
   })
 
+  it('forecasts strandwarden due days on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.strandwarden = 'charted'
+    s.scannedDay = s.day = 8
+    s.inventory.crop = 0
+    const out = interact(s, { type: 'forecast' })
+    expect(out).toContain('Strandwarden bothy')
+    expect(out).toContain('in 2 days')
+    expect(out).toContain('carry a lumenleaf')
+    s.inventory.crop = 1
+    expect(interact(s, { type: 'forecast' })).toContain('your ration pack is ready')
+    s.sites.strandwarden = 'recovered'
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Strandwarden bothy')
+  })
+
   it('forecasts caravanrest dusk due days on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
