@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R93 · Rigger's Roost — completed
+
+**Goal:** bind crew identity into frontier deduction, not just epilogue flavor.
+
+**Implemented**
+
+- **Rigger's Roost** (northeast coast shore): first **crew+weather compound lock** — the winch crib opens only when neon-rain is on the water (the rope brake holds wet, never dry) AND Jax walks with the colony (no winch answers a landsman's hand). Custom tripod-winch pixel art, signal light, casebook clue, lock tests.
+
 ### R92 · Capsule dwells at the siding — completed
 
 **Goal:** the live stop should be visible in the world, not just in the interaction prompt.

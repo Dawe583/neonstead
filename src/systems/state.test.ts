@@ -478,6 +478,16 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'duewaterbell')).toBe(true)
   })
 
+  it('opens the roost only in coastal neon-rain with Jax', () => {
+    const s = newState()
+    while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    expect(cacheLockOpen(s, 'riggersroost')).toBe(false)
+    s.crew = { jax: 1 }
+    expect(cacheLockOpen(s, 'riggersroost')).toBe(true)
+    while (weatherAt('coast', s.day, s.time).kind === 'neon-rain') s.day++
+    expect(cacheLockOpen(s, 'riggersroost')).toBe(false)
+  })
+
   it('opens the canopy lattice only while the relay tuning holds', () => {
     const s = newState()
     expect(cacheLockOpen(s, 'canopylattice')).toBe(false)
@@ -3139,6 +3149,10 @@ describe('Landmark expeditions', () => {
     if (id === 'bargereserve') s.tithedDay = 1
     if (id === 'sumplight') {
       s.time = 21 * 60
+      while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
+    if (id === 'riggersroost') {
+      s.crew = { jax: 1 }
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
     }
     if (id === 'canopylattice') s.calibratedDay = s.day
