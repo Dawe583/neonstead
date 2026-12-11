@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R141 · Tidemill depth — completed
+
+**Implemented**
+
+- The tidemill joins the affinity web: Kael reads the wheel (+25 practice) and gains an epilogue line ("I have never respected a machine more"), plus a campfire story about the miller who left the machine ready.
+
 ### R140 · The Tidemill — completed
 
 **Implemented**
