@@ -5,6 +5,7 @@ export interface RendererSmokeMetrics {
   hudVisibleObjects?: number
   effectCommands?: number
   bloomArea?: number
+  typewriterRepaints?: number
 }
 
 export interface RendererSmokeBudget {
@@ -14,6 +15,7 @@ export interface RendererSmokeBudget {
   maxHudVisibleObjects: number
   maxEffectCommands: number
   maxBloomArea: number
+  maxTypewriterRepaints: number
 }
 
 export const BUDGET: RendererSmokeBudget

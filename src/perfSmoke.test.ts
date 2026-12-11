@@ -20,3 +20,8 @@ it('guards additive bloom fill area', () => {
   const failures = evaluateBudget({ frames: 90, flushes: 360, visibleObjects: 180, effectCommands: 240, bloomArea: 190000 })
   expect(failures.some(failure => failure.includes('bloom area'))).toBe(true)
 })
+
+it('guards typewriter-driven full HUD repaints', () => {
+  const failures = evaluateBudget({ frames: 90, flushes: 360, visibleObjects: 180, typewriterRepaints: 24 })
+  expect(failures.some(failure => failure.includes('typewriter repaints'))).toBe(true)
+})
