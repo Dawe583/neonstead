@@ -455,6 +455,21 @@ function caravanrestAdvice(s: State) {
   return ''
 }
 
+function eelgrassAdvice(s: State) {
+  if (!s.sites.eelgrasslamp || s.sites.eelgrasslamp === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    for (const hours of [20, 22, 2, 4]) {
+      const t = hours * 60
+      if (weatherAt('strand', day, t).kind !== 'neon-rain') continue
+      if (offset === 0 && s.time >= t && hours >= 20) continue
+      const when = offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} nights`
+      return `Eelgrass lamp: rain on the eelgrass after sundown ${when}—the lamp unseals.`
+    }
+  }
+  return ''
+}
+
 function raincatchAdvice(s: State) {
   if (!s.sites.raincatch || s.sites.raincatch === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -796,6 +811,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     return hours >= 5.5 && hours < 8 && hasCrew(s, 'kael')
   }
   if (id === 'countinghouse') return hasCrew(s, 'lyra') && s.day >= 3 && (s.day - 3) % 7 === 0
+  if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
   if (id === 'raincatch') return weatherAt('dunes', s.day, s.time).kind === 'neon-rain'
   if (id === 'strandwarden') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.crop >= 1
@@ -1586,9 +1602,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const countAdvice = countinghouseAdvice(s)
     const wardenAdvice = strandwardenAdvice(s)
     const rainAdvice2 = raincatchAdvice(s)
+    const eelAdvice = eelgrassAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
