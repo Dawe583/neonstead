@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R121 · Expedition bake caching — completed
+
+**Implemented**
+
+- The expedition art bake re-rasterized every site's vector art into the full-map render texture on *every* state refresh (every interaction, dawn, travel). The art is fully static and the field records only change when site discovery states do — the bake now caches on the site-state key and skips entirely otherwise, eliminating the per-action rasterization cost for the overwhelming majority of refreshes.
+
 ### R120 · The Counting House — completed
 
 **Implemented**
