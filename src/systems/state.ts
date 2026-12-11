@@ -575,6 +575,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['raincatch', 'Kael tells how the east line survey built a water tower in a desert that rains maybe twice a year, and how the keepers logged a century of dust without ever writing the word pointless. That, he says, is what faith looks like with a torque wrench.'],
   ['wardenswharf', 'Jax tells how the harbormaster\'s crane never once lifted for a short weight in forty years, and how the boat crews used to say you could calibrate your own scales against it. Nobody ever tried to cheat it twice.'],
   ['eelgrasslamp', 'Lyra tells how the southern watch hung their last lamp in the eelgrass because glass outlives keepers, and how the tenders swore the lamp knew the difference between weather and noise. The small boats are gone, but the lamp still keeps their hours.'],
+  ['tidemill', 'Kael tells how the miller ground for every crew on the shore and never once for herself, and how the wheelbook\'s last measure was left unground on purpose—for whoever the tide would bring. Some people, he says, keep faith by leaving the machine ready.'],
 ]
 
 function campfireStory(s: State) {
