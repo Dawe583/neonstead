@@ -2108,6 +2108,30 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('saltern'))).toBe(true)
   })
 
+  it('surfaces settler east reactions once the east caches are recovered', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    s.caravan.requests.tobin = 'done'
+    s.caravan.requests.ila = 'done'
+    s.sites.lightstair = 'recovered'
+    s.sites.seedstock = 'recovered'
+    s.sites.verdantwall = 'recovered'
+    const mira = new Set<string>()
+    const tobin = new Set<string>()
+    const ila = new Set<string>()
+    for (let d = 0; d < 40; d++) {
+      s.day = d
+      mira.add(interact(s, { type: 'settler', id: 'mira' }))
+      tobin.add(interact(s, { type: 'settler', id: 'tobin' }))
+      ila.add(interact(s, { type: 'settler', id: 'ila' }))
+    }
+    expect([...mira].some(t => t.includes('never once let the light go out'))).toBe(true)
+    expect([...tobin].some(t => t.includes('Six wagons of seedstock'))).toBe(true)
+    expect([...ila].some(t => t.includes('read and kept before it opens'))).toBe(true)
+  })
+
   it('surfaces countinghouse and pumphouse epilogue lines for Lyra and Kael', () => {
     const s = newState()
     s.story = 'epilogue'

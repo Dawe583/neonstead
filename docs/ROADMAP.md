@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R135 · Settler east reactions — completed
+
+**Implemented**
+
+- The caravan settlers react to the eastern frontier in their epilogue rotation: Mira on the lightkeeper's love of the work itself, Tobin on the convoy whose wagons refuse to forget, Ila on the wall that reads the land behind you—the blanket prickled green the whole way east.
+
 ### R134 · The Raincatch Repeater — completed
 
 **Implemented**

@@ -1183,6 +1183,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       const strand = (settler as { strandReaction?: string }).strandReaction
       const strandSite = a.id === 'mira' ? 'beachedbuoy' : a.id === 'tobin' ? 'drainagepans' : 'auroralmirror'
       if (strand && s.sites[strandSite] === 'recovered') lines.push(strand)
+      const east = (settler as { eastReaction?: string }).eastReaction
+      const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
+      if (east && s.sites[eastSite] === 'recovered') lines.push(east)
       return report(lines[(s.day + caravanOrder.indexOf(a.id)) % lines.length], 'talk')
     }
     return report(chapterLine, 'talk')
