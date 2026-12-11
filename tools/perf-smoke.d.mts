@@ -6,6 +6,7 @@ export interface RendererSmokeMetrics {
   effectCommands?: number
   bloomArea?: number
   typewriterRepaints?: number
+  walkingRepaints?: number
 }
 
 export interface RendererSmokeBudget {
@@ -16,6 +17,7 @@ export interface RendererSmokeBudget {
   maxEffectCommands: number
   maxBloomArea: number
   maxTypewriterRepaints: number
+  maxWalkingRepaints: number
 }
 
 export const BUDGET: RendererSmokeBudget

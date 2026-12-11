@@ -13,6 +13,7 @@ export const BUDGET = {
   maxEffectCommands: 300,
   maxBloomArea: 150000,
   maxTypewriterRepaints: 8,
+  maxWalkingRepaints: 1,
 }
 
 export function evaluateBudget(metrics, budget = BUDGET) {
@@ -25,6 +26,7 @@ export function evaluateBudget(metrics, budget = BUDGET) {
   if (metrics.effectCommands > budget.maxEffectCommands) failures.push(`effect commands ${metrics.effectCommands} > ${budget.maxEffectCommands}`)
   if (metrics.bloomArea > budget.maxBloomArea) failures.push(`bloom area ${metrics.bloomArea} > ${budget.maxBloomArea}`)
   if (metrics.typewriterRepaints > budget.maxTypewriterRepaints) failures.push(`typewriter repaints ${metrics.typewriterRepaints} > ${budget.maxTypewriterRepaints}`)
+  if (metrics.walkingRepaints > budget.maxWalkingRepaints) failures.push(`walking repaints ${metrics.walkingRepaints} > ${budget.maxWalkingRepaints}`)
   return failures
 }
 
@@ -200,16 +202,22 @@ export async function measureProduction(port = 4273) {
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
         const median = samples.slice().sort((a, b) => a.frames - b.frames)[1]
         const originalPaint = ns.ui.paint
-        let typewriterRepaints = 0
+        let repaintCount = 0
         ns.ui.paint = function (...args) {
-          typewriterRepaints++
+          repaintCount++
           return originalPaint.apply(this, args)
         }
         ns.ui.message('Typewriter performance probe: the beacon archive is broadcasting a long routing message for the colony network.', 'Probe')
         await wait(1000)
+        const typewriterRepaints = repaintCount
+        ns.scene.keys.right.isDown = true
+        await wait(1500)
+        ns.scene.keys.right.isDown = false
+        const walkingRepaints = repaintCount - typewriterRepaints
         ns.ui.paint = originalPaint
         resolve({
           typewriterRepaints,
+          walkingRepaints,
           frames: median.frames,
           flushes: median.flushes,
           effectCommands: Math.max(...samples.map(sample => sample.effectCommands)),
@@ -240,7 +248,7 @@ if (isMain) {
   try {
     const metrics = await measureProduction()
     const failures = evaluateBudget(metrics)
-    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands, ${metrics.bloomArea} bloom area, ${metrics.typewriterRepaints} typewriter repaints`)
+    console.log(`renderer smoke: ${metrics.frames} frames, ${(metrics.flushes / Math.max(1, metrics.frames)).toFixed(2)} flushes/frame, ${metrics.visibleObjects} visible objects, ${metrics.hudVisibleObjects} HUD objects, ${metrics.effectCommands} effect commands, ${metrics.bloomArea} bloom area, ${metrics.typewriterRepaints} typewriter repaints, ${metrics.walkingRepaints} walking repaints`)
     if (failures.length) {
       console.error('renderer smoke budget failed: ' + failures.join('; '))
       process.exit(1)
