@@ -181,6 +181,11 @@ export const SITES = {
     log: { x: 239, y: 100, name: 'Read the roost winch card', text: 'RIGGER\'S ROOST: the shore riggers hung their high winch above the tide-line, and the brake is honest rope, not metal. The winch card is tarred against the weather: "The brake only holds wet—rain on the water swells the rope true. And no winch answers a landsman\'s hand: bring a rigger who knows the hitch, or the hook keeps its catch."' },
     cache: { x: 239, y: 104, loot: { alloy: 2, circuit: 1, seed: 1 }, text: 'In the winch crib, hung dry above the tide-line: two alloy braces, one circuit spool and a waxed glowseed—the riggers\' catch, swage-locked and waiting for a hand that knows the hitch.' },
   },
+  stormglassspine: {
+    zone: 'coast', x: 219, y: 134, name: 'Stormglass Spine',
+    log: { x: 218, y: 131, name: 'Read the conductor\'s warning', text: 'STORMGLASS SPINE: the survey teams bolted a conductor spine to the reef where the rarest weather lands. The warning plate is scorched but legible: "The charge vault drinks lightning, not lamplight. It opens only while the stormglass is in the sky—when the air itself turns to green fire. Any lesser weather and the vault stays dead. Do not touch the spine while it sings. Sign first, then the vault trusts you."' },
+    cache: { x: 220, y: 137, loot: { alloy: 1, circuit: 3, crop: 1 }, text: 'In the charge vault, still humming with borrowed lightning: one alloy band, three circuit spools wound with storm glass and a waxed lumenleaf ration—the conductor crew\'s tithe to whoever reads the sky properly.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },

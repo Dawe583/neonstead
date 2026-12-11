@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R94 · Stormglass Spine — completed
+
+**Goal:** make the rarest weather a deduction input, not just a light show.
+
+**Implemented**
+
+- **Stormglass Spine** (mid-coast reef): the first **stormglass lock** — the charge vault opens only while stormglass is in the sky (night-only, ~8% of coast nights, the rarest weather in the game). The planning board scans 14 days ahead and forecasts green-fire windows. Custom conductor-spine pixel art (insulator rings, discharge whisk, charge vault), signal light, casebook clue, lock tests.
+
 ### R93 · Rigger's Roost — completed
 
 **Goal:** bind crew identity into frontier deduction, not just epilogue flavor.

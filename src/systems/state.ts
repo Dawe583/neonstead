@@ -408,6 +408,17 @@ function milepostAdvice(s: State) {
   return `Caravan drum: ${when}.`
 }
 
+function stormglassAdvice(s: State) {
+  if (!s.sites.stormglassspine || s.sites.stormglassspine === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    const charged = Array.from({ length: 24 }, (_, h) => weatherAt('coast', day, h * 60)).some(w => w.kind === 'stormglass')
+    if (!charged) continue
+    return `Stormglass spine: green fire on the water ${offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `in ${offset} days`}.`
+  }
+  return ''
+}
+
 function duewaterAdvice(s: State) {
   if (!s.sites.duewaterbell || s.sites.duewaterbell === 'recovered') return ''
   for (let offset = 0; offset < 28; offset++) {
@@ -670,6 +681,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const read = s.logDays[id]
     return typeof read === 'number' && s.day >= read + 3
   }
+  if (id === 'stormglassspine') return weatherAt('coast', s.day, s.time).kind === 'stormglass'
   if (id === 'riggersroost') return weatherAt('coast', s.day, s.time).kind === 'neon-rain' && hasCrew(s, 'jax')
   if (id === 'canopylattice') return s.calibratedDay === s.day
   if (id === 'duewaterbell') {
@@ -1414,7 +1426,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const sumpAdvice = sumplightAdvice(s)
     const tideAdvice = tidesapAdvice(s)
     const dueAdvice = duewaterAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}`, 'signal')
+    const stormAdvice = stormglassAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

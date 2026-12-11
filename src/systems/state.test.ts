@@ -478,6 +478,17 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'duewaterbell')).toBe(true)
   })
 
+  it('opens the stormglass spine only while green fire is in the sky', () => {
+    const s = newState()
+    s.time = 21 * 60
+    while (weatherAt('coast', s.day, s.time).kind === 'stormglass') s.day++
+    expect(cacheLockOpen(s, 'stormglassspine')).toBe(false)
+    let guard = 0
+    while (weatherAt('coast', s.day, s.time).kind !== 'stormglass' && guard++ < 600) s.day++
+    expect(guard).toBeLessThan(600)
+    expect(cacheLockOpen(s, 'stormglassspine')).toBe(true)
+  })
+
   it('opens the roost only in coastal neon-rain with Jax', () => {
     const s = newState()
     while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
@@ -3150,6 +3161,11 @@ describe('Landmark expeditions', () => {
     if (id === 'sumplight') {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
+    if (id === 'stormglassspine') {
+      s.time = 21 * 60
+      let scan = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'stormglass' && scan++ < 600) s.day++
     }
     if (id === 'riggersroost') {
       s.crew = { jax: 1 }
