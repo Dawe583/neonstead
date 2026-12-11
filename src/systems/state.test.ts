@@ -312,6 +312,20 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'shrine')).toBe(true)
   })
 
+  it('rewards crew practice at their affinity caches', () => {
+    for (const [id, crew] of [['dredgerfloat', 'jax'], ['switchtower', 'kael'], ['mirrorcrag', 'lyra']] as const) {
+      const s = newState()
+      s.crew[crew] = 1
+      s.sites[id] = 'charted'
+      Object.assign(s, world(SITES[id].cache))
+      if (id === 'mirrorcrag') s.time = 12 * 60
+      if (id === 'switchtower') s.logTrail.push('terminus', 'switchtower')
+      const beforeXp = s.crew[crew]
+      interact(s, { type: 'site-cache', id })
+      expect(s.crew[crew]!).toBeGreaterThanOrEqual(beforeXp! + 25)
+    }
+  })
+
   it('charts the sump light from the dredger float cache as a chain discovery', () => {
     const s = newState()
     s.sites.dredgerfloat = 'charted'

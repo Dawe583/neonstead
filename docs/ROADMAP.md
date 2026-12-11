@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R81 · Crew affinity moments at the new caches — completed
+
+**Goal:** extend the Nova/keepermark pattern to the rest of the crew.
+
+**Implemented**
+
+- Three new crew-cache affinities with +25 practice and personal epilogue lines: **Jax × Dredger’s Float** (the crane arm was "rigged proper—swage-locked, not knotted"), **Kael × Glassline Switchtower** (an interlock that "trusts the operator" reads the order of your reading), **Lyra × Mirrorlight Crag** (survey mirrors that vote—"cartography by consensus"). The crew now has personal history with the deduction frontier beyond Nova’s vault.
+
 ### R80 · Sump light weather forecast — completed
 
 **Goal:** make the weather+time compound lock plannable instead of guesswork.
