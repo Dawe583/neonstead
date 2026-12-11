@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -298,6 +298,66 @@ function dredgerfloat(r: Ink) {
   }
 }
 
+function lanternshoal(r: Ink) {
+  // lanternfish marker float: tethered plank raft, lantern mast and a small counting crate
+  r(dark, -22, -6, 44, 12)
+  r(0x5c5248, -20, -8, 40, 12)
+  r(0x8a7a64, -19, -7, 38, 2)
+  for (const y of [-5, -2, 1]) r(0x6a5a48, -18, y, 36, 1)
+  // lantern mast with two hanging lanterns
+  r(dark, -2, -30, 3, 24)
+  r(0x5c4a3c, -1, -29, 1, 22)
+  r(dark, -8, -30, 15, 2)
+  for (const lx of [-7, 5]) {
+    r(dark, lx, -28, 4, 6)
+    r(0xf2d87a, lx + 1, -27, 2, 3)
+    r(0xfff2c8, lx + 1, -26, 2, 1)
+    r(0xf2d87a, lx - 2, -29, 8, 8, .12)
+  }
+  // tether chain to the water
+  for (const [cx, cy] of [[10, 4], [12, 7], [14, 10]]) r(0x4a4038, cx, cy, 1, 2)
+  // counting crate on deck
+  r(dark, -16, -14, 10, 8)
+  r(0x6a4e3a, -15, -13, 8, 6)
+  r(0xf2d87a, -13, -13, 4, 2)
+  // lanternfish schooling below the raft
+  for (const [fx, fy] of [[-12, 9], [-4, 11], [4, 9], [12, 12]]) {
+    r(0xf2d87a, fx, fy, 2, 1, .8)
+    r(0x8a7a64, fx + 2, fy, 1, 1)
+  }
+}
+function sunkengalley(r: Ink) {
+  // sunken tithe galley: broken hull ribs, tilted mast with the manifest nailed on, strongbox in the ribs
+  r(dark, -26, -6, 52, 12)
+  r(0x4a5560, -24, -8, 48, 12)
+  r(0x6e8896, -23, -7, 46, 2)
+  // hull ribs arcing out of the water
+  for (const [rx, rh] of [[-18, 18], [-10, 24], [-2, 27], [6, 24], [14, 18]] as const) {
+    r(dark, rx - 1, -6 - rh, 4, rh)
+    r(0x5c4a3c, rx, -5 - rh, 2, rh - 1)
+    r(0x8aa8b8, rx, -5 - rh, 2, 2)
+  }
+  // keel beam joining the ribs
+  r(dark, -20, -4, 40, 3)
+  r(0x4a3a30, -19, -3, 38, 1)
+  // tilted mast with nailed manifest plank
+  r(dark, -2, -38, 3, 24)
+  r(0x5c4a3c, -1, -37, 1, 22)
+  r(dark, -1, -34, 10, 6)
+  r(0x6a584a, 0, -33, 8, 4)
+  r(0x8aa8b8, 1, -32, 3, 2)
+  r(0xfff2c8, 5, -32, 2, 1)
+  // barnacles on the ribs
+  for (const [bx, by] of [[-17, -12], [-9, -18], [7, -14], [15, -8]]) {
+    r(0x9ab8b0, bx, by, 2, 2)
+    r(0xc8dcd4, bx + 1, by - 1, 1, 1)
+  }
+  // strongbox nestled in the ribs
+  r(dark, 2, -12, 11, 8)
+  r(0x3e3430, 3, -11, 9, 6)
+  r(0x8aa8b8, 5, -11, 4, 3)
+  r(0xfff2c8, 6, -10, 2, 1)
+}
 function sumplight(r: Ink) {
   // sump lamp raft: barnacled lamp post, dive cage frame and the pressure locker
   r(dark, -24, -6, 48, 12)
@@ -925,7 +985,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
