@@ -312,6 +312,13 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'shrine')).toBe(true)
   })
 
+  it('opens the bargemaster reserve only after a tithe has been paid', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'bargereserve')).toBe(false)
+    s.tithedDay = 2
+    expect(cacheLockOpen(s, 'bargereserve')).toBe(true)
+  })
+
   it('pays out a daily tithe at the recovered tithehouse for fresh goods', () => {
     const s = newState()
     s.sites.tithehouse = 'recovered'
@@ -2951,6 +2958,7 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'tollgate') before.alloy = s.inventory.alloy = 2
     if (id === 'shrine') for (const cid of ['mira', 'tobin', 'ila'] as const) s.caravan.requests[cid] = 'done'
+    if (id === 'bargereserve') s.tithedDay = 1
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'
