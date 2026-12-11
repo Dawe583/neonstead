@@ -893,6 +893,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     reward(s, 30)
     let chain = ''
+    if (a.id === 'tithehouse') chain = ' The tollkeepers\' platform coupling hums back to life—the siding is a maglev stop again, west end for the colony, east end for the halt.'
     if (a.id === 'dredgerfloat' && !s.sites.sumplight) {
       s.sites.sumplight = 'charted'
       chain = ' The tarred tide-chart marks the sump light southeast—it is charted on your sector map now.'
@@ -1147,19 +1148,42 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const energyCost = tier >= 2 ? 0 : 2
     if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
     const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
+    const colonyWest = { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
+    const colonyEast = { x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y }
+    const sidingWest = { x: 68, y: 31 }
+    const sidingEast = { x: 70, y: 31 }
+    const eastreach = { x: 97, y: 31 }
+    const sidingLive = s.sites.tithehouse === 'recovered'
     const pairs = [
       {
-        a: { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
+        a: colonyWest,
         b: { x: 10, y: 25 },
         out: 'west to the Glassline terminus',
         back: 'east back to the colony station',
       },
-      {
-        a: { x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y },
-        b: { x: 97, y: 31 },
-        out: 'east along the dunes line to Eastreach Halt',
-        back: 'west back to the colony station',
-      },
+      ...(sidingLive
+        ? [
+            {
+              a: colonyEast,
+              b: sidingWest,
+              out: 'east along the dunes line to the siding platform',
+              back: 'west back to the colony station',
+            },
+            {
+              a: sidingEast,
+              b: eastreach,
+              out: 'east along the dunes line to Eastreach Halt',
+              back: 'west back to the siding platform',
+            },
+          ]
+        : [
+            {
+              a: colonyEast,
+              b: eastreach,
+              out: 'east along the dunes line to Eastreach Halt',
+              back: 'west back to the colony station',
+            },
+          ]),
     ]
     let best: { pair: typeof pairs[number], fromA: boolean, distance: number } | undefined
     for (const pair of pairs) {
@@ -1516,6 +1540,7 @@ export function targets(s: State): Array<Action & Point> {
       { type: 'maglev' as const, x: STRUCTURES.maglev.x + 2, y: STRUCTURES.maglev.y },
       { type: 'maglev' as const, x: 10, y: 25 },
       { type: 'maglev' as const, x: 97, y: 31 },
+      ...(s.sites.tithehouse === 'recovered' ? [{ type: 'maglev' as const, x: 68, y: 31 }, { type: 'maglev' as const, x: 70, y: 31 }] : []),
       ...(s.maglevJammed ? [{ type: 'sweep' as const, x: STRUCTURES.maglev.x, y: STRUCTURES.maglev.y }] : []),
     ] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
