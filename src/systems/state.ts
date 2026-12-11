@@ -406,6 +406,16 @@ function milepostAdvice(s: State) {
   return `Caravan drum: ${when}.`
 }
 
+function sumplightAdvice(s: State) {
+  if (!s.sites.sumplight || s.sites.sumplight === 'recovered') return ''
+  for (let offset = 0; offset <= 7; offset++) {
+    if (weatherAt('coast', s.day + offset, 21 * 60).kind !== 'neon-rain') continue
+    const when = offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} nights`
+    return `Sump light: rain on the water after dark ${when}.`
+  }
+  return 'Sump light: no rain on the water expected within 7 nights.'
+}
+
 function wreckInDust(s: State, id: number) {
   const wreck = WRECKS[id]
   return !!wreck && weatherAt(zoneAt(wreck.x, wreck.y), s.day, s.time).kind === 'ember-dust'
@@ -1312,7 +1322,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const dustAdvice = dustglassAdvice(s)
     const railAdvice = maglevDustAdvice(s)
     const drumAdvice = milepostAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}`, 'signal')
+    const sumpAdvice = sumplightAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
