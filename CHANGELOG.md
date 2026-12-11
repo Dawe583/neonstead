@@ -2,6 +2,20 @@
 
 All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- **The map grows to 320×256 tiles**—about 1.8× the original game—with the deep southern reach, the eastern strait, a new eastern shore and a causeway ring road crossing the sea lanes.
+- **The eastern frontier**: nine new expeditions completing the deduction grid's compound pairs—the Verdant Wall (cross-regional synthesis), the Seedstock Convoy (crew+inventory), the Strandwarden Bothy (calendar+inventory) chaining to the Lightkeeper's Stair, the Raincatch Repeater (dunes neon-rain), the Warden's Wharf (cost+calendar tithe), the Eelgrass Lamp (strand rain-dark) and the Tidemill (cost+time turning tide)—each with custom pixel art, signal lights, casebook clues and planning-board advisories.
+- **Crew and settler depth**: affinity practice, epilogue lines and campfire stories spanning the deep south and eastern arcs; Tobin's tidemill reaction and Nova's verdant wall lineage.
+- **Post-completion rituals**: the cartographer's weekly review at the overlook and the frontier completion milestone.
+- **Quality of life**: position-aware fast travel landing eastern explorers at the east strand stop.
+
+### Performance
+
+- **Chunked ground baking** into 2048px tiles and **per-site expedition bakes**—GPU texture memory down ~90% (67MB to ~6MB) and the GPU texture-dimension ceiling lifted, unblocking map expansion in both directions. The renderer holds the 60 FPS harness ceiling at the larger map size.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
