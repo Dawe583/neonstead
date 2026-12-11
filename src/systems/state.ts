@@ -1049,7 +1049,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       supply.count++
       supply.readyDay = s.day + 3
       supply.accepted = false
-      reward(s, 15)
+      const milestone = supply.count % 3 === 0
+      reward(s, milestone ? 30 : 15)
+      if (milestone) return report(`${offer.complete} ${settler.arcBeat} +30 XP.`, 'build')
       return report(`${offer.complete} +15 XP.`, 'build')
     }
     const weather = weatherAt('flats', s.day, s.time).kind

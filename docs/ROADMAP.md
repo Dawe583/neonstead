@@ -948,6 +948,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R103 · Settler arc milestones — completed
+
+**Implemented**
+
+- First slice of the settler-arcs epic: every third supply delivery to a caravan settler now triggers their personal **arc beat** — Mira writes you into the ledger's permanent column, Tobin chalks your name on a spare rim, Ila ties a third green thread into the blanket — with a doubled +30 XP reward. Uses the existing persisted supply count, so no save migration is needed.
+
 ### R102 · Auroral mirror windows on the planning board — completed
 
 **Implemented**
