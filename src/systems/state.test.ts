@@ -1849,6 +1849,21 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the countinghouse cache only for Lyra on a caravan due day', () => {
+    const s = newState()
+    s.sites.countinghouse = 'charted'
+    s.day = 10
+    const open = () => interact(s, { type: 'site-cache', id: 'countinghouse' })
+    expect(open()).toContain('counting house door')
+    s.crew.lyra = 0
+    s.day = 11
+    expect(open()).toContain('counting house door')
+    s.day = 10
+    const out = open()
+    expect(out).toContain('final balance')
+    expect(s.sites.countinghouse).toBe('recovered')
+  })
+
   it('forecasts caravanrest dusk due days on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -3371,6 +3386,10 @@ describe('Landmark expeditions', () => {
       s.time = 18 * 60
       s.day = 3 + 7 * Math.ceil(Math.max(1, s.day - 3) / 7)
       if ((s.day - 3) % 7 !== 0) s.day = 10
+    }
+    if (id === 'countinghouse') {
+      s.crew.lyra = 0
+      s.day = 10
     }
     if (id === 'mirrorcrag') {
       s.time = 12 * 60

@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R120 · The Counting House — completed
+
+**Implemented**
+
+- Deep-south content begins: the x120 meridian road runs to y244 and a deep lateral crosses the southern reach at y236. New expedition **The Counting House** — where the saltern weighed its harvest in caravan weeks — with a **crew+calendar compound lock**: the door opens only on a drum-due day and only for a counter who keeps counts (Lyra in crew). Tally-frame pixel art, signal light, casebook clue.
+
 ### R119 · Deep south expansion — completed
 
 **Implemented**

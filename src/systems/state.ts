@@ -743,6 +743,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     const hours = s.time / 60
     return hours >= 17 && hours < 19.5 && s.day >= 3 && (s.day - 3) % 7 === 0
   }
+  if (id === 'countinghouse') return hasCrew(s, 'lyra') && s.day >= 3 && (s.day - 3) % 7 === 0
   if (id === 'overlook') return Boolean(s.sites.mirrorcrag && s.sites.tidepools && s.sites.eastreach && s.sites.heliograph)
   return true
 }
