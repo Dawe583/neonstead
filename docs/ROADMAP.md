@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R131 · Strandwarden due-day advisory — completed
+
+**Implemented**
+
+- The planning board scans ahead for strandwarden due days and reports whether the ration pack is ready for the watch ("carry a lumenleaf" vs "your ration pack is ready").
+
 ### R130 · East-frontier campfire stories — completed
 
 **Implemented**
