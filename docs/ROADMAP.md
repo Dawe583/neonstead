@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R64 · Crew reactions to the maglev arc — completed
+
+**Goal:** let the colony notice the rail frontier.
+
+**Implemented**
+
+- Epilogue crew dialogue now rotates four maglev-arc reactions: Kael on the powered line and on the frontier-spanning overlook unlock, Jax on the first capsule ride, Lyra on reading the viaduct cache from a moving capsule window.
+
 ### R63 · Rail dust advisory — completed
 
 **Goal:** make maglev maintenance plannable instead of reactive.

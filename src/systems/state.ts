@@ -924,6 +924,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && frontierCareSiteIds.some(id => s.sites[id] === 'recovered')) lines.push('You opened a clue-locked cache the careful way. The frontier leaves signs for people who slow down.')
         if (a.id === 'kael' && s.frontierTriadDay) lines.push('You read the whole outer pattern, not just one cache. Repeater, rain and charged lens—that is frontier logic done properly.')
         if (a.id === 'kael' && s.outerTriadDay) lines.push('First light, irrigation memory and the green tide flashes—you read the border patrol signs in the order they were meant to be kept.')
+        if (a.id === 'kael' && built(s, 'maglev')) lines.push('You put the old maglev back on its hum. Freight by rail beats freight by back, every dawn the capsule runs.')
+        if (a.id === 'kael' && s.sites.overlook === 'recovered') lines.push('You read the whole frontier before the overlook would open for you. The cartographers trusted memory over force; so did you.')
+        if (a.id === 'jax' && s.maglevRideDay) lines.push('Halfway across the flats before your tea cooled. If the caravans ever learn what that line can do, we will be running tickets instead of salvage.')
+        if (a.id === 'lyra' && s.sites.viaduct === 'recovered') lines.push('A lock you can only read from a moving capsule window—the survey crews designed the answer into the journey itself. That is the neatest sign on the frontier.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')

@@ -3505,6 +3505,42 @@ it('rotates crew logic reactions into epilogue dialogue without replacing weathe
   grandLyra.day = clearDays.find(day => day % 2 === 1)!
   expect(interact(grandLyra, { type: 'crew', id: 'lyra' })).toContain('Six signs')
 
+  const railKael = newState()
+  railKael.story = 'epilogue'
+  railKael.crew.kael = 0
+  railKael.day = clearDay
+  railKael.time = 12 * 60
+  railKael.structures.push('maglev')
+  const railKaelLines = Array.from({ length: 3 }, (_, day) => interact({ ...railKael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
+  expect(railKaelLines.some(line => line.includes('back on its hum'))).toBe(true)
+
+  const riderJax = newState()
+  riderJax.story = 'epilogue'
+  riderJax.crew.jax = 0
+  riderJax.day = clearDay
+  riderJax.time = 12 * 60
+  riderJax.maglevRideDay = clearDay - 1
+  const jaxLines = Array.from({ length: 3 }, (_, day) => interact({ ...riderJax, day: clearDay + day }, { type: 'crew', id: 'jax' }))
+  expect(jaxLines.some(line => line.includes('tea cooled'))).toBe(true)
+
+  const viaductLyra = newState()
+  viaductLyra.story = 'epilogue'
+  viaductLyra.crew.lyra = 0
+  viaductLyra.day = clearDay
+  viaductLyra.time = 12 * 60
+  viaductLyra.sites.viaduct = 'recovered'
+  const viaductLines = Array.from({ length: 3 }, (_, day) => interact({ ...viaductLyra, day: clearDay + day }, { type: 'crew', id: 'lyra' }))
+  expect(viaductLines.some(line => line.includes('moving capsule window'))).toBe(true)
+
+  const overlookKael = newState()
+  overlookKael.story = 'epilogue'
+  overlookKael.crew.kael = 0
+  overlookKael.day = clearDay
+  overlookKael.time = 12 * 60
+  overlookKael.sites.overlook = 'recovered'
+  const overlookLines = Array.from({ length: 3 }, (_, day) => interact({ ...overlookKael, day: clearDay + day }, { type: 'crew', id: 'kael' }))
+  expect(overlookLines.some(line => line.includes('read the whole frontier'))).toBe(true)
+
   const rainy = newState()
   rainy.story = 'epilogue'
   rainy.crew.lyra = 0
