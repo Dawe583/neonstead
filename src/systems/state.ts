@@ -867,6 +867,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       bonus = ` The lodge survey notes reveal one bonus ${ITEMS[first].name.toLowerCase()}.`
     }
     if (a.id === 'keepermark' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
+    if (a.id === 'dredgerfloat' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'switchtower' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
+    if (a.id === 'mirrorcrag' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     let toll = ''
     if (a.id === 'tollgate') {
       s.inventory.alloy -= 2
@@ -995,6 +998,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.overlook === 'recovered') lines.push('You read the whole frontier before the overlook would open for you. The cartographers trusted memory over force; so did you.')
         if (a.id === 'jax' && s.maglevRideDay) lines.push('Halfway across the flats before your tea cooled. If the caravans ever learn what that line can do, we will be running tickets instead of salvage.')
         if (a.id === 'lyra' && s.sites.viaduct === 'recovered') lines.push('A lock you can only read from a moving capsule window—the survey crews designed the answer into the journey itself. That is the neatest sign on the frontier.')
+        if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
+        if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')
+        if (a.id === 'kael' && s.sites.switchtower === 'recovered') lines.push('An interlock that reads the order of your reading—the switchkeepers built proof of attention into the hardware. I have stripped a hundred cabinets and never seen one trust the operator that much.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
