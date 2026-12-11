@@ -347,7 +347,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.occupancyKey = structuralKey
     const visible = occupiedCellsInRegions(this.cells, this.gridColumns, this.drawnRegions, this.cellSize)
     this.mesh.clear()
-    const merged = mergeOccupiedCells(this.cells, visible)
+    const merged = mergeOccupiedCells(this.cells, visible, this.gridColumns)
     this.hudCoverage = merged.reduce((total, cell) => total + (cell.right - cell.left) * (cell.bottom - cell.top), 0) / (this.layout.w * this.layout.h)
     for (const cell of merged) addQuad(cell)
     if (!indices.length) {
@@ -499,9 +499,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
     Object.assign(this.ctx, { font: `${weight} ${size}px ${font}`, fillStyle: color, textAlign: align, textBaseline: 'top' })
-    const width = this.ctx.measureText(value).width
-    const left = align === 'center' ? x - width / 2 : align === 'right' || align === 'end' ? x - width : x
-    this.markRegion({ x: left, y, w: width, h: size * 1.35 }, 2)
     this.ctx.fillText(value, x, y)
   }
 
@@ -566,14 +563,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private fillChamfer(box: Bounds, cut: number, color: string | CanvasGradient | CanvasPattern) {
-    this.markRegion(box, 3)
     this.chamferPath(box, cut)
     this.ctx.fillStyle = color
     this.ctx.fill()
   }
 
   private strokeChamfer(box: Bounds, cut: number, color: string, width = 1) {
-    this.markRegion(box, 3)
     this.chamferPath(box, cut)
     this.ctx.strokeStyle = color
     this.ctx.lineWidth = width
@@ -603,6 +598,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private panel(box: Bounds, accent = mint) {
     const { x, y, w, h } = box
+    this.markRegion({ x, y, w: w + 3, h: h + 4 }, 1)
     const cut = Math.min(8, w / 5, h / 3)
     this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(3, 2, 6, .58)')
     this.fillChamfer(box, cut, '#090811')
@@ -683,6 +679,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
     const { x, y, w, h } = box
+    this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
     const cut = Math.min(6, h / 3, w / 5)
     this.fillChamfer({ x: x + 2, y: y + 3, w, h }, cut, 'rgba(3, 2, 7, .48)')
