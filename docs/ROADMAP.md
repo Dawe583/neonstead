@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R89 · Duewater Bell — completed
+
+**Goal:** a deduction that rewards reading the advisory system itself.
+
+**Implemented**
+
+- **Duewater Bell** (coast shallows): first **weather+calendar compound lock** — the bell float opens only when neon-rain falls on a caravan due day (every seventh from the third): the drum and the rain must agree. Both halves are already forecastable, so the planning board now scans ahead 28 days and reports the intersection directly (`Duewater bell: drum and rain agree in N days`). Custom bell-float pixel art, signal light, casebook clue, lock/advisory/forecast tests.
+
 ### R88 · Lanternfish Shoal and the Sunken Galley — completed
 
 **Goal:** fill the empty southeast coast with a second discovery chain and a fresh deduction twist.

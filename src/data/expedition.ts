@@ -166,6 +166,11 @@ export const SITES = {
     log: { x: 227, y: 131, name: 'Read the galley manifest', text: 'SUNKEN GALLEY: the hull of the tithe barge\'s sister ship, ribs above the tide-line since before the colony. Her manifest is nailed to the mast and ends in the bargemaster\'s hand: "The strongbox answers the reading order of the road: milepost roster, tithehouse slate, then this manifest. Read them in order and the seal believes you crew the circuit still."' },
     cache: { x: 231, y: 131, loot: { alloy: 2, circuit: 2, crop: 1 }, text: 'In the galley\'s ribs, a tarred strongbox holds two hull-plate alloy bands, two circuit spools and a waxed lumenleaf ration—the sister ship\'s share, banked against the reading order of the road.' },
   },
+  duewaterbell: {
+    zone: 'coast', x: 204, y: 100, name: 'Duewater Bell',
+    log: { x: 207, y: 99, name: 'Read the bellkeeper\'s tally', text: 'DUEWATER BELL: the tide-caravans never met the road-caravans, but they kept the same count. The bellkeeper\'s tally is bolted to the float: "The bell answers only when the two counts cross—rain on the water on a due day of the caravan count, every seventh day from the third. The drum and the rain must agree, or the bell keeps its silence."' },
+    cache: { x: 203, y: 103, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the bell float\'s dry throat, a tarred coffer holds one alloy band, two circuit spools and a waxed lumenleaf ration—the tide-caravan\'s share, banked against the day the drum and the rain agree.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },

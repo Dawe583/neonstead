@@ -465,6 +465,30 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'sunkengalley')).toBe(true)
   })
 
+  it('opens the duewater bell only when drum and rain agree', () => {
+    const s = newState()
+    s.time = 21 * 60
+    while (weatherAt('coast', s.day, s.time).kind === 'neon-rain') s.day++
+    s.day += (3 - (s.day - 3) % 7 + 7) % 7 === 0 ? 0 : 0
+    s.day = 3
+    while (weatherAt('coast', s.day, s.time).kind === 'neon-rain') s.day += 7
+    expect((s.day - 3) % 7).toBe(0)
+    expect(cacheLockOpen(s, 'duewaterbell')).toBe(false)
+    while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day += 7
+    expect(cacheLockOpen(s, 'duewaterbell')).toBe(true)
+  })
+
+  it('forecasts the duewater bell on the weather planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.scannedDay = s.day
+    expect(interact(s, { type: 'forecast' })).not.toContain('Duewater bell:')
+    s.sites.duewaterbell = 'charted'
+    expect(interact(s, { type: 'forecast' })).toContain('Duewater bell: drum and rain agree')
+    s.sites.duewaterbell = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Duewater bell:')
+  })
+
   it('charts the sunken galley when the lanternshoal cache is recovered', () => {
     const s = newState()
     s.sites.lanternshoal = 'charted'
@@ -3105,6 +3129,9 @@ describe('Landmark expeditions', () => {
     if (id === 'sumplight') {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
+    }
+    if (id === 'duewaterbell') {
+      while (!(weatherAt('coast', s.day, s.time).kind === 'neon-rain' && s.day >= 3 && (s.day - 3) % 7 === 0)) s.day++
     }
     if (id === 'tidesap') s.day += 3
     if (id === 'sunkengalley') s.logTrail = ['milepost', 'tithehouse', 'sunkengalley']
