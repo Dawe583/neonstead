@@ -534,6 +534,17 @@ describe('Chapter 01', () => {
     expect(interact(s, { type: 'forecast' })).not.toContain('Duewater bell:')
   })
 
+  it('charts the drainage pans when the beached buoy cache is recovered', () => {
+    const s = newState()
+    s.sites.beachedbuoy = 'charted'
+    expect(s.sites.drainagepans).toBeUndefined()
+    Object.assign(s, world(SITES.beachedbuoy.cache))
+    const cage = currentTarget(s)!
+    expect(cage).toMatchObject({ type: 'site-cache', id: 'beachedbuoy' })
+    interact(s, cage)
+    expect(s.sites.drainagepans).toBe('charted')
+  })
+
   it('charts the sunken galley when the lanternshoal cache is recovered', () => {
     const s = newState()
     s.sites.lanternshoal = 'charted'
