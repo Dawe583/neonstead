@@ -178,6 +178,17 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'overlook')).toBe(true)
   })
 
+  it('opens the tithehouse cache only while carrying fresh goods without taking them', () => {
+    const s = newState()
+    expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
+    s.inventory.seed = 1
+    expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
+    s.inventory.crop = 1
+    expect(cacheLockOpen(s, 'tithehouse')).toBe(true)
+    s.inventory.seed = 0
+    expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
+  })
+
   it('rides the eastern maglev between the colony and eastreach halt', () => {
     const s = newState()
     s.structures.push('maglev')
@@ -2746,6 +2757,10 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'tidepools') {
       s.sites.mirrorcrag = 'charted'
+    }
+    if (id === 'tithehouse') {
+      s.inventory.seed = 1
+      s.inventory.crop = 1
     }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'

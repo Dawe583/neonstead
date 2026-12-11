@@ -96,6 +96,11 @@ export const SITES = {
     log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
     cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
   },
+  tithehouse: {
+    zone: 'dunes', x: 68, y: 28, name: 'Siding Tithehouse',
+    log: { x: 66, y: 29, name: 'Read the tollkeeper’s slate', text: 'SIDING TITHEHOUSE: rail-age tollkeepers never took coin—there was none worth counting. Their resin lock read the cargo you carried, not the credit you promised. “The tithe chest opens for travelers carrying fresh goods: glowseed and lumenleaf together, green and living. It reads the resin and takes nothing.”' },
+    cache: { x: 70, y: 29, loot: { alloy: 2, circuit: 1, seed: 1 }, text: 'The tithe chest holds two rail-braced alloy straps, one tollkeeper’s circuit spool and a waxed glowseed pressed flat as a receipt for tithes never taken.' },
+  },
   mirrorcrag: {
     zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag',
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
@@ -146,6 +151,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  tithehouse: {
+    closed: 'The tithe chest stays resin-sealed. The tollkeeper’s slate says it reads carried cargo, not promises: fresh glowseed and lumenleaf together, and it takes nothing.',
+    hint: 'Hint: the tollkeeper’s slate is the clue source; carry at least one Glowseed and one Lumenleaf in your pack, then return.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
