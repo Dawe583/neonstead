@@ -547,6 +547,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['verdantwall', 'Nova tells how the warden-general planted the wall as a windbreak and ended by raising a judge—how the wall was never meant to keep anyone out, only to ask whether the land behind you was read and kept before it let you through.'],
   ['seedstock', 'Nova tells how the convoy nursery hands fed their seedstock before themselves on the march, and how the vault was taught to know them by what they carried—because a seed, she says, is the one passenger that never gets off the wagon.'],
   ['strandwarden', 'Jax tells how the shore watch stood their rotation in all weathers for one reason: the strand lights were the only stars the small boats ever trusted. Being mistaken for weather, he says, is the oldest insult on the water.'],
+  ['lightstair', 'Someone counted the lightkeeper\'s ledger once: forty-one years of oil measurements, and not one entry missed. The stair wore smooth in the middle because she climbed it in every weather the sea could invent.'],
+  ['raincatch', 'Kael tells how the east line survey built a water tower in a desert that rains maybe twice a year, and how the keepers logged a century of dust without ever writing the word pointless. That, he says, is what faith looks like with a torque wrench.'],
 ]
 
 function campfireStory(s: State) {
