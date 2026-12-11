@@ -123,8 +123,8 @@ export class Lighting {
     const lightingTime = Math.floor(time / 50) * 50
     if (active) {
       // Light flicker is intentionally low-frequency pixel ambience. Quantize it
-      // and skip identical render-target redraws while the camera and light set
-      // are stationary; this avoids most framebuffer work in two out of three frames.
+      // and reuse the render target whenever the cached mask can be redrawn or
+      // counter-translated without changing the visible lighting state.
       let lightHash = 0
       for (const light of visibleLights) {
         let id = this.lightIds.get(light)
