@@ -214,6 +214,15 @@ export function journalEntries(s: State): JournalEntry[] {
       body: 'Every lock on the old glassline arc has answered: viaduct, halt, switchtower, tithehouse, milepost, keeper’s vault and the wainwright’s box. The line reads you as a circuit rider—the kind of traveler it was built to carry.',
     })
   }
+  if (s.frontierCompleteDay) {
+    entries.push({
+      id: 'clue-frontier-complete',
+      kind: 'clue',
+      title: 'The whole frontier, read',
+      meta: 'Scanner casebook',
+      body: 'Every cache on the frontier has answered—depot to sump light, first winter to the curing sap. The map is complete, and it is yours. The locks were never keeping you out. They were keeping the frontier ready for whoever learned to read it.',
+    })
+  }
 
   if (s.scannedDay && s.structures.includes('relay') && s.structures.includes('greenhouse')
     && (['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault'] as const).every(id => s.sites[id])) {

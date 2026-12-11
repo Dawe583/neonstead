@@ -326,6 +326,19 @@ describe('Chapter 01', () => {
     }
   })
 
+  it('awards the frontier completion milestone once every cache is recovered', () => {
+    const s = newState()
+    for (const id of siteIds) if (id !== 'tidesap') s.sites[id] = 'recovered'
+    s.sites.tidesap = 'charted'
+    s.logDays.tidesap = 1
+    s.day = 5
+    Object.assign(s, world(SITES.tidesap.cache))
+    const out = interact(s, { type: 'site-cache', id: 'tidesap' })
+    expect(s.frontierCompleteDay).toBe(s.day)
+    expect(out).toContain('The map is complete')
+    expect(out).toContain('+100 XP')
+  })
+
   it('opens the tidesap hollow only three dawns after the first reading', () => {
     const s = newState()
     Object.assign(s, world(SITES.tidesap.log))
