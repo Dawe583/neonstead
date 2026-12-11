@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R119 · Deep south expansion — completed
+
+**Implemented**
+
+- First dividend of chunked baking: the map grows another 32 rows south (HEIGHT 224→256, +14% area). The Saltstrand Flats extend into a deep southern reach — procedural blocks, clutter and terrain fill automatically. Ground bake height is now exactly 4096px across chunks (no single texture near the limit). Verified walkable and rendering in production screenshots. Content slices for the deep south (roads, sites, lore) come next.
+
 ### R118 · Chunked ground baking — completed
 
 **Implemented**
