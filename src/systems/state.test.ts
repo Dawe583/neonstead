@@ -1849,6 +1849,21 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the tidemill cache only at dusk and keeps one alloy', () => {
+    const s = newState()
+    s.sites.tidemill = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'tidemill' })
+    s.inventory.alloy = 2
+    expect(open()).toContain('sluice stays shut')
+    s.time = 18 * 60
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('grain loft')
+    expect(out).toContain('wheel keeps one alloy weight')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.tidemill).toBe('recovered')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -1991,6 +2006,20 @@ describe('Campfire story evenings', () => {
     const out = open()
     expect(out).toContain('final balance')
     expect(s.sites.countinghouse).toBe('recovered')
+  })
+
+  it('advises the tidemill dusk window on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.tidemill = 'charted'
+    s.scannedDay = s.day
+    s.time = 10 * 60
+    s.inventory.alloy = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry two alloy')
+    s.inventory.alloy = 2
+    expect(interact(s, { type: 'forecast' })).toContain('your alloy weight is ready')
+    s.sites.tidemill = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Tidemill')
   })
 
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
@@ -3693,6 +3722,10 @@ describe('Landmark expeditions', () => {
       s.crew.kael = 0
       s.time = 6 * 60
     }
+    if (id === 'tidemill') {
+      s.time = 18 * 60
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'eelgrasslamp') {
       s.time = 21 * 60
       let guard = 0
@@ -3791,7 +3824,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = id === 'wardenswharf' && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {

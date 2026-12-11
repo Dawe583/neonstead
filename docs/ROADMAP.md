@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R140 · The Tidemill — completed
+
+**Implemented**
+
+- East shore expedition **The Tidemill** — a strait-shore tide mill — with the first **cost+time compound lock**: the sluice answers the turning tide at dusk and the wheel keeps one alloy weight as the miller's due. Millhouse-and-waterwheel pixel art, loft signal light, casebook clue, dusk-window advisory on the planning board.
+
 ### R139 · East-site crew affinities — completed
 
 **Implemented**
