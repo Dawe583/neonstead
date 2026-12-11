@@ -27,7 +27,7 @@ Already playable in the repository:
 - Interior support with several enterable interiors.
 - Compact collapsible canvas HUD, objective marker, minimap, pause/settings/save menus.
 - Web build, Electron desktop shell and local reproducible CI checks.
-- Major renderer optimization: texture atlases, baked static vector art, batched lighting, exact culling and a 60 FPS frame cap, plus light terrain relief, directional contact shadows and side-face shading for dimensional pixel-art depth.
+- Major renderer optimization: texture atlases, baked static vector art, batched lighting, exact culling and native requestAnimationFrame pacing, plus light terrain relief, directional contact shadows and side-face shading for dimensional pixel-art depth.
 
 The largest gap is no longer the main quest spine or basic colony embodiment. The gap is **depth after restoration**: richer Ark projects, renewable settler goals, decoration mastery, completion reflection and production hardening beyond the now-expanded frontier.
 
@@ -757,6 +757,22 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - Added a tiny reusable marker legend for active signs, ready care and open cache signs.
 - The legend appears inside the existing road-beacon header rather than adding another card or row.
 - Compact scaling and route-marker priority are preserved, and production rendering is verified.
+
+### R41 · Native frame pacing and effect batching — completed
+
+**Goal:** remove avoidable frame pacing loss and reduce per-frame software vertex generation without changing gameplay systems.
+
+**Implemented**
+
+- Removed Phaser's redundant 60 FPS limiter so rendering follows native `requestAnimationFrame` timing instead of skipping frames at the 16.67 ms boundary.
+- Scaled rain, ember-dust and stormglass particle counts by visible world area, preserving density instead of overdrawing small zoomed views.
+- Reduced animated water sparkles and ambient motes to deterministic sparse subsets while retaining visible weather and environmental motion.
+- Renderer smoke now guards native frame pacing and dynamic effect command generation in addition to flushes and object counts.
+
+**Measured result**
+
+- Production renderer smoke improved from about 59 frames per 1.5 seconds to 90 frames per 1.5 seconds in the local 60 Hz browser harness.
+- Dynamic effect commands in the same rain-heavy baseline fell from roughly 2,100 to under 1,000 per frame while WebGL flushing stayed at 4.00 flushes/frame.
 
 ### Post-launch expansion candidates
 

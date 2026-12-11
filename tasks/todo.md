@@ -1861,3 +1861,17 @@ Add a reusable compact legend (`!SIGN +CARE *CACHE`) and place it inside the exi
 ### Task 213: Verify legend rendering and complete docs/CI — completed
 
 Cover the legend helper, inspect production sector-map rendering, update changelog/roadmap/plans/tasks, run full local cloud CI, push the branch, open a PR and merge it to `main`.
+
+## Phase 49 completion notes
+
+### Task 214: Remove redundant frame pacing skips — completed
+
+Removed Phaser's redundant 60 FPS limiter so the browser's native animation-frame cadence drives rendering. Production smoke improved from about 59 to 90 frames per 1.5 seconds in the local 60 Hz harness.
+
+### Task 215: Scale and sparse-out dynamic effect particles — completed
+
+Scaled rain, ember-dust and stormglass particles by visible world area, then reduced animated water sparkles and ambient motes to deterministic sparse subsets. Visual weather remains present while dynamic effect commands dropped from roughly 2,100 to under 1,000 in the measured baseline.
+
+### Task 216: Guard frame and effect budgets in renderer smoke — completed
+
+Renderer smoke now records effect command counts and enforces minimum frame production plus maximum dynamic effect command generation in addition to the existing WebGL flush and object-count budgets.
