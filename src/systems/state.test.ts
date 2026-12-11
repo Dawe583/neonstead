@@ -8,7 +8,7 @@ import { CARAVAN_SETTLERS } from '../data/caravan'
 import { weatherAt } from './weather'
 import { journalEntries } from './journal'
 import { APP_VERSION } from '../version'
-import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, nextDustglassMorning, zoneCacheOpportunities, zoneCarePatrol, world } from './state'
+import { hasSlotBackup, restoreSlotBackup, SAVE_KEY, SAVE_VERSION, actionLabel, caravanArrived, listSlots, loadSlot, saveSlot, TILE, buildCost, canAfford, canOccupy, chapter, colonyVitals, crewLevel, crewSkillPoints, crewTrainingText, currentTarget, discover, eatCrop, exportPortableState, exportSlot, importPortableState, importSlot, interact, load, maxEnergy, newState, objective, playerLevel, projectCost, save, sheltersSecured, skillPoints, spendSkill, storyTarget, structureTier, targets, tick, trainCrew, travelDestinations, travelRoutePreview, travelTimeMinutes, correctCalibrationPhase, cacheLockOpen, careSynergyKind, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, grandPatternNight, nextGrandPatternNight, nextDustglassMorning, zoneCacheOpportunities, zoneCarePatrol, world } from './state'
 import type { State } from './state'
 
 function buildThroughCondenser(s: State) {
@@ -122,6 +122,49 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'mirrorcrag')).toBe(true)
     s.time = 15 * 60
     expect(cacheLockOpen(s, 'mirrorcrag')).toBe(false)
+  })
+
+  it('builds the surveyor lodge as a frontier colony facility', () => {
+    const s = newState()
+    finishFirstContact(s)
+    interact(s, { type: 'crew', id: 'lyra' })
+    interact(s, { type: 'archive', id: 'glassline' })
+    interact(s, { type: 'crew', id: 'kael' })
+    s.inventory = { ...s.inventory, alloy: 10, circuit: 10 }
+    interact(s, { type: 'build', id: 'lodge' })
+    expect(structureTier(s, 'lodge')).toBe(1)
+  })
+
+  it('reveals cache hints immediately with the surveyor lodge', () => {
+    const s = newState()
+    s.sites.signalhive = 'charted'
+    const first = interact(s, { type: 'site-cache', id: 'signalhive' })
+    expect(first).not.toContain('Hint:')
+    const lodge = newState()
+    lodge.sites.signalhive = 'charted'
+    lodge.structures.push('lodge')
+    const guided = interact(lodge, { type: 'site-cache', id: 'signalhive' })
+    expect(guided).toContain('Hint:')
+  })
+
+  it('shortens frontier care cooldowns at lodge tier II', () => {
+    const s = newState()
+    s.frontierCare.signalhive = s.day
+    expect(frontierCareReadyIn(s, 'signalhive')).toBe(3)
+    s.upgrades.lodge = 2
+    s.structures.push('lodge')
+    expect(frontierCareReadyIn(s, 'signalhive')).toBe(2)
+  })
+
+  it('adds bonus cache loot at lodge tier III', () => {
+    const s = newState()
+    s.sites.yard = 'charted'
+    s.structures.push('lodge')
+    s.upgrades.lodge = 3
+    const alloyBefore = s.inventory.alloy
+    const report = interact(s, { type: 'site-cache', id: 'yard' })
+    expect(s.inventory.alloy).toBe(alloyBefore + 4)
+    expect(report).toContain('lodge survey notes')
   })
 
   it('opens the cartographer overlook cache only once the frontier is read', () => {

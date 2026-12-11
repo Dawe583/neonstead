@@ -2154,3 +2154,10 @@ Sun-facing crag shelf with tilted mirror faces and the ledger lectern. Its cache
 ### Task 272: Cartographer’s Overlook — completed
 
 The survey tower stands on the coastal causeway in the far east, water on both sides. Its cache is the first frontier-spanning deduction: it opens only when the mirror crag, fossil pools, eastern halt and heliograph records are all charted. Custom tower art with the etched map window and telescope, violet signal light once unlocked, verified in the production build.
+
+
+## Phase 69 completion notes
+
+### Task 273: Surveyor’s Lodge — completed
+
+The lodge joins `facilityOrder` at (58,33), so construction, upgrades and HUD menus wire automatically. Tier effects touch three systems: cache hint gating in the site-cache interaction, `frontierCareCooldown` shortening, and a first-supply bonus on recovery. Tests pin building unlock, immediate hints, cooldown math and tier-III loot attribution.

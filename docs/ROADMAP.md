@@ -948,6 +948,17 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R61 · Surveyor’s Lodge — completed
+
+**Goal:** give the colony a frontier-side building that rewards expedition play inside the logic systems.
+
+**Implemented**
+
+- New buildable facility **Surveyor’s Lodge** at the colony’s eastern edge, with tiered pixel art (cabin, annex, roof telescope).
+- Tier I: charted cache locks reveal their hints immediately — no more guessing twice.
+- Tier II: frontier care cooldowns shorten from 3 to 2 days.
+- Tier III: recovered caches yield one bonus of their first supply, attributed to the lodge survey notes.
+
 ### R60 · Cartographer’s Overlook — completed
 
 **Goal:** give the frontier a capstone that rewards reading the whole world, not just one corner of it.

@@ -514,6 +514,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 272: Capstone overlook expedition with the multi-site charted cache lock
 
+### Phase 69: Surveyor’s Lodge
+
+- [x] Task 273: Buildable lodge facility with cache-hint, cooldown and loot-bonus tier effects
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

@@ -613,10 +613,14 @@ export function frontierTriadComplete(s: State) {
   return Boolean(s.frontierTriadDay)
 }
 
+export function frontierCareCooldown(s: State, id: FrontierCareSiteId) {
+  return Math.max(1, FRONTIER_CARE[id].cooldown - (structureTier(s, 'lodge') >= 2 ? 1 : 0))
+}
+
 export function frontierCareReadyIn(s: State, id: FrontierCareSiteId) {
   const last = s.frontierCare[id]
   if (!last) return 0
-  return Math.max(0, last + FRONTIER_CARE[id].cooldown - s.day)
+  return Math.max(0, last + frontierCareCooldown(s, id) - s.day)
 }
 
 export function frontierNetworkActive(s: State, id: FrontierSynergySiteId) {
@@ -793,13 +797,19 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       const lock = CACHE_LOCKS[a.id]
       if (!lock) return report('The cache lock does not answer yet.')
       const attempt = puzzleAttempt(s, `cache-${a.id}`)
-      return report(attempt >= 2 ? `${lock.closed} ${lock.hint}` : lock.closed)
+      return report(attempt >= 2 || structureTier(s, 'lodge') >= 1 ? `${lock.closed} ${lock.hint}` : lock.closed)
     }
     s.sites[a.id] = 'recovered'
     const { loot, text } = SITES[a.id].cache
     transfer(s.inventory, loot, 1)
+    let bonus = ''
+    if (structureTier(s, 'lodge') >= 3) {
+      const first = Object.keys(loot)[0] as keyof Cost
+      s.inventory[first] += 1
+      bonus = ` The lodge survey notes reveal one bonus ${ITEMS[first].name.toLowerCase()}.`
+    }
     reward(s, 30)
-    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.', 'salvage')
+    return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + bonus, 'salvage')
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
