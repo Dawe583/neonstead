@@ -117,6 +117,7 @@ export function expeditionSignalLights(s: State) {
     bargereserve: siteLight('bargereserve', -10, -24, bargereserveActive ? 46 : 24, 0x6ab8a8, bargereserveActive ? .84 : .18, bargereserveActive ? 23 : undefined),
     dredgerfloat: siteLight('dredgerfloat', 10, -22, 30, 0xd8b87a, .3),
     lanternshoal: siteLight('lanternshoal', 0, -28, 30, 0xf2d87a, .35),
+    beachedbuoy: siteLight('beachedbuoy', 0, -30, 30, 0xe86a5a, .35),
     sunkengalley: siteLight('sunkengalley', 2, -33, sunkengalleyActive ? 44 : 22, 0x8aa8b8, sunkengalleyActive ? .82 : .16, sunkengalleyActive ? 25 : undefined),
     duewaterbell: siteLight('duewaterbell', -1, -26, duewaterbellActive ? 42 : 22, 0xd8b8e8, duewaterbellActive ? .84 : .16, duewaterbellActive ? 26 : undefined),
     canopylattice: siteLight('canopylattice', 0, -20, canopylatticeActive ? 46 : 24, 0xa8e8c8, canopylatticeActive ? .85 : .18, canopylatticeActive ? 27 : undefined),

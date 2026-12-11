@@ -191,6 +191,11 @@ export const SITES = {
     log: { x: 204, y: 120, name: 'Read the lamplighter\'s instructions', text: 'GLOAMLAMP ANCHORAGE: the lamp-lighters pressed their own oil and lit the anchorage only at gloaming, when the water first reads as glass. The instructions are brass-plated over the oil pot: "The lamp reads the oil you carry, not the oil you promise. Carry living lumenleaf at the gloaming hour—dusk, when the light lies down on the water—and the lamp will open its oil vault. Noon glare burns the reading off; midnight is too dark to read at all."' },
     cache: { x: 206, y: 126, loot: { alloy: 1, circuit: 1, crop: 2 }, text: 'In the oil vault, sealed in lamp-glass: one alloy band, one circuit spool and two waxed lumenleaf rations—the lamp-lighters\' reserve, pressed for whoever still lights the gloaming properly.' },
   },
+  beachedbuoy: {
+    zone: 'coast', x: 150, y: 204, name: 'The Beached Buoy',
+    log: { x: 147, y: 202, name: 'Read the channel keeper\'s plate', text: 'THE BEACHED BUOY: a channel marker the sea left behind when the shallows dried. The keeper\'s plate is bolted below the light cage, salt-crowned but legible: "Moored in forty fathoms, beached in forty years. The tide doesn\'t owe anyone an explanation. Left the cache in the cage for whoever walks the strand when the water is done with it."' },
+    cache: { x: 152, y: 206, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the buoy\'s light cage, dry since before the colony: one alloy band, two circuit spools and a waxed lumenleaf ration—the channel keeper\'s last moorage fee, paid to the strand itself.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
