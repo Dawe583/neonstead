@@ -2276,6 +2276,12 @@ describe('Campfire story evenings', () => {
     expect([...jaxLines].some(t => t.includes('honest weight'))).toBe(true)
     expect([...kaelLines].some(t => t.includes('schedule written in weather'))).toBe(true)
     expect([...lyraLines].some(t => t.includes('charted it in rain-dark'))).toBe(true)
+    s.sites.tidemill = 'recovered'
+    for (let d = 80; d < 120; d++) {
+      s.day = d
+      kaelLines.add(interact(s, { type: 'crew', id: 'kael' }))
+    }
+    expect([...kaelLines].some(t => t.includes('patience into the sluice'))).toBe(true)
   })
 
   it('adds east-frontier campfire stories to the rotation as east caches are recovered', () => {

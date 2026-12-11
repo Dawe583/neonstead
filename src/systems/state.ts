@@ -1304,6 +1304,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'jax' && s.sites.wardenswharf === 'recovered') lines.push('A crane that keeps its own count and lifts only for honest weight—I have seen a hundred harbor crews try to build that into a ledger and fail. The harbormaster built it into the hardware instead.')
         if (a.id === 'kael' && s.sites.raincatch === 'recovered') lines.push('A catchment tower with no key but the rain itself—that is not a lock, that is a schedule written in weather. The survey crews trusted the desert to keep their stores better than any metal could.')
         if (a.id === 'lyra' && s.sites.eelgrasslamp === 'recovered') lines.push('A lamp that unseals only in the weather it was hung for—the southern watch did not chart their light on paper. They charted it in rain-dark, and the chart still reads true a hundred years on.')
+        if (a.id === 'kael' && s.sites.tidemill === 'recovered') lines.push('A mill wheel that only grinds for the turning tide, and exacts its due in honest weight—no gears stripped, no bearings fought. The miller built patience into the sluice itself. I have never respected a machine more.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
