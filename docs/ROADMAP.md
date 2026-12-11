@@ -948,6 +948,16 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R107–R108 · Release 0.3.0 — completed
+
+Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
+
+### R109 · Settler strand reactions — completed
+
+**Implemented**
+
+- Each settler gains a personal epilogue reaction to the southern frontier once its matching cache is recovered: Mira on the beached buoy's frontier ledger, Tobin on the saltern crews who would have re-rimmed the tide, Ila on the mirror keeper's patience. Lines join the existing deterministic epilogue rotation without disturbing the weather-reaction behavior.
+
 ### R106 · Surveyor's Lodge interior — completed
 
 **Implemented**
