@@ -1234,6 +1234,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.drainagepans === 'recovered') lines.push('Salt-cured circuits, forty years in a sluice crib, still sound. Brine is the worst corrosion there is, and those saltern crews beat it with patience and wax. I am copying their wrap recipe.')
         if (a.id === 'jax' && s.sites.auroralmirror === 'recovered') lines.push('Mirrors on gimbals waiting for a sky that only dances sometimes—rigged to catch light, not cargo. First rig I ever saw that was patient instead of strong. The mirror keeper knew the difference.')
         if (a.id === 'kael' && s.sites.switchtower === 'recovered') lines.push('An interlock that reads the order of your reading—the switchkeepers built proof of attention into the hardware. I have stripped a hundred cabinets and never seen one trust the operator that much.')
+        if (a.id === 'lyra' && s.sites.countinghouse === 'recovered') lines.push('A ledger that balanced to the gram for forty years of nobody reading it—the tally-masters kept accounts the way surveyors keep datums: not for credit, but because a true count is its own kind of map. I checked their closing column twice. There is not a mistake in it.')
+        if (a.id === 'kael' && s.sites.pumphouse === 'recovered') lines.push('A flywheel brake that only frees at first light—those pump crews timed their whole maintenance to the calmest water of the day. I have fought a hundred stuck brakes. None of them ever asked me to be patient before.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }
       return report(c.dialogue[chapter(s) - 1], 'talk')
