@@ -948,6 +948,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 **Follow-up candidates**
 
 
+### R71 · Milepost Seven — completed
+
+**Goal:** a new deduction type — the calendar itself.
+
+**Implemented**
+
+- New far-western ruins expedition: the **Milepost Seven** caravan waystation. Its supply grate is the first calendar lock on the frontier — a brass drum that never stopped counting the old caravan circuit, unlatching only on due days: every seventh day of the count, starting the third (day 3, 10, 17, 24…). Milepost marker, roster lectern and brass drum housing art, signal light, casebook entry.
+
 ### R70 · Nova’s keeper inheritance — completed
 
 **Goal:** make the crew lock pay off in character, not just loot.

@@ -149,6 +149,7 @@ describe('expedition journal', () => {
     s.sites.tithehouse = 'charted'
     s.sites.switchtower = 'charted'
     s.sites.keepermark = 'charted'
+    s.sites.milepost = 'charted'
     s.sites.overlook = 'charted'
     const clues = journalEntries(s).filter(entry => entry.kind === 'clue')
     expect(clues.map(entry => entry.id)).toEqual([
@@ -169,6 +170,7 @@ describe('expedition journal', () => {
       'clue-cache-tithehouse',
       'clue-cache-switchtower',
       'clue-cache-keepermark',
+      'clue-cache-milepost',
       'clue-cache-overlook',
       'clue-care-synergy',
       'clue-casebook-complete',
@@ -197,11 +199,12 @@ describe('expedition journal', () => {
     expect(clues[14].body).toContain('tithe takes nothing')
     expect(clues[15].body).toContain('reading order')
     expect(clues[16].body).toContain('blood, not bone')
-    expect(clues[17].body).toContain('heliograph')
-    expect(clues[18].title).toBe('Stewardship weather synergies')
-    expect(clues[19].title).toBe('Casebook coverage complete')
-    expect(clues[19].meta).toBe('Scanner casebook')
-    expect(clues[19].body).toContain('not a requirement')
+    expect(clues[17].body).toContain('calendar drum')
+    expect(clues[18].body).toContain('heliograph')
+    expect(clues[19].title).toBe('Stewardship weather synergies')
+    expect(clues[20].title).toBe('Casebook coverage complete')
+    expect(clues[20].meta).toBe('Scanner casebook')
+    expect(clues[20].body).toContain('not a requirement')
 
     s.nurseryPaired = true
     s.plotPaired = true

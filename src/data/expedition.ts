@@ -96,6 +96,11 @@ export const SITES = {
     log: { x: 230, y: 160, name: 'Read the fossil bed placard', text: 'FOSSIL TIDEPOOLS: the oldest survey team catalogued shell mirrors older than the colony ship. Their hollow was never marked on any map. “The mirror ledger on the crag below the ridge remembers where the fossil cache was sunk. Without it, the pools keep their own counsel.”' },
     cache: { x: 237, y: 160, loot: { crop: 1, circuit: 2 }, text: 'Beneath the fossil shelf, two mirror-wrapped coils and a waxed leaf ration rest in a dry survey pocket older than the Ark.' },
   },
+  milepost: {
+    zone: 'ruins', x: 4, y: 7, name: 'Milepost Seven',
+    log: { x: 2, y: 8, name: 'Read the waystation roster', text: 'MILEPOST SEVEN: the seventh waystation of the old caravan circuit, where drivers signed the roster and split the water tally. The supply grate is latched to a brass calendar drum that still counts the circuit. “The drum never stopped turning. The caravan was due every seventh day of the count, starting the third. Sign on a due day and the grate believes the circuit still runs.”' },
+    cache: { x: 6, y: 8, loot: { alloy: 1, crop: 2 }, text: 'The waystation cache holds a driver’s alloy pry bar and two waxed lumenleaf rations packed for the seventh-day circuit.' },
+  },
   keepermark: {
     zone: 'dunes', x: 178, y: 8, name: 'Keeper’s Mark',
     log: { x: 176, y: 9, name: 'Read the keeper’s epitaph', text: 'KEEPER’S MARK: a lone shrine above the northern driftline, raised for the last vaultkeeper of the glassline. Her signet ring was never buried with her—it was passed to a daughter, then a granddaughter. “The vault latch reads blood, not bone. It opens only for a keeper’s kin walking beside you. The colony knows her line better than the dunes do.”' },
@@ -161,6 +166,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  milepost: {
+    closed: 'The supply grate stays latched to the brass calendar drum. The waystation roster says the caravan was due every seventh day of the count, starting the third—and the drum never stopped turning.',
+    hint: 'Hint: the waystation roster is the clue source; return on a day of the count divisible by seven after the third—day 3, 10, 17, 24 and so on.',
   },
   keepermark: {
     closed: 'The vault latch stays shut beneath the signet seal. The epitaph says it reads blood, not bone: it opens only for a keeper’s kin walking beside you.',

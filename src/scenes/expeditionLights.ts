@@ -36,6 +36,7 @@ export function expeditionSignalKey(s: State) {
     Number(cacheLockOpen(s, 'tithehouse')),
     Number(cacheLockOpen(s, 'switchtower')),
     Number(cacheLockOpen(s, 'keepermark')),
+    Number(cacheLockOpen(s, 'milepost')),
     Number(cacheLockOpen(s, 'overlook')),
   ].join('|')
 }
@@ -65,6 +66,7 @@ export function expeditionSignalLights(s: State) {
   const tithehouseActive = cacheLockOpen(s, 'tithehouse')
   const switchtowerActive = cacheLockOpen(s, 'switchtower')
   const keepermarkActive = cacheLockOpen(s, 'keepermark')
+  const milepostActive = cacheLockOpen(s, 'milepost')
   const overlookActive = cacheLockOpen(s, 'overlook')
   const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
@@ -80,6 +82,7 @@ export function expeditionSignalLights(s: State) {
     eastreach: siteLight('eastreach', -4, -46, eastreachActive ? 48 : 24, 0xffd88a, eastreachActive ? .85 : .18, eastreachActive ? 12 : undefined),
     tidepools: siteLight('tidepools', 0, -18, tidepoolsActive ? 44 : 24, 0x8ad8c8, tidepoolsActive ? .8 : .18, tidepoolsActive ? 13 : undefined),
     mirrorcrag: siteLight('mirrorcrag', 0, -26, mirrorcragActive ? 48 : 24, 0xf2e4b8, mirrorcragActive ? .85 : .18, mirrorcragActive ? 14 : undefined),
+    milepost: siteLight('milepost', 8, -20, milepostActive ? 46 : 24, 0xd8a88a, milepostActive ? .84 : .18, milepostActive ? 19 : undefined),
     keepermark: siteLight('keepermark', 2, -20, keepermarkActive ? 46 : 24, 0xf2d8b8, keepermarkActive ? .84 : .18, keepermarkActive ? 18 : undefined),
     switchtower: siteLight('switchtower', 0, -38, switchtowerActive ? 46 : 24, 0xb8d8a8, switchtowerActive ? .84 : .18, switchtowerActive ? 17 : undefined),
     tithehouse: siteLight('tithehouse', -5, -28, tithehouseActive ? 46 : 24, 0xd8c29a, tithehouseActive ? .84 : .18, tithehouseActive ? 16 : undefined),

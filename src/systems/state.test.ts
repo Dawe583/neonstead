@@ -189,6 +189,20 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'tithehouse')).toBe(false)
   })
 
+  it('opens the milepost cache only on caravan due days of the count', () => {
+    const s = newState()
+    s.day = 1
+    expect(cacheLockOpen(s, 'milepost')).toBe(false)
+    s.day = 3
+    expect(cacheLockOpen(s, 'milepost')).toBe(true)
+    s.day = 4
+    expect(cacheLockOpen(s, 'milepost')).toBe(false)
+    s.day = 10
+    expect(cacheLockOpen(s, 'milepost')).toBe(true)
+    s.day = 24
+    expect(cacheLockOpen(s, 'milepost')).toBe(true)
+  })
+
   it('gives Nova keeper practice and a personal reaction when the family vault opens', () => {
     const s = newState()
     s.crew.nova = 0
@@ -2842,6 +2856,9 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'keepermark') {
       s.crew.nova = 0
+    }
+    if (id === 'milepost') {
+      s.day = 10
     }
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
