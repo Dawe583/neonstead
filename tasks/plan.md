@@ -469,6 +469,12 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 253: Reduce pooled-effect visibility and frame update overhead
 - [x] Task 254: Batch camp, footstep and interaction particles, verify screenshots and complete docs/CI
 
+### Phase 60: Maglev frontier expansion
+
+- [x] Task 255: Buildable maglev station structure with tiered pixel art
+- [x] Task 256: Maglev Terminus expedition with line-powered cache lock (save v26)
+- [x] Task 257: Maglev ride mechanic with tier-scaled time and energy costs
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
