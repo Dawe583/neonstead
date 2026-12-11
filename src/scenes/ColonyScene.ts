@@ -39,6 +39,7 @@ import { hash, paint } from './pixels'
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const CULL = 128
+const LIGHT_CELL = 256
 function decorationOrderKey(s: State) {
   return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
 }
@@ -133,6 +134,9 @@ export class ColonyScene extends Phaser.Scene {
   private lastEffectsTime = 0
   private actorTextureKeys = new WeakMap<Phaser.GameObjects.Image, string>()
   private sceneLights: Light[] = []
+  private sceneLightCells = new Map<number, Light[]>()
+  private sceneLightLookup = new Set<Light>()
+  private visibleSceneLights: Light[] = []
   private lightBuffer: Light[] = []
   private dynamicLightCache: Light[] = []
   private dynamicLightKey = ''
@@ -194,6 +198,18 @@ export class ColonyScene extends Phaser.Scene {
         bottom: image.y + height * (1 - image.originY),
       })
       image.setVisible(false)
+    }
+    for (const light of this.sceneLights) {
+      const x0 = Math.floor((light.x - light.radius) / LIGHT_CELL)
+      const x1 = Math.floor((light.x + light.radius) / LIGHT_CELL)
+      const y0 = Math.floor((light.y - light.radius) / LIGHT_CELL)
+      const y1 = Math.floor((light.y + light.radius) / LIGHT_CELL)
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const key = x + y * 64
+        const cell = this.sceneLightCells.get(key)
+        if (cell) cell.push(light)
+        else this.sceneLightCells.set(key, [light])
+      }
     }
     this.expedition = this.add.graphics().setDepth(-5)
     drawExpedition(this.expedition)
@@ -1166,6 +1182,27 @@ export class ColonyScene extends Phaser.Scene {
     }
   }
 
+  private visibleStaticLights(view: Phaser.Geom.Rectangle) {
+    const visible = this.visibleSceneLights
+    visible.length = 0
+    this.sceneLightLookup.clear()
+    const x0 = Math.floor(view.left / LIGHT_CELL)
+    const x1 = Math.floor(view.right / LIGHT_CELL)
+    const y0 = Math.floor(view.top / LIGHT_CELL)
+    const y1 = Math.floor(view.bottom / LIGHT_CELL)
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const cell = this.sceneLightCells.get(x + y * 64)
+      if (!cell) continue
+      for (const light of cell) {
+        if (this.sceneLightLookup.has(light)) continue
+        this.sceneLightLookup.add(light)
+        if (light.x + light.radius >= view.left && light.x - light.radius <= view.right
+          && light.y + light.radius >= view.top && light.y - light.radius <= view.bottom) visible.push(light)
+      }
+    }
+    return visible
+  }
+
   private effects(time: number) {
     const camera = this.cameras.main
     const view = camera.worldView
@@ -1174,7 +1211,7 @@ export class ColonyScene extends Phaser.Scene {
     const hours = this.s.time / 60
     const lights = this.lightBuffer
     lights.length = 0
-    for (const light of this.sceneLights) lights.push(light)
+    for (const light of this.visibleStaticLights(view)) lights.push(light)
     for (const light of this.dynamicLights(time)) lights.push(light)
     this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
