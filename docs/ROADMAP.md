@@ -949,6 +949,15 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 - Additional maglev stops as the first true multi-sector maps.
 
+### R55 · Maglev freight logistics — completed
+
+**Goal:** give the powered line a persistent economic role, not just transport.
+
+**Implemented**
+
+- While the station stands, the capsule hauls terminus salvage overnight: +1 Alloy on even mornings, and a tier-III master station also delivers +1 Circuit inspection crates on odd mornings.
+- Dawn feedback names the line so the income is attributable, matching the frontier network production pattern.
+
 ### R54 · Maglev capsule — completed
 
 **Goal:** make the powered line feel alive instead of static infrastructure.

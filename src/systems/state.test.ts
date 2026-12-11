@@ -931,6 +931,39 @@ describe('Frontier care opportunities', () => {
     expect(partial.inventory.circuit).toBe(0)
   })
 
+  it('hauls terminus salvage on powered maglev mornings', () => {
+    const s = newState()
+    s.day = 9
+    s.structures.push('maglev')
+    const before = s.inventory.alloy
+    const morning = interact(s, { type: 'camp', ...CAMP })
+    expect(s.day).toBe(10)
+    expect(s.inventory.alloy).toBe(before + 1)
+    expect(morning).toContain('maglev line')
+
+    const plain = newState()
+    plain.day = 9
+    const plainBefore = plain.inventory.alloy
+    interact(plain, { type: 'camp', ...CAMP })
+    expect(plain.inventory.alloy).toBe(plainBefore)
+
+    const master = newState()
+    master.day = 10
+    master.structures.push('maglev')
+    master.upgrades.maglev = 3
+    const circuitBefore = master.inventory.circuit
+    const masterMorning = interact(master, { type: 'camp', ...CAMP })
+    expect(master.inventory.circuit).toBe(circuitBefore + 1)
+    expect(masterMorning).toContain('Circuit inspection crate')
+
+    const junior = newState()
+    junior.day = 10
+    junior.structures.push('maglev')
+    const juniorCircuit = junior.inventory.circuit
+    interact(junior, { type: 'camp', ...CAMP })
+    expect(junior.inventory.circuit).toBe(juniorCircuit)
+  })
+
   it('produces bounded dawn resources from active outer network links and resonance', () => {
     const s = newState()
     s.day = 10

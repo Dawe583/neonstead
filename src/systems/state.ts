@@ -1423,8 +1423,11 @@ function nextDay(s: State) {
   const frontierResonance = frontierNetworkResonance(s, 'frontier') ? 1 : 0
   const outerResonance = frontierNetworkResonance(s, 'outer') ? 1 : 0
   const fullResonance = fullNetworkResonance(s) ? 1 : 0
-  s.inventory.alloy += alloy + hauling + signalNetwork
-  s.inventory.circuit += circuit + tideNetwork + sunNetwork + frontierResonance
+  const maglevTier = structureTier(s, 'maglev')
+  const freightAlloy = maglevTier && s.day % 2 === 0 ? 1 : 0
+  const freightCircuit = maglevTier >= 3 && s.day % 2 === 1 ? 1 : 0
+  s.inventory.alloy += alloy + hauling + signalNetwork + freightAlloy
+  s.inventory.circuit += circuit + tideNetwork + sunNetwork + frontierResonance + freightCircuit
   s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork + fullResonance
   s.inventory.seed += propagated + reefNetwork + outerResonance
   for (const id of crewOrder) practice(s, id, xp)
@@ -1455,6 +1458,8 @@ function nextDay(s: State) {
     frontierResonance ? text('production.frontierResonance') : '',
     outerResonance ? text('production.outerResonance') : '',
     fullResonance ? text('production.fullResonance') : '',
+    freightAlloy ? text('production.maglevFreight') : '',
+    freightCircuit ? text('production.maglevFreightCircuit') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
     comfortXp ? text('production.comfortXp') : '',
     shelterXp ? text('production.shelterXp') : '',
