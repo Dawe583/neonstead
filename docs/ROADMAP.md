@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R117 · Strand drift wreckage — completed
+
+**Implemented**
+
+- Four drift wrecks along the southern strand (west crossing, drainage flats, below the pans, east shallows road) extend the salvage economy into the new region — wreckage the sea left behind when the shallows dried. Rendering, clutter avoidance, walkability and the salvage objective all picked them up generically; verified against the strand palette in production screenshots.
+
 ### R116 · Caravaner's rest advisory — completed
 
 **Implemented**
