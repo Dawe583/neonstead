@@ -764,6 +764,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
     return hours >= 5.5 && hours < 8 && hasCrew(s, 'kael')
   }
   if (id === 'countinghouse') return hasCrew(s, 'lyra') && s.day >= 3 && (s.day - 3) % 7 === 0
+  if (id === 'seedstock') return hasCrew(s, 'nova') && s.inventory.seed >= 1
   if (id === 'verdantwall') {
     return s.sites.countinghouse === 'recovered' && s.sites.pumphouse === 'recovered' && s.sites.caravanrest === 'recovered'
   }

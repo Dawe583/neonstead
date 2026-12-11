@@ -226,6 +226,11 @@ export const SITES = {
     log: { x: 73, y: 244, name: 'Read the pump-keeper\'s roster', text: 'THE PUMP HOUSE: the tide pumps that drained the first pans, crewed only at first light because the brine was calmest before the wind rose. The pump-keeper\'s roster is bolted to the flywheel housing: "The brake sets hard as soon as the sun is up—an hour past dawn and no hand alive can free it. And the flywheel is no landsman\'s machine: bring a mechanic who knows brine-crusted bearings, come with the first light, or do not come at all."' },
     cache: { x: 79, y: 248, loot: { alloy: 2, seed: 1, circuit: 1 }, text: 'In the flywheel housing, greased against a century of brine: two alloy bands, a glowseed in a pump-keeper\'s wrap and one circuit spool—the morning shift\'s last pay, banked for whoever frees the brake at first light.' },
   },
+  seedstock: {
+    zone: 'dunes', x: 302, y: 20, name: 'The Seedstock Convoy',
+    log: { x: 299, y: 18, name: 'Read the convoy master\'s tally', text: 'THE SEEDSTOCK CONVOY: the east line\'s last train, six wagons heavy with nursery seedstock bound for the verdant wall, frozen mid-dune when the line failed. The convoy master\'s tally ends mid-column: "The seed vault is no strongbox. It answers the way all nursery things answer—it knows its own. Bring the vault a living glowseed carried by hands that raise living things, and it will open as it opened for us every morning of the march."' },
+    cache: { x: 305, y: 22, loot: { seed: 3, crop: 1, alloy: 2 }, text: 'In the seed vault, cooled a hundred years in waxed strata: three glowseeds of the east line\'s finest nursery stock, one waxed provision crate and two alloy ingots stamped with the convoy guild mark—the train\'s cargo, delivered at last.' },
+  },
   verdantwall: {
     zone: 'coast', x: 300, y: 110, name: 'The Verdant Wall',
     log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
@@ -352,6 +357,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   verdantwall: {
     closed: 'The gate resin reads you and stays green-dark. It wants proof the land is read and kept: the count kept, the brake freed, the lamp lit across the deep southern reach.',
     hint: 'Hint: the seal is the clue source; recover the counting house, pump house and caravaner\'s rest caches, then return.',
+  },
+  seedstock: {
+    closed: 'The seed vault stays shut. Its resin reader is nursery logic—it knows its own: a living glowseed, carried by hands that raise living things.',
+    hint: 'Hint: the tally names the terms; bring a glowseed in the pack with Nova in the crew.',
   },
 }
 

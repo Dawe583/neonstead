@@ -1849,6 +1849,20 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the seedstock cache only for Nova carrying a living glowseed', () => {
+    const s = newState()
+    s.sites.seedstock = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'seedstock' })
+    s.inventory.seed = 0
+    expect(open()).toContain('seed vault stays shut')
+    s.crew.nova = 0
+    expect(open()).toContain('seed vault stays shut')
+    s.inventory.seed = 1
+    const out = open()
+    expect(out).toContain('seed vault')
+    expect(s.sites.seedstock).toBe('recovered')
+  })
+
   it('opens the verdantwall cache only after the deep-south trio is recovered', () => {
     const s = newState()
     s.sites.verdantwall = 'charted'
@@ -3440,6 +3454,10 @@ describe('Landmark expeditions', () => {
     if (id === 'pumphouse') {
       s.crew.kael = 0
       s.time = 6 * 60
+    }
+    if (id === 'seedstock') {
+      s.crew.nova = 0
+      s.inventory.seed = 1
     }
     if (id === 'verdantwall') {
       s.sites.countinghouse = 'recovered'
