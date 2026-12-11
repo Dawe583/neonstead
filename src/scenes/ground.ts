@@ -142,11 +142,25 @@ export function drawGround(scene: Phaser.Scene) {
   const toLand = chamfer(i => !water[i])
   const toWater = chamfer(i => water[i] === 1)
 
-  const texture = scene.textures.createCanvas('ground', W, H)!
-  const ctx = texture.getContext()
-  const image = ctx.createImageData(W, H)
-  const d = image.data
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+  const CHUNK_SHIFT = 11
+  const CHUNK_SIZE = 1 << CHUNK_SHIFT
+  const cols = Math.ceil(W / CHUNK_SIZE)
+  const rows = Math.ceil(H / CHUNK_SIZE)
+  const parts: { key: string; x0: number; y0: number; cw: number; ch: number; texture: Phaser.Textures.CanvasTexture; ctx: CanvasRenderingContext2D; image: ImageData; d: Uint8ClampedArray }[] = []
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+    const x0 = col << CHUNK_SHIFT
+    const y0 = row << CHUNK_SHIFT
+    const cw = Math.min(CHUNK_SIZE, W - x0)
+    const ch = Math.min(CHUNK_SIZE, H - y0)
+    const key = `ground-${col}-${row}`
+    const texture = scene.textures.createCanvas(key, cw, ch)!
+    const ctx = texture.getContext()
+    const image = ctx.createImageData(cw, ch)
+    parts.push({ key, x0, y0, cw, ch, texture, ctx, image, d: image.data })
+  }
+  for (const part of parts) for (let ly = 0; ly < part.ch; ly++) for (let lx = 0; lx < part.cw; lx++) {
+    const px = part.x0 + lx
+    const py = part.y0 + ly
     const i = py * W + px
     const tx = px >> 4
     const ty = py >> 4
@@ -216,14 +230,15 @@ export function drawGround(scene: Phaser.Scene) {
         if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, p.base[2], .7)
       }
     }
-    d[i * 4] = color >> 16 & 255
-    d[i * 4 + 1] = color >> 8 & 255
-    d[i * 4 + 2] = color & 255
-    d[i * 4 + 3] = 255
+    const li = (ly * part.cw + lx) * 4
+    part.d[li] = color >> 16 & 255
+    part.d[li + 1] = color >> 8 & 255
+    part.d[li + 2] = color & 255
+    part.d[li + 3] = 255
   }
-  ctx.putImageData(image, 0, 0)
+  for (const part of parts) part.ctx.putImageData(part.image, 0, 0)
 
-  const r = canvasInk(ctx, 0, 0)
+  const paintOverlays = (r: Ink) => {
   for (let ty = 0; ty < HEIGHT; ty++) for (let tx = 0; tx < WIDTH; tx++) {
     if (at(tx, ty) !== 'ground') continue
     const c = (ty * TILE + 8) * W + tx * TILE + 8
@@ -269,6 +284,9 @@ export function drawGround(scene: Phaser.Scene) {
     }
   }
 
+  }
+  for (const part of parts) paintOverlays(canvasInk(part.ctx, -part.x0, -part.y0))
+
   shorelineCells.clear()
   for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 2) {
     const i = py * W + px
@@ -279,8 +297,8 @@ export function drawGround(scene: Phaser.Scene) {
     if (cell) cell.push(point)
     else shorelineCells.set(key, [point])
   }
-  texture.refresh()
-  return texture
+  for (const part of parts) part.texture.refresh()
+  return parts
 }
 
 export const isWaterPixel = (x: number, y: number) =>

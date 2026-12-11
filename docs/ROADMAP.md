@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R118 · Chunked ground baking — completed
+
+**Implemented**
+
+- The ground bake is now a mosaic of 2048px chunk textures instead of one 4096×3584 canvas: the single pixel pass writes into per-chunk ImageData and the details/roads/rails overlay ink runs per chunk with negative offsets, so every texture stays far below the GPU 4096px limit even as the map grows. This unblocks further expansion in both dimensions (width expansion was impossible before — the bake was already exactly at the limit). Verified seamless at chunk boundaries in production screenshots: zone noise, shorelines, road asphalt/lane dashes and crystals all continuous.
+
 ### R117 · Strand drift wreckage — completed
 
 **Implemented**
