@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R139 · East-site crew affinities — completed
+
+**Implemented**
+
+- Crew affinities cover the newest east sites: Jax reads the wharf crane rigging, Kael the raincatch tower, Lyra the eelgrass lamp—each +25 practice with epilogue lines (the crane that keeps its own count, the schedule written in weather, the chart written in rain-dark). Two more campfire stories join the rotation.
+
 ### R138 · The Eelgrass Lamp — completed
 
 **Implemented**
