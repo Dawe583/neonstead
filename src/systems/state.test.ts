@@ -1849,6 +1849,33 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('gives settlers a second arc beat on every sixth supply delivery', () => {
+    const s = newState()
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    s.caravan.supplies.mira = { count: 5, readyDay: s.day, accepted: true }
+    s.inventory.circuit = 1
+    const xp = s.xp
+    const sixth = interact(s, { type: 'settler', id: 'mira' })
+    expect(sixth).toContain('quartermaster')
+    expect(sixth).toContain('+40 XP')
+    expect(sixth).not.toContain('permanent column')
+    expect(s.xp).toBe(xp + 40)
+    expect(s.caravan.supplies.mira!.count).toBe(6)
+    s.caravan.requests.tobin = 'done'
+    s.caravan.supplies.tobin = { count: 5, readyDay: s.day, accepted: true }
+    s.inventory.emberRoot = 1
+    const tobinSixth = interact(s, { type: 'settler', id: 'tobin' })
+    expect(tobinSixth).toContain('oldest rim')
+    expect(tobinSixth).toContain('+40 XP')
+    s.caravan.requests.ila = 'done'
+    s.caravan.supplies.ila = { count: 5, readyDay: s.day, accepted: true }
+    s.inventory.crop = 1
+    const ilaSixth = interact(s, { type: 'settler', id: 'ila' })
+    expect(ilaSixth).toContain('full circle')
+    expect(ilaSixth).toContain('+40 XP')
+  })
+
   it('grants the weekly cartographer review at the overlook after frontier completion', () => {
     const s = newState()
     s.sites.overlook = 'charted'
