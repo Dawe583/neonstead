@@ -101,6 +101,11 @@ export const SITES = {
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
     cache: { x: 234, y: 167, loot: { alloy: 2, circuit: 1 }, text: 'A mirror-strapped survey case holds two polished alloy ribs and one lens-clean coil beneath a cracked heliograph shutter.' },
   },
+  overlook: {
+    zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
+    log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
+    cache: { x: 241, y: 114, loot: { alloy: 2, circuit: 2, seed: 1, crop: 1 }, text: 'The cartographer’s sealed survey chest opens along every etched line at once: two alloy braces, two clean coils, a waxed seed packet and a leaf ration, packed for the traveler who finished the map.' },
+  },
 } satisfies Record<string, Site>
 
 export type SiteId = keyof typeof SITES
@@ -141,6 +146,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   eastreach: {
     closed: 'The lamp keeper’s tin stays shut inside the cold lamp housing. The lamp card says it opens only at dusk, when the halt lamp is lit.',
     hint: 'Hint: the lamp card is the clue source; return at dusk, between late afternoon and full dark.',
+  },
+  overlook: {
+    closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
+    hint: 'Hint: the final plate is the clue source; chart the Mirrorlight Crag, Fossil Tidepools, Eastreach Halt and Dustglass Heliograph records, then return.',
   },
   tidepools: {
     closed: 'The fossil hollow is indistinguishable from a hundred other shell mirrors. The placard says only the mirror ledger on the crag remembers where the cache was sunk.',

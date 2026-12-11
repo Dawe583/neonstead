@@ -4,7 +4,7 @@ import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
 
 describe('frontier expedition sites', () => {
   it('adds reachable expedition sites across the expanded frontier', () => {
-    expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag'])
+    expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'overlook'])
     expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array' })
     expect(SITES.rootvault).toMatchObject({ zone: 'canopy', x: 30, y: 140, name: 'Rootvault Greenhouse' })
     expect(SITES.reefpost).toMatchObject({ zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring' })
@@ -15,7 +15,8 @@ describe('frontier expedition sites', () => {
     expect(SITES.eastreach).toMatchObject({ zone: 'dunes', x: 98, y: 30, name: 'Eastreach Halt' })
     expect(SITES.tidepools).toMatchObject({ zone: 'coast', x: 233, y: 160, name: 'Fossil Tidepools' })
     expect(SITES.mirrorcrag).toMatchObject({ zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag' })
-    for (const id of ['signalhive', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag'] as const) {
+    expect(SITES.overlook).toMatchObject({ zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook' })
+    for (const id of ['signalhive', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'overlook'] as const) {
       const site = SITES[id]
       expect(site.x).toBeGreaterThanOrEqual(0)
       expect(site.y).toBeGreaterThanOrEqual(0)

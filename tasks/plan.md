@@ -510,6 +510,10 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 - [x] Task 270: Fossil Tidepools with the cross-site cache chain behind Mirrorlight Crag
 - [x] Task 271: Mirrorlight Crag with the midday mirror alignment cache
 
+### Phase 68: Cartographer’s Overlook
+
+- [x] Task 272: Capstone overlook expedition with the multi-site charted cache lock
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix
