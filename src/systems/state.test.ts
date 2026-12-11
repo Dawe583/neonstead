@@ -84,6 +84,51 @@ describe('Chapter 01', () => {
     expect(cacheLockOpen(s, 'terminus')).toBe(true)
   })
 
+  it('rides the maglev between the colony station and the terminus platform', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.energy = 10
+    Object.assign(s, world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }))
+    const target = currentTarget(s)
+    expect(target).toMatchObject({ type: 'maglev' })
+    const before = s.time
+    const out = interact(s, target!)
+    expect(out).toMatch(/maglev/i)
+    expect(s.energy).toBe(8)
+    expect(s.time).toBe(before + 20)
+    expect(s.maglevRideDay).toBe(s.day)
+    expect(Math.abs(Math.floor(s.x / TILE) - 10)).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(25)
+
+    const back = currentTarget(s)
+    expect(back).toMatchObject({ type: 'maglev' })
+    interact(s, back!)
+    expect(Math.abs(Math.floor(s.x / TILE) - (STRUCTURES.maglev.x - 2))).toBeLessThanOrEqual(1)
+    expect(Math.floor(s.y / TILE)).toBe(STRUCTURES.maglev.y)
+  })
+
+  it('upgrades the maglev ride at tier II', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.upgrades.maglev = 2
+    s.energy = 10
+    Object.assign(s, world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }))
+    const before = s.time
+    interact(s, currentTarget(s)!)
+    expect(s.energy).toBe(10)
+    expect(s.time).toBe(before + 10)
+  })
+
+  it('refuses the maglev ride without enough energy', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.energy = 1
+    Object.assign(s, world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }))
+    const out = interact(s, currentTarget(s)!)
+    expect(out).toMatch(/energy/i)
+    expect(Math.floor(s.x / TILE)).toBe(STRUCTURES.maglev.x - 2)
+  })
+
   it('awards and spends skill points only on level gain', () => {
     const s = newState()
     expect(spendSkill(s)).toBe(false)

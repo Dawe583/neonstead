@@ -159,7 +159,7 @@ export const STRUCTURES = {
   refinery: { name: 'Scrap Foundry', x: 40, y: 28, cost: { alloy: 1, circuit: 1 } },
   observatory: { name: 'Sky Scanner', x: 50, y: 31, cost: { alloy: 2 } },
   greenhouse: { name: 'Glowhouse', x: 46, y: 36, cost: { alloy: 2, circuit: 1 } },
-  maglev: { name: 'Maglev Station', x: 38, y: 32, cost: { alloy: 4, circuit: 2 } },
+  maglev: { name: 'Maglev Station', x: 34, y: 32, cost: { alloy: 4, circuit: 2 } },
 } as const
 export type Structure = keyof typeof STRUCTURES
 export const structureOrder: Structure[] = ['habitat', 'condenser', 'relay']

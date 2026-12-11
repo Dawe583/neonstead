@@ -22,6 +22,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
+  | { type: 'maglev' }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
   | { type: 'site-care'; id: FrontierCareSiteId }
@@ -715,6 +716,13 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'forecast') return s.scannedDay === s.day ? 'Read weather planning board' : 'Weather planning board · scan needed'
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
+  if (a.type === 'maglev') {
+    if (!s.structures.includes('maglev')) return 'Maglev line offline'
+    const tier = structureTier(s, 'maglev')
+    const minutes = tier >= 2 ? 10 : 20
+    const energy = tier >= 2 ? 0 : 2
+    return `Ride the maglev line · ${minutes} min${energy ? ` · ${energy} energy` : ''}`
+  }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelTimeMinutes(s) }) : text('action.travelOffline')
@@ -997,6 +1005,23 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 10)
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
+  }
+  if (a.type === 'maglev') {
+    if (!s.structures.includes('maglev')) return report('The maglev line is quiet. Build the colony Maglev Station first.')
+    const tier = structureTier(s, 'maglev')
+    const energyCost = tier >= 2 ? 0 : 2
+    if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
+    const minutes = tier >= 2 ? 10 : 20
+    const colonyPlatform = world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y })
+    const nearColony = Math.hypot(s.x - colonyPlatform.x, s.y - colonyPlatform.y) < 5 * TILE
+    s.energy -= energyCost
+    advanceMinutes(s, minutes)
+    const destination = nearColony ? { x: 10, y: 25 } : { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
+    Object.assign(s, world(destination))
+    s.maglevRideDay = s.day
+    const direction = nearColony ? 'west to the Glassline terminus' : 'east back to the colony station'
+    const hum = cacheLockOpen(s, 'terminus') && s.sites.terminus === 'charted' ? ' The platform cache is listening.' : ''
+    return report(`The maglev capsule glides ${direction}. ${minutes} minutes pass.${hum}`, 'signal')
   }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -1325,6 +1350,10 @@ export function targets(s: State): Array<Action & Point> {
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     ...(campfireStoryAvailable(s) ? [{ type: 'campfire' as const, x: CAMP.x + 2, y: CAMP.y }] : []),
+    ...(s.structures.includes('maglev') ? [
+      { type: 'maglev' as const, x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
+      { type: 'maglev' as const, x: 10, y: 25 },
+    ] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
     ...frontierCareSiteIds.flatMap((id): Array<Action & Point> => {
