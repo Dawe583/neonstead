@@ -22,7 +22,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
-  | { type: 'maglev' }
+  | { type: 'maglev'; x?: number; y?: number }
   | { type: 'sweep' }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
@@ -834,7 +834,7 @@ export function actionLabel(s: State, a: Action): string {
     const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
     const energy = tier >= 2 ? 0 : 2
     let direction = 'the maglev line'
-    for (const pair of maglevPairs(s)) {
+    if (a.x !== undefined) for (const pair of maglevPairs(s)) {
       if (pair.a.x === a.x && pair.a.y === a.y) direction = pair.out
       if (pair.b.x === a.x && pair.b.y === a.y) direction = pair.back
     }
