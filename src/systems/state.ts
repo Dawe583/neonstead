@@ -23,6 +23,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
   | { type: 'maglev' }
+  | { type: 'sweep' }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
   | { type: 'site-care'; id: FrontierCareSiteId }
@@ -55,6 +56,7 @@ export type State = {
   grandPatternDay: number
   grandPatternRenewals: number
   maglevRideDay: number
+  maglevJammed: boolean
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -73,7 +75,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 26
+export const SAVE_VERSION = 27
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -83,7 +85,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -716,12 +718,13 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'forecast') return s.scannedDay === s.day ? 'Read weather planning board' : 'Weather planning board · scan needed'
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
+  if (a.type === 'sweep') return 'Sweep the maglev line · 15 min'
   if (a.type === 'maglev') {
     if (!s.structures.includes('maglev')) return 'Maglev line offline'
     const tier = structureTier(s, 'maglev')
-    const minutes = tier >= 2 ? 10 : 20
+    const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
     const energy = tier >= 2 ? 0 : 2
-    return `Ride the maglev line · ${minutes} min${energy ? ` · ${energy} energy` : ''}`
+    return `Ride the maglev line · ${minutes} min${energy ? ` · ${energy} energy` : ''}${s.maglevJammed ? ' · dust drifts' : ''}`
   }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -1006,12 +1009,19 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
   }
+  if (a.type === 'sweep') {
+    if (!s.maglevJammed) return report('The maglev line already runs clear.')
+    s.maglevJammed = false
+    advanceMinutes(s, 15)
+    reward(s, 5)
+    return report('You sweep the dust drifts off the rail bed until the line hums again. +5 XP.', 'signal')
+  }
   if (a.type === 'maglev') {
     if (!s.structures.includes('maglev')) return report('The maglev line is quiet. Build the colony Maglev Station first.')
     const tier = structureTier(s, 'maglev')
     const energyCost = tier >= 2 ? 0 : 2
     if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
-    const minutes = tier >= 2 ? 10 : 20
+    const minutes = (tier >= 2 ? 10 : 20) + (s.maglevJammed ? 10 : 0)
     const colonyPlatform = world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y })
     const nearColony = Math.hypot(s.x - colonyPlatform.x, s.y - colonyPlatform.y) < 5 * TILE
     s.energy -= energyCost
@@ -1021,7 +1031,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     s.maglevRideDay = s.day
     const direction = nearColony ? 'west to the Glassline terminus' : 'east back to the colony station'
     const hum = cacheLockOpen(s, 'terminus') && s.sites.terminus === 'charted' ? ' The platform cache is listening.' : ''
-    return report(`The maglev capsule glides ${direction}. ${minutes} minutes pass.${hum}`, 'signal')
+    const drift = s.maglevJammed ? ' The capsule pushes through low dust drifts.' : ''
+    return report(`The maglev capsule glides ${direction}. ${minutes} minutes pass.${drift}${hum}`, 'signal')
   }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -1353,6 +1364,7 @@ export function targets(s: State): Array<Action & Point> {
     ...(s.structures.includes('maglev') ? [
       { type: 'maglev' as const, x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
       { type: 'maglev' as const, x: 10, y: 25 },
+      ...(s.maglevJammed ? [{ type: 'sweep' as const, x: STRUCTURES.maglev.x, y: STRUCTURES.maglev.y }] : []),
     ] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
@@ -1424,8 +1436,11 @@ function nextDay(s: State) {
   const outerResonance = frontierNetworkResonance(s, 'outer') ? 1 : 0
   const fullResonance = fullNetworkResonance(s) ? 1 : 0
   const maglevTier = structureTier(s, 'maglev')
-  const freightAlloy = maglevTier && s.day % 2 === 0 ? 1 : 0
-  const freightCircuit = maglevTier >= 3 && s.day % 2 === 1 ? 1 : 0
+  const jammed = maglevTier > 0 && weatherAt('flats', s.day, 8 * 60).kind === 'ember-dust'
+  if (jammed) s.maglevJammed = true
+  const lineClear = maglevTier > 0 && !s.maglevJammed
+  const freightAlloy = lineClear && s.day % 2 === 0 ? 1 : 0
+  const freightCircuit = maglevTier >= 3 && lineClear && s.day % 2 === 1 ? 1 : 0
   s.inventory.alloy += alloy + hauling + signalNetwork + freightAlloy
   s.inventory.circuit += circuit + tideNetwork + sunNetwork + frontierResonance + freightCircuit
   s.inventory.crop += meal + preserved + arkGrown + sporeNetwork + rootNetwork + fullResonance
@@ -1458,6 +1473,7 @@ function nextDay(s: State) {
     frontierResonance ? text('production.frontierResonance') : '',
     outerResonance ? text('production.outerResonance') : '',
     fullResonance ? text('production.fullResonance') : '',
+    jammed ? text('production.maglevJam') : '',
     freightAlloy ? text('production.maglevFreight') : '',
     freightCircuit ? text('production.maglevFreightCircuit') : '',
     xp ? text('production.crewXp', { count: xp }) : '',
@@ -1542,6 +1558,7 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   13: state => {
     state.arkReflection = typeof state.arkReflection === 'boolean' ? state.arkReflection : false
+    state.maglevJammed = typeof state.maglevJammed === 'boolean' ? state.maglevJammed : false
   },
   14: state => {
     state.campfireStoryDay = Number.isInteger(state.campfireStoryDay) ? state.campfireStoryDay : 0
@@ -1579,6 +1596,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   25: state => {
     state.maglevRideDay = Number.isInteger(state.maglevRideDay) ? state.maglevRideDay : 0
+  },
+  26: state => {
+    state.maglevJammed = typeof state.maglevJammed === 'boolean' ? state.maglevJammed : false
   },
 }
 

@@ -2099,3 +2099,14 @@ A single generated-texture image plus one additive copy, repositioned per frame 
 ### Task 262: Maglev freight — completed
 
 `nextDay` now adds +1 Alloy on even mornings for any built maglev station and +1 Circuit on odd mornings at tier III, with named dawn feedback. Tests pin the parity gating, the tier requirement and the zero-income baseline without the station.
+
+
+## Phase 64 completion notes
+
+### Task 263: Dust jam — completed
+
+Ember-dust dawns set `maglevJammed` once the station stands. While jammed, freight parity bonuses are suppressed and rides take +10 minutes with drift flavor in the report and the action label. Jam application precedes freight computation so a dusty dawn immediately stalls that morning's haul. Tests pin jam formation with/without the station, dust-free mornings and the freight interplay.
+
+### Task 264: Sweep interaction — completed
+
+A `sweep` target spawns at the colony station only while jammed: 15 minutes, +5 XP, clears the jam. Tests cover clearing and freight resumption on the next even dust-free morning.

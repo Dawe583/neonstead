@@ -489,6 +489,11 @@ The main five-chapter quest spine is already playable. The immediate plan is to 
 
 - [x] Task 262: Haul bounded terminus salvage into dawn production with tier scaling
 
+### Phase 64: Dust-jam line maintenance
+
+- [x] Task 263: Jam maglev freight and rides behind ember-dust dawns (save v27)
+- [x] Task 264: Sweep-the-line interaction to clear the jam
+
 ### Checkpoint: Launch confidence
 
 - [ ] Desktop packaging succeeds in Linux reproduction and GitHub matrix

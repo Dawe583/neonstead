@@ -932,12 +932,14 @@ describe('Frontier care opportunities', () => {
   })
 
   it('hauls terminus salvage on powered maglev mornings', () => {
+    const even = Array.from({ length: 60 }, (_, i) => i + 2)
+      .find(day => day % 2 === 0 && weatherAt('flats', day, 8 * 60).kind !== 'ember-dust')!
     const s = newState()
-    s.day = 9
+    s.day = even - 1
     s.structures.push('maglev')
     const before = s.inventory.alloy
     const morning = interact(s, { type: 'camp', ...CAMP })
-    expect(s.day).toBe(10)
+    expect(s.day).toBe(even)
     expect(s.inventory.alloy).toBe(before + 1)
     expect(morning).toContain('maglev line')
 
@@ -947,8 +949,10 @@ describe('Frontier care opportunities', () => {
     interact(plain, { type: 'camp', ...CAMP })
     expect(plain.inventory.alloy).toBe(plainBefore)
 
+    const odd = Array.from({ length: 60 }, (_, i) => i + 1)
+      .find(day => day % 2 === 1 && weatherAt('flats', day, 8 * 60).kind !== 'ember-dust')!
     const master = newState()
-    master.day = 10
+    master.day = odd - 1
     master.structures.push('maglev')
     master.upgrades.maglev = 3
     const circuitBefore = master.inventory.circuit
@@ -957,11 +961,66 @@ describe('Frontier care opportunities', () => {
     expect(masterMorning).toContain('Circuit inspection crate')
 
     const junior = newState()
-    junior.day = 10
+    junior.day = odd - 1
     junior.structures.push('maglev')
     const juniorCircuit = junior.inventory.circuit
     interact(junior, { type: 'camp', ...CAMP })
     expect(junior.inventory.circuit).toBe(juniorCircuit)
+  })
+
+  it('jams maglev freight behind ember dust until the line is swept', () => {
+    const dustDay = Array.from({ length: 60 }, (_, i) => i + 1)
+      .find(day => day % 2 === 0 && weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+    const s = newState()
+    s.day = dustDay - 1
+    s.structures.push('maglev')
+    const before = s.inventory.alloy
+    const morning = interact(s, { type: 'camp', ...CAMP })
+    expect(s.day).toBe(dustDay)
+    expect(s.maglevJammed).toBe(true)
+    expect(s.inventory.alloy).toBe(before)
+    expect(morning).toContain('Dust drifts')
+
+    const swept = interact(s, { type: 'sweep' })
+    expect(s.maglevJammed).toBe(false)
+    expect(swept).toContain('sweep')
+
+    // freight resumes on the next even morning without dust
+    const clearEven = Array.from({ length: 60 }, (_, i) => i + 1)
+      .find(day => day > dustDay && day % 2 === 0 && weatherAt('flats', day, 8 * 60).kind !== 'ember-dust')!
+    s.day = clearEven - 1
+    const resumed = interact(s, { type: 'camp', ...CAMP })
+    expect(s.maglevJammed).toBe(false)
+    expect(resumed).toContain('maglev line')
+  })
+
+  it('never jams without the station or without ember dust', () => {
+    const dustDay = Array.from({ length: 60 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 8 * 60).kind === 'ember-dust')!
+    const noStation = newState()
+    noStation.day = dustDay - 1
+    interact(noStation, { type: 'camp', ...CAMP })
+    expect(noStation.maglevJammed).toBe(false)
+
+    const clearDay = Array.from({ length: 60 }, (_, i) => i + 1)
+      .find(day => weatherAt('flats', day, 8 * 60).kind !== 'ember-dust')!
+    const calm = newState()
+    calm.day = clearDay - 1
+    calm.structures.push('maglev')
+    interact(calm, { type: 'camp', ...CAMP })
+    expect(calm.maglevJammed).toBe(false)
+  })
+
+  it('slows the maglev ride while the line is jammed', () => {
+    const s = newState()
+    s.structures.push('maglev')
+    s.upgrades.maglev = 2
+    s.maglevJammed = true
+    s.x = (STRUCTURES.maglev.x - 2) * 16 + 8
+    s.y = STRUCTURES.maglev.y * 16 + 8
+    const report = interact(s, { type: 'maglev' })
+    expect(report).toContain('20 minutes')
+    expect(report).toContain('dust')
   })
 
   it('produces bounded dawn resources from active outer network links and resonance', () => {
