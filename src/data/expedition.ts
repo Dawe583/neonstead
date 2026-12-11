@@ -176,6 +176,11 @@ export const SITES = {
     log: { x: 17, y: 62, name: 'Read the lattice keeper\'s note', text: 'TUNED CANOPY LATTICE: the first wardens grew a receiver lattice into the vault trees, tuned to the colony relay\'s voice. The keeper\'s note is woven into the resin: "The lattice hears only a relay in tune. Calibrate the signal relay, and while that day\'s tuning holds, the lattice will open its seed hollow. Drift is drift—the lattice does not listen to yesterday."' },
     cache: { x: 18, y: 68, loot: { seed: 2, circuit: 1, crop: 1 }, text: 'In the lattice hollow, resin-sealed and still warm: two glowseeds in a keeper\'s pouch, one circuit spool and a waxed lumenleaf ration—the first wardens\' tuning gift to whoever still keeps the relay true.' },
   },
+  riggersroost: {
+    zone: 'coast', x: 237, y: 102, name: 'Rigger\'s Roost',
+    log: { x: 239, y: 100, name: 'Read the roost winch card', text: 'RIGGER\'S ROOST: the shore riggers hung their high winch above the tide-line, and the brake is honest rope, not metal. The winch card is tarred against the weather: "The brake only holds wet—rain on the water swells the rope true. And no winch answers a landsman\'s hand: bring a rigger who knows the hitch, or the hook keeps its catch."' },
+    cache: { x: 239, y: 104, loot: { alloy: 2, circuit: 1, seed: 1 }, text: 'In the winch crib, hung dry above the tide-line: two alloy braces, one circuit spool and a waxed glowseed—the riggers\' catch, swage-locked and waiting for a hand that knows the hitch.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
