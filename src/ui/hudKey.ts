@@ -11,6 +11,6 @@ export function hudKey(s: State, includePosition = true) {
     rest,
     includePosition ? Math.floor(x / POSITION_STEP) : 0,
     includePosition ? Math.floor(y / POSITION_STEP) : 0,
-    Math.floor(time / 10),
+    Math.floor(time / 30),
   ])
 }
