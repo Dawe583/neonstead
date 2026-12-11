@@ -71,6 +71,11 @@ export const SITES = {
     log: { x: 226, y: 25, name: 'Read the heliograph mirror card', text: 'DUSTGLASS HELIOGRAPH: survey mirrors were tuned to write through the copper haze, not fight it. “The parts drawer answers when first light crosses ember dust. Clear dawn shows nothing; afternoon glare blinds the pattern.”' },
     cache: { x: 231, y: 27, loot: { alloy: 2, circuit: 1 }, text: 'Two mirror-braced alloy ribs and one dust-proof coil are folded beneath a copper glare shutter.' },
   },
+  terminus: {
+    zone: 'ruins', x: 4, y: 25, name: 'Maglev Terminus',
+    log: { x: 4, y: 26, name: 'Read the terminus departure slate', text: 'GLASSLINE TERMINUS: end of the western line. The platform cache answers the line’s hum, not bare hands. “While a settlement station powers the line today, the drawer listens. A master station keeps the pilot signal burning on its own.”' },
+    cache: { x: 8, y: 27, loot: { alloy: 1, circuit: 2 }, text: 'A sealed fare strongbox holds two clean coils and a line-inspector’s alloy bracket.' },
+  },
   bloomvault: {
     zone: 'canopy', x: 42, y: 156, name: 'Bloomvault Seed Cipher',
     log: { x: 42, y: 157, name: 'Read the bloomvault seed ledger', text: 'BLOOMVAULT SEED CIPHER: the vault does not count stored harvests; it listens for living charge. “Bring no basket. Keep one Emberroot dust-paired in the nursery and one Lumenleaf rain-paired in the colony bed. While both still grow, the cipher opens.”' },
@@ -108,6 +113,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   heliograph: {
     closed: 'The glare shutter keeps the parts drawer dark. The mirror card says the pattern appears only when first light crosses ember dust; clear dawn and afternoon glare both fail.',
     hint: 'Hint: the mirror card is the clue source; return on a dusty Copper Expanse morning before noon.',
+  },
+  terminus: {
+    closed: 'The platform drawer listens for the line’s hum and hears nothing. The departure slate says a settlement maglev station must power the line today—or a master station must keep its pilot signal burning.',
+    hint: 'Hint: the departure slate is the clue source; ride the colony maglev line today, or raise the station to tier III.',
   },
   bloomvault: {
     closed: 'The cipher drawer stays moss-sealed. The seed ledger says it listens for two living charges at once: a dust-paired Emberroot still growing in the nursery and a rain-paired Lumenleaf still growing in the colony bed.',

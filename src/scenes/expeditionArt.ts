@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -96,6 +96,48 @@ function station(r: Ink) {
   r(0xa48bad, -89, 24, 20, 2)
   r(0xb8768c, -87, 19, 3, 8)
   lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function terminus(r: Ink) {
+  for (const y of [-26, -18]) {
+    r(dark, -100, y, 200, 4)
+    r(0x8c829c, -98, y + 1, 196, 1)
+  }
+  for (let x = -97; x < 96; x += 10) r(0x66566c, x, -28, 3, 15)
+  r(dark, -100, -34, 10, 24)
+  r(0x5f5880, -99, -33, 8, 21)
+  r(0xb9a6ff, -98, -31, 6, 2)
+  r(dark, -52, -9, 106, 14)
+  r(0x797089, -49, -11, 100, 12)
+  for (let x = -46; x < 49; x += 9) r(0xb9a6ff, x, -1, 5, 1)
+  r(dark, -46, -46, 38, 42)
+  r(0x605877, -43, -44, 34, 36)
+  r(0x897999, -40, -43, 31, 4)
+  r(0x373849, -38, -36, 24, 12)
+  r(0x709297, -36, -34, 20, 8)
+  r(0xb9c7bb, -35, -33, 12, 1)
+  r(dark, -27, -36, 2, 12)
+  r(0xab8aa8, -36, -19, 17, 4)
+  r(0x43394f, -52, -50, 68, 7)
+  r(0xba9bbb, -51, -51, 62, 2)
+  r(dark, 14, -34, 34, 32)
+  r(0x605877, 17, -32, 29, 28)
+  r(0x897999, 19, -31, 25, 3)
+  for (const y of [-24, -16]) r(0x76d8e0, 20, y, 22, 1)
+  r(0x2a2438, 20, -12, 22, 6)
+  r(0xff8fc7, 22, -11, 4, 3)
+  r(0xffe4b2, 30, -11, 8, 3)
+  r(dark, -15, -25, 30, 18)
+  r(0xa0849a, -13, -22, 26, 2)
+  for (let x = -10; x < 12; x += 5) r(0xb787b3, x, -18, 3, 5)
+  r(dark, 52, -8, 30, 12)
+  r(0x675972, 54, -10, 26, 4)
+  for (const x of [56, 66, 76]) {
+    r(0x76d8e0, x, -14, 3, 3)
+    r(dark, x + 1, -11, 1, 8)
+  }
+  lamps(r, -60, -8, 0xb9a6ff)
+  lamps(r, 44, -8, 0x76d8e0)
 }
 
 function salvageYard(r: Ink) {
@@ -405,7 +447,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {
@@ -415,7 +457,7 @@ function hidingPlace(r: Ink, id: SiteId) {
     r(dark, -14, -15, 9, 4)
     r(0xbd8b78, -13, -14, 6, 1)
     r(0x9e746c, -6, -5, 2, 3)
-  } else if (id === 'station' || id === 'signalhive') {
+  } else if (id === 'station' || id === 'signalhive' || id === 'terminus') {
     r(dark, -15, -10, 30, 6)
     r(0xad86a7, -14, -11, 23, 2)
     r(dark, -15, -16, 4, 12)

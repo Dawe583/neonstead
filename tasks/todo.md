@@ -2055,3 +2055,18 @@ Water, shoreline and critter pools now hide only previously used Bobs instead of
 ### Task 254: Batch camp and interaction particles — completed
 
 Campfire embers and smoke, condenser steam, footstep puffs and interaction sparks now use pooled square/wide pixel frames. In the colony moving production probe both general dynamic-effect command buffers measure zero; only the small objective/target marker vector path remains.
+
+
+## Phase 60 completion notes
+
+### Task 255: Maglev station — completed
+
+Late-colony facility at the colony's western edge. Tier I is a violet platform with booth and rail glow; tier II adds a canopy and lit departure board; tier III extends the canopy with a signal mast. Facility ordering, construction, upgrades and HUD menus picked it up automatically through the existing facility pipeline.
+
+### Task 256: Maglev Terminus — completed
+
+New ruins-edge expedition with custom platform art. The cache lock reads the departure slate logic: the line must be powered today (a ride) or the station must be tier III. Save version 26 migrates `maglevRideDay`.
+
+### Task 257: Maglev ride — completed
+
+Ride targets sit at the colony platform end and the terminus platform. Tier I costs 20 minutes and 2 energy; tier II halves the time and removes the energy cost. Arriving powers the line for the day, which the terminus cache listens for.

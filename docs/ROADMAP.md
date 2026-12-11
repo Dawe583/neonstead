@@ -934,6 +934,22 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 - In the deterministic coastal neon-rain smoke scene, peak dynamic Graphics command-buffer entries fell from 114 to 18 per frame (-84%); the remaining entries are the small objective/target marker path, while the general `fx` and `glow` buffers are empty.
 - In the colony moving probe, the general `fx` and `glow` command buffers fell from 48/32 entries to zero while production rendering remained at the 90-frame/1.5-second local ceiling.
 
+### R52 · Maglev frontier expansion — completed first slice
+
+**Goal:** open the western maglev line as the first step toward new sector maps: a buildable colony station, a far-frontier terminus expedition and a working ride mechanic.
+
+**Implemented**
+
+- The **Maglev Station** is a late-colony facility (4 alloy, 2 circuits) with Glassline violet platform art, a control booth, rail glow and tier II/III canopy and departure board upgrades.
+- The **Maglev Terminus** expedition at the western ruins edge has its own pixel-art platform, buffer stop and departure slate, plus a cache that listens for the powered line: it opens on days the line is ridden, or permanently once the station reaches tier III.
+- Riding the maglev costs 20 minutes and 2 energy at tier I, 10 minutes and no energy at tier II+, and carries the warden between the colony platform and the terminus platform.
+- Save v26 adds `maglevRideDay` with a migration path.
+
+**Follow-up candidates**
+
+- A visible rail line across the western flats and ruins.
+- Additional maglev stops as the first true multi-sector maps.
+
 ### Post-launch expansion candidates
 
 These remain outside the current expansion commitment:

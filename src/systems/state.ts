@@ -22,6 +22,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
+  | { type: 'maglev' }
   | { type: 'ark'; id: ArkStation } | { type: 'restore'; id: ArkProjectId } | { type: 'reflect' }
   | { type: 'site-log' | 'site-cache'; id: SiteId }
   | { type: 'site-care'; id: FrontierCareSiteId }
@@ -53,6 +54,7 @@ export type State = {
   outerTriadDay: number
   grandPatternDay: number
   grandPatternRenewals: number
+  maglevRideDay: number
   nursery: Plot
   nurseryPaired: boolean
   plotPaired: boolean
@@ -71,7 +73,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 25
+export const SAVE_VERSION = 26
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -81,7 +83,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -590,6 +592,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'reefpost') return hours < 5.5 || hours >= 19.5
   if (id === 'heliograph') return hours >= 5.5 && hours < 12 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust'
   if (id === 'bloomvault') return s.nurseryPaired && s.plotPaired
+  if (id === 'terminus') return structureTier(s, 'maglev') >= 3 || (s.structures.includes('maglev') && s.maglevRideDay === s.day)
   return true
 }
 
@@ -713,6 +716,13 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'forecast') return s.scannedDay === s.day ? 'Read weather planning board' : 'Weather planning board · scan needed'
   if (a.type === 'meal') return text(s.inventory.emberRoot ? 'action.mealReady' : 'action.mealMissing')
+  if (a.type === 'maglev') {
+    if (!s.structures.includes('maglev')) return 'Maglev line offline'
+    const tier = structureTier(s, 'maglev')
+    const minutes = tier >= 2 ? 10 : 20
+    const energy = tier >= 2 ? 0 : 2
+    return `Ride the maglev line · ${minutes} min${energy ? ` · ${energy} energy` : ''}`
+  }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
     return zone && travelDestinations(s).includes(zone) ? text('action.travelReady', { zone: ZONES[zone].name, minutes: travelTimeMinutes(s) }) : text('action.travelOffline')
@@ -995,6 +1005,23 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 10)
     practice(s, 'lyra', 5)
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
+  }
+  if (a.type === 'maglev') {
+    if (!s.structures.includes('maglev')) return report('The maglev line is quiet. Build the colony Maglev Station first.')
+    const tier = structureTier(s, 'maglev')
+    const energyCost = tier >= 2 ? 0 : 2
+    if (s.energy < energyCost) return report('You are too tired to ride the maglev line. Recover some energy first.')
+    const minutes = tier >= 2 ? 10 : 20
+    const colonyPlatform = world({ x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y })
+    const nearColony = Math.hypot(s.x - colonyPlatform.x, s.y - colonyPlatform.y) < 5 * TILE
+    s.energy -= energyCost
+    advanceMinutes(s, minutes)
+    const destination = nearColony ? { x: 10, y: 25 } : { x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y }
+    Object.assign(s, world(destination))
+    s.maglevRideDay = s.day
+    const direction = nearColony ? 'west to the Glassline terminus' : 'east back to the colony station'
+    const hum = cacheLockOpen(s, 'terminus') && s.sites.terminus === 'charted' ? ' The platform cache is listening.' : ''
+    return report(`The maglev capsule glides ${direction}. ${minutes} minutes pass.${hum}`, 'signal')
   }
   if (a.type === 'travel') {
     const zone = a.zone ?? nextTravelZone(s)
@@ -1323,6 +1350,10 @@ export function targets(s: State): Array<Action & Point> {
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
     ...(campfireStoryAvailable(s) ? [{ type: 'campfire' as const, x: CAMP.x + 2, y: CAMP.y }] : []),
+    ...(s.structures.includes('maglev') ? [
+      { type: 'maglev' as const, x: STRUCTURES.maglev.x - 2, y: STRUCTURES.maglev.y },
+      { type: 'maglev' as const, x: 10, y: 25 },
+    ] : []),
     { type: 'camp', ...CAMP }, { type: 'crop', ...PLOT },
     ...(!s.supply ? [{ type: 'supply' as const, ...SUPPLY }] : []),
     ...frontierCareSiteIds.flatMap((id): Array<Action & Point> => {
@@ -1541,6 +1572,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   24: state => {
     state.grandPatternRenewals = Number.isInteger(state.grandPatternRenewals) ? state.grandPatternRenewals : 0
   },
+  25: state => {
+    state.maglevRideDay = Number.isInteger(state.maglevRideDay) ? state.maglevRideDay : 0
+  },
 }
 
 const numberInRange = (value: unknown, min: number, max: number) =>
@@ -1590,7 +1624,7 @@ function validProgressionRecords(state: MutableSave) {
     && Object.entries(upgrades).every(([id, tier]) => Object.hasOwn(STRUCTURES, id) && (tier === 2 || tier === 3))
   const constructionValid = construction && typeof construction === 'object'
     && Object.entries(construction).every(([id, day]) => Object.hasOwn(STRUCTURES, id) && Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 100000)
-  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay', 'frontierTriadDay', 'outerTriadDay', 'grandPatternDay', 'grandPatternRenewals']
+  const cooldownsValid = ['condensedDay', 'tunedDay', 'scannedDay', 'smeltedDay', 'securedDay', 'campfireStoryDay', 'calibratedDay', 'frontierTriadDay', 'outerTriadDay', 'grandPatternDay', 'grandPatternRenewals', 'maglevRideDay']
     .every(key => Number.isInteger(state[key]) && (state[key] as number) >= 0 && (state[key] as number) <= 100000)
   const caravanValid = caravan && typeof caravan === 'object' && typeof caravan.arrived === 'boolean'
     && requests && typeof requests === 'object'
