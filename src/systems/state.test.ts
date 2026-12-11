@@ -1849,6 +1849,22 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('opens the pumphouse cache only for Kael at first light', () => {
+    const s = newState()
+    s.sites.pumphouse = 'charted'
+    s.time = 6 * 60
+    const open = () => interact(s, { type: 'site-cache', id: 'pumphouse' })
+    expect(open()).toContain('pump brake')
+    s.crew.kael = 0
+    s.time = 10 * 60
+    expect(open()).toContain('pump brake')
+    s.time = 6 * 60
+    const out = open()
+    expect(out).toContain('morning shift')
+    expect(s.sites.pumphouse).toBe('recovered')
+    s.crew.kael = 0
+  })
+
   it('forecasts countinghouse due days on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -3406,6 +3422,10 @@ describe('Landmark expeditions', () => {
     if (id === 'countinghouse') {
       s.crew.lyra = 0
       s.day = 10
+    }
+    if (id === 'pumphouse') {
+      s.crew.kael = 0
+      s.time = 6 * 60
     }
     if (id === 'mirrorcrag') {
       s.time = 12 * 60

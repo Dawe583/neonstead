@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R123 · The Pump House — completed
+
+**Implemented**
+
+- Second deep-south expedition in the western reach: **The Pump House** — the tide pumps that drained the first pans, crewed only at first light when the brine lay calm. First **crew+time compound lock**: the brake frees only at first light (5:30–8:00) and the flywheel only for a mechanic (Kael in crew). Flywheel pixel art, signal light, casebook clue, Kael affinity practice.
+
 ### R122 · Counting house advisory — completed
 
 **Implemented**
