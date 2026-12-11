@@ -107,6 +107,7 @@ export function journalEntries(s: State): JournalEntry[] {
     tollgate: 'The east road was never free. The verdigris scale wants two alloy carried in the pack—exact, and forfeit. The gate keeps what you pay; the strongbox pays back what the road owed.',
     tidesap: 'The resin-tappers never used locks at all—sap does the work, and sap cannot be hurried. The seal begins to cure the day you first read the notice; three dawns must cross the water before it will know you.',
     sumplight: 'The dive crews swore by weather no lamp could counterfeit. Their locker opens only when rain is on the water after dark—neon-rain nights on the coast, while the rain is falling.',
+    canopylattice: 'The first wardens grew a receiver lattice into the vault trees, and it hears only a relay in tune. Calibrate the signal relay—the hollow opens while that day\'s tuning holds. Drift is drift; yesterday does not count.',
     duewaterbell: 'The tide-caravans kept the same count as the road. The bell opens only when the two counts cross: rain on the water on a due day of the caravan count—every seventh day from the third. The drum and the rain must agree.',
     lanternshoal: 'The lightkeepers counted the lanternfish shoals from a tethered float. Their strongbox rides free of any lock—but its tarred tide-table marks where the galley\'s sister ship sank, southeast of the shoal.',
     sunkengalley: 'The galley\'s strongbox answers the reading order of the road, not any key: the milepost roster first, the tithehouse slate second, then her own manifest. Memory was the only crew the bargemasters trusted.',
@@ -114,7 +115,7 @@ export function journalEntries(s: State): JournalEntry[] {
     shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell'] as const) {
+  for (const id of ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice'] as const) {
     if (!s.sites[id]) continue
     entries.push({
       id: `clue-cache-${id}`,

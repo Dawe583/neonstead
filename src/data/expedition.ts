@@ -171,6 +171,11 @@ export const SITES = {
     log: { x: 207, y: 99, name: 'Read the bellkeeper\'s tally', text: 'DUEWATER BELL: the tide-caravans never met the road-caravans, but they kept the same count. The bellkeeper\'s tally is bolted to the float: "The bell answers only when the two counts cross—rain on the water on a due day of the caravan count, every seventh day from the third. The drum and the rain must agree, or the bell keeps its silence."' },
     cache: { x: 203, y: 103, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the bell float\'s dry throat, a tarred coffer holds one alloy band, two circuit spools and a waxed lumenleaf ration—the tide-caravan\'s share, banked against the day the drum and the rain agree.' },
   },
+  canopylattice: {
+    zone: 'canopy', x: 18, y: 65, name: 'Tuned Canopy Lattice',
+    log: { x: 17, y: 62, name: 'Read the lattice keeper\'s note', text: 'TUNED CANOPY LATTICE: the first wardens grew a receiver lattice into the vault trees, tuned to the colony relay\'s voice. The keeper\'s note is woven into the resin: "The lattice hears only a relay in tune. Calibrate the signal relay, and while that day\'s tuning holds, the lattice will open its seed hollow. Drift is drift—the lattice does not listen to yesterday."' },
+    cache: { x: 18, y: 68, loot: { seed: 2, circuit: 1, crop: 1 }, text: 'In the lattice hollow, resin-sealed and still warm: two glowseeds in a keeper\'s pouch, one circuit spool and a waxed lumenleaf ration—the first wardens\' tuning gift to whoever still keeps the relay true.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
