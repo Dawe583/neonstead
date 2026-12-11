@@ -13,7 +13,35 @@ export type MergedCanvasCell = Omit<GridCanvasCell, 'gridX' | 'gridY'>
 
 // Greedy row-major rectangle merging keeps contiguous HUD panels as a handful of
 // quads instead of one quad per backing cell, reducing per-frame vertex upload cost.
-export function mergeOccupiedCells(cells: GridCanvasCell[], occupied: boolean[]): MergedCanvasCell[] {
+export function mergeOccupiedCells(cells: GridCanvasCell[], occupied: boolean[], columns?: number): MergedCanvasCell[] {
+  if (columns && cells.length % columns === 0) {
+    // The production HUD grid is complete row-major canvas storage. Index math
+    // avoids rebuilding Set/Map lookups for thousands of cells on each repaint.
+    const unused = occupied.slice()
+    const mergedFast: MergedCanvasCell[] = []
+    for (let seed = 0; seed < cells.length; seed++) {
+      if (!unused[seed]) continue
+      const first = cells[seed]
+      let width = 1
+      while (first.gridX + width < columns && unused[seed + width]) width++
+      let height = 1
+      outer: while (true) {
+        const row = (first.gridY + height) * columns + first.gridX
+        if (row >= cells.length) break
+        for (let dx = 0; dx < width; dx++) if (!unused[row + dx]) break outer
+        height++
+      }
+      const last = cells[(first.gridY + height - 1) * columns + first.gridX + width - 1]
+      for (let dy = 0; dy < height; dy++) for (let dx = 0; dx < width; dx++) {
+        unused[(first.gridY + dy) * columns + first.gridX + dx] = false
+      }
+      mergedFast.push({
+        x0: first.x0, y0: first.y0, x1: last.x1, y1: last.y1,
+        left: first.left, top: first.top, right: last.right, bottom: last.bottom,
+      })
+    }
+    return mergedFast
+  }
   const unused = new Set<number>()
   const byGrid = new Map<string, number>()
   cells.forEach((cell, index) => {

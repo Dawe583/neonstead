@@ -13,6 +13,16 @@ describe('mergeOccupiedCells', () => {
     ])
   })
 
+
+
+  it('merges complete row-major grids through fast column indexing', async () => {
+    const { mergeOccupiedCells } = await import('./hudCells')
+    const cells = [cell(0, 0), cell(1, 0), cell(0, 1), cell(1, 1)]
+    expect(mergeOccupiedCells(cells, [true, true, true, true], 2)).toEqual([
+      { x0: 0, y0: 0, x1: 128, y1: 128, left: 0, top: 0, right: 128, bottom: 128 },
+    ])
+  })
+
   it('keeps disconnected occupied regions separate', async () => {
     const { mergeOccupiedCells } = await import('./hudCells')
     const cells = [cell(0, 0), cell(2, 0), cell(0, 2)]
