@@ -42,6 +42,7 @@ export function expeditionSignalKey(s: State) {
     Number(cacheLockOpen(s, 'shrine')),
     Number(cacheLockOpen(s, 'bargereserve')),
     Number(cacheLockOpen(s, 'sumplight')),
+    Number(cacheLockOpen(s, 'tidesap')),
     Number(cacheLockOpen(s, 'overlook')),
   ].join('|')
 }
@@ -77,6 +78,7 @@ export function expeditionSignalLights(s: State) {
   const shrineActive = cacheLockOpen(s, 'shrine')
   const bargereserveActive = cacheLockOpen(s, 'bargereserve')
   const sumplightActive = cacheLockOpen(s, 'sumplight')
+  const tidesapActive = cacheLockOpen(s, 'tidesap')
   const overlookActive = cacheLockOpen(s, 'overlook')
   const lights = {
     solarspur: siteLight('solarspur', 0, -34, sunActive ? 52 : sunNetwork ? 37 : 28, 0xf2cf7a, sunActive ? .88 : sunNetwork ? .5 : .24, sunActive ? 4 : undefined),
@@ -102,6 +104,7 @@ export function expeditionSignalLights(s: State) {
     bargereserve: siteLight('bargereserve', -10, -24, bargereserveActive ? 46 : 24, 0x6ab8a8, bargereserveActive ? .84 : .18, bargereserveActive ? 23 : undefined),
     dredgerfloat: siteLight('dredgerfloat', 10, -22, 30, 0xd8b87a, .3),
     sumplight: siteLight('sumplight', 0, -38, sumplightActive ? 48 : 24, 0x7ad8e8, sumplightActive ? .86 : .18, sumplightActive ? 24 : undefined),
+    tidesap: siteLight('tidesap', 4, -26, tidesapActive ? 46 : 24, 0xe8a858, tidesapActive ? .84 : .18, tidesapActive ? 25 : undefined),
     overlook: siteLight('overlook', 0, -48, overlookActive ? 50 : 24, 0xd8b8f2, overlookActive ? .85 : .18, overlookActive ? 15 : undefined),
   }
   for (const [group, ids] of [['frontier', frontierTriadSiteIds], ['outer', outerTriadSiteIds]] as const) {

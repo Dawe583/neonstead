@@ -146,6 +146,11 @@ export const SITES = {
     log: { x: 225, y: 156, name: 'Read the divers’ lamp oath', text: 'SUMP LIGHT: the dive crews moored their lamp raft over the sump and swore by weather they could not fake. The oath is barnacled into the lamp post: “Our share opens only when rain is on the water after dark—the hours no lamp could counterfeit. Skimmers and fair-weather hands need not knock.”' },
     cache: { x: 228, y: 158, loot: { circuit: 2, alloy: 1, seed: 1 }, text: 'The sump light locker holds the dive-share: two pressure-sealed circuit spools, one alloy band and a waxed glowseed, dry beneath three generations of barnacles.' },
   },
+  tidesap: {
+    zone: 'coast', x: 211, y: 113, name: 'Tidesap Hollow',
+    log: { x: 209, y: 111, name: 'Read the hollow keeper’s patient notice', text: 'TIDESAP HOLLOW: the resin-tappers never sealed their stores with locks at all. Sap does the work, and sap cannot be hurried. The notice is half-crystallized into the bark: “The hollow reads patience, nothing else. The day you first read this, the seal begins to cure. Three dawns must cross the water before it will know you. Come back then—not before, not with anything but time.”' },
+    cache: { x: 209, y: 115, loot: { alloy: 1, circuit: 1, seed: 2, crop: 1 }, text: 'The hollow’s resin seal gives way at last, cured amber flaking off in sheets: one alloy band, one circuit spool, two waxed glowseed and a lumenleaf ration, preserved in sap since the tappers left.' },
+  },
   mirrorcrag: {
     zone: 'coast', x: 231, y: 167, name: 'Mirrorlight Crag',
     log: { x: 230, y: 168, name: 'Read the mirror ledger', text: 'MIRRORLIGHT CRAG: survey mirrors once heliographed the southern fleet from this shelf. The ledger marks the fossil hollow among the tidepools northwest. “Our own cache answers the sun only at true midday, when every mirror face agrees. Morning and afternoon split the pattern.”' },
@@ -220,6 +225,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   bargereserve: {
     closed: 'The reserve coffer stays tarred shut. The mooring stone bond says it opens only for a traveler the road already trusts—one who has laid a tithe at the siding tithehouse.',
     hint: 'Hint: pay a daily tithe at the recovered Siding Tithehouse first, then return.',
+  },
+  tidesap: {
+    closed: 'The resin seal holds fast, amber still soft around the edges. The half-crystallized notice says three dawns must cross the water after your first reading before the sap will know you.',
+    hint: 'Hint: the seal started curing when you first read this notice. Come back three days later—patience is the only key.',
   },
   sumplight: {
     closed: 'The sump locker stays pressure-sealed. The barnacled oath says it opens only when rain is on the water after dark.',

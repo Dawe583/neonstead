@@ -326,6 +326,19 @@ describe('Chapter 01', () => {
     }
   })
 
+  it('opens the tidesap hollow only three dawns after the first reading', () => {
+    const s = newState()
+    Object.assign(s, world(SITES.tidesap.log))
+    expect(cacheLockOpen(s, 'tidesap')).toBe(false)
+    interact(s, { type: 'site-log', id: 'tidesap' })
+    expect(s.logDays.tidesap).toBe(s.day)
+    expect(cacheLockOpen(s, 'tidesap')).toBe(false)
+    s.day += 2
+    expect(cacheLockOpen(s, 'tidesap')).toBe(false)
+    s.day += 1
+    expect(cacheLockOpen(s, 'tidesap')).toBe(true)
+  })
+
   it('charts the sump light from the dredger float cache as a chain discovery', () => {
     const s = newState()
     s.sites.dredgerfloat = 'charted'
@@ -3010,6 +3023,7 @@ describe('Landmark expeditions', () => {
       s.time = 21 * 60
       while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') s.day++
     }
+    if (id === 'tidesap') s.day += 3
     if (id === 'overlook') {
       s.sites.mirrorcrag = 'charted'
       s.sites.tidepools = 'charted'
