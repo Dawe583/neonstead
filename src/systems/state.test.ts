@@ -3162,7 +3162,7 @@ describe('Sector map', () => {
     expect(s.xp).toBe(20)
   })
 
-  it('connects all five regions and points of interest by foot', () => {
+  it('connects all six regions and points of interest by foot', () => {
     const queue = [{ ...START } as { x: number; y: number }]
     const seen = new Set([START.x + START.y * WIDTH])
     const regions = new Set()
@@ -3180,7 +3180,7 @@ describe('Sector map', () => {
       }
     }
     expect(queue.length).toBeGreaterThan(WIDTH * HEIGHT * .6)
-    expect(regions.size).toBe(5)
+    expect(regions.size).toBe(6)
     for (const point of [...Object.values(CREW), ...Object.values(STRUCTURES), ...WRECKS]) {
       expect(queue.some(p => Math.abs(p.x - point.x) + Math.abs(p.y - point.y) <= 1)).toBe(true)
     }
@@ -3189,7 +3189,7 @@ describe('Sector map', () => {
     for (const point of [...Object.values(ARCHIVES), CAMP, PLOT, SUPPLY]) {
       expect(queue.some(p => Math.abs(p.x - point.x) + Math.abs(p.y - point.y) <= 1)).toBe(true)
     }
-    expect(new Set(siteIds.map(id => SITES[id].zone)).size).toBe(5)
+    expect(new Set(siteIds.map(id => SITES[id].zone)).size).toBe(6)
     for (const { x, y, zone, log, cache } of Object.values(SITES)) {
       expect(zoneAt(x, y)).toBe(zone)
       expect(walkable(x, y)).toBe(false)

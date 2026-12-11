@@ -11,12 +11,14 @@ export const ZONES = {
   dunes: { name: 'Copper Expanse', color: '#edbd7f', text: 'An old solar field hums at the edge of the dunes.' },
   canopy: { name: 'Verdant Vault', color: '#7acb98', text: 'Escaped bioluminescent trees have outgrown their dome.' },
   coast: { name: 'Ion Coast', color: '#7fc2e6', text: 'Sunken survey beacons blink through the salt haze.' },
+  strand: { name: 'Saltstrand Flats', color: '#e8dcc0', text: 'The sea finished its argument here. The salt remembers.' },
 } as const
 export type Zone = keyof typeof ZONES
 
 export function zoneAt(x: number, y: number): Zone {
   if (x >= 30 && x <= 65 && y >= 19 && y <= 42) return 'flats'
   if (y < 32) return x < 48 ? 'ruins' : 'dunes'
+  if (y >= 176 && x >= 48) return 'strand'
   return x < 48 ? 'canopy' : 'coast'
 }
 
@@ -125,6 +127,7 @@ const blockSizes: Record<Zone, { w: number[]; h: number[] }> = {
   dunes: { w: [3, 4, 5], h: [2, 3] },
   canopy: { w: [3, 4, 5], h: [2, 3] },
   coast: { w: [3, 4], h: [2, 2, 3] },
+  strand: { w: [3, 4], h: [2, 2, 3] },
 }
 
 function planBlocks() {

@@ -885,6 +885,7 @@ const CLUTTER: Record<Zone, string[]> = {
   dunes: ['barrel', 'crate', 'cactus', 'pipe', 'cactus'],
   canopy: ['fern', 'mushroom', 'flowers', 'crate', 'fern'],
   coast: ['reeds', 'crate', 'barrel', 'reeds', 'pipe'],
+  strand: ['reeds', 'rock', 'crystal', 'crate', 'reeds'],
 }
 
 export function clutterSpots() {

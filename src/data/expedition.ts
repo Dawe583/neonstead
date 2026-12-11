@@ -192,12 +192,12 @@ export const SITES = {
     cache: { x: 206, y: 126, loot: { alloy: 1, circuit: 1, crop: 2 }, text: 'In the oil vault, sealed in lamp-glass: one alloy band, one circuit spool and two waxed lumenleaf rations—the lamp-lighters\' reserve, pressed for whoever still lights the gloaming properly.' },
   },
   beachedbuoy: {
-    zone: 'coast', x: 150, y: 204, name: 'The Beached Buoy',
+    zone: 'strand', x: 150, y: 204, name: 'The Beached Buoy',
     log: { x: 147, y: 202, name: 'Read the channel keeper\'s plate', text: 'THE BEACHED BUOY: a channel marker the sea left behind when the shallows dried. The keeper\'s plate is bolted below the light cage, salt-crowned but legible: "Moored in forty fathoms, beached in forty years. The tide doesn\'t owe anyone an explanation. Left the cache in the cage for whoever walks the strand when the water is done with it."' },
     cache: { x: 152, y: 206, loot: { alloy: 1, circuit: 2, crop: 1 }, text: 'In the buoy\'s light cage, dry since before the colony: one alloy band, two circuit spools and a waxed lumenleaf ration—the channel keeper\'s last moorage fee, paid to the strand itself—and a salt-crusted survey peg that marks the old drainage pans further south, charted on your sector map now.' },
   },
   drainagepans: {
-    zone: 'coast', x: 168, y: 214, name: 'The Drainage Pans',
+    zone: 'strand', x: 168, y: 214, name: 'The Drainage Pans',
     log: { x: 165, y: 212, name: 'Read the saltern keeper\'s tally', text: 'THE DRAINAGE PANS: when the sea began its long retreat, the saltern crews dug evaporation pans to harvest what it left behind. The keeper\'s tally is brined stiff: "Last pan dried the same year the buoy beached. Banked the final harvest in the sluice crib—salt-cured, so it keeps forever. Whoever reads this is standing where the tide used to argue with the land, and the argument is over."' },
     cache: { x: 170, y: 216, loot: { crop: 2, alloy: 1, seed: 1 }, text: 'In the sluice crib, salt-cured and sound: two waxed lumenleaf rations, one alloy band and a glowseed in a brine-proof tin—the final harvest of the saltern crews, banked against the sea\'s retreat.' },
   },
@@ -207,7 +207,7 @@ export const SITES = {
     cache: { x: 32, y: 208, loot: { seed: 2, crop: 1, circuit: 1 }, text: 'In the dome\'s nursery cradle, resin-sealed and alive: two glowseeds in a warden\'s wrap, a waxed lumenleaf ration and one circuit spool—the first vault\'s inheritance, paid to whoever carries its blood in the rain.' },
   },
   auroralmirror: {
-    zone: 'coast', x: 210, y: 210, name: 'The Auroral Mirror',
+    zone: 'strand', x: 210, y: 210, name: 'The Auroral Mirror',
     log: { x: 208, y: 208, name: 'Read the mirror keeper\'s testament', text: 'THE AURORAL MIRror: the survey teams\' last vanity—a mirror array meant to catch the sky\'s rarest lantern and hold it. The keeper\'s testament is bolted to the array frame: "The array only drinks aurora. Not rain, not stormglass fire, not honest daylight—the green-cold curtains or nothing. When the sky dances, the mirrors feed the charge cell. Anything less and the cell stays as dead as the sea we came to measure."' },
     cache: { x: 212, y: 212, loot: { alloy: 1, circuit: 2, seed: 1 }, text: 'In the charge cell, still humming with borrowed skyfire: one alloy band, two circuit spools wound in mirror-silver and a glowseed in a dark-tin—the mirror keeper\'s tithe to whoever waited for the sky to dance.' },
   },
