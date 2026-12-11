@@ -1849,6 +1849,17 @@ describe('Campfire story evenings', () => {
     expect([...seen].some(t => t.includes('rigging crew'))).toBe(true)
   })
 
+  it('charts the lightkeeper stair when the strandwarden cache is recovered', () => {
+    const s = newState()
+    s.sites.strandwarden = 'charted'
+    s.day = 10
+    s.inventory.crop = 1
+    expect(s.sites.lightstair).toBeUndefined()
+    const out = interact(s, { type: 'site-cache', id: 'strandwarden' })
+    expect(s.sites.lightstair).toBe('charted')
+    expect(out).toContain('lightkeeper')
+  })
+
   it('opens the strandwarden cache only on a drum day with a ration in the pack', () => {
     const s = newState()
     s.sites.strandwarden = 'charted'
