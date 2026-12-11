@@ -62,6 +62,7 @@ export class Lighting {
   private visibleLightBuffer: Light[] = []
   private daylightLightBuffer: Light[] = []
   private shadeKey = ''
+  private bloomKey = ''
   private size = ''
   darkness = 0
 
@@ -143,30 +144,53 @@ export class Lighting {
     // Bloom lights are sparse batched quads instead of a full-screen additive
     // render texture. The additive texture used to shade every screen pixel even
     // where no light existed; direct quads only fill their actual glow areas.
-    let bloomIndex = 0
-    if (blooming) {
+    if (!blooming) {
+      this.bloomKey = ''
+      if (this.bloomFx.visible) {
+        for (const bob of this.bloomBobs) bob.setVisible(false)
+        this.bloomFx.setVisible(false)
+      }
+    } else {
+      // Bloom quads are world-space objects. Their positions and visibility do
+      // not need per-frame rewriting while the same quantized light set is on
+      // screen; only 20 Hz intensity/flicker changes or actual visible-set
+      // movement invalidates this cache.
+      let bloomHash = 0
       for (const light of visibleLights) {
-        let strength = light.intensity
-        if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
-        if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
-        const alpha = bloomAlpha(strength, darkness, light.daytime)
-        if (alpha <= 0) continue
-        const size = bloomFrameSize(light.radius)
-        let bob = this.bloomBobs[bloomIndex]
-        if (!bob) {
-          bob = this.bloomFx.create(0, 0, String(size), false)
-          this.bloomBobs.push(bob)
+        bloomHash = (bloomHash * 31 + Math.round(light.x)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.y)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.intensity * 100)) >>> 0
+        bloomHash = (bloomHash * 31 + Math.round(light.radius * 4)) >>> 0
+        bloomHash = (bloomHash * 31 + light.color) >>> 0
+        bloomHash = (bloomHash * 31 + Number(light.daytime ?? false)) >>> 0
+      }
+      const key = [lightingTime, darkness.toFixed(2), visibleLights.length, bloomHash].join('|')
+      if (key !== this.bloomKey) {
+        this.bloomKey = key
+        let bloomIndex = 0
+        for (const light of visibleLights) {
+          let strength = light.intensity
+          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          const alpha = bloomAlpha(strength, darkness, light.daytime)
+          if (alpha <= 0) continue
+          const size = bloomFrameSize(light.radius)
+          let bob = this.bloomBobs[bloomIndex]
+          if (!bob) {
+            bob = this.bloomFx.create(0, 0, String(size), false)
+            this.bloomBobs.push(bob)
+          }
+          bob.setFrame(String(size))
+          bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
+          bob.alpha = alpha
+          bob.tint = light.color
+          bob.setVisible(true)
+          bloomIndex++
         }
-        bob.setFrame(String(size))
-        bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
-        bob.alpha = alpha
-        bob.tint = light.color
-        bob.setVisible(true)
-        bloomIndex++
+        for (let i = bloomIndex; i < this.bloomBobs.length; i++) this.bloomBobs[i].setVisible(false)
+        this.bloomFx.setVisible(bloomIndex > 0)
       }
     }
-    for (let i = bloomIndex; i < this.bloomBobs.length; i++) this.bloomBobs[i].setVisible(false)
-    this.bloomFx.setVisible(bloomIndex > 0)
   }
 
 }
