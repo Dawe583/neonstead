@@ -4,7 +4,7 @@ import { HEIGHT, WIDTH, terrain, walkable, zoneAt } from './world'
 
 describe('frontier expedition sites', () => {
   it('adds reachable expedition sites across the expanded frontier', () => {
-    expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct'])
+    expect(siteIds).toEqual(['lantern', 'station', 'signalhive', 'yard', 'nursery', 'tide', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach'])
     expect(SITES.solarspur).toMatchObject({ zone: 'dunes', x: 196, y: 13, name: 'Sunspire Array' })
     expect(SITES.rootvault).toMatchObject({ zone: 'canopy', x: 30, y: 140, name: 'Rootvault Greenhouse' })
     expect(SITES.reefpost).toMatchObject({ zone: 'coast', x: 210, y: 144, name: 'Reeflight Mooring' })
@@ -12,7 +12,8 @@ describe('frontier expedition sites', () => {
     expect(SITES.bloomvault).toMatchObject({ zone: 'canopy', x: 42, y: 156, name: 'Bloomvault Seed Cipher' })
     expect(SITES.terminus).toMatchObject({ zone: 'ruins', x: 4, y: 25, name: 'Maglev Terminus' })
     expect(SITES.viaduct).toMatchObject({ zone: 'ruins', x: 21, y: 30, name: 'Hollow Viaduct' })
-    for (const id of ['signalhive', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct'] as const) {
+    expect(SITES.eastreach).toMatchObject({ zone: 'dunes', x: 98, y: 30, name: 'Eastreach Halt' })
+    for (const id of ['signalhive', 'solarspur', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'terminus', 'bloomvault', 'viaduct', 'eastreach'] as const) {
       const site = SITES[id]
       expect(site.x).toBeGreaterThanOrEqual(0)
       expect(site.y).toBeGreaterThanOrEqual(0)

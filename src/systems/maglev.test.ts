@@ -5,9 +5,9 @@ import { TILE } from './state'
 const center = (tx: number, ty: number) => [tx * TILE + TILE / 2, ty * TILE + TILE / 2]
 
 describe('maglev capsule', () => {
-  it('starts docked at the colony station', () => {
+  it('starts docked at the eastreach halt', () => {
     const pose = capsulePose(0)
-    const [x, y] = center(34, 31)
+    const [x, y] = center(100, 31)
     expect(pose.moving).toBe(false)
     expect(pose.x).toBeCloseTo(x)
     expect(pose.y).toBeCloseTo(y)
@@ -37,7 +37,7 @@ describe('maglev capsule', () => {
       const onLine =
         (Math.abs(ty - 26.5) < 0.01 && tx >= 4.4 && tx <= 7.6) ||
         (Math.abs(tx - 7.5) < 0.01 && ty >= 26.4 && ty <= 31.6) ||
-        (Math.abs(ty - 31.5) < 0.01 && tx >= 7.4 && tx <= 34.6)
+        (Math.abs(ty - 31.5) < 0.01 && tx >= 7.4 && tx <= 100.6)
       expect(onLine).toBe(true)
     }
   })

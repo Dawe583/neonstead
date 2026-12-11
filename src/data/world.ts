@@ -54,7 +54,7 @@ for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
 // The dead Glassline maglev line leaves the terminus platform, drops south
 // beside the western road and runs east below it until the colony station.
 export function maglevRailAt(x: number, y: number): 'h' | 'v' | 'cross' | null {
-  const h = (y === 26 && x >= 4 && x <= 7) || (y === 31 && x >= 7 && x <= 34)
+  const h = (y === 26 && x >= 4 && x <= 7) || (y === 31 && x >= 7 && x <= 100)
   const v = x === 7 && y >= 26 && y <= 31
   if (h && v) return 'cross'
   if (h) return 'h'

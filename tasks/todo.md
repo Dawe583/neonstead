@@ -2121,3 +2121,18 @@ A `sweep` target spawns at the colony station only while jammed: 15 minutes, +5 
 ### Task 266: Viaduct art — completed
 
 Custom arches/piers/deck silhouette with a warm amber accent and mirror-lamp glint, plus the dim-to-amber signal light once unlocked. Verified in the production build screenshot.
+
+
+## Phase 66 completion notes
+
+### Task 267: Eastern rail — completed
+
+`maglevRailAt` now runs the horizontal line from x7 to x100 at y31, crossing the flats colony edge into the dunes. The corridor is almost entirely free of procedural blocks; the data tests pin continuity and the no-building-overlap invariant.
+
+### Task 268: Eastreach Halt — completed
+
+New dunes expedition at the line end above the water inlet: lamp card field record, lamp keeper's tin cache, custom platform/mast/windbreak art and a dusk signal light. The cache opens only at dusk hours — the first pure time-of-day deduction in the cache system.
+
+### Task 269: East rides — completed
+
+Ride pairs are inferred from the nearest platform: west platform ↔ terminus, east platform ↔ Eastreach. Capsule waypoints extend to Eastreach, so the gliding capsule now crosses the entire powered line; tests updated for the new endpoints.

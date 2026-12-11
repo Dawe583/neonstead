@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -96,6 +96,39 @@ function station(r: Ink) {
   r(0xa48bad, -89, 24, 20, 2)
   r(0xb8768c, -87, 19, 3, 8)
   lamps(r, 68, -8, 0xd0a0dd)
+}
+
+function eastreach(r: Ink) {
+  // small dunes halt: open platform, lamp mast and a canvas windbreak shelter
+  r(dark, -52, -6, 104, 12)
+  r(0x6a5a52, -50, -8, 100, 12)
+  r(0x9a8474, -49, -7, 98, 2)
+  for (let x = -46; x < 48; x += 9) r(0xffd88a, x, 3, 5, 1, .55)
+  // buffer stop at the line end
+  r(dark, 40, -22, 8, 18)
+  r(0x7a4a3c, 41, -21, 6, 15)
+  r(0xd8b08a, 41, -21, 6, 2)
+  // lamp mast
+  r(dark, -6, -52, 4, 48)
+  r(0x5c5244, -5, -51, 2, 46)
+  r(dark, -11, -54, 14, 5)
+  r(0xffd88a, -9, -53, 10, 3)
+  r(0xfff2c8, -7, -52, 6, 1)
+  // canvas windbreak shelter
+  r(dark, -44, -34, 30, 26)
+  r(0x8a6a4e, -43, -33, 28, 23)
+  r(0xb08a62, -42, -32, 26, 3)
+  for (const bx of [-40, -30, -20]) r(0x6a4e3a, bx, -29, 2, 19)
+  r(dark, -38, -22, 12, 12)
+  r(0x4a382c, -37, -21, 10, 10)
+  // crates beside the platform
+  r(dark, 16, -16, 12, 10)
+  r(0x7a6248, 17, -15, 10, 8)
+  r(0x9a8262, 17, -15, 10, 1)
+  r(dark, 24, -10, 8, 6)
+  r(0x7a6248, 25, -9, 6, 4)
+  // dune drift lines
+  for (const [dx, dy, dw] of [[-60, 8, 30], [30, 9, 36], [-20, 10, 24]] as const) r(0x8a7258, dx, dy, dw, 1, .5)
 }
 
 function viaduct(r: Ink) {
@@ -481,7 +514,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

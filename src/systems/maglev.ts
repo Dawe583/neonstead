@@ -1,13 +1,14 @@
 import { TILE } from './state'
 
 // Waypoints of the powered Glassline line in pixel centers, from the terminus
-// platform to the colony station. The capsule glides along these and pauses
+// platform through the colony station to the Eastreach halt. The capsule glides along these and pauses
 // at each end.
 const WAYPOINTS: ReadonlyArray<readonly [number, number]> = [
   [4, 26],
   [7, 26],
   [7, 31],
   [34, 31],
+  [100, 31],
 ].map(([tx, ty]) => [tx * TILE + TILE / 2, ty * TILE + TILE / 2] as const)
 
 const SPEED = 42 // pixels per second, a slow steady glide
