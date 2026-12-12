@@ -1,0 +1,9 @@
+# Regenerate locally. Working scenes and renders can embed machine paths.
+out/
+__pycache__/
+*.blend
+*.blend[0-9]*
+*.glb
+*.png
+*.zip
+Verified kit/

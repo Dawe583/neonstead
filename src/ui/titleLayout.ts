@@ -1,5 +1,3 @@
-import type { Bounds } from './hudLayout'
-
 // Source-art coordinates. The relay's cap is also the origin of the live beacon.
 export const PLATE = { w: 640, h: 360, lampX: 524, lampY: 87 }
 export const MENU_WIDTH = 480
@@ -27,9 +25,13 @@ export function titleLayout(w: number, h: number, count: number, cssPixel: numbe
     w: MENU_WIDTH * scale,
     h: height,
   }
-  const actions: Bounds[] = Array.from({ length: count }, (_, index) => ({
+  // A 44px target can outgrow the logo scale on phones. Give the label the
+  // available width and its own 12 CSS px floor, independent of HUD zoom.
+  const actionWidth = stacked ? menu.w : Math.min(menu.w, Math.max(418 * scale, 280 * cssPixel))
+  const labelSize = Math.max(14 * actionHeight / ACTION_HEIGHT, 12 * cssPixel)
+  const actions = Array.from({ length: count }, (_, index) => ({
     x: menu.x, y: menu.y + ACTION_Y * scale + (actionHeight + ACTION_GAP * scale) * index,
-    w: (stacked ? MENU_WIDTH : 385) * scale, h: actionHeight,
+    w: actionWidth, h: actionHeight, labelSize,
   }))
 
   // Wide monitors get extra negative space at the left, not a cropped sky.

@@ -56,9 +56,9 @@ Current budgets:
 
 | Metric | Budget | Meaning |
 | --- | ---: | --- |
-| Frames | at least 5 | The renderer did not stall or crash in headless Chrome. |
+| Frames | at least 75 | The renderer reached the floor for the fixed headless playback sample. |
 | WebGL flushes/frame | at most 10 | Catches severe batching regressions such as unbatched lighting or vector overlays. |
-| Visible world objects | at most 260 | Catches broken exact culling or runaway object creation. |
+| Visible world objects | at most 280 | Catches broken exact culling or runaway object creation. |
 | Visible HUD objects | at most 30 | Guards the compact HUD texture strategy. |
 
 Failure output names the metric that regressed. If Chrome is not on the default path, set `NEONSTEAD_BROWSER` to the executable. The production runtime exposes debug objects only when opened with `?perf=1`.

@@ -2,6 +2,15 @@
 
 All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
 
+## Unreleased
+
+- The Sector Atlas shows all six sectors, tomorrow’s forecast and every available road stop on small and large displays. Saltstrand and Ember Flats weather no longer depends on the order in which you check forecasts.
+- The expedition archive reports storage failures instead of claiming that a blocked save, backup or import worked.
+- The Signal Relay now uses an original Blender-baked pixel sprite that keeps the existing shadow, beacon, selection and upgrade positions.
+- The title has distinct action and keyboard-focus cues, and the game can start offline even when optional effect textures are absent.
+- Drag on open ground to walk on touchscreens. Release to stop. A small compass follows your direction, and the field guide explains the gesture.
+- Tap or click the named field action to talk, salvage, build or use an interior. Doorways and indoor stations now show the action available there. Keyboard bindings still work.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

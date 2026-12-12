@@ -59,6 +59,17 @@ blender -b --factory-startup --python-exit-code 1 -P tools/bake-ember-flats.py
 
 Append `-- /path/to/Ember-Flats.blend` with a fresh destination to keep an editable scene. The generator strips machine-specific PNG metadata. If you move the tower or cooking fire, adjust the light anchors in `src/ui/titleLayout.ts` and `src/ui/HudScene.ts` and check both portrait and landscape framing.
 
+## In-game Signal Relay
+
+The built relay uses a 64×84 transparent, orthographic Blender bake with a lattice mast, segmented reflector and status lights. Its ground point stays at `(32, 74)` and the beacon sits near `(32, 17)`, so the existing selection, shadow and light positions still line up. Phaser keeps the procedural sprite as a fallback if the image cannot load. The same Canvas texture dimensions and tier overlays are used in each case.
+
+```sh
+blender -b --factory-startup --threads 2 --python-exit-code 1 \
+  -P tools/bake-signal-relay.py -- --scene /tmp/neonstead-relay.blend
+```
+
+With no extra arguments the generator rebuilds the committed PNG. Use `--output /tmp/relay.png` for a bake without changing the checkout. The optional `.blend` is editable and not part of the player download; choose a fresh path. Blender 4.3.2 produces a byte-identical result across two cloud CPU runs. No Blender executable is needed to play or build the web game.
+
 ## Dependency posture
 
 `phaser3-rex-plugins` and `rot.js` were evaluated and then removed because the current game does not use them; keeping unused runtime libraries would only increase bundle and audit surface. Adopt individual focused modules only when a concrete feature needs them.

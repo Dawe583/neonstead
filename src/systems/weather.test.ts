@@ -1,10 +1,23 @@
 import { expect, it } from 'vitest'
 import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from './weather'
+import { ZONES, type Zone } from '../data/world'
+
+const allZones = Object.keys(ZONES) as Zone[]
+
+it('keeps Saltstrand and tomorrow’s Ember Flats forecast independent in either lookup order', () => {
+  // Adjacent days that used to share the same cache entry after the sixth sector was added.
+  expect(weatherAt('strand', 2, 12 * 60).kind).toBe('clear')
+  expect(weatherAt('flats', 3, 12 * 60).kind).toBe('neon-rain')
+  expect(weatherAt('flats', 2, 22 * 60).kind).toBe('neon-rain')
+  expect(weatherAt('strand', 1, 22 * 60).kind).toBe('ember-dust')
+  expect(weatherAt('strand', 2, 12 * 60).kind).toBe('clear')
+  expect(weatherAt('flats', 2, 22 * 60).kind).toBe('neon-rain')
+})
 
 it('cycles biome weather across days with labels and intensity', () => {
   const seen = new Set<string>()
   for (let day = 1; day <= 14; day++) {
-    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+    for (const zone of allZones) {
       const report = weatherAt(zone, day, 12 * 60)
       seen.add(report.kind)
       expect(report.label.length).toBeGreaterThan(3)
@@ -18,7 +31,7 @@ it('cycles biome weather across days with labels and intensity', () => {
 
 it('aurora only appears at night', () => {
   for (let day = 1; day <= 30; day++) {
-    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+    for (const zone of allZones) {
       expect(weatherAt(zone, day, 12 * 60).kind).not.toBe('aurora')
     }
   }
@@ -32,7 +45,7 @@ it('is deterministic for the same day, zone and time', () => {
 })
 
 it('keeps each zone’s day-to-day weather independent when cached', () => {
-  for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+  for (const zone of allZones) {
     const kinds = new Set<string>()
     for (let day = 1; day <= 14; day++) kinds.add(weatherAt(zone, day, 12 * 60).kind)
     expect(kinds.size).toBeGreaterThan(1)
@@ -58,7 +71,7 @@ it('makes stormglass a rare deterministic night-only hybrid weather', () => {
   expect(stormglass).toBeLessThan(aurora)
   expect(weatherAt('coast', 1, 22 * 60)).toEqual(weatherAt('coast', 1, 22 * 60))
   for (let day = 1; day <= 60; day++) {
-    for (const zone of ['flats', 'ruins', 'dunes', 'canopy', 'coast'] as const) {
+    for (const zone of allZones) {
       expect(weatherAt(zone, day, 12 * 60).kind).not.toBe('stormglass')
     }
   }

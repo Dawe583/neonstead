@@ -4,7 +4,7 @@ import type { SettlerId } from '../data/caravan'
 import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, STRUCTURES, WRECKS, crewOrder, decorationOrder } from '../data/colony'
 import type { CrewId, DecorationId } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
-import { INTERIORS, ROOM_EXIT, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
+import { INTERIORS, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
@@ -16,6 +16,7 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { crewPosition, settlerPosition } from '../systems/schedules'
+import { fieldAction, type FieldPrompt } from '../systems/fieldAction'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
@@ -26,8 +27,9 @@ import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget,
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
-import { ObjectLayer, drawScenery } from './art'
+import { ObjectLayer, RELAY_ART_KEY, drawScenery } from './art'
 import type { Light } from './art'
+import signalRelayArt from './assets/signal-relay.png?no-inline'
 import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
@@ -83,7 +85,9 @@ const PIXEL_EFFECTS = [
 type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
-  updateHud(s: State, location?: string, target?: Action & Point): void
+  readonly walkDirection: Point
+  cancelPointer(): void
+  updateHud(s: State, location?: string, prompt?: FieldPrompt): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
 }
@@ -172,7 +176,7 @@ export class ColonyScene extends Phaser.Scene {
   private dynamicLightCache: Light[] = []
   private dynamicLightKey = ''
   private relayPulseLight?: Light
-  private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
+  private animatedFx: Partial<Record<PixelEffect, Phaser.GameObjects.Sprite>> = {}
   private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
   private direction: Direction = 'down'
   private moving = false
@@ -191,6 +195,7 @@ export class ColonyScene extends Phaser.Scene {
   private target?: Action & Point
   private targetScanKey = ''
   private targetScanAt = 0
+  private actionFrame = -1
   private sparks: Spark[] = []
   private floaters: { text: Phaser.GameObjects.Text; born: number }[] = []
   private lastXp = 0
@@ -208,6 +213,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.image(RELAY_ART_KEY, signalRelayArt)
     for (const effect of PIXEL_EFFECTS) {
       this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
     }
@@ -464,15 +470,16 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private createPixelEffects() {
+    this.animatedFx = {}
     for (const effect of PIXEL_EFFECTS) {
       const key = `fx-${effect.id}`
+      // The first offline reload can have the shell but no runtime-cached
+      // atlases. Phaser cannot play an animation without a first frame.
+      if (!this.textures.exists(key)) continue
       if (!this.anims.exists(key)) {
-        this.anims.create({
-          key,
-          frames: this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 }),
-          frameRate: 12,
-          repeat: -1,
-        })
+        const frames = this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 })
+        if (frames.length !== effect.frames) continue
+        this.anims.create({ key, frames, frameRate: 12, repeat: -1 })
       }
       this.animatedFx[effect.id] = this.add.sprite(0, 0, key)
         .setOrigin(.5, effect.pivotY)
@@ -481,11 +488,10 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     const camp = world(CAMP)
-    this.animatedFx.campfire.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
-    this.animatedFx['energy-core'].setScale(.19)
-    this.animatedFx.hologram.setScale(.22)
-    this.animatedFx['plasma-ball'].setScale(.19)
-    for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
+    this.animatedFx.campfire?.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
+    this.animatedFx['energy-core']?.setScale(.19)
+    this.animatedFx.hologram?.setScale(.22)
+    this.animatedFx['plasma-ball']?.setScale(.19)
     this.syncPixelEffects()
   }
 
@@ -494,13 +500,13 @@ export class ColonyScene extends Phaser.Scene {
     const relay = world(STRUCTURES.relay)
     const observatory = world(STRUCTURES.observatory)
     this.animatedFx['energy-core']
-      .setPosition(refinery.x + 2, refinery.y - 2)
+      ?.setPosition(refinery.x + 2, refinery.y - 2)
       .setVisible(Boolean(structureTier(this.s, 'refinery')))
     this.animatedFx.hologram
-      .setPosition(relay.x, relay.y - 8)
+      ?.setPosition(relay.x, relay.y - 8)
       .setVisible(Boolean(structureTier(this.s, 'relay')))
     this.animatedFx['plasma-ball']
-      .setPosition(observatory.x - 2, observatory.y - 12)
+      ?.setPosition(observatory.x - 2, observatory.y - 12)
       .setVisible(Boolean(structureTier(this.s, 'observatory')))
     for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
   }
@@ -532,6 +538,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   startPlay(s: State, cinematic = false) {
+    this.ui.cancelPointer()
     this.cancelRoomFade?.()
     this.transitioning = false
     this.s = s
@@ -562,22 +569,30 @@ export class ColonyScene extends Phaser.Scene {
     if (this.started) save(this.s)
   }
 
-  perform() {
-    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
-    if (this.room) {
-      const { id, point } = this.room
-      if (this.nearRoomExit()) return this.changeRoom()
-      const station = interiorTarget(id, point)
-      if (!station) return this.audio.play('denied')
-      this.ui.message(interact(this.s, station.action, cue => this.audio.play(cue)), INTERIORS[id].name)
+  get acceptsMovement() {
+    return this.activePlay && !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning
+  }
+
+  perform(expectedKey?: string) {
+    if (!this.acceptsMovement || this.actionFrame === this.game.loop.frame) return
+    // A held keyboard binding owns the interaction. Drop an overlapping tap;
+    // a key press midway through a touch must also invalidate its release.
+    if (expectedKey && this.keys.action.isDown) return
+    this.ui.cancelPointer()
+    this.syncTarget()
+    const command = fieldAction(this.s, this.room, this.target)
+    if (expectedKey && command?.key !== expectedKey) return
+    if (!command) return this.audio.play('denied')
+    this.actionFrame = this.game.loop.frame
+    if (command.kind === 'exit') return this.changeRoom()
+    if (command.kind === 'enter') return this.changeRoom(command.id)
+    if (command.kind === 'station') {
+      this.ui.message(interact(this.s, command.action, cue => this.audio.play(cue)), INTERIORS[command.id].name)
       this.refresh()
       this.saveProgress()
       return
     }
-    const entrance = nearbyInterior(this.s)
-    if (entrance) return this.changeRoom(entrance)
-    const target = this.target
-    if (!target) return this.audio.play('denied')
+    const { target } = command
     const before = chapter(this.s)
     const stepBefore = this.s.story
     const wasEpilogue = this.s.story === 'epilogue'
@@ -658,12 +673,14 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   panel(open: boolean) {
+    this.ui.cancelPointer()
     this.panelOpen = open
     this.input.keyboard!.resetKeys()
   }
 
   photo(open: boolean) {
     if (this.photoMode === open) return
+    this.ui.cancelPointer()
     this.photoMode = open
     const camera = this.cameras.main
     if (open) {
@@ -772,11 +789,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private updateHud() {
-    this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name, this.target)
-  }
-
-  private nearRoomExit() {
-    return this.room && Math.abs(this.room.point.x - ROOM_EXIT.x) <= 13 && this.room.point.y >= ROOM_EXIT.y - 13
+    const prompt = this.acceptsMovement ? fieldAction(this.s, this.room, this.target) : undefined
+    this.ui.updateHud(this.s, this.room && INTERIORS[this.room.id].name, prompt)
   }
 
   private syncTarget(time?: number) {
@@ -900,6 +914,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private changeRoom(id?: InteriorId) {
+    this.ui.cancelPointer()
     this.transitioning = true
     this.syncTarget()
     this.moving = false
@@ -921,6 +936,7 @@ export class ColonyScene extends Phaser.Scene {
       this.cancelRoomFade = undefined
       this.transitioning = false
       this.syncTarget()
+      this.updateHud()
     }
     if (this.motionReduced()) {
       swap()
@@ -949,8 +965,10 @@ export class ColonyScene extends Phaser.Scene {
       const inputBlocked = playerInputBlocked(this.panelOpen, this.photoMode)
       const held = (low: GameKey, high: GameKey) =>
         Number(this.keys[low].isDown || this.keys[high].isDown)
-      const x = held('right', 'arrowRight') - held('left', 'arrowLeft')
-      const y = held('down', 'arrowDown') - held('up', 'arrowUp')
+      const keyX = held('right', 'arrowRight') - held('left', 'arrowLeft')
+      const keyY = held('down', 'arrowDown') - held('up', 'arrowUp')
+      const x = keyX || keyY ? keyX : this.ui.walkDirection.x
+      const y = keyX || keyY ? keyY : this.ui.walkDirection.y
       let moving = false
       if (!inputBlocked && (x || y)) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'

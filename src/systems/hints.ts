@@ -25,7 +25,8 @@ export function activeHint(s: State, dismissedHints: readonly string[]): HintId 
   return undefined
 }
 
-export function hintMessage(id: HintId, language: Language, bindings: InputBindings) {
+export function hintMessage(id: HintId, language: Language, bindings: InputBindings, touch = false) {
+  if (touch && id !== 'fastTravel') return translate(language, 'touch.' + id)
   const values = {
     up: bindingLabel(bindings.up),
     left: bindingLabel(bindings.left),

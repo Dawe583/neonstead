@@ -43,6 +43,9 @@ function zoneWeight(zone: Zone, kind: Weather) {
 }
 
 const zoneIndexes: Record<Zone, number> = { flats: 0, ruins: 1, dunes: 2, canopy: 3, coast: 4, strand: 5 }
+// The cache must reserve one slot per sector, including Saltstrand; keep the
+// existing zone indices stable because they also seed the world's weather.
+const dayStride = Math.max(...Object.values(zoneIndexes)) + 1
 const weatherCache = new Map<number, WeatherReport>()
 
 function computeBaseWeatherAt(zone: Zone, day: number, night: boolean): WeatherReport {
@@ -87,7 +90,7 @@ function computeWeatherAt(zone: Zone, day: number, night: boolean): WeatherRepor
 
 export function weatherAt(zone: Zone, day: number, time: number): WeatherReport {
   const night = isNight(time)
-  const key = (day * 5 + zoneIndexes[zone]) * 2 + Number(night)
+  const key = (day * dayStride + zoneIndexes[zone]) * 2 + Number(night)
   const cached = weatherCache.get(key)
   if (cached) return cached
   const report = computeWeatherAt(zone, day, night)
