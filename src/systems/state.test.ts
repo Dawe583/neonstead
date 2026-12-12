@@ -2723,6 +2723,16 @@ describe('Campfire story evenings', () => {
     const beforeLyra3 = s.crew.lyra
     interact(s, { type: 'site-cache', id: 'stormcount' })
     expect(s.crew.lyra).toBe(beforeLyra3 + 55)
+    s.sites.emberward = 'charted'
+    s.time = 18 * 60
+    {
+      let guard = 0
+      while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
+    }
+    s.inventory.alloy = 2
+    const beforeJax4 = s.crew.jax
+    interact(s, { type: 'site-cache', id: 'emberward' })
+    expect(s.crew.jax).toBe(beforeJax4 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2
