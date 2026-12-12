@@ -1212,7 +1212,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.fire.setPosition((art.x + 430 * pixel) * unit, (art.y + 284 * pixel) * unit)
       .setScale(pixel * unit * 1.3).setVisible(ready)
 
-    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont)
+    const menuKey = loadSettings().bindings.menu
+    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont, menuKey)
     this.ctx.save()
     this.ctx.translate(menu.x, menu.y)
     this.ctx.scale(scale, scale)
@@ -1238,7 +1239,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.restore()
     buttons.forEach(([key, run], index) => {
       const box = actions[index]
-      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont)
+      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont, menuKey)
       this.registerButton(box, run)
     })
   }
