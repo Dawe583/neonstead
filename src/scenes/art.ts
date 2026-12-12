@@ -579,10 +579,32 @@ function supplyCrate(r: Ink, empty: boolean) {
 }
 
 function camp(r: Ink) {
-  r(0x3a2f3b, -18, -6, 16, 7)
-  r(0x8a5c62, -17, -7, 14, 5)
-  r(0xc28a7a, -17, -7, 14, 1)
-  r(0xe9c7a6, -17, -6, 4, 3)
+  // A low rescue tarp, open towards the fire. Leave the flame and lamp on their light anchors.
+  r(0x332635, -20, -3, 21, 5)
+  r(0x795057, -19, -2, 19, 2)
+  for (let row = 0; row < 15; row++) {
+    const span = 1 + Math.floor(row * .65)
+    const left = -10 - span
+    r(0x73434b, left, -18 + row, 2 * span + 1, 1)
+    r(0xd66a48, left, -18 + row, span, 1)
+    r(0xffaf68, left, -18 + row, 2, 1)
+    r(0xa34b42, -10 + span - 1, -18 + row, 2, 1)
+    if (row > 4) {
+      const door = Math.floor((row - 3) / 2)
+      r(0x302336, -10 - door, -18 + row, 2 * door + 1, 1)
+      r(0xf38952, -10 + door + 1, -18 + row, 1, 1)
+    }
+  }
+  r(0xf8dba4, -11, -19, 3, 2)
+  r(0x694454, -11, -20, 1, 1)
+  r(0xffdfac, -15, -12, 3, 1)
+  r(0xffdfac, -17, -9, 3, 1)
+  r(0x405263, -18, -5, 16, 5)
+  r(0x528883, -17, -5, 14, 3)
+  r(0x9dd8ac, -13, -5, 10, 1)
+  r(0xf2d6ae, -17, -6, 4, 3)
+  r(0x316363, -6, -5, 1, 4)
+  r(0xffe6b6, -17, -6, 3, 1)
   disk(r, 0x2a2230, 6, -1, 7, 3)
   for (let a = 0; a < 8; a++) {
     const x = Math.round(6 + Math.cos(a / 8 * Math.PI * 2) * 6)
@@ -593,10 +615,15 @@ function camp(r: Ink) {
   r(0x7a4e3a, 3, -4, 7, 2)
   r(0xff8a4a, 4, -3, 5, 1)
   r(0xffd06a, 5, -4, 3, 1)
-  r(0x2e2533, 15, -14, 5, 13)
-  r(0x6f6a88, 17, -18, 1, 4)
-  r(0xffc074, 16, -12, 3, 4)
-  r(0xfff0c8, 17, -11, 1, 2)
+  r(0x483344, 16, -18, 3, 19)
+  r(0x94746e, 16, -16, 1, 15)
+  r(0x56434f, 14, -2, 7, 3)
+  r(0x271e30, 14, -14, 7, 8)
+  r(0xad7360, 15, -15, 5, 2)
+  r(0xed9354, 15, -12, 5, 5)
+  r(0xffd376, 16, -12, 3, 4)
+  r(0xfff4cc, 16, -11, 2, 3)
+  r(0xffd498, 16, -18, 3, 1)
 }
 
 function plotSprite(r: Ink, plot: Plot) {

@@ -2,16 +2,19 @@ export type Language = 'en'
 type Values = Record<string, string | number>
 
 const en = {
-  'title.kicker': '✦  NEONSTEAD · FRONTIER COLONY RPG',
+  'title.kicker': 'FRONTIER COLONY RPG',
   'title.buildHome': 'Build a home.',
   'title.hearSignal': 'Hear the signal.',
   'title.intro': 'The Ark went dark at dawn. You wake at Ember Flats with a cracked beacon and a four-person landing manifest. Find Kael Vance and give the survivors a reason to stay.',
-  'title.continue': 'Continue expedition  →',
+  'title.continue': 'Continue expedition',
   'title.new': 'New expedition',
-  'title.start': 'Start expedition  →',
+  'title.start': 'Start expedition',
   'title.quit': 'Quit to desktop',
+  'title.progress': 'DAY {day}  /  CHAPTER {chapter}',
+  'title.party': 'Crew {count}/{total}     ·     Caches recovered {sites}/{all}',
   'title.controls': 'WASD / arrows · walk      E · interact      Esc · menu      M · music',
-  'confirm.kicker': '✦  NEW EXPEDITION',
+  'confirm.kicker': 'NEW EXPEDITION',
+  'confirm.escape': 'Esc · Back to the title screen',
   'confirm.title': 'Start over?',
   'confirm.copy': 'Starting a new expedition replaces your existing local save.',
   'confirm.keep': 'Keep my save',

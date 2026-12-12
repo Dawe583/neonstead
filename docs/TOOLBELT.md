@@ -47,6 +47,18 @@ This downloads pinned Linux builds into `~/.local/share/neonstead-tools` and lin
 
 Tiled and LDtk overlap; both are installed because Tiled is the interoperability standard while LDtk is faster for dense world building. The current map remains procedural so existing gameplay is not blocked on either format.
 
+## Ember Flats opening artwork
+
+The 640×360 title plate is original geometry and palette work created for Neonstead. The ten named layers, including the ring system, viaduct, relay and habitat, are defined in [the Blender generator](../tools/bake-ember-flats.py). No downloaded models, textures or third-party image service are involved. The Warden comes from the existing in-game sprite set; Phaser adds the relay and firelight at runtime.
+
+The baked [PNG](../src/ui/art/ember-flats.png) is tracked. Playing, testing and packaging require **no Blender installation**. To rebuild the plate with Blender 4.3.2 from the repository root:
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/bake-ember-flats.py
+```
+
+Append `-- /path/to/Ember-Flats.blend` with a fresh destination to keep an editable scene. The generator strips machine-specific PNG metadata. If you move the tower or cooking fire, adjust the light anchors in `src/ui/titleLayout.ts` and `src/ui/HudScene.ts` and check both portrait and landscape framing.
+
 ## Dependency posture
 
 `phaser3-rex-plugins` and `rot.js` were evaluated and then removed because the current game does not use them; keeping unused runtime libraries would only increase bundle and audit surface. Adopt individual focused modules only when a concrete feature needs them.
