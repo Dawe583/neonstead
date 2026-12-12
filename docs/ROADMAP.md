@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R159 · The Dawnlighter and the Lamptender's Cot — completed
+
+**Implemented**
+
+- Two-site coast slice: **The Dawnlighter**, the east shore rain-fed signal lamp — fourth triple-compound lock, new trio calendar+time+weather (caravan due day, neon rain on the shore, first light 5:30–8:00 — "the drum must count a due day, the sky must weep its neon rain, and the light must be first") — chained to **The Lamptender's Cot**, lock-free shelter of the keeper who waited out due-day nights ("the lighting is not the work; the week before is"). Advisory scans 28 days for rain-dawn due-day agreements.
+
 ### R158 · The Prism Shelf and the Tuner's Rest — completed
 
 **Implemented**
