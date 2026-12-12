@@ -77,6 +77,8 @@ export const CARAVAN_SETTLERS = {
     arcBeat2: 'Ila ties the sixth green thread and the blanket\'s edge closes into a full circle for the first time in her keeping. “The count is complete,” she whispers. “Wherever it goes next, it goes there with you in it.”',
     watchReaction: 'Three proofs every dusk, for a hundred years, so the wall never went a season untended. The blanket knows that kind of keeping—it is how the cold car survivors carried their seedstock through the long night. Some things are only kept by never once not keeping them.',
     eastReaction: 'A wall that asks whether the land behind you is read and kept before it opens. The blanket prickled green the whole way east—it has never once done that for a locked door before.',
+    counterReaction: 'A pillar that counts only storms somebody stood inside—the blanket has never once recorded weather it did not feel, and I have never once trusted a number that cost nobody anything. The desert keeps honest books. That is rarer than rain.',
+
     strandReaction: 'The mirror keeper waited for a sky that only dances sometimes. The blanket understands that kind of patience—it hums greenest on the same nights.',
     rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
     aurora: 'The blanket loves the aurora. It hums so softly I have to hold my breath to hear it.',

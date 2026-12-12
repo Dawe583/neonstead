@@ -2677,6 +2677,15 @@ describe('Campfire story evenings', () => {
     const beforeKael6 = s.crew.kael
     interact(s, { type: 'site-cache', id: 'wardsmith' })
     expect(s.crew.kael).toBe(beforeKael6 + 55)
+    s.sites.stormcount = 'charted'
+    {
+      let guard = 0
+      while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust') && guard++ < 900) s.day++
+    }
+    s.inventory.crop = 1
+    const beforeLyra3 = s.crew.lyra
+    interact(s, { type: 'site-cache', id: 'stormcount' })
+    expect(s.crew.lyra).toBe(beforeLyra3 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2
