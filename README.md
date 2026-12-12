@@ -20,7 +20,9 @@ To play the browser build, run `npm run dev` and open the local Vite URL. Browse
 | Default control | Action |
 | --- | --- |
 | **WASD** or **arrow keys** | Walk |
-| **E** | Use the closest point of interest (or click the in-game action button) |
+| **Touch and drag on open ground** | Walk in that direction; release to stop |
+| **Tap or click the named action** | Use the nearby person, item, doorway or station |
+| **E** | Use the closest point of interest |
 | **4** | Eat a harvested Lumenleaf to restore energy |
 | **5** | Share an Emberroot meal with the expedition crew |
 | **Esc** | Close an open dossier or menu, dismiss the field message, or open the pause menu when the log is clear |
@@ -30,6 +32,8 @@ To play the browser build, run `npm run dev` and open the local Vite URL. Browse
 | **Tab**, **Enter** | Select and activate in-game buttons |
 
 Movement, interaction, quick-use and menu bindings can be remapped in **PC settings**. Settings include HUD scale, reduced motion and independent music/effects mixing. The launch interface is English-only.
+
+For a first walk on a touchscreen, close the journal with **×**, then drag left on the open field. Release when **Recruit Kael Vance** appears and tap that button. Start a new drag after a menu, room transition or rotation. The mouse operates buttons; it does not steer the Warden.
 
 Follow the mission log and the gold objective marker. An arrow inside the clear play area points toward objectives outside it. Rest at the lantern camp for energy. After building the Water Condenser, till, plant, and water the hydroponic bed southeast of camp, then rest and harvest. The four regions beyond Ember Flats are explorable before or after the ending.
 

@@ -2,6 +2,11 @@
 
 All notable player-facing changes are documented here. This project uses semantic versioning while it remains in pre-1.0 development.
 
+## Unreleased
+
+- Drag on open ground to walk on touchscreens. Release to stop. A small compass follows your direction, and the field guide explains the gesture.
+- Tap or click the named field action to talk, salvage, build or use an interior. Doorways and indoor stations now show the action available there. Keyboard bindings still work.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added
