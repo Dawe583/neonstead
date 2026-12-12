@@ -289,7 +289,7 @@ const TRAVEL_STOPS: Record<Zone, Point> = {
   coast: { x: 73, y: 48 },
   strand: { x: 120, y: 200 },
 }
-export const REST_CAMPS = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper'] as const
+export const REST_CAMPS = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper', 'fleetanchorage'] as const
 
 const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast', 'strand']
 
@@ -1016,6 +1016,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
   if (id === 'waystationnine') { const h = s.time / 60; return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (h < 5.5 || h >= 19.5) }
+  if (id === 'fogwhistle') { return s.day >= 3 && (s.day - 3) % 7 === 0 && hasCrew(s, 'kael') && s.inventory.alloy >= 1 }
   if (id === 'mirrorbell') { const h = s.time / 60; return h >= 17 && h < 19.5 && hasCrew(s, 'jax') && s.inventory.crop >= 1 }
   if (id === 'mirrormere') { const h = s.time / 60; return weatherAt('coast', s.day, s.time).kind === 'clear' && (h < 5.5 || h >= 19.5) }
   if (id === 'pilgrimcache') return s.inventory.alloy <= 0 && s.inventory.circuit <= 0 && s.inventory.seed <= 0 && s.inventory.crop <= 0
@@ -1431,6 +1432,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.inventory.alloy -= 1
       toll = ' The anchor stone keeps one alloy weight, exact as the mooring log promised.'
     }
+    if (a.id === 'fogwhistle') {
+      s.inventory.alloy -= 1
+      toll = ' The whistle valve keeps one alloy weight, exact as the tuning card promised.'
+    }
+    if (a.id === 'fogwhistle' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'scalehouse') {
       s.inventory.alloy -= 1
       toll = ' The great scale keeps one alloy weight, exact as the ledger promised.'
@@ -1465,6 +1471,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'prismshelf' && !s.sites.tunersrest) {
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
+    }
+    if (a.id === 'saltwrightbarge' && !s.sites.fleetanchorage) {
+      s.sites.fleetanchorage = 'charted'
+      chain = ' The saltwright\'s evaporation log ends with a berth note—the fleet\'s night anchorage southeast is charted on your sector map now.'
+    }
+    if (a.id === 'mirrorbell' && !s.sites.fogwhistle) {
+      s.sites.fogwhistle = 'charted'
+      chain = ' The ringing card\'s margin lists the fleet\'s signals in order—and the last entry, the fog-signal tender in the west basin, is charted on your sector map now.'
     }
     if (a.id === 'commodorebarge' && !s.sites.mirrorbell) {
       s.sites.mirrorbell = 'charted'

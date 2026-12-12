@@ -289,6 +289,62 @@ it('completes the basin walker milestone when every interior cache is recovered'
     expect(after).toContain('already emptied')
   })
 
+  it('opens the fogwhistle only for the three agreements, and chains through the fleet', () => {
+    const s = newState()
+    s.sites.saltwrightbarge = 'charted'
+    Object.assign(s, world(SITES.saltwrightbarge.cache))
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('night anchorage')
+    expect(s.sites.fleetanchorage).toBe('charted')
+
+    s.sites.mirrorbell = 'charted'
+    s.crew.jax = 0
+    s.time = 18 * 60
+    s.inventory.crop = 1
+    Object.assign(s, world(SITES.mirrorbell.cache))
+    const report2 = interact(s, currentTarget(s)!)
+    expect(report2).toContain('fog-signal tender')
+    expect(s.sites.fogwhistle).toBe('charted')
+
+    // lock: due day + kael + alloy tithe
+    Object.assign(s, world(SITES.fogwhistle.cache))
+    const cache = { type: 'site-cache', id: 'fogwhistle' } as const
+    s.crew.kael = 0
+    s.inventory.alloy = 2
+    let guard = 0
+    while (!(s.day >= 3 && (s.day - 3) % 7 === 0) && guard++ < 60) s.day++
+    // non-due day: locked
+    s.day++
+    expect(interact(s, cache)).toContain('stays shut')
+    // due day without kael: locked
+    s.day--
+    delete s.crew.kael
+    expect(interact(s, cache)).toContain('stays shut')
+    // due day without alloy: locked
+    s.crew.kael = 0
+    s.inventory.alloy = 0
+    expect(interact(s, cache)).toContain('stays shut')
+    // all three: open, valve keeps the tithe
+    s.inventory.alloy = 2
+    const opened = interact(s, cache)
+    expect(opened).not.toContain('stays shut')
+    expect(opened).toContain('keeps one alloy weight')
+    expect(s.sites.fogwhistle).toBe('recovered')
+    expect(s.inventory.alloy).toBe(2 - 1 + 2) // tithe -1, loot +2
+  })
+
+  it('rests the traveler at the fleet anchorage once recovered', () => {
+    const s = newState()
+    s.sites.fleetanchorage = 'recovered'
+    Object.assign(s, world(SITES.fleetanchorage.cache))
+    s.time = 10 * 60
+    s.energy = 3
+    const report = interact(s, { type: 'site-cache', id: 'fleetanchorage' })
+    expect(report).toContain('dusk')
+    expect(s.time).toBe(17 * 60)
+    expect(s.energy).toBe(maxEnergy(s))
+  })
+
   it('completes the graveyard walker milestone when every graveyard hull is recovered', () => {
     const s = newState()
     s.sites.saltwrightbarge = 'recovered'
@@ -4769,6 +4825,12 @@ describe('Landmark expeditions', () => {
       let guard = 0
       while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
     }
+    if (id === 'fogwhistle') {
+      s.crew.kael = 0
+      before.alloy = s.inventory.alloy = 3
+      let guard = 0
+      while (!(s.day >= 3 && (s.day - 3) % 7 === 0) && guard++ < 60) s.day++
+    }
     if (id === 'saltwrightbarge') {
       let guard = 0
       while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
@@ -4898,10 +4960,10 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith' || id === 'emberward') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith' || id === 'emberward' || id === 'fogwhistle') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
-    const restCamps = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper']
+    const restCamps = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper', 'fleetanchorage']
     if (id === 'tithehouse' || id === 'glasswright' || id === 'waystationnine' || id === 'saltwrightbarge' || restCamps.includes(id)) {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
       expect(interact(s, hatch)).not.toBe('The cache is empty.')

@@ -59,6 +59,7 @@ export function expeditionSignalKey(s: State) {
     Number(s.sites.wardkeepershollow === 'recovered'),
     Number(s.sites.pilgrimrest === 'recovered'),
     Number(s.sites.gristkeeper === 'recovered'),
+    Number(s.sites.fleetanchorage === 'recovered'),
   ].join('|')
 }
 
@@ -155,6 +156,8 @@ export function expeditionSignalLights(s: State) {
      glassmirage: siteLight('glassmirage', 0, -2, 24, 0x8ac8c8, .4),
      brinebarge: siteLight('brinebarge', 0, -8, 22, 0xd8e8e8, .35),
      burnedwaystation: siteLight('burnedwaystation', 0, -8, 18, 0x8a5a3a, .3),
+     fleetanchorage: (s.sites.fleetanchorage === 'recovered' ? siteLight('fleetanchorage', 0, -11, 32, 0xf4c87a, .55, 2) : siteLight('fleetanchorage', 0, -11, 24, 0xf4c87a, .3)),
+     fogwhistle: siteLight('fogwhistle', 0, -12, 24, 0xb88a4a, .35),
      saltwrightbarge: siteLight('saltwrightbarge', 0, -14, 24, 0xe8f4f4, .35),
      commodorebarge: siteLight('commodorebarge', 0, -12, 24, 0xd8e8e8, .35),
      mirrorbell: siteLight('mirrorbell', 0, -12, 24, 0x6a9a7a, .4),
