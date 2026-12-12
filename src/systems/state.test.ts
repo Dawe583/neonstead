@@ -2514,6 +2514,26 @@ describe('Campfire story evenings', () => {
     interact(s, { type: 'site-cache', id: 'verdantwall' })
     expect(s.sites.verdantwall).toBe('recovered')
     expect(s.crew.nova).toBe(beforeNova + 55)
+    s.sites.prismshelf = 'charted'
+    s.time = 21 * 60
+    {
+      let guard = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+    }
+    s.inventory.seed = 1
+    s.inventory.alloy = 2
+    const beforeNova2 = s.crew.nova
+    interact(s, { type: 'site-cache', id: 'prismshelf' })
+    expect(s.crew.nova).toBe(beforeNova2 + 55)
+    s.sites.dawnlighter = 'charted'
+    s.time = 6.5 * 60
+    {
+      let guard = 0
+      while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('coast', s.day, s.time).kind === 'neon-rain') && guard++ < 900) s.day++
+    }
+    const beforeKael4 = s.crew.kael
+    interact(s, { type: 'site-cache', id: 'dawnlighter' })
+    expect(s.crew.kael).toBe(beforeKael4 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2

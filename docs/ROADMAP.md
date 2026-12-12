@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R160 · East coast depth: affinities, epilogues, stories — completed
+
+**Implemented**
+
+- Depth web for the coast arc: Nova × prism shelf affinity ("everything in the vaultkeeper's craft points at life, or it points at nothing"), Kael × dawnlighter affinity ("three witnesses or darkness … that one never did, and the shore was safer for it"), two campfire stories (tuners aiming sky-fire at life; the lamp that taught the shore to keep watching) and a Tobin settler reaction ("some machines are just patience with a wick").
+
 ### R159 · The Dawnlighter and the Lamptender's Cot — completed
 
 **Implemented**
