@@ -41,6 +41,26 @@ BLENDER=/Applications/Blender.app/Contents/MacOS/Blender python3 -B tests/test_r
 - `tools/land.py`: deterministic mesa, track, stone strata, crystals and plants. Meshes for trees and wayposts are reused across placements.
 - `tools/bake.py`: portable assembly, loose props, dimensions, optional Blender lighting and fixed camera. The Blender source can be regenerated locally. Keep working .blend files and studio renders out of version control; Blender can embed absolute file paths in both.
 
+## Private handoff · Blender / glTF assets
+
+**Producer.** From a clean, trusted checkout, bake as above, then run:
+
+```sh
+python3 -B tools/package.py pack "Ember Flats.zip"
+```
+
+For another bake directory, append `--out "Field kit"`. Set `BLENDER` to an absolute executable path if needed. The command compares all 21 portable files with a fresh Blender bake, then checks the ZIP in an empty temporary directory before writing it. A stale module, edited asset or failed check stops the handoff. Keep local edits elsewhere; rebuild from source instead of overwriting them.
+
+**Recipient.** Use the same trusted source revision and tools. Get the printed ZIP SHA-256 separately from the producer. Replace `DIGEST` below with its 64 hex characters; do not calculate the expected value from the received ZIP.
+
+```sh
+python3 -B tools/package.py unpack "Ember Flats.zip" "Verified kit" --sha256 DIGEST
+```
+
+Both commands require a new destination. The recipient checks the external digest, file list, ZIP metadata and sorted `SHA256SUMS`, then reruns the five file checks, three route checks and 18 Blender imports on the extracted data. Only the trusted checkout supplies test scripts. Open `Verified kit/out/EmberFlats.glb` after success. To exercise broken handoffs on temporary copies, run `python3 -B tests/package.py` after baking.
+
+The archive contains just the scene, 17 loose GLBs, two palettes, placement manifest, `Route.json`, `UE5.md`, `PROVENANCE.md` and `SHA256SUMS`. Fixed timestamps, paths, permissions and uncompressed ZIP entries give identical bytes for identical inputs. The ZIP is **not encrypted or signed**. Keep it private; do not commit, publish or re-zip it. No working scene, preview, log, executable or local folder name is part of the kit.
+
 ## Scope of verification
 
 The reference build contains **22,500 unique / 26,644 placed triangles**, 1,490,112 bytes in the scene GLB. The GLB is the portable interchange asset; Blender stage, camera and lights are deliberately outside it. Run the tests on the exported files rather than relying on these reference numbers:
@@ -53,4 +73,4 @@ The reference build contains **22,500 unique / 26,644 placed triangles**, 1,490,
 
 ## Provenance
 
-The geometry, colour atlas and emissive atlas are procedurally authored here for Neonstead. Chapter names, placements, Warden costume cues and palette direction come from the supplied project, specifically [Game design](https://github.com/Dawe583/neonstead/blob/38bce3197cc3d3455874d3771653b207ee039c24/docs/GAME_DESIGN.md), [pixel palette](https://github.com/Dawe583/neonstead/blob/38bce3197cc3d3455874d3771653b207ee039c24/src/entities/pixelArt.ts) and [district art](https://github.com/Dawe583/neonstead/blob/38bce3197cc3d3455874d3771653b207ee039c24/src/scenes/buildings.ts). No third-party meshes, fonts, marketplace packs, image services or paid content were included. This note does not add a public licence, change the project’s existing rights or assert legal clearance for distribution.
+See [the source and rights note](PROVENANCE.md), also included in the private art kit.
