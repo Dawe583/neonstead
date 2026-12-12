@@ -37,6 +37,7 @@ import { cloudVisible, waterSparkleSlots } from './effectsMath'
 import { LIGHTING_TICK } from './lightingMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
+import { badgeKinds, drawBearingDial, drawObjectiveBadge, objectivePose } from './wayfinding'
 
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
@@ -154,6 +155,8 @@ export class ColonyScene extends Phaser.Scene {
   private targetRingBack!: Phaser.GameObjects.Image
   private targetRingFront!: Phaser.GameObjects.Image
   private storyRing!: Phaser.GameObjects.Image
+  private objectiveBadge!: Phaser.GameObjects.Image
+  private readonly crewLight: Light = { x: 0, y: 0, radius: 36, color: 0xffc28c, intensity: .82 }
   private lighting!: Lighting
   private cells = new Map<number, Phaser.GameObjects.Image[]>()
   private cullBounds = new WeakMap<Phaser.GameObjects.Image, { left: number; right: number; top: number; bottom: number }>()
@@ -427,6 +430,11 @@ export class ColonyScene extends Phaser.Scene {
     this.targetRingBack = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
     this.targetRingFront = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
     this.storyRing = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
+    for (const kind of badgeKinds) {
+      paint(this, `objective-${kind}`, 18, 16, 9, 11, r => drawObjectiveBadge(r, kind), { outline: false })
+    }
+    const dial = paint(this, 'objective-dial', 16, 16, 8, 8, drawBearingDial, { outline: false })
+    this.objectiveBadge = this.add.image(0, 0, dial).setDepth(9300).setVisible(false)
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
     this.createPixelEffects()
@@ -1412,6 +1420,13 @@ export class ColonyScene extends Phaser.Scene {
     return visible
   }
 
+  private showBadge(key: string, x: number, y: number) {
+    if (this.objectiveBadge.texture.key !== key) {
+      this.objectiveBadge.setTexture(key).setOrigin(.5, key === 'objective-dial' ? .5 : 11 / 16)
+    }
+    this.objectiveBadge.setPosition(Math.round(x), Math.round(y)).setVisible(true)
+  }
+
   private effects(time: number) {
     const camera = this.cameras.main
     const view = camera.worldView
@@ -1422,6 +1437,15 @@ export class ColonyScene extends Phaser.Scene {
     lights.length = 0
     for (const light of this.visibleStaticLights(view, LIGHTING_MARGIN)) lights.push(light)
     for (const light of this.dynamicLights(time)) lights.push(light)
+    const showMarkers = this.activePlay && !playerInputBlocked(this.panelOpen, this.photoMode)
+    const mark = showMarkers ? storyTarget(this.s) : undefined
+    const point = mark && world(mark)
+    if (mark?.type === 'crew' && point) {
+      // Keep the speaker's face visible at night. Reuse the light for the lighting cache.
+      this.crewLight.x = point.x
+      this.crewLight.y = point.y - 10
+      lights.push(this.crewLight)
+    }
     this.lighting.render(camera, hours, lights, time)
     const dark = this.lighting.darkness
     const g = this.fx.clear()
@@ -1547,8 +1571,9 @@ export class ColonyScene extends Phaser.Scene {
       this.particle('pixel', Math.round(p.x + life * 3), Math.round(p.y - 1 - life * 2), .4 * (1 - life), color)
     }
 
-    const moteDriftX = this.motionReduced() ? 0 : time / 1000 * 3.2
-    const moteDriftY = this.motionReduced() ? 0 : time / 1000 * 1.7
+    const still = this.motionReduced()
+    const moteDriftX = still ? 0 : time / 1000 * 3.2
+    const moteDriftY = still ? 0 : time / 1000 * 1.7
     const dustAlpha = .58 * Math.max(0, 1 - dark * 1.25)
     this.motesFx.setVisible(dustAlpha > .025)
     this.motesFx.setAlpha(dustAlpha)
@@ -1582,6 +1607,7 @@ export class ColonyScene extends Phaser.Scene {
     this.targetRingBack.setVisible(false)
     this.targetRingFront.setVisible(false)
     this.storyRing.setVisible(false)
+    this.objectiveBadge.setVisible(false)
     compact(this.sparks, spark => time - spark.birth < spark.life)
     for (const spark of this.sparks) {
       const age = Math.max(0, time - spark.birth)
@@ -1589,42 +1615,50 @@ export class ColonyScene extends Phaser.Scene {
       this.particle('square2', Math.round(spark.x + spark.vx * seconds), Math.round(spark.y + spark.vy * seconds + 36 * seconds ** 2), 1 - age / spark.life, spark.color, true)
     }
     this.finishParticles()
-    if (!this.activePlay || this.panelOpen) return
+    if (!showMarkers) return
+    const pose = objectivePose(time, still)
     if (this.target) {
       const { x, y } = world(this.target)
       const lockedCache = this.target.type === 'site-cache' && !cacheLockOpen(this.s, this.target.id)
       const ring = lockedCache ? 0x9de6e2 : 0xf7d29a
       const center = lockedCache ? 0xd9ffff : 0xfff4e0
       this.targetRingBack.setVisible(true).setPosition(x, y + 5).setTint(0x1d1826).setAlpha(.82).setScale(1.02, .9)
-      this.targetRingFront.setVisible(true).setPosition(x, y + 5).setTint(ring).setAlpha(.72 + .2 * Math.sin(time / 300)).setScale(.9, .8)
+      this.targetRingFront.setVisible(true).setPosition(x, y + 5).setTint(ring).setAlpha(pose.focusAlpha).setScale(.9, .8)
       m.fillStyle(center, .95).fillRect(x - 1, y + 4, 2, 2)
       if (lockedCache) m.fillStyle(0x9de6e2, .88).fillRect(x - 3, y + 2, 1, 1).fillRect(x + 2, y + 2, 1, 1)
     }
-    const mark = storyTarget(this.s)
-    if (mark) {
-      const { x, y } = world(mark)
-      const height = mark.type === 'crew' ? 30 : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66)
+    if (mark && point) {
+      const { x, y } = point
+      const height = mark.type === 'crew' ? 30 : mark.type === 'camp' ? 26 : mark.type === 'salvage' ? 20
+        : mark.type === 'activate' ? (structureTier(this.s, 'relay') === 3 ? 76 : 66)
         : mark.type === 'archive' ? ARCHIVES[mark.id].height + 6 : mark.type === 'ark' ? (mark.id === 'arkManifest' ? 34 : 21) : 18
-      const bounce = Math.round(Math.abs(Math.sin(time / 260)) * 3)
-      const top = y - height - bounce
+      // Only animate the art, not the threshold between world and edge markers.
+      const aim = y - height
       const ratio = camera.zoom / this.layout.scale
-      const arrow = objectiveIndicator(this.layout.objectiveArea, (x - view.left) * ratio, (top - view.top) * ratio)
+      const arrow = objectiveIndicator(this.layout.objectiveArea, (x - view.left) * ratio, (aim - view.top) * ratio)
       if (arrow) {
         const ex = Math.round(view.left + arrow.x / ratio)
         const ey = Math.round(view.top + arrow.y / ratio)
         const { ux, uy } = arrow
-        m.fillStyle(0x1d1826, .9).fillRect(ex - 7, ey - 7, 14, 14)
-        m.fillStyle(0xffd38a, 1).fillTriangle(ex + ux * 5, ey + uy * 5, ex - ux * 3 - uy * 4, ey - uy * 3 + ux * 4,
-          ex - ux * 3 + uy * 4, ey - uy * 3 - ux * 4)
+        this.showBadge('objective-dial', ex, ey)
+        const tipX = ex + ux * 5, tipY = ey + uy * 5
+        const baseX = ex - ux * 3, baseY = ey - uy * 3
+        m.fillStyle(0xffedb5, 1).fillTriangle(tipX, tipY, baseX - uy * 4, baseY + ux * 4, ex - ux, ey - uy)
+        m.fillStyle(0xffaf62, 1).fillTriangle(tipX, tipY, ex - ux, ey - uy, baseX + uy * 4, baseY - ux * 4)
         return
       }
-      m.fillStyle(0x1d1826, 1).fillRect(x - 4, top - 6, 9, 7).fillRect(x - 2, top + 1, 5, 2).fillRect(x - 1, top + 3, 3, 1)
-      m.fillStyle(0xffd38a, 1).fillRect(x - 3, top - 5, 7, 5).fillRect(x - 1, top, 3, 2)
-      m.fillStyle(0xfff4e0, 1).fillRect(x - 3, top - 5, 3, 1)
-      add.fillStyle(0xffd38a, .35).fillRect(x - 5, top - 7, 11, 11)
-      const ring = (time / 1100) % 1
-      this.storyRing.setVisible(true).setPosition(x, y + 3).setTint(0xffd38a).setAlpha(.6 * (1 - ring))
-        .setScale((10 + ring * 14) / 20, (4 + ring * 6) / 10)
+      const top = Math.round(aim) - pose.lift
+      if (mark.type === 'crew' || mark.type === 'camp' || mark.type === 'salvage') {
+        this.showBadge(`objective-${mark.type}`, x, top)
+      } else {
+        m.fillStyle(0x1d1826, 1).fillRect(x - 4, top - 6, 9, 7).fillRect(x - 2, top + 1, 5, 2).fillRect(x - 1, top + 3, 3, 1)
+        m.fillStyle(0xffd38a, 1).fillRect(x - 3, top - 5, 7, 5).fillRect(x - 1, top, 3, 2)
+        m.fillStyle(0xfff4e0, 1).fillRect(x - 3, top - 5, 3, 1)
+        add.fillStyle(0xffd38a, .35).fillRect(x - 5, top - 7, 11, 11)
+      }
+      if (this.target?.x === mark.x && this.target.y === mark.y) return
+      this.storyRing.setVisible(true).setPosition(x, y + 3).setTint(0xffd38a).setAlpha(pose.ringAlpha)
+        .setScale(pose.ringScale, .85 * pose.ringScale)
     }
   }
 }
