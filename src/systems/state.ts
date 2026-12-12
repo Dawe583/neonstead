@@ -706,6 +706,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['wardsmith', 'Kael tells how the wardsmith poured only at dusk because metal remembers the hour it was born, and how the shore crews swore they could tell a dawn-poured nail from a dusk-poured one by the ring. The anvil never once rang for free, he says, and nothing it made ever once broke.'],
   ['stormcount', 'Lyra tells how the storm-counters never once wrote down a number they had not stood inside, and how the pillar\'s hundred years of tally bands are the only honest history of the desert that exists. A count, she says, is a map of time—and this one was drawn in weather, not ink.'],
   ['emberward', 'Jax tells how the caravan masters cursed the toll stone for a hundred years and paid it anyway, because the crews who paid learned to read the dust and the crews who did not are still out there somewhere, uninsured. The stone, he says, was the cheapest weather teacher the desert ever had.'],
+  ['glassmirage', 'Lyra unrolls no map at all tonight—she just points at the heat-shimmer on the horizon. The glass out there, she says, holds every sky it ever reflected: a hundred years of weather, layered. The first cartographers did not need instruments. They needed somewhere that remembered.'],
+  ['waystationnine', 'Mira tells the one about the ninth stationkeeper, who stocked the locker for forty years against storms that came maybe nine times, and wrote in the clock card that the loneliness was the easy part—the hard part was never once being tempted to open the stores on a clear night, for a friend.'],
   ['pilgrimcache', 'Lyra tells how the first charts were walked, not drawn—that the walkers measured the frontier in foot-aches and counted distance in water gourds, and how every map since is just their walking written down. The empty-hands vow, she says, was not poverty. It was the only way to feel the road honestly.'],
 
 
@@ -1317,6 +1319,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'wardsmith' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'stormcount' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'emberward' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'glassmirage' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'pilgrimcache' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'wrecklight' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'scalehouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
@@ -1529,6 +1532,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (a.id === 'mira') {
         const furnace = (settler as { furnaceReaction?: string }).furnaceReaction
         if (furnace && s.sites.glasswright === 'recovered') lines.push(furnace)
+        const station = (settler as { stationReaction?: string }).stationReaction
+        if (station && s.sites.waystationnine === 'recovered') lines.push(station)
       }
       if (a.id === 'tobin') {
         const anvil = (settler as { anvilReaction?: string }).anvilReaction
@@ -1621,6 +1626,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.wardsmith === 'recovered') lines.push('Dusk hour, forge price, family wire—three proofs before the anvil rings. People think craft is skill. The wardsmith knew better: craft is refusing to pour when the hour is wrong, even when nobody is watching. Especially then.')
         if (a.id === 'lyra' && s.sites.stormcount === 'recovered') lines.push('A hundred years of tally bands, and not one number written down that the counter did not stand inside. That is the only kind of data I have ever trusted. The pillar is a map of time, drawn in weather.')
         if (a.id === 'jax' && s.sites.emberward === 'recovered') lines.push('Insurance that only ever paid out in education—I have rigged through enough storms to know that is the only kind worth buying. The stone never once paid a claim, because nobody who paid the premium ever needed one. That is not a racket. That is craft.')
+        if (a.id === 'lyra' && s.sites.glassmirage === 'recovered') lines.push('Every sky that crater ever held is still in the glass, layered a hundred years deep. It is the only weather archive on the frontier and nobody built it—it just remembered. I have started checking my forecasts against it. The glass is more honest than my instruments.')
         if (a.id === 'lyra' && s.sites.pilgrimcache === 'recovered') lines.push('I charted this frontier with a pack full of instruments and I thought that made me thorough. The walkers did it with empty hands and they missed nothing. The vow stone is right: the walking was the wealth. Everything I carry is just footnotes.')
         if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
         if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')

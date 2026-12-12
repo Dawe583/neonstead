@@ -2864,6 +2864,10 @@ describe('Campfire story evenings', () => {
     const beforeLyra4 = s.crew.lyra
     interact(s, { type: 'site-cache', id: 'pilgrimcache' })
     expect(s.crew.lyra).toBe(beforeLyra4 + 55)
+    s.sites.glassmirage = 'charted'
+    const beforeLyra5 = s.crew.lyra
+    interact(s, { type: 'site-cache', id: 'glassmirage' })
+    expect(s.crew.lyra).toBe(beforeLyra5 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2
