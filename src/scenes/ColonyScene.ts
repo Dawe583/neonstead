@@ -29,8 +29,8 @@ import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
 import { ObjectLayer, drawScenery } from './art'
 import type { Light } from './art'
 import { atlasScenery } from './atlas'
-import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
-import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
+import { drawArk, drawSite } from './expeditionArt'
+import { SHORELINE_CELL, castShadows, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting, LIGHTING_MARGIN } from './lighting'
 import { cloudVisible, waterSparkleSlots } from './effectsMath'
@@ -99,10 +99,7 @@ export class ColonyScene extends Phaser.Scene {
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
   private settlers = {} as Record<SettlerId, Phaser.GameObjects.Image>
   private objects!: ObjectLayer
-  private expedition!: Phaser.GameObjects.Graphics
-  private expeditionBaked: Phaser.GameObjects.RenderTexture[] = []
-  private expeditionBakeKey = ''
-  private records!: Phaser.GameObjects.Graphics
+  private siteArt = new Map<keyof State['sites'], { texture: Phaser.Textures.CanvasTexture; stage?: string }>()
   private ark!: Phaser.GameObjects.Graphics
   private arkBaked?: Phaser.GameObjects.RenderTexture
   private fx!: Phaser.GameObjects.Graphics
@@ -205,14 +202,17 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.image('roof-relay', 'assets/relay.png')
     for (const effect of PIXEL_EFFECTS) {
       this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
     }
   }
 
   create() {
-    for (const part of drawGround(this)) this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10)
+    const ground = drawGround(this)
+    for (const part of ground) this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10)
     const scenery = drawScenery(this, this.sceneLights)
+    castShadows(ground, scenery)
     atlasScenery(this, scenery)
     for (const image of scenery) {
       const key = Math.floor(image.x / CULL) + Math.floor(image.y / CULL) * 64
@@ -241,10 +241,7 @@ export class ColonyScene extends Phaser.Scene {
         else this.sceneLightCells.set(key, [light])
       }
     }
-    this.expedition = this.add.graphics().setDepth(-5)
-    drawExpedition(this.expedition)
     this.objects = new ObjectLayer(this)
-    this.records = this.add.graphics().setDepth(-4)
     this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
     makeActors(this)
     for (const id of crewOrder) {
@@ -436,6 +433,7 @@ export class ColonyScene extends Phaser.Scene {
     this.lighting = new Lighting(this, this.exterior)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
+    this.cameras.main.setVisible(false)
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
@@ -527,6 +525,7 @@ export class ColonyScene extends Phaser.Scene {
     this.cancelRoomFade?.()
     this.transitioning = false
     this.s = s
+    this.cameras.main.setVisible(true)
     this.started = true
     this.activePlay = true
     this.lastXp = s.xp
@@ -701,7 +700,6 @@ export class ColonyScene extends Phaser.Scene {
     this.syncPixelEffects()
     this.objects.sync(this.s)
     this.syncCaravan()
-    drawFieldRecords(this.records, this.s)
     this.bakeExpeditionArt()
     drawArk(this.ark, this.s)
     this.bakeArk()
@@ -835,25 +833,18 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private bakeExpeditionArt() {
-    const key = Object.values(this.s.sites).join(',')
-    if (this.expeditionBaked.length && this.expeditionBakeKey === key) return
-    this.expeditionBakeKey = key
-    if (!this.expeditionBaked.length) {
-      for (const id of siteIds) {
+    for (const id of siteIds) {
+      const stage = this.s.sites[id]
+      const entry = this.siteArt.get(id)
+      if (entry && entry.stage === stage) continue
+      const texture = entry?.texture ?? this.textures.createCanvas('site-' + id, 200, 170)!
+      drawSite(texture.getContext(), id, this.s)
+      texture.refresh()
+      if (!entry) {
         const anchor = world(SITES[id])
-        const baked = this.add.renderTexture(anchor.x - 100, anchor.y - 70, 200, 170).setOrigin(0).setDepth(-4)
-        this.exterior.add(baked)
-        this.expeditionBaked.push(baked)
+        this.exterior.add(this.add.image(anchor.x - 100, anchor.y - 70, texture).setOrigin(0).setDepth(-4))
       }
-      this.expedition.setVisible(false)
-      this.records.setVisible(false)
-    }
-    for (const [i, id] of siteIds.entries()) {
-      const anchor = world(SITES[id])
-      const baked = this.expeditionBaked[i]
-      baked.clear()
-      baked.draw(this.expedition, 100 - anchor.x, 70 - anchor.y)
-      baked.draw(this.records, 100 - anchor.x, 70 - anchor.y)
+      this.siteArt.set(id, { texture, stage })
     }
   }
 

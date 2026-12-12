@@ -125,6 +125,22 @@ function room(r: Ink, id: InteriorId) {
     rug(r, 94, 77, 70, 69, 0x825f68, 0xc2947c)
     for (let x = 20; x < 235; x += 13) r(brass, x, 152, 7, 1, .7)
   }
+  // Split pools of light follow the window mullions across the floor.
+  for (let j = 0; j < 52; j++) {
+    const fade = (52 - j) / 52
+    for (const x of [20, 103, 187]) {
+      const left = x + Math.floor(j / 4)
+      const glow = (j === 19 || j === 20 ? .04 : .21) * fade
+      r(ivory, left, 45 + j, 20, 1, glow)
+      r(ivory, left + 23, 45 + j, 20, 1, glow)
+    }
+  }
+  for (let edge = 0; edge < 10; edge++) {
+    const alpha = .33 - edge * .03
+    r(dark, 14 + edge, 45, 1, h - 53, alpha)
+    r(dark, w - 15 - edge, 45, 1, h - 53, alpha)
+    r(dark, 14, h - 9 - edge, w - 28, 1, alpha)
+  }
   const x = ROOM_EXIT.x
   r(dark, 10, h - 8, w - 20, 5)
   r(trim, 10, h - 8, x - 26, 2)

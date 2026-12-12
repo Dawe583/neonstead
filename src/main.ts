@@ -48,8 +48,22 @@ const qualityCap = async () => {
 }
 const qualityPin = await qualityCap()
 
+// Software WebGL spends seconds uploading the procedural textures. Canvas
+// uses their existing bitmaps directly on machines without GPU acceleration.
+function renderer() {
+  const preferred = new URLSearchParams(location.search).get('renderer')
+  if (preferred === 'webgl') return Phaser.WEBGL
+  if (preferred === 'canvas') return Phaser.CANVAS
+  const gl = document.createElement('canvas').getContext('webgl')
+  if (!gl) return Phaser.CANVAS
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ''
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return /swiftshader|llvmpipe|softpipe/i.test(name) ? Phaser.CANVAS : Phaser.AUTO
+}
+
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: renderer(),
   parent: 'app',
   ...VIEW,
   scale: { mode: Phaser.Scale.NONE },
@@ -141,6 +155,8 @@ const watchPixelRatio = () => {
 }
 watchPixelRatio()
 fitToWindow()
-void document.fonts.ready.then(() => ui.refresh())
+// Canvas text alone does not reliably trigger loading before fonts.ready.
+void document.fonts.load('400 54px "Press Start 2P"', 'NEONSTEAD')
+  .then(() => ui.refresh(), () => ui.refresh())
 
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('perf')) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }

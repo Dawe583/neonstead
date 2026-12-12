@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { CHARACTER_PALETTES, PixelCanvas } from './pixelArt'
+import { CHARACTER_PALETTES, PixelCanvas, mixRgba } from './pixelArt'
 import type { ActorId, CharacterPalette } from './pixelArt'
 
 export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const
@@ -591,6 +591,17 @@ export function renderActorSprite(id: ActorId, direction: Direction, frame: numb
     drawLegsSide(buf, id, pal, direction, pose)
     drawTorsoSide(buf, id, pal, direction, pose)
     drawHeadSide(buf, id, pal, direction, pose.bob, pose.breathe)
+  }
+
+  // Keep the rim inside the animated silhouette so all poses retain their outline.
+  for (let y = 0; y < SPRITE_HEIGHT; y++) for (let x = 0; x < SPRITE_WIDTH; x++) {
+    const pixel = buf.get(x, y)
+    if (pixel[3] !== 255) continue
+    if (!buf.get(x, y - 1)[3] || !buf.get(x - 1, y)[3]) {
+      buf.px(x, y, mixRgba(pixel, [255, 222, 164, 255], .28))
+    } else if (!buf.get(x + 1, y)[3]) {
+      buf.px(x, y, mixRgba(pixel, [114, 204, 223, 255], .26))
+    }
   }
 
   // Selective colored outline around the character silhouette

@@ -44,7 +44,10 @@ function bloomAtlasTexture(scene: Phaser.Scene) {
   const sizes: number[] = []
   for (let size = 24; size <= 112; size += 4) sizes.push(size)
   const width = sizes.reduce((total, size) => total + size, 0)
-  const texture = scene.textures.createCanvas('light-bloom-atlas', width, 112)!
+  // Canvas blitters ignore per-bob tint. Precolour rows only on this renderer.
+  const palette = scene.game.renderer.type === Phaser.CANVAS
+    ? ['#ffb468', '#6cead6', '#bc96ff', '#ff84b0'] : []
+  const texture = scene.textures.createCanvas('light-bloom-atlas', width, 112 * (1 + palette.length))!
   const ctx = texture.getContext()
   ctx.imageSmoothingEnabled = true
   let x = 0
@@ -52,6 +55,19 @@ function bloomAtlasTexture(scene: Phaser.Scene) {
     ctx.drawImage(source, 0, 0, source.width, source.height, x, 0, size, size)
     texture.add(String(size), 0, x, 0, size, size)
     x += size
+  }
+  for (const [index, color] of palette.entries()) {
+    const y = 112 * (index + 1)
+    ctx.drawImage(ctx.canvas, 0, 0, width, 112, 0, y, width, 112)
+    ctx.globalCompositeOperation = 'source-atop'
+    ctx.fillStyle = color
+    ctx.fillRect(0, y, width, 112)
+    ctx.globalCompositeOperation = 'source-over'
+    x = 0
+    for (const size of sizes) {
+      texture.add(size + '-' + index, 0, x, y, size, size)
+      x += size
+    }
   }
   texture.refresh()
 }
@@ -212,7 +228,11 @@ export class Lighting {
             bob = this.bloomFx.create(0, 0, String(size), false)
             this.bloomBobs.push(bob)
           }
-          bob.setFrame(String(size))
+          if (this.scene.game.renderer.type === Phaser.CANVAS) {
+            const red = light.color >> 16, green = light.color >> 8 & 255, blue = light.color & 255
+            const hue = blue < red && green >= blue ? 0 : green >= red ? 1 : blue > red ? 2 : 3
+            bob.setFrame(size + '-' + hue)
+          } else bob.setFrame(String(size))
           bob.setPosition(Math.round(light.x - size / 2), Math.round(light.y - size / 2))
           bob.alpha = alpha
           bob.tint = light.color

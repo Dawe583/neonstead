@@ -58,7 +58,21 @@ function addOutline(ctx: CanvasRenderingContext2D, w: number, h: number, color: 
   const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 170
   const marks: number[] = []
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (d[(y * w + x) * 4 + 3] > 0) continue
+    const offset = (y * w + x) * 4
+    if (solid(x, y)) {
+      // Bake a warm key and violet bounce into exposed edges before outlining.
+      const sun = !solid(x, y - 1) && !solid(x - 1, y)
+      const rim = !solid(x - 1, y) || !solid(x, y - 1)
+      if (rim || !solid(x + 1, y)) {
+        const rgb = d[offset] << 16 | d[offset + 1] << 8 | d[offset + 2]
+        const lit = mix(rgb, rim ? 0xffd69a : 0x645396, sun ? .34 : rim ? .16 : .19)
+        d[offset] = lit >> 16
+        d[offset + 1] = lit >> 8 & 255
+        d[offset + 2] = lit & 255
+      }
+      continue
+    }
+    if (d[offset + 3] > 0) continue
     if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) marks.push(y * w + x)
   }
   for (const i of marks) {

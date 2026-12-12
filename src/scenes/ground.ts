@@ -11,7 +11,7 @@ const H = HEIGHT * TILE
 
 type Palette = { base: number[]; dark: number; light: number; detail: number[] }
 export const PALETTES: Record<Zone, Palette> = {
-  flats: { base: [0x664751, 0x73515a, 0x805c61, 0x8d6767, 0x9b746d], dark: 0x4f3742, light: 0xb98a77, detail: [0xc9946a, 0xa8775a, 0xe9a585, 0x5a414c] },
+  flats: { base: [0x503b51, 0x6f4757, 0x8d5660, 0xa86862, 0xc48167], dark: 0x4f3742, light: 0xb98a77, detail: [0xc9946a, 0xa8775a, 0xe9a585, 0x5a414c] },
   ruins: { base: [0x3c3851, 0x45405c, 0x4f4967, 0x585272, 0x645e80], dark: 0x2d2a40, light: 0x7d77a0, detail: [0x5d7f69, 0x7aa07e, 0xd37cb0, 0x353147] },
   dunes: { base: [0x7f5246, 0x8e5d4c, 0x9c6952, 0xab7559, 0xbb8461], dark: 0x6a443d, light: 0xd9a271, detail: [0xd1935e, 0xe5b47e, 0x6e8a74, 0x5e3d3a] },
   canopy: { base: [0x203d3a, 0x264741, 0x2c5148, 0x335b4f, 0x3c6757], dark: 0x182f2e, light: 0x5a8f6c, detail: [0x4f8c62, 0x6fb377, 0x9ff2cf, 0xd38fe0] },
@@ -20,7 +20,7 @@ export const PALETTES: Record<Zone, Palette> = {
 }
 
 const SAND = [0x8f8478, 0xa39581, 0xb6a68c, 0xc7b797]
-const WATER = [0x48a3a6, 0x3a889a, 0x2f6e89, 0x285a7b, 0x214669]
+const WATER = [0x54c5b6, 0x329bad, 0x266d92, 0x254e80, 0x213765]
 
 export type Shore = { x: number; y: number }
 export const SHORELINE_CELL = 64
@@ -69,6 +69,8 @@ function busy(tx: number, ty: number) {
 }
 
 function tuft(r: Ink, x: number, y: number, colors: number[], blades: number, tall: number) {
+  r(0x291e34, x - 1, y + 1, blades + 1, 1, .32)
+  r(colors[1], x - (blades >> 1) - 1, y - tall + 1, 1, 1)
   for (let b = 0; b < blades; b++) {
     const h = tall - (b % 2) - (b === 0 ? 1 : 0)
     const bx = x + b - (blades >> 1)
@@ -79,7 +81,9 @@ function tuft(r: Ink, x: number, y: number, colors: number[], blades: number, ta
 
 function details(r: Ink, tx: number, ty: number, z: Zone) {
   const p = PALETTES[z]
-  const count = 2 + Math.floor(hash(tx, ty, 41) * (z === 'canopy' ? 7 : 5))
+  // Group vegetation into patches and leave bare ground between them.
+  const cover = valueNoise(tx / 4, ty / 3, 104)
+  const count = Math.floor(hash(tx, ty, 41) + cover ** 2 * (z === 'canopy' ? 15 : 9))
   const free = !busy(tx, ty)
   for (let k = 0; k < count; k++) {
     const x = tx * TILE + 2 + Math.floor(hash(tx, ty, 50 + k) * 12)
@@ -124,10 +128,12 @@ function beachDetail(r: Ink, x: number, y: number, n: number) {
 
 export function drawGround(scene: Phaser.Scene) {
   const tiles = new Array<string>(WIDTH * HEIGHT)
+  const lanes = new Array<ReturnType<typeof laneAt>>(WIDTH * HEIGHT)
   const zones = new Array<Zone>(WIDTH * HEIGHT)
   for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
     tiles[y * WIDTH + x] = terrain(x, y)
     zones[y * WIDTH + x] = zoneAt(x, y)
+    if (tiles[y * WIDTH + x] === 'road') lanes[y * WIDTH + x] = laneAt(x, y)
   }
   const at = (x: number, y: number) => tiles[Math.max(0, Math.min(HEIGHT - 1, y)) * WIDTH + Math.max(0, Math.min(WIDTH - 1, x))]
   const water = new Uint8Array(W * H)
@@ -186,7 +192,7 @@ export function drawGround(scene: Phaser.Scene) {
       const z = t === 'road' ? zones[ty * WIDTH + tx] : zones[zy * WIDTH + zx]
       const p = PALETTES[z]
       const n = valueNoise(px / 38, py / 38, 1) * .58 + valueNoise(px / 11, py / 11, 2) * .3 + valueNoise(px / 3.5, py / 3.5, 3) * .12
-      const idx = Math.max(0, Math.min(4, Math.floor(n * 6.2 - .9 + dither - .5)))
+      const idx = Math.max(0, Math.min(4, Math.floor(n * 6.8 - .9 + (dither - .5) * .44)))
       color = p.base[idx]
       if (z === 'dunes') {
         const ripple = Math.sin(px * .19 + py * .62 + valueNoise(px / 30, py / 30, 4) * 7)
@@ -207,6 +213,14 @@ export function drawGround(scene: Phaser.Scene) {
         color = shore < 5 ? mix(SAND[0], 0x5e6b72, .35) : SAND[3 - s]
         if (shore > 15 && dither > .5) color = mix(color, p.base[2], .5)
       }
+      if (shore >= 22 && t === 'ground') {
+        // Shallow strata on exposed soil. Break contours where the soil is rough.
+        const band = n * 8 % 1
+        if (z === 'flats' || z === 'strand') {
+          if (band < .08 && dither > .25) color = mix(color, p.light, .32)
+          if (band > .91 && dither < .7) color = mix(color, p.dark, .25)
+        }
+      }
       if (t === 'road') {
         const lx = px & 15
         const ly = py & 15
@@ -223,11 +237,13 @@ export function drawGround(scene: Phaser.Scene) {
         else if ((down && ly === 14) || (right && lx === 14)) color = 0x8a7880
         if ((up || down) && (ly === (up ? 0 : 15)) && px % 48 < 2) color = 0x7fe6d0
         if ((left || right) && (lx === (left ? 0 : 15)) && py % 48 < 2) color = 0x7fe6d0
-        const lane = laneAt(tx, ty)
+        if ((up && ly === 2) || (left && lx === 2)) color = mix(color, 0x161324, .44)
+        if ((down && ly === 13) || (right && lx === 13)) color = mix(color, p.light, .22)
+        const lane = lanes[ty * WIDTH + tx]
         if (lane === 'h' && (ly === 7 || ly === 8) && px % 16 < 8) color = mix(color, 0xe5ad62, ly === 7 ? .85 : .55)
         if (lane === 'v' && (lx === 7 || lx === 8) && py % 16 < 8) color = mix(color, 0xe5ad62, lx === 7 ? .85 : .55)
         if (lane === 'cross' && (lx + ly) % 4 === 0 && lx > 2 && lx < 13 && ly > 2 && ly < 13) color = mix(color, 0xe5ad62, .35)
-        if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, p.base[2], .7)
+        if ((left || up || right || down) && hash(px, py, 18) < .036) color = mix(color, p.base[2], .7)
       }
     }
     const li = (ly * part.cw + lx) * 4
@@ -285,7 +301,17 @@ export function drawGround(scene: Phaser.Scene) {
   }
 
   }
-  for (const part of parts) paintOverlays(canvasInk(part.ctx, -part.x0, -part.y0))
+  // Route each detail to its own chunk, including strokes across seams.
+  const inks = parts.map(part => canvasInk(part.ctx, -part.x0, -part.y0))
+  paintOverlays((color, x, y, w, h, alpha) => {
+    const bottom = Math.min(rows - 1, (y + h - 1) >> CHUNK_SHIFT)
+    const right = Math.min(cols - 1, (x + w - 1) >> CHUNK_SHIFT)
+    for (let row = Math.max(0, y >> CHUNK_SHIFT); row <= bottom; row++) {
+      for (let col = Math.max(0, x >> CHUNK_SHIFT); col <= right; col++) {
+        inks[row * cols + col](color, x, y, w, h, alpha)
+      }
+    }
+  })
 
   shorelineCells.clear()
   for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 2) {
@@ -297,9 +323,39 @@ export function drawGround(scene: Phaser.Scene) {
     if (cell) cell.push(point)
     else shorelineCells.set(key, [point])
   }
-  for (const part of parts) part.texture.refresh()
   return parts
 }
 
 export const isWaterPixel = (x: number, y: number) =>
   x >= 0 && y >= 0 && x < W && y < H && waterMask[(y | 0) * W + (x | 0)] === 1
+
+// Project the actual alpha silhouettes onto the ground once, before atlas
+// packing. A shared mask keeps the cost independent of the frame rate.
+export function castShadows(parts: ReturnType<typeof drawGround>, scenery: Phaser.GameObjects.Image[]) {
+  const mask = document.createElement('canvas')
+  mask.width = Math.max(...parts.map(p => p.cw))
+  mask.height = Math.max(...parts.map(p => p.ch))
+  const ctx = mask.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingEnabled = false
+  for (const part of parts) {
+    ctx.clearRect(0, 0, mask.width, mask.height)
+    for (const image of scenery) {
+      const w = image.width, h = image.height
+      if (h < 28) continue
+      const x = image.x - part.x0
+      const y = image.y - part.y0
+      if (x + w + h < 0 || y + h < 0 || x - w > part.cw || y - h > part.ch) continue
+      const source = image.texture.getSourceImage() as HTMLCanvasElement
+      const building = image.texture.key.startsWith('block-')
+      ctx.setTransform(1, 0, building ? -.42 : -.62, -.28, x, y)
+      ctx.drawImage(source, -image.originX * w, -image.originY * h)
+    }
+    ctx.resetTransform()
+    ctx.globalCompositeOperation = 'source-in'
+    ctx.fillStyle = 'rgba(23, 16, 48, .34)'
+    ctx.fillRect(0, 0, mask.width, mask.height)
+    ctx.globalCompositeOperation = 'source-over'
+    part.ctx.drawImage(mask, 0, 0)
+    part.texture.refresh()
+  }
+}

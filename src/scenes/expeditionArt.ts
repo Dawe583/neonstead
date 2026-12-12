@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import { SITES, siteIds } from '../data/expedition'
+import { canvasInk } from './pixels'
+import { SITES } from '../data/expedition'
 import type { SiteId } from '../data/expedition'
 import { ARK, ARK_PROJECTS, ARK_STATIONS, arkProjectOrder } from '../data/story'
 import { arkReflectionUnlocked, world } from '../systems/state'
@@ -2611,39 +2612,39 @@ function hidingPlace(r: Ink, id: SiteId) {
   }
 }
 
-export function drawExpedition(g: Phaser.GameObjects.Graphics) {
-  for (const id of siteIds) {
-    const r = ink(g, world(SITES[id]))
-    r(dark, -58, -15, 116, 24, .38)
-    r(dark, -52, 9, 104, 4, .25)
-    paint[id](r)
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 5; i++) r(accents[id], side * (18 + i * 6) - 2, 18, 4, 1, .52)
-    }
-    hidingPlace(ink(g, world(SITES[id].cache)), id)
+// Paint one local texture per site. Replaying a world-sized Graphics list into
+// every target submitted the same geometry once per expedition on WebGL.
+export function drawSite(ctx: CanvasRenderingContext2D, id: SiteId, s: State) {
+  const site = SITES[id]
+  const at = (point: { x: number; y: number }) => {
+    const origin = world(site)
+    const p = world(point)
+    return canvasInk(ctx, 100 + p.x - origin.x, 70 + p.y - origin.y)
   }
-}
-
-export function drawFieldRecords(g: Phaser.GameObjects.Graphics, s: State) {
-  g.clear()
-  for (const id of siteIds) {
-    const site = SITES[id]
-    const r = ink(g, world(site.log))
-    r(dark, -9, -13, 18, 17)
-    r(0x85717c, -8, -14, 16, 3)
-    r(0x544b60, -7, -10, 14, 12)
-    r(accents[id], -6, -9, 12, 5)
-    r(s.sites[id] ? teal : ivory, -4, -8, 8, 1)
-    r(0x363747, -4, -6, 5, 1)
-    r(0x9e8586, -5, -2, 10, 1)
-    const cache = ink(g, world(site.cache))
-    cache(dark, -8, 1, 17, 4, .55)
-    cache(0x4a444f, -7, -4, 15, 8)
-    cache(0x766367, -6, -5, 13, 4)
-    if (s.sites[id]) cache(0x957e7a, -4, -4, 8, 1)
-    if (s.sites[id] === 'charted') cache(accents[id], -1, -1, 3, 2)
-    if (s.sites[id] === 'recovered') cache(dark, -5, -3, 11, 4)
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  const r = at(site)
+  r(dark, -58, -15, 116, 24, .38)
+  r(dark, -52, 9, 104, 4, .25)
+  paint[id](r)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) r(accents[id], side * (18 + i * 6) - 2, 18, 4, 1, .52)
   }
+  hidingPlace(at(site.cache), id)
+  const log = at(site.log)
+  log(dark, -9, -13, 18, 17)
+  log(0x85717c, -8, -14, 16, 3)
+  log(0x544b60, -7, -10, 14, 12)
+  log(accents[id], -6, -9, 12, 5)
+  log(s.sites[id] ? teal : ivory, -4, -8, 8, 1)
+  log(0x363747, -4, -6, 5, 1)
+  log(0x9e8586, -5, -2, 10, 1)
+  const cache = at(site.cache)
+  cache(dark, -8, 1, 17, 4, .55)
+  cache(0x4a444f, -7, -4, 15, 8)
+  cache(0x766367, -6, -5, 13, 4)
+  if (s.sites[id]) cache(0x957e7a, -4, -4, 8, 1)
+  if (s.sites[id] === 'charted') cache(accents[id], -1, -1, 3, 2)
+  if (s.sites[id] === 'recovered') cache(dark, -5, -3, 11, 4)
 }
 
 export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {

@@ -1,3 +1,4 @@
+import { dusk } from './dusk'
 import Phaser from 'phaser'
 import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { CrewId, Item, Structure } from '../data/colony'
@@ -66,6 +67,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private cellSize = 16
   private drawnRegions: Bounds[] = []
   private vignetteRegions: Bounds[] = []
+  private panorama?: HTMLCanvasElement
+  private canvasHud?: Phaser.GameObjects.Image
   private mesh!: Phaser.GameObjects.Mesh
   private playerMarker!: Phaser.GameObjects.Image
   private playerMarkerMap?: { x: number; y: number; scale: number }
@@ -144,9 +147,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
     this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
-    this.mesh = this.add.mesh(0, 0, this.texture)
-    this.mesh.hideCCW = false
-    this.mesh.setVisible(false)
+    if (this.game.renderer.type === Phaser.CANVAS) {
+      this.canvasHud = this.add.image(0, 0, this.texture).setOrigin(0)
+    } else {
+      this.mesh = this.add.mesh(0, 0, this.texture)
+      this.mesh.hideCCW = false
+      this.mesh.setVisible(false)
+    }
     this.messageText = this.add.text(0, 0, '', {
       fontFamily: bodyFont,
       fontSize: '14px',
@@ -171,6 +178,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     markerDiamond('#dffef3', .72)
     markerTexture.refresh()
     this.playerMarker = this.add.image(0, 0, markerTexture).setOrigin(.5).setVisible(false)
+    this.sparks = this.add.graphics()
     this.ctx = this.texture.getContext()
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
@@ -241,12 +249,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return shown + '░'.repeat(Math.min(1, text.length - count))
   }
 
-  private lastAnimPaint = 0
+  private sparks!: Phaser.GameObjects.Graphics
 
   update(time: number) {
-    if (this.overlay === 'title' && !this.motionReduced() && time - this.lastAnimPaint > 40) {
-      this.lastAnimPaint = time
-      this.paint()
+    // Keep the title texture on the GPU. Only the small sparks move.
+    this.sparks.clear()
+    if (this.overlay === 'title' && !this.motionReduced()) {
+      this.embers(this.layout.w, this.layout.h)
     }
     const msg = this.fieldMessage
     if (!msg || this.motionReduced()) return
@@ -293,6 +302,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private rebuildCells() {
     if (!this.texture || !this.layout) return
+    if (this.canvasHud) {
+      this.canvasHud.setTexture(this.texture.key).setDisplaySize(this.scale.width, this.scale.height)
+      this.hudCoverage = 1
+      return
+    }
     this.cells = []
     this.occupancyKey = ''
     const size = this.cellSize
@@ -494,9 +508,32 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     if (this.overlay) {
       this.controls = []
-      this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
-      this.embers(w, h)
-      this.modal(this.state, this.overlay)
+      if (this.overlay === 'title') {
+        this.panorama ??= dusk()
+        const scale = Math.max(w / 480, h / 270)
+        this.ctx.save()
+        this.ctx.imageSmoothingEnabled = false
+        this.ctx.drawImage(this.panorama, (w - scale * 480) * .81, (h - scale * 270) * .45, scale * 480, scale * 270)
+        const shade = this.ctx.createLinearGradient(0, 0, w * .68, 0)
+        shade.addColorStop(0, '#100f23db')
+        shade.addColorStop(1, '#100f2300')
+        this.ctx.fillStyle = shade
+        this.ctx.fillRect(0, 0, w, h)
+        this.ctx.restore()
+      } else this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
+      if (this.overlay === 'title') {
+        const zoom = Math.min(w / 1160, h / 710)
+        this.ctx.save()
+        this.ctx.scale(zoom, zoom)
+        this.modal(this.state, this.overlay, zoom)
+        this.ctx.restore()
+        for (const { box } of this.controls) {
+          box.x *= zoom
+          box.y *= zoom
+          box.w *= zoom
+          box.h *= zoom
+        }
+      } else this.modal(this.state, this.overlay)
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.updateCellVisibility()
@@ -509,7 +546,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private embers(w: number, h: number) {
     if (this.motionReduced()) return
     const t = this.time.now / 1000
-    const { ctx } = this
+    const scale = this.layout.scale
     for (let i = 0; i < 42; i++) {
       const seed = (i * 2654435761 % 977) / 977
       const seed2 = (i * 40503 % 691) / 691
@@ -518,12 +555,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const y = h - ((t * speed + seed * h * 3) % (h + 60)) + 30
       const fade = Math.min(1, Math.min(y / 90, (h - y) / 130 + .2))
       const warm = i % 3
-      ctx.fillStyle = warm === 0 ? '#ffc890' : warm === 1 ? '#aeeed4' : '#d7b3eb'
-      ctx.globalAlpha = Math.max(0, .14 + .3 * seed2) * Math.max(0, fade)
-      const size = seed > .8 ? 2.4 : 1.5
-      ctx.fillRect(x, y, size, size)
+      const color = warm === 0 ? 0xffc890 : warm === 1 ? 0xaeeed4 : 0xd7b3eb
+      const size = Math.max(1, Math.round((seed > .8 ? 2.4 : 1.5) * scale))
+      this.sparks.fillStyle(color, (.14 + .3 * seed2) * Math.max(0, fade))
+        .fillRect(Math.round(x * scale), Math.round(y * scale), size, size)
     }
-    ctx.globalAlpha = 1
   }
 
   private rect({ x, y, w, h }: Bounds, color: string) {
@@ -642,12 +678,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.save()
     this.chamferPath(inner, Math.max(1, cut - 1))
     this.ctx.clip()
-    this.ctx.fillStyle = '#2d2839'
-    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .38))
-    this.ctx.fillStyle = '#251f31'
-    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .38), w - 2, Math.floor(h * .34))
-    this.ctx.fillStyle = '#1b1827'
-    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .72), w - 2, h)
+    const enamel = this.ctx.createLinearGradient(x, y, x + w * .18, y + h)
+    enamel.addColorStop(0, '#393046')
+    enamel.addColorStop(.42, '#232337')
+    enamel.addColorStop(1, '#141524')
+    this.ctx.fillStyle = enamel
+    this.ctx.fillRect(x, y, w, h)
     this.ctx.fillStyle = this.pattern('rgba(255, 235, 205, .065)')
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
     this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .16)', true)
@@ -1108,12 +1144,17 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
   }
 
-  private modal(s: State, overlay: Overlay) {
-    const { w, h } = this.layout
+  private modal(s: State, overlay: Overlay, zoom = 1) {
+    const w = this.layout.w / zoom, h = this.layout.h / zoom
     const dossier = overlay === 'skills' || overlay === 'plans' || overlay === 'journal'
     const wide = dossier ? 672 : overlay === 'saves' ? 640 : 500
     const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 470 : 424) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
-    const x = (w - wide) / 2, y = (h - height) / 2
+    const x = overlay === 'title' ? Math.round(w * .084) : (w - wide) / 2
+    const y = (h - height) / 2 + (overlay === 'title' ? 45 : 0)
+    if (overlay === 'title') {
+      this.text('NEONSTEAD', x + 5, y - 70, 54, '#201730', 400, 'left', pixelFont)
+      this.text('NEONSTEAD', x, y - 76, 54, ink, 400, 'left', pixelFont)
+    }
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.fitText(value, x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     const title = (value: string) => this.text(value, x + 26, y + 52, 31, ink, 800)
@@ -1124,11 +1165,6 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (overlay === 'title') {
       label(this.t('title.kicker'))
       title(this.t('title.buildHome'))
-      const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
-      this.ctx.globalAlpha = .18 + .3 * pulse
-      this.text(this.t('title.hearSignal'), x + 25, y + 89, 31, mint, 800)
-      this.text(this.t('title.hearSignal'), x + 27, y + 91, 31, mint, 800)
-      this.ctx.globalAlpha = 1
       this.text(this.t('title.hearSignal'), x + 26, y + 90, 31, mint, 800)
       copy(this.t('title.intro'), 146)
       if (this.saved) button(this.t('title.continue'), 230, () => this.begin(true), true)

@@ -37,6 +37,13 @@ function roof(r: Ink, b: Block, st: Style, W: number, top: number, depth: number
   r(mix(base, light, .35), 1, top + 2, 2, depth - 4)
   r(mix(base, dark, .55), W - 4, top + 1, 3, depth - 2)
   const seed = b.x * 7 + b.y
+  // Standing seams and alternating metal sheets catch the western light.
+  for (let x = 4; x < W - 5; x += 12) {
+    r(dark, x, top + 2, 1, depth - 5, .64)
+    r(light, x + 1, top + 2, 1, depth - 5, .46)
+    r(light, x + 2, top + 2, Math.min(10, W - x - 5), depth - 5, hash(x, seed) * .28)
+    r(st.trim, x + 1, top + 3, 1, 1, .6)
+  }
   if (b.zone === 'dunes') {
     for (let x = 4; x + 10 < W - 3; x += 13) for (let y = top + 3; y + 6 < top + depth - 3; y += 8) {
       r(0x2a3140, x, y, 10, 6)
@@ -92,6 +99,10 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
   } else {
     for (let x = 10; x < W - 4; x += 12 + (seed % 3)) r(shade(base, -.1), x, top + 1, 1, H - 5)
   }
+  for (let i = 0; i < 6; i++) {
+    r(0x21172c, 1, top + i, W - 2, 1, .36 - i * .055)
+    r(0x221936, W - 2 - i, top, 1, H - 2, .28 - i * .04)
+  }
   const rows = Math.max(1, Math.floor((H - 12) / 10))
   const cols = Math.max(1, Math.floor((W - 6) / 9))
   const door = Math.floor(cols / 2)
@@ -104,7 +115,10 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
     r(0x1b1826, x, y, wide + 1, 6)
     if (lit) {
       const c = st.glass[(row + col) % st.glass.length]
+      r(c, x - 1, y - 1, wide + 3, 8, .13)
       r(c, x + 1, y + 1, wide - 1, 4)
+      r(0x40243a, x + 2, y + 1, 1, 4, .45)
+      r(c, x + 1, y + 7, wide, 2, .18)
       r(mix(c, 0xffffff, .5), x + 1, y + 1, 1, 1)
       r(shade(c, -.3), x + 1, y + 4, wide - 1, 1)
     } else {
@@ -174,6 +188,8 @@ function disk(r: Ink, c: number, cx: number, cy: number, rx: number, ry: number)
   }
 }
 
+const hasRelay = (b: Block) => b.w >= 3 && b.h >= 2 && hash(b.x, b.y, 186) < .44
+
 export function blockSprite(scene: Phaser.Scene, b: Block) {
   const st = STYLES[b.zone]
   const W = b.w * 16
@@ -182,10 +198,16 @@ export function blockSprite(scene: Phaser.Scene, b: Block) {
   const total = depth + H + 12
   const key = `block-${b.zone}-${b.w}-${b.h}-${b.x}-${b.y}`
   return {
-    key: paint(scene, key, W + 4, total + 4, 2, total + 1, r => {
+    key: paint(scene, key, W + 4, total + 4, 2, total + 1, (r, ctx) => {
       const top = -H - depth
       roof(r, b, st, W, top, depth)
       wall(r, b, st, W, -H, H)
+      if (hasRelay(b) && scene.textures.exists('roof-relay')) {
+        const relay = scene.textures.get('roof-relay').getSourceImage() as HTMLImageElement
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(relay, 5, 2, 32, 32)
+      }
     }, { shadow: [W / 2, 0, W / 2 + 2, 4] }),
     originX: (W / 2 + 2) / (W + 4),
     originY: (total + 1) / (total + 4),
@@ -197,6 +219,7 @@ export function blockLights(b: Block, px: number, py: number, H: number): Light[
   const st = STYLES[b.zone]
   const W = b.w * 16
   const lights: Light[] = [{ x: px, y: py - 4, radius: 30 + W / 3, color: st.glass[0], intensity: .7, flicker: hash(b.x, b.y, 57) > .85 ? .8 : 0 }]
+  if (hasRelay(b)) lights.push({ x: px - W / 2 + 20, y: py - H - roofDepth(b) + 10, radius: 22, color: 0x65ffe1, intensity: .68, pulse: b.y })
   if (H > 40) lights.push({ x: px, y: py - H / 2, radius: 40 + W / 4, color: st.neon[0], intensity: .55, pulse: b.x })
   return lights
 }
