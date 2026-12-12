@@ -24,6 +24,7 @@ import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEne
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import { actionLabel } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
@@ -48,7 +49,7 @@ const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberR
 const pad = (value: number) => String(value).padStart(2, '0')
 
 type Control = { box: Bounds; run(): void }
-type FieldMessage = { text: string; name: string; portrait?: CrewId }
+type FieldMessage = { text: string; name: string; portrait?: CrewId; page?: number }
 type HudCell = CanvasCell & {
   gridX: number
   gridY: number
@@ -73,7 +74,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private clockBox?: { x: number; y: number }
   private clockValue = ''
   private messageText!: Phaser.GameObjects.Text
-  private messageTextBox?: { x: number; y: number; width: number }
+  private messageTextBox?: { x: number; y: number; text: string }
   private occupancyKey = ''
   private hudCoverage = 0
   private map!: HTMLCanvasElement
@@ -202,7 +203,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
       this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
     })
-    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.key(event))
+    // Phaser may replay the same queued keydown when Shift+Tab spans a slow frame.
+    // Move focus or turn a page once per event, not once per queue scan.
+    const handledKeys = new WeakSet<KeyboardEvent>()
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => {
+      if (handledKeys.has(event)) return
+      handledKeys.add(event)
+      this.key(event)
+    })
   }
 
   updateHud(s: State, location?: string, target?: Action & Point) {
@@ -249,15 +257,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.paint()
     }
     const msg = this.fieldMessage
-    if (!msg || this.motionReduced()) return
-    const count = Math.floor((time - this.revealStart) / 16)
-    if (count === this.revealCount || count >= msg.text.length + 4) return
-    if (count % 3 === 0) this.audio.play('blip')
+    const end = this.messageTextBox?.text.length ?? 0
+    if (!msg || msg.page !== undefined || this.revealCount >= end) return
+    const count = this.motionReduced() ? end : Math.min(end, Math.floor((time - this.revealStart) / 16))
+    if (count === this.revealCount) return
+    if (count < end && count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
     // The typewriter only changes the small Phaser text layer. Repainting the
     // full-screen HUD texture here used to re-rasterize and reupload the whole
     // bitmap twice per glyph tick.
-    if (count % 2 === 0) this.syncMessageText()
+    if (count % 2 === 0 || count === end) this.syncMessageText()
   }
 
   ending(chapter: Chapter) {
@@ -894,36 +903,41 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
-    this.drawTargetPrompt(w)
-    this.drawHint(s, w)
-
-    if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
+    const ratio = window.innerWidth ? this.scale.gameSize.width / window.innerWidth : 1
+    const field = fieldLayout(this.layout, ratio, loadSettings().hudScale, Boolean(this.fieldMessage?.portrait))
+    this.drawFieldGuide(s, field)
+    if (this.fieldMessage) this.drawMessage(this.fieldMessage, field)
   }
 
-  private drawTargetPrompt(width: number) {
-    if (this.overlay || this.hudHidden || !this.targetText) return
-    const key = bindingLabel(loadSettings().bindings.action)
-    const label = `${key} · ${this.targetText}`
-    const cardWidth = Math.min(430, width - 40)
-    const x = width / 2 - cardWidth / 2
-    const y = 76
-    this.panel({ x, y, w: cardWidth, h: 31 }, gold)
-    this.fitText(label.toUpperCase(), x + 13, y + 10, cardWidth - 26, 10, ink, 400, 'center', pixelFont)
+  private fieldButton(box: Bounds, label: string, unit: number, run: () => void) {
+    this.button(box, '', run)
+    const size = (label === 'Esc' ? 12 : 18) * unit
+    this.text(label, box.x + box.w / 2, box.y + (box.h - size) / 2 - unit, size, ink, 700, 'center')
   }
 
-  private drawHint(s: State, width: number) {
+  private drawFieldGuide(s: State, { unit, promptWidth: w, short }: ReturnType<typeof fieldLayout>) {
     if (this.overlay) return
     const settings = loadSettings()
+    const center = this.layout.w / 2
+    const x = center - w / 2
+    let y = 76
+    if (!this.hudHidden && this.targetText) {
+      const label = `${bindingLabel(settings.bindings.action)} · ${this.targetText}`
+      const h = (short ? 25 : 30) * unit
+      this.panel({ x, y, w, h }, gold)
+      this.fitText(label, center, y + 6 * unit, w - 16 * unit, (short ? 12 : 14) * unit, gold, 750, 'center')
+      y += h + 5 * unit
+    }
     const id = activeHint(s, settings.dismissedHints)
     if (!id) return
     const message = hintMessage(id, settings.language, settings.bindings)
-    const cardWidth = Math.min(430, width - 40)
-    const x = width / 2 - cardWidth / 2
-    const y = this.targetText ? 116 : 76
-    this.panel({ x, y, w: cardWidth, h: 48 }, gold)
-    this.text(this.t('hint.guide'), x + 13, y + 7, 9, gold, 800)
-    this.text(message, x + 13, y + 22, 12, ink, 650)
-    this.button({ x: x + cardWidth - 31, y: y + 6, w: 23, h: 22 }, '×', () => this.dismissHint(id))
+    const size = (short ? 11 : 12) * unit
+    const lines = this.lines(message, w - 56 * unit, size)
+    const h = (23 + lines.length * 15) * unit
+    this.panel({ x, y, w, h }, gold)
+    this.fitText(this.t('hint.guide'), x + 10 * unit, y + 5 * unit, w - 56 * unit, 9 * unit, gold, 800)
+    lines.forEach((line, i) => this.text(line, x + 10 * unit, y + (16 + i * 15) * unit, size, ink))
+    this.fieldButton({ x: x + w - 36 * unit, y: y + (h - 28 * unit) / 2, w: 30 * unit, h: 28 * unit }, '×', unit, () => this.dismissHint(id))
   }
 
   private dismissHint(id: HintId) {
@@ -939,21 +953,58 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
   }
 
-  private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
-    const cardWidth = 384
-    const textX = x + (portrait ? 64 : 13)
-    const width = x + cardWidth - 15 - textX
-    const height = Math.max(portrait ? 68 : 52, this.lines(text, width, 14).length * 19 + 34)
-    const y = bottom - height
-    this.panel({ x, y, w: cardWidth, h: height }, gold)
+  private drawMessage(message: FieldMessage, f: ReturnType<typeof fieldLayout>) {
+    const { name, portrait, text } = message
+    const { x, width, header, unit, inset, padding, scale, font, spacing } = f
+    if (this.messageText.style.fontSize !== `${font}px`) this.messageText.setFontSize(font)
+    if (this.messageText.lineSpacing !== spacing) this.messageText.setLineSpacing(spacing)
+    // Size the card from the same backing-store font and actual line height Phaser draws.
+    this.ctx.font = `400 ${font}px ${bodyFont}`
+    const rows = fieldRows(text, f.wrapWidth, value => this.ctx.measureText(value).width)
+    const { index, pages, y, text: page } = fieldPage(f, rows, this.messageText.getTextMetrics().fontSize, message.page ?? 0)
+    const accent = portrait ? CREW[portrait].color : gold
+    this.panel({ x, y, w: width, h: f.bottom - y }, accent)
+
+    let left = x + padding
     if (portrait) {
+      const side = inset || (f.stacked ? 36 : 24) * unit
+      const size = inset ? 44 * unit : side
+      const top = inset ? y + padding : y + (header - size) / 2
+      this.fillChamfer({ x: left - unit, y: top - unit, w: size + 2 * unit, h: size + 2 * unit }, 4, '#130f1f')
       this.ctx.imageSmoothingEnabled = false
-      this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
+      this.ctx.drawImage(this.portraits.get(portrait)!, left, top, size, size)
+      this.rect({ x: left, y: top + size, w: size, h: 2 * unit }, accent)
+      left += inset || size + 7 * unit
+    } else {
+      this.accentDiamond(left + 5 * unit, y + header / 2, accent, unit)
+      left += 16 * unit
     }
-    this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
-    this.messageTextBox = { x: textX, y: y + 29, width }
+
+    const buttonH = header - 10 * unit
+    let right = x + width - 6 * unit
+    const control = (label: string, w: number, run: () => void) => {
+      right -= w * unit
+      this.fieldButton({ x: right, y: y + 5 * unit, w: w * unit, h: buttonH }, label, unit, run)
+      right -= 5 * unit
+    }
+    control(f.stacked ? '×' : 'Esc', 44, () => this.dismissMessage())
+    if (pages > 1) {
+      const go = (step: number) => {
+        message.page = (index + step + pages) % pages
+        this.paint()
+      }
+      const side = f.stacked ? 38 : 28
+      control('›', side, () => go(1))
+      this.text(`${index + 1}/${pages}`, right - 15 * unit, y + header / 2 - 7 * unit, 11 * unit, ink, 700, 'center')
+      right -= 35 * unit
+      control('‹', side, () => go(-1))
+    }
+    const labelWidth = right - left - 3 * unit
+    const condensed = labelWidth < name.length * 9 * unit
+    this.fitText(name.toUpperCase(), left, y + header / 2 - 5 * unit, labelWidth,
+      (condensed ? 11 : 9) * unit, accent, condensed ? 750 : 400, 'left', condensed ? bodyFont : pixelFont)
+    this.messageTextBox = { x: Math.round((x + padding + inset) * scale), y: Math.round((y + header) * scale), text: page }
     this.syncMessageText()
-    this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
   private syncPlayerMarker() {
@@ -996,14 +1047,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.messageText.setVisible(false)
       return
     }
-    const scale = this.layout?.scale ?? 1
-    const rows = this.lines(this.revealedText(message.text), box.width, 14)
-    if (this.messageText.lineSpacing !== 5 * scale) this.messageText.setLineSpacing(5 * scale)
-    this.messageText
-      .setFontSize(14 * scale)
-      .setPosition(box.x * scale, box.y * scale)
-      .setText(rows.join('\n'))
-      .setVisible(true)
+    // Reveal the pre-wrapped page on this small text layer, never the full HUD canvas.
+    const text = message.page === undefined ? this.revealedText(box.text) : box.text
+    this.messageText.setPosition(box.x, box.y).setText(text).setVisible(true)
   }
 
   private buildVignette() {
