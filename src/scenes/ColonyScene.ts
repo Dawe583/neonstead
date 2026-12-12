@@ -172,7 +172,7 @@ export class ColonyScene extends Phaser.Scene {
   private dynamicLightCache: Light[] = []
   private dynamicLightKey = ''
   private relayPulseLight?: Light
-  private animatedFx = {} as Record<PixelEffect, Phaser.GameObjects.Sprite>
+  private animatedFx: Partial<Record<PixelEffect, Phaser.GameObjects.Sprite>> = {}
   private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
   private direction: Direction = 'down'
   private moving = false
@@ -464,15 +464,16 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private createPixelEffects() {
+    this.animatedFx = {}
     for (const effect of PIXEL_EFFECTS) {
       const key = `fx-${effect.id}`
+      // The first offline reload can have the shell but no runtime-cached
+      // atlases. Phaser cannot play an animation without a first frame.
+      if (!this.textures.exists(key)) continue
       if (!this.anims.exists(key)) {
-        this.anims.create({
-          key,
-          frames: this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 }),
-          frameRate: 12,
-          repeat: -1,
-        })
+        const frames = this.anims.generateFrameNames(key, { prefix: `${effect.id} `, start: 0, end: effect.frames - 1 })
+        if (frames.length !== effect.frames) continue
+        this.anims.create({ key, frames, frameRate: 12, repeat: -1 })
       }
       this.animatedFx[effect.id] = this.add.sprite(0, 0, key)
         .setOrigin(.5, effect.pivotY)
@@ -481,11 +482,10 @@ export class ColonyScene extends Phaser.Scene {
     }
 
     const camp = world(CAMP)
-    this.animatedFx.campfire.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
-    this.animatedFx['energy-core'].setScale(.19)
-    this.animatedFx.hologram.setScale(.22)
-    this.animatedFx['plasma-ball'].setScale(.19)
-    for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
+    this.animatedFx.campfire?.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
+    this.animatedFx['energy-core']?.setScale(.19)
+    this.animatedFx.hologram?.setScale(.22)
+    this.animatedFx['plasma-ball']?.setScale(.19)
     this.syncPixelEffects()
   }
 
@@ -494,13 +494,13 @@ export class ColonyScene extends Phaser.Scene {
     const relay = world(STRUCTURES.relay)
     const observatory = world(STRUCTURES.observatory)
     this.animatedFx['energy-core']
-      .setPosition(refinery.x + 2, refinery.y - 2)
+      ?.setPosition(refinery.x + 2, refinery.y - 2)
       .setVisible(Boolean(structureTier(this.s, 'refinery')))
     this.animatedFx.hologram
-      .setPosition(relay.x, relay.y - 8)
+      ?.setPosition(relay.x, relay.y - 8)
       .setVisible(Boolean(structureTier(this.s, 'relay')))
     this.animatedFx['plasma-ball']
-      .setPosition(observatory.x - 2, observatory.y - 12)
+      ?.setPosition(observatory.x - 2, observatory.y - 12)
       .setVisible(Boolean(structureTier(this.s, 'observatory')))
     for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
   }
