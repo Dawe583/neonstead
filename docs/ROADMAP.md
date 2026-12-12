@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R165 · Anvil depth: affinity, epilogue, story, settler reaction — completed
+
+**Implemented**
+
+- Kael × wardsmith affinity (+25 practice) with epilogue ("craft is refusing to pour when the hour is wrong, even when nobody is watching"), campfire story (dusk-poured nails you can tell by the ring) and a Tobin settler reaction ("I learned to wait for the right hour before I ever learned to strike").
+
 ### R164 · The Wardsmith's Anvil and the Smith's Lean — completed
 
 **Implemented**
