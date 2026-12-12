@@ -2054,6 +2054,29 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('lets recovered keeper camps rest the traveler to dusk or first light', () => {
+    const s = newState()
+    s.sites.tunersrest = 'recovered'
+    const rest = () => interact(s, { type: 'site-cache', id: 'tunersrest' })
+    s.day = 5
+    s.time = 10 * 60
+    expect(rest()).toContain('until dusk')
+    expect(s.day).toBe(5)
+    expect(s.time).toBe(17 * 60)
+    expect(rest()).toContain('until first light')
+    expect(s.day).toBe(6)
+    expect(s.time).toBe(5.5 * 60)
+    // before dawn same morning: rests to that same dawn
+    s.time = 2 * 60
+    expect(rest()).toContain('until first light')
+    expect(s.day).toBe(6)
+    expect(s.time).toBe(5.5 * 60)
+    // evening label
+    s.time = 20 * 60
+    expect(interact(s, { type: 'site-cache', id: 'tunersrest' })).toContain('until first light')
+    expect(s.day).toBe(7)
+  })
+
   it('opens the pilgrim cache only for empty hands, and charts the pilgrim\'s rest', () => {
     const s = newState()
     s.sites.pilgrimcache = 'charted'
@@ -4538,7 +4561,8 @@ describe('Landmark expeditions', () => {
       const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith' || id === 'emberward') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
-    if (id === 'tithehouse' || id === 'glasswright') {
+    const restCamps = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper']
+    if (id === 'tithehouse' || id === 'glasswright' || restCamps.includes(id)) {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
       expect(interact(s, hatch)).not.toBe('The cache is empty.')
     } else {
@@ -4551,7 +4575,7 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(xpAfterRecovery)
-    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : 30)
+    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : restCamps.includes(id) ? 35 : 30)
   })
 
   it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {
