@@ -2441,6 +2441,11 @@ describe('Campfire story evenings', () => {
     interact(s, { type: 'site-cache', id: 'wrecklight' })
     expect(s.sites.wrecklight).toBe('recovered')
     expect(s.crew.jax).toBe(beforeJax3 + 55)
+    s.sites.mourninglight = 'charted'
+    const beforeLyra2 = s.crew.lyra
+    interact(s, { type: 'site-cache', id: 'mourninglight' })
+    expect(s.sites.mourninglight).toBe('recovered')
+    expect(s.crew.lyra).toBe(beforeLyra2 + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
@@ -2568,6 +2573,10 @@ describe('Campfire story evenings', () => {
     const seen7 = new Set<string>()
     for (let d = 0; d < 44; d++) { s.day = d; seen7.add(listen()) }
     expect([...seen7].some(t => t.includes('read a lying light'))).toBe(true)
+    s.sites.mourninglight = 'recovered'
+    const seen8 = new Set<string>()
+    for (let d = 0; d < 48; d++) { s.day = d; seen8.add(listen()) }
+    expect([...seen8].some(t => t.includes('what a map is for'))).toBe(true)
   })
 
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
