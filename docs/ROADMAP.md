@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R171 · Settler arcs third beats — completed
+
+**Implemented**
+
+- Every **ninth** supply delivery now triggers a third, deepest arc beat per settler (+60 XP, precedence over the sixth/third beats): Mira closes the ledger's first volume and presses the colony's seal as a settlement that outlives its founders; Tobin chalks the wheelwright's sign on the colony gatepost — fourth post on the whole rim road; Ila ties the ninth thread and starts the blanket's second row in the deep blue she carried unopened since the first winter ("the first row was the counting, the second row is the telling").
+
 ### R170 · Emberward depth: affinity, epilogue, story, settler reaction — completed
 
 **Implemented**
