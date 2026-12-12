@@ -276,6 +276,11 @@ export const SITES = {
     log: { x: 289, y: 120, name: 'Read the weightmaster\'s ledger', text: 'THE SCALEHOUSE: the east shore weigh station where the wardens tallied every boat\'s catch and cargo against the strait\'s steep tithe. The weightmaster\'s ledger is a century of balanced columns, except the final entry: "The great scale trusts no ledger but its own beam. It answers weight carried by hands that know what weight means—bring a keeper of machines, for the beam\'s truth is a machine\'s truth, and pay the beam its due of one alloy exact. The scale keeps what it is given and yields what it guards. There was never any other arithmetic."' },
     cache: { x: 295, y: 124, loot: { alloy: 3, circuit: 2, crop: 1 }, text: 'In the scalehouse strong room, weighed and sealed a hundred years ago: three alloy ingots of beam plate, two circuit spools of tally wire and a waxed lumenleaf ration—the beam\'s due returned threefold, balanced to the gram, as the great scale always promised honest hands.' },
   },
+  bondhouse: {
+    zone: 'coast', x: 292, y: 168, name: 'The Bondhouse',
+    log: { x: 289, y: 166, name: 'Read the bondmaster\'s bond book', text: 'THE BONDHOUSE: the bonded warehouse of the east shore wardens, where cargo too precious for open storage waited out the storms under seal. The bondmaster\'s bond book is a century of sealed entries, except the last: "A bond is two proofs, never one: proof of weight — one alloy exact, held against the bond — and proof of purpose — living cargo in transit, for sealed stores exist to serve the carrying of things. Bring the house its alloy bond with a living glowseed in your pack, and the seal answers as it answered every honest carrier. One proof is a promise. Two proofs is a bond."' },
+    cache: { x: 295, y: 170, loot: { alloy: 3, circuit: 2, seed: 1 }, text: 'In the bonded vault, sealed against a hundred years of storm surge: three alloy ingots of vault plate, two circuit spools of seal wire and a glowseed of the wardens\' own carrying stock—the bond returned threefold, as the bond book always promised two honest proofs.' },
+  },
   verdantwall: {
     zone: 'coast', x: 300, y: 110, name: 'The Verdant Wall',
     log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
@@ -398,6 +403,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   pumphouse: {
     closed: 'The pump brake will not free. The roster is explicit: the brake sets hard an hour past dawn, and the flywheel is no landsman\'s machine.',
     hint: 'Hint: the roster is the clue source; come at first light (5:30–8:00) with a mechanic in your crew—Kael knows brine-crusted bearings.',
+  },
+  bondhouse: {
+    closed: 'The bonded seal holds. A bond is two proofs: one alloy of weight, and living cargo in transit.',
+    hint: 'Hint: the bond book names the terms; carry two alloy and a living glowseed—the house holds one alloy as bond.',
   },
   scalehouse: {
     closed: 'The great scale holds its beam level and shut. It wants weight carried by hands that know machines, and its due: one alloy, exact.',
