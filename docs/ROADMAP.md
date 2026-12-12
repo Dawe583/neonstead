@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R174 · Keeper camps become rest spots — completed
+
+**Implemented**
+
+- New gameplay system: all seven lock-free keeper camps (tuner's rest, lamptender's cot, smith's lean, counter's rest, wardkeeper's hollow, pilgrim's rest, gristkeeper's rest) become **rest spots** after cache recovery — rest until dusk (morning/afternoon) or until first light (evening/night), +5 XP. Turns the waiting-theme camps into real utility: players can now skip to lock windows at the camps the lore built for exactly that. "The waiting was the craft."
+
 ### R173 · Pilgrim depth: affinity, epilogue, story, settler reaction — completed
 
 **Implemented**

@@ -284,6 +284,8 @@ const TRAVEL_STOPS: Record<Zone, Point> = {
   coast: { x: 73, y: 48 },
   strand: { x: 120, y: 200 },
 }
+export const REST_CAMPS = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper'] as const
+
 const travelOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast', 'strand']
 
 export const canFastTravel = (s: State) => built(s, 'relay') && s.discovered.length > 1
@@ -1194,6 +1196,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') {
     if (a.id === 'tithehouse' && s.sites[a.id] === 'recovered') return s.tithedDay === s.day ? 'Tithe chest · paid today' : 'Offer a tithe · 1 Glowseed + 1 Lumenleaf'
+    if ((REST_CAMPS as readonly string[]).includes(a.id) && s.sites[a.id] === 'recovered') return s.time / 60 >= 5.5 && s.time / 60 < 17 ? 'Rest until dusk' : 'Rest until first light'
     if (a.id === 'glasswright' && s.sites[a.id] === 'recovered') return s.furnaceDay === s.day ? 'Furnace · lit today' : 'Fire the furnace · 1 Alloy + 1 Glowseed'
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
@@ -1240,6 +1243,22 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
     if (s.sites[a.id] === 'recovered') {
+      if ((REST_CAMPS as readonly string[]).includes(a.id)) {
+        const hours = s.time / 60
+        if (hours >= 5.5 && hours < 17) {
+          s.time = 17 * 60
+          reward(s, 5)
+          return report('You rest in the keeper\'s camp until dusk—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
+        }
+        const days = hours >= 17 ? 1 : 0
+        s.day += days
+        s.time = 5.5 * 60
+        if (hours < 5.5) {
+          // already past midnight but before dawn: same day arrival at 5:30
+        }
+        reward(s, 5)
+        return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
+      }
       if (a.id === 'glasswright') {
         if (s.furnaceDay === s.day) return report('The furnace is already lit today—glass anneals on its own hours, not yours.')
         if (s.inventory.alloy < 1 || s.inventory.seed < 1) return report('The furnace mouth reads empty hands. It still fires for the old charge: one alloy weight and one living glowseed together, no more often than once a day.')
@@ -2116,7 +2135,7 @@ export function targets(s: State): Array<Action & Point> {
     ...siteIds.flatMap((id): Array<Action & Point> => {
       const { log, cache } = SITES[id]
       const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
-      if (s.sites[id] === 'charted' || ((id === 'tithehouse' || id === 'glasswright') && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      if (s.sites[id] === 'charted' || ((id === 'tithehouse' || id === 'glasswright' || (REST_CAMPS as readonly string[]).includes(id)) && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
       return points
     }),
   ]
