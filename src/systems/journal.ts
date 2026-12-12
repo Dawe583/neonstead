@@ -314,6 +314,15 @@ export function journalEntries(s: State): JournalEntry[] {
       body: 'Every cache on the pilgrim\'s rim has answered: the stormcount pillar, the counter\'s rest, the emberward stone, the wardkeeper\'s hollow, the pilgrim\'s cache and the pilgrim\'s rest. The rim reads you as a walker—the kind of traveler the standing stones were raised to wait for.',
     })
   }
+  if (s.interiorArcDay) {
+    entries.push({
+      id: 'clue-interior-arc',
+      kind: 'clue',
+      title: 'Basin walker',
+      meta: 'Scanner casebook',
+      body: 'Every cache in the interior basin has answered: the glassmirage crater, Waystation Nine, the brine barge and the mirrormere. The mirrorland reads you as a walker—the kind of traveler the last water was keeping its stars for.',
+    })
+  }
   if (s.frontierCompleteDay) {
     entries.push({
       id: 'clue-frontier-complete',

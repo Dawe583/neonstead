@@ -254,7 +254,24 @@ describe('Chapter 01', () => {
     expect(entries.some(e => e.id === 'clue-coast-arc' && e.title === 'Coast keeper')).toBe(true)
   })
 
-it('completes the rim walker milestone when every pilgrim rim cache is recovered', () => {
+it('completes the basin walker milestone when every interior cache is recovered', () => {
+    const s = newState()
+    s.sites.glassmirage = 'recovered'
+    s.sites.waystationnine = 'recovered'
+    s.sites.mirrormere = 'recovered'
+    // brinebarge recovered last, through its lock-free cache
+    s.sites.brinebarge = 'charted'
+    Object.assign(s, world(SITES.brinebarge.cache))
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('basin walker')
+    expect(s.interiorArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 50 + 30)
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-interior-arc' && entry.title === 'Basin walker')).toBe(true)
+  })
+
+  it('completes the rim walker milestone when every pilgrim rim cache is recovered', () => {
     const s = newState()
     const rimArcSites = ['stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache'] as const
     for (const id of rimArcSites) s.sites[id] = 'recovered'
