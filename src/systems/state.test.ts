@@ -212,7 +212,7 @@ describe('Chapter 01', () => {
 
     it('completes the coast keeper milestone once all five keeper coast caches are recovered', () => {
     const s = newState()
-    const recover = (id: 'prismshelf' | 'tunersrest' | 'dawnlighter' | 'lamptender' | 'glasswright') => {
+    const recover = (id: 'prismshelf' | 'tunersrest' | 'dawnlighter' | 'lamptender' | 'glasswright' | 'wardsmith' | 'smithslean') => {
       s.sites[id] = 'charted'
       if (id === 'prismshelf') {
         s.time = 21 * 60
@@ -235,9 +235,17 @@ describe('Chapter 01', () => {
     }
     recover('tunersrest')
     recover('lamptender')
+    recover('smithslean')
     expect(s.coastArcDay).toBe(0)
     recover('prismshelf')
     recover('dawnlighter')
+    s.sites.wardsmith = 'charted'
+    s.time = 18 * 60
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    interact(s, { type: 'site-cache', id: 'wardsmith' })
+    expect(s.sites.wardsmith).toBe('recovered')
+    expect(s.coastArcDay).toBe(0)
     const beforeXp = s.xp
     recover('glasswright')
     expect(s.coastArcDay).toBe(s.day)

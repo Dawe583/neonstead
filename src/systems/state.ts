@@ -1341,11 +1341,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 75)
       completion += ' Every cache on the eastern shore has now answered you—wall to redoubt, anchor to bondhouse. The frontier reads you as a shore warden. +75 XP.'
     }
-    const coastArcSites = ['prismshelf', 'tunersrest', 'dawnlighter', 'lamptender', 'glasswright'] as const
+    const coastArcSites = ['prismshelf', 'tunersrest', 'dawnlighter', 'lamptender', 'glasswright', 'wardsmith', 'smithslean'] as const
     if (!s.coastArcDay && coastArcSites.every(id => s.sites[id] === 'recovered')) {
       s.coastArcDay = s.day
       reward(s, 50)
-      completion += ' Every cache on the keeper\'s coast has now answered you—shelf to furnace, lamp to cot. The shore reads you as a coast keeper. +50 XP.'
+      completion += ' Every cache on the keeper\'s coast has now answered you—shelf to anvil, lamp to lean. The shore reads you as a coast keeper. +50 XP.'
     }
     const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'gristkeeper', 'wrecklight', 'mourninglight'] as const
     if (!s.strandArcDay && strandArcSites.every(id => s.sites[id] === 'recovered')) {
