@@ -4,6 +4,8 @@
 
 **Boundary:** Keep the existing Phaser game, Electron package, Vercel release, saves and [web roadmap](../ROADMAP.md) independent. Use [colony anchors](../../src/data/colony.ts) and [chapter text](../../src/data/story.ts) as references, not a shared runtime. No web dependencies, save migration, paid packs or engine install are part of the art handoff.
 
+An automatic Vercel preview on a UE-only PR represents the **web branch**, never the Unreal study. Keep the private desktop package separate from the personal, non-commercial web deployment. If previews waste capacity, review [branch-specific suppression](https://vercel.com/docs/project-configuration/git-configuration) separately for dedicated prototype branches; leave main and web previews alone.
+
 ## Starting point · 12 December 2026
 
 | Evidence | Status | What it establishes |
@@ -42,6 +44,7 @@ python3 -B tests/route.py
 
 ### U2 · Prove the import in Unreal — requires U1 and an editor
 
+- [ ] Qualify the editor host before proposing any install. An M2 chip alone is not a pass. Confirm actual unified memory, macOS version and available storage against the chosen engine build. The [UE 5.9 development requirements](https://dev.epicgames.com/documentation/en-us/unreal-engine/macos-development-requirements-for-unreal-engine) list 16 GB minimum RAM and macOS Sonoma 14.5 or later; verify the toolchain separately for code builds. These are development requirements, not measured player requirements. If the host falls short, keep U2 open and retain the portable kit.
 - [ ] Record the exact engine build, OS and importer settings. Create an isolated project outside the web checkout: proposed `NeonsteadStudy/NeonsteadStudy.uproject` and `Content/EmberFlats/Maps/L_EmberFlats.umap`. In an empty level, [import the full GLB as a scene](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-gltf-files-into-unreal-engine) into `/Game/EmberFlats/Study01`. Do not add a second copy from the loose kit.
 - [ ] Reconcile all 30 placements to the manifest, documenting any importer-created wrappers. Align north to +X and east to +Y once at the common root. Check Warden height 186 cm, Habitat width 760 cm, Relay height 819 cm and anchor positions within 1 cm. Inspect the base/glow texture connections and palette seams.
 - [ ] Reimport, save, reopen and compare the same anchors. In a separate scratch level place a loose Habitat and Waypost, checking pivots against their assembled counterparts.
@@ -50,7 +53,7 @@ python3 -B tests/route.py
 
 ### U3 · Movement and camera — requires U2
 
-- [ ] Under `/Game/EmberFlats/Player`, create `BP_Warden`, `IMC_Field` and `IA_Move`. Replace the static stand-in, not both at once. Spawn at floor (−450, 0, 0) cm, capsule radius 42 cm, half-height 93 cm, centre 93 cm above floor. Use four-direction movement, keyboard and stick, with a dead zone and a reset-to-camp action.
+- [ ] Under `/Game/EmberFlats/Player`, create `BP_Warden`, `IMC_Field` and `IA_Move`. Remove the static stand-in when the pawn spawns. Spawn at floor (−450, 0, 0) cm, capsule radius 42 cm, half-height 93 cm, centre 93 cm above floor. Use four-direction movement, keyboard and stick, with a dead zone and a reset-to-camp action.
 - [ ] Use a fixed [orthographic Camera Actor](https://dev.epicgames.com/documentation/en-us/unreal-engine/orthographic-camera-in-unreal-engine) from the manifest: width 4,000 cm, pitch −33°, yaw −14°. Protect the 16:9 composition at 16:10 and ultrawide. Block the rim, architecture, campfire and individual posts, not the gaps between posts.
 - [ ] In PIE, walk the 12-point, 37.78 m route in `Route.json` in both directions. Its diagonal segments are a geometric reference: verify playable four-direction turns separately. Check the campfire blocks entry and the northern detour preserves visor visibility past the lamp. Pause, release input, resume and reset.
 
