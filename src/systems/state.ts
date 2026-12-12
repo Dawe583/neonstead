@@ -736,6 +736,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['wardsmith', 'Kael tells how the wardsmith poured only at dusk because metal remembers the hour it was born, and how the shore crews swore they could tell a dawn-poured nail from a dusk-poured one by the ring. The anvil never once rang for free, he says, and nothing it made ever once broke.'],
   ['stormcount', 'Lyra tells how the storm-counters never once wrote down a number they had not stood inside, and how the pillar\'s hundred years of tally bands are the only honest history of the desert that exists. A count, she says, is a map of time—and this one was drawn in weather, not ink.'],
   ['emberward', 'Jax tells how the caravan masters cursed the toll stone for a hundred years and paid it anyway, because the crews who paid learned to read the dust and the crews who did not are still out there somewhere, uninsured. The stone, he says, was the cheapest weather teacher the desert ever had.'],
+  ['burnedwaystation', 'Mira tells the one about the third keeper, who burned her own station plank by plank to keep forty-one strangers warm, and when the caravan companies offered to rebuild it with interest, asked only that they stock the ninth instead—because a waystation is for the night you do not survive without it. Everything else, she says, is bookkeeping.'],
   ['brinebarge', 'Jax tells the one about the last basin crossing—how the bargemasters read the mirrorland not by the sky but by its reflection, because the water held the stars steadier than the air did, and how the helmsmen swore the barge sailed itself on clear nights, the crew just agreed with it.'],
   ['mirrormere', 'Kael holds his hands flat and level, like a surface. The lens at the mere\'s heart is the oldest instrument on the frontier, he says, and it was never built—only aimed. The pool does the work. You just have to be there when the sky agrees to be read.'],
   ['glassmirage', 'Lyra unrolls no map at all tonight—she just points at the heat-shimmer on the horizon. The glass out there, she says, holds every sky it ever reflected: a hundred years of weather, layered. The first cartographers did not need instruments. They needed somewhere that remembered.'],
@@ -1600,6 +1601,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (furnace && s.sites.glasswright === 'recovered') lines.push(furnace)
         const station = (settler as { stationReaction?: string }).stationReaction
         if (station && s.sites.waystationnine === 'recovered') lines.push(station)
+        const burned = (settler as { burnedReaction?: string }).burnedReaction
+        if (burned && s.sites.burnedwaystation === 'recovered') lines.push(burned)
       }
       if (a.id === 'tobin') {
         const anvil = (settler as { anvilReaction?: string }).anvilReaction
