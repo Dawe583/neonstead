@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R155 · The Mourning Light — completed
+
+**Implemented**
+
+- East-strand chain discovery: the wrecklight strongbox holds a victim's manifest charting **The Mourning Light** — the small true beacon the families of the wrecked lit beside the lying lamp. Lock-free but chained: "A true light is not vengeance. It is the opposite, lit nightly." Art: whitewashed stone column with true blue-white lamp, memorial stones row, tended garden rows, reading bench.
+
 ### R154 · Wrecklight depth — completed
 
 **Implemented**

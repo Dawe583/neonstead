@@ -1227,6 +1227,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.sites.drainagepans = 'charted'
       chain = ' The salt-crusted survey peg marks the drainage pans further south—they are charted on your sector map now.'
     }
+    if (a.id === 'wrecklight' && !s.sites.mourninglight) {
+      s.sites.mourninglight = 'charted'
+      chain = ' A victim\'s manifest in the strongbox marks the mourning light north along the strand—it is charted on your sector map now.'
+    }
     if (a.id === 'tidemill' && !s.sites.gristkeeper) {
       s.sites.gristkeeper = 'charted'
       chain = ' The wheelbook\'s margin marks the gristkeeper\'s rest up the shore—it is charted on your sector map now.'

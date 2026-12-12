@@ -1876,6 +1876,18 @@ describe('Campfire story evenings', () => {
     expect(out).toContain('gristkeeper')
   })
 
+  it('charts the mourning light when the wrecklight cache is recovered', () => {
+    const s = newState()
+    s.crew.jax = 0
+    s.sites.wrecklight = 'charted'
+    s.time = 21 * 60
+    let guard = 0
+    while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
+    const out = interact(s, { type: 'site-cache', id: 'wrecklight' })
+    expect(out).toContain('mourning light north along the strand')
+    expect(s.sites.mourninglight).toBe('charted')
+  })
+
   it('opens the tidemill cache only at dusk and keeps one alloy', () => {
     const s = newState()
     s.sites.tidemill = 'charted'
