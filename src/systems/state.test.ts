@@ -2304,6 +2304,30 @@ describe('Campfire story evenings', () => {
     expect([...tobin].some(t => t.includes('ringer eats first'))).toBe(true)
   })
 
+  it('dispenses the saltwright yield once per clear day', () => {
+    const s = newState()
+    s.sites.saltwrightbarge = 'recovered'
+    Object.assign(s, world(SITES.saltwrightbarge.cache))
+    const cache = { type: 'site-cache', id: 'saltwrightbarge' } as const
+    let guard = 0
+    while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
+    const beforeAlloy = s.inventory.alloy
+    const beforeSeed = s.inventory.seed
+    const first = interact(s, cache)
+    expect(first).toContain('distilled and weighed')
+    expect(s.inventory.alloy).toBe(beforeAlloy + 1)
+    expect(s.inventory.seed).toBe(beforeSeed + 1)
+    const second = interact(s, cache)
+    expect(second).toContain('emptied twice')
+    expect(s.inventory.alloy).toBe(beforeAlloy + 1)
+    // non-clear weather closes the pans even on a fresh day
+    s.day++
+    let guard2 = 0
+    while (weatherAt('coast', s.day, s.time).kind === 'clear' && guard2++ < 900) s.day++
+    const blocked = interact(s, cache)
+    expect(blocked).toContain('clear day')
+  })
+
   it('opens the mirrorbell only for the three agreements, and chains from the commodore', () => {
     const s = newState()
     s.sites.commodorebarge = 'charted'
@@ -4708,6 +4732,10 @@ describe('Landmark expeditions', () => {
       let guard = 0
       while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
     }
+    if (id === 'saltwrightbarge') {
+      let guard = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
+    }
     if (id === 'mirrorbell') {
       s.crew.jax = 0
       s.time = 18 * 60
@@ -4837,7 +4865,7 @@ describe('Landmark expeditions', () => {
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     const restCamps = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper']
-    if (id === 'tithehouse' || id === 'glasswright' || id === 'waystationnine' || restCamps.includes(id)) {
+    if (id === 'tithehouse' || id === 'glasswright' || id === 'waystationnine' || id === 'saltwrightbarge' || restCamps.includes(id)) {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
       expect(interact(s, hatch)).not.toBe('The cache is empty.')
     } else {
@@ -4850,7 +4878,7 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(xpAfterRecovery)
-    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : id === 'waystationnine' ? 40 : restCamps.includes(id) ? 35 : 30)
+    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : id === 'waystationnine' ? 40 : id === 'saltwrightbarge' ? 40 : restCamps.includes(id) ? 35 : 30)
   })
 
   it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {
