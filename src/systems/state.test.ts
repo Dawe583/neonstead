@@ -2010,6 +2010,46 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the dawnlighter cache only on a rain-dark due-day dawn, and charts the lamptender cot', () => {
+    const s = newState()
+    s.sites.dawnlighter = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'dawnlighter' })
+    // wrong time of day on a valid day fails
+    s.time = 6.5 * 60
+    let guard = 0
+    while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('coast', s.day, s.time).kind === 'neon-rain') && guard++ < 900) s.day++
+    s.time = 12 * 60
+    expect(open()).toContain('reads the morning and finds no agreement')
+    // right day, right weather, wrong hour already failed; now the full agreement
+    s.time = 6.5 * 60
+    if (weatherAt('coast', s.day, s.time).kind !== 'neon-rain') {
+      let g2 = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain' && g2++ < 900) s.day++
+    }
+    if (!((s.day - 3) % 7 === 0 && s.day >= 3)) {
+      let g3 = 0
+      while (!((s.day - 3) % 7 === 0 && s.day >= 3) && g3++ < 30) s.day++
+      let g4 = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'neon-rain' && g4++ < 900) s.day += 7
+    }
+    const out = open()
+    expect(out).toContain('ignition case')
+    expect(s.sites.dawnlighter).toBe('recovered')
+    expect(out).toContain('lamptender\'s cot below the lamp')
+    expect(s.sites.lamptender).toBe('charted')
+  })
+
+  it('advises dawnlighter rain-dawn due days on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.dawnlighter = 'charted'
+    s.scannedDay = s.day
+    s.time = 4 * 60
+    expect(interact(s, { type: 'forecast' })).toContain('Dawnlighter:')
+    s.sites.dawnlighter = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Dawnlighter:')
+  })
+
   it('opens the prism shelf cache only under aurora with seed and alloy, and keeps one alloy', () => {
     const s = newState()
     s.sites.prismshelf = 'charted'
@@ -4102,6 +4142,11 @@ describe('Landmark expeditions', () => {
       while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
       before.seed = s.inventory.seed = 1
       before.alloy = s.inventory.alloy = 2
+    }
+    if (id === 'dawnlighter') {
+      s.time = 6.5 * 60
+      let guard = 0
+      while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('coast', s.day, s.time).kind === 'neon-rain') && guard++ < 900) s.day++
     }
     if (id === 'raincatch') {
       let guard = 0
