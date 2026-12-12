@@ -63,6 +63,7 @@ export type State = {
   railArcDay: number
   eastArcDay: number
   coastArcDay: number
+  rimArcDay: number
   strandArcDay: number
   frontierCompleteDay: number
   reviewDay: number
@@ -85,7 +86,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 37
+export const SAVE_VERSION = 38
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -95,7 +96,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, rimArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -1427,6 +1428,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion += ' Every cache on the keeper\'s coast has now answered you—shelf to anvil, lamp to lean. The shore reads you as a coast keeper. +50 XP.'
     }
+    const rimArcSites = ['stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache', 'pilgrimrest'] as const
+    if (!s.rimArcDay && rimArcSites.every(id => s.sites[id] === 'recovered')) {
+      s.rimArcDay = s.day
+      reward(s, 50)
+      completion += ' Every cache on the pilgrim\'s rim has now answered you—pillar to hollow, stone to rest. The frontier reads you as a rim walker. +50 XP.'
+    }
     const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'gristkeeper', 'wrecklight', 'mourninglight'] as const
     if (!s.strandArcDay && strandArcSites.every(id => s.sites[id] === 'recovered')) {
       s.strandArcDay = s.day
@@ -2382,6 +2389,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   33: state => {
     state.eastArcDay = typeof state.eastArcDay === 'number' ? state.eastArcDay : 0
+  },
+  37: state => {
+    state.rimArcDay = typeof state.rimArcDay === 'number' ? state.rimArcDay : 0
   },
   36: state => {
     state.coastArcDay = typeof state.coastArcDay === 'number' ? state.coastArcDay : 0

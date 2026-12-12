@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R175 · Rim walker completion milestone — completed
+
+**Implemented**
+
+- New completionist milestone: recovering every cache on the pilgrim's rim (stormcount pillar, counter's rest, emberward stone, wardkeeper's hollow, pilgrim's cache, pilgrim's rest) completes the **rim walker** arc once per playthrough — +50 XP and the 'Rim walker' scanner casebook entry. Save v38 (`rimArcDay`, migration 37).
+
 ### R174 · Keeper camps become rest spots — completed
 
 **Implemented**
