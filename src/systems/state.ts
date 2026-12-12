@@ -629,6 +629,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['bondhouse', 'Mira tells how the bondmasters invented the two-proof bond because a single proof is only a promise wearing a uniform. She checked the colony\'s manifests twice after hearing it, and found them honest—but thinner than she liked.'],
   ['stormwatch', 'Someone heard the relief watches never missed a drum day in a hundred years, not once, and that the wall seed they carried at dusk is why anything green survives east of the strait at all. Three proofs, every time, no exceptions—until the sea took the shore road and there was nobody left to carry them.'],
   ['wrecklight', 'Jax tells how a rigger can read a lying light by what it does not do—true beacons sweep, because they are watched; false ones glare, because they are only lit. The wreckers\' tower glared for forty years, he says, and the sea never once mistook it for company.'],
+  ['mourninglight', 'Lyra tells how the families of the wrecked did the only thing cartography has ever really been: they put a true mark where the false one stood, and kept it true, and read the names until the reading was the point. That, she says, is what a map is for.'],
 ]
 
 function campfireStory(s: State) {
@@ -1184,6 +1185,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'pumphouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'mourninglight' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'wrecklight' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'scalehouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'duneanchor' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
@@ -1395,6 +1397,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.overlook === 'recovered') lines.push('You read the whole frontier before the overlook would open for you. The cartographers trusted memory over force; so did you.')
         if (a.id === 'jax' && s.maglevRideDay) lines.push('Halfway across the flats before your tea cooled. If the caravans ever learn what that line can do, we will be running tickets instead of salvage.')
         if (a.id === 'lyra' && s.sites.viaduct === 'recovered') lines.push('A lock you can only read from a moving capsule window—the survey crews designed the answer into the journey itself. That is the neatest sign on the frontier.')
+      if (a.id === 'lyra' && s.sites.mourninglight === 'recovered') lines.push('They put a true mark where the false one stood and kept it true for a hundred years. Every chart I have ever drawn is the same act, smaller. The mourning light is the whole of cartography in one lamp.')
         if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
         if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')
         if (a.id === 'nova' && s.sites.sunkendome === 'recovered') lines.push('The vault trees did not escape that dome—they graduated from it. I found my grandmother\'s row numbers in the nursery cradle pattern. The first wardens taught the trees, and the trees taught us.')

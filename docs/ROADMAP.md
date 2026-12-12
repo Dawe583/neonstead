@@ -952,6 +952,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R156 · Mourning light depth — completed
+
+**Implemented**
+
+- Lyra affinity × mourninglight (+25 practice, epilogue: "They put a true mark where the false one stood … The mourning light is the whole of cartography in one lamp.")
+- Campfire story: "they put a true mark where the false one stood, and kept it true, and read the names until the reading was the point. That is what a map is for."
+
 ### R155 · The Mourning Light — completed
 
 **Implemented**
