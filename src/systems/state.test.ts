@@ -271,6 +271,25 @@ it('completes the basin walker milestone when every interior cache is recovered'
     expect(journal.some(entry => entry.id === 'clue-interior-arc' && entry.title === 'Basin walker')).toBe(true)
   })
 
+  it('completes the graveyard walker milestone when every graveyard hull is recovered', () => {
+    const s = newState()
+    s.sites.saltwrightbarge = 'recovered'
+    s.sites.commodorebarge = 'recovered'
+    // mirrorbell recovered last, through its lock
+    s.sites.mirrorbell = 'charted'
+    Object.assign(s, world(SITES.mirrorbell.cache))
+    s.crew.jax = 0
+    s.time = 18 * 60
+    s.inventory.crop = 1
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('graveyard walker')
+    expect(s.graveyardArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 50 + 30)
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-graveyard-arc' && entry.title === 'Graveyard walker')).toBe(true)
+  })
+
   it('completes the rim walker milestone when every pilgrim rim cache is recovered', () => {
     const s = newState()
     const rimArcSites = ['stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache'] as const
