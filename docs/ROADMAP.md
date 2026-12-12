@@ -1,4 +1,11 @@
-# Neonstead production roadmap
+# Neonstead product
+### R187 · the mirrorland graveyard — completed
+
+The deep basin floor gets its own arc: the Commodore\'s Barge (lock-free flagship of the mirrorland fleet, whose last chart chains discovery to the bell barge) and the Mirrorbell, the first time+crew+inventory triple-compound lock—dusk hour, Jax\'s rigging hands, and a fed hand must all agree before the convoy bell rings its cache open.
+
+- **Gameplay**: the fleet bell opens only for three agreements at once; ringing card is the clue source; chain discovery commodore → mirrorbell
+- **Files**: `src/data/expedition.ts`, `src/systems/state.ts`, `src/scenes/expeditionArt.ts`, `src/scenes/expeditionLights.ts`, `src/systems/journal.ts`, `src/systems/state.test.ts`
+ion roadmap
 
 This roadmap turns the current playable prototype into a polished, complete colony RPG. It is organized around player-visible releases, while the immediate implementation queue lives in [`../tasks/plan.md`](../tasks/plan.md) and [`../tasks/todo.md`](../tasks/todo.md).
 
