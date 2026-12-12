@@ -154,6 +154,7 @@ export function expeditionSignalLights(s: State) {
      pilgrimrest: (s.sites.pilgrimrest === 'recovered' ? siteLight('pilgrimrest', 0, -5, 24, 0xffc888, .55, 2) : siteLight('pilgrimrest', 0, -5, 16, 0xffc888, .3)),
      glassmirage: siteLight('glassmirage', 0, -2, 24, 0x8ac8c8, .4),
      brinebarge: siteLight('brinebarge', 0, -8, 22, 0xd8e8e8, .35),
+     burnedwaystation: siteLight('burnedwaystation', 0, -8, 18, 0x8a5a3a, .3),
      mirrormere: siteLight('mirrormere', 0, -3, 26, 0xaee8e8, .45),
      waystationnine: siteLight('waystationnine', 0, -8, 22, 0xc8a868, .35),
     tunersrest: (s.sites.tunersrest === 'recovered' ? siteLight('tunersrest', 0, -8, 28, 0xffc888, .55, 2) : siteLight('tunersrest', 0, -8, 20, 0xffc888, .35)),

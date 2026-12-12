@@ -2128,6 +2128,9 @@ describe('Campfire story evenings', () => {
     const opened = interact(s, cache)
     expect(opened).not.toContain('stays shut')
     expect(s.sites.waystationnine).toBe('recovered')
+    // recovery chains to the burned waystation ruin
+    expect(opened).toContain('waystation three')
+    expect(s.sites.burnedwaystation).toBe('charted')
   })
 
   it('lets recovered keeper camps rest the traveler to dusk or first light', () => {
