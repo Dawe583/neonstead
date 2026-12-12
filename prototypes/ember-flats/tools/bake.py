@@ -12,8 +12,6 @@ import sys
 import bpy
 from mathutils import Vector
 
-if not bpy.app.background:
-    raise RuntimeError('Run in an isolated Blender background process, not in an open project.')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import colony
 import forge
@@ -53,6 +51,8 @@ def export(path, objects):
 
 
 def kit(out):
+    if not bpy.app.background:
+        raise RuntimeError('Run in an isolated Blender background process, not in an open project.')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = 'METRIC'

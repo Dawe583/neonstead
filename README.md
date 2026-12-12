@@ -1,5 +1,7 @@
 # Neonstead
 
+**[Play the Blender edition](blender/README.md)** · Run `npm run blender` after installing dependencies.
+
 A warm 2D pixel-art frontier colony RPG for desktop PCs and the browser. Recruit four survivors, rebuild a settlement, shelter a stranded caravan and wake the Ark across five playable chapters. After the finale, the colony stays alive with settler requests, routines, restoration projects, farming, weather preparation and upgradeable buildings.
 
 Current version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and [docs/RELEASE.md](docs/RELEASE.md) for release notes and verification status.
