@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { translate } from '../systems/i18n'
+import { paintMasthead, paintTitleAction } from './titleArt'
 import { contains, hudLayout } from './hudLayout'
 import { PLATE, titleLayout } from './titleLayout'
 
+const viewports = [
+  [320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 648],
+  [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [3440, 1440], [3840, 1080],
+]
+
 describe('Ember Flats title composition', () => {
-  it.each([[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [3440, 1440], [3840, 1080]])(
+  it.each(viewports)(
     'keeps the call to action, exit and beacon inside a %i×%i viewport', (width, height) => {
       for (const scale of [80, 100, 120]) for (const dpr of [1, 1.25]) {
         const { w, h, scale: unit } = hudLayout(width * dpr, height * dpr, dpr, scale)
@@ -55,4 +62,73 @@ it('ships the authored dimensions without Blender workstation metadata', () => {
     const tag = png.toString('ascii', cursor + 4, cursor + 8)
     expect(['tEXt', 'iTXt', 'zTXt', 'tIME']).not.toContain(tag)
   }
+})
+
+describe('title keyboard cues and compact action labels', () => {
+  // The shipped Press Start 2P font has a one-em advance. Capture the actual
+  // drawing calls so canvas maxWidth cannot silently squeeze a label to fit.
+  function recorder() {
+    const rows: { text: string; size: number; width: number; max: number }[] = []
+    let scale = 1
+    const ctx = {
+      font: '',
+      save() {}, restore() {}, translate() {}, fillRect() {},
+      scale(value: number) { scale = value },
+      measureText(text: string) {
+        const em = Number(this.font.match(/([\d.]+)px/)![1])
+        return { width: text.length * em * (this.font.includes('pixel') ? 1 : .6) }
+      },
+      fillText(text: string, _x: number, _y: number, max = Infinity) {
+        const size = Number(this.font.match(/([\d.]+)px/)![1]) * scale
+        rows.push({ text, size, width: this.measureText(text).width * scale, max: max * scale })
+      },
+    }
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, rows }
+  }
+
+  it('keeps the active key visible without advertising a remapped menu key', () => {
+    const layout = titleLayout(1280, 720, 2, 1)
+    for (const menu of ['ESCAPE', 'ENTER', 'TAB', 'SPACE']) {
+      const { ctx, rows } = recorder()
+      paintMasthead(ctx, layout, 'NEW EXPEDITION', 'pixel', menu)
+      expect(rows.some(row => row.text.includes('Tab'))).toBe(menu !== 'TAB')
+      const box = layout.actions[1]
+      const key = menu === 'ENTER' ? 'Space' : 'Enter'
+      for (const focused of [false, true]) {
+        rows.length = 0
+        paintTitleAction(ctx, box, 'New expedition', false, focused, false, 'pixel', menu)
+        expect(rows.some(row => row.text === key)).toBe(focused)
+      }
+    }
+  })
+
+  it('paints complete commands at 12 CSS px or larger without squeezing the labels', () => {
+    const menus = [
+      ['title.start'], ['title.continue', 'title.new'], ['confirm.keep', 'confirm.replace'],
+      ['title.continue', 'title.new', 'title.quit'],
+    ]
+    for (const [width, height] of viewports) {
+      for (const dpr of [1, 1.25]) for (const preset of [80, 100, 120]) {
+        const { w, h, scale } = hudLayout(width * dpr, height * dpr, dpr, preset)
+        for (const menu of menus) {
+          const layout = titleLayout(w, h, menu.length, dpr / scale)
+          menu.forEach((key, index) => {
+            const { ctx, rows } = recorder()
+            const label = translate('en', key)
+            paintTitleAction(ctx, layout.actions[index], label, !index, true, key === 'confirm.replace', 'pixel', 'ESCAPE')
+            for (const row of rows) {
+              expect(row.size * scale / dpr).toBeGreaterThanOrEqual(12 - .01)
+              expect(row.width).toBeLessThanOrEqual(row.max + .01)
+            }
+            const lines = rows.filter(row => row.text !== 'Enter')
+            expect(lines.map(line => line.text).join(' ')).toBe(label)
+            expect(lines.length).toBeLessThanOrEqual(2)
+            rows.length = 0
+            paintTitleAction(ctx, layout.actions[index], label, !index, false, key === 'confirm.replace', 'pixel', 'ESCAPE')
+            expect(rows).toEqual(lines)
+          })
+        }
+      }
+    }
+  })
 })

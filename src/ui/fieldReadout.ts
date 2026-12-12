@@ -19,7 +19,8 @@ export function fieldLayout(layout: ReturnType<typeof hudLayout>, pixelRatio: nu
   const wrapWidth = Math.floor((width - padding * 2 - inset) * scale) - font
   const available = (bottom - h / 2 - 7 * unit - header - padding) * scale
   const promptWidth = Math.min(lane, 390 * unit)
-  return { unit, scale, short, stacked, x, width, bottom, padding, header, inset, font, spacing, wrapWidth, available, promptWidth }
+  const action = { x: (w - promptWidth) / 2, y: 76, w: promptWidth, h: 44 * unit }
+  return { action, unit, scale, short, stacked, x, width, bottom, padding, header, inset, font, spacing, wrapWidth, available, promptWidth }
 }
 
 /** Even a long unbroken export filename must stay inside the radio card. */

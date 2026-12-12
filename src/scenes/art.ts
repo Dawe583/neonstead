@@ -12,6 +12,7 @@ import { disk, hash, paint, shade } from './pixels'
 import type { Ink } from './pixels'
 
 export type Light = { x: number; y: number; radius: number; color: number; intensity: number; flicker?: number; pulse?: number; daytime?: boolean }
+export const RELAY_ART_KEY = 'blender-signal-relay'
 
 function shard(r: Ink, x: number, base: number, h: number, w: number, c: number[]) {
   for (let i = 0; i < h; i++) {
@@ -873,10 +874,16 @@ function facilityDoor(r: Ink, x: number, accent: number) {
 
 export function buildingSprite(scene: Phaser.Scene, id: Structure, tier: Tier) {
   const main = MAIN[id]
-  return paint(scene, `building-${id}-${tier}`, 64, 84, 32, 74, r => {
+  return paint(scene, `building-${id}-${tier}`, 64, 84, 32, 74, (r, ctx) => {
     if (main) {
       if (tier > 1) facility(r, id, tier, false)
-      main(r)
+      const source = id === 'relay' && scene.textures.exists(RELAY_ART_KEY)
+        ? scene.textures.get(RELAY_ART_KEY).getSourceImage() : undefined
+      // The baked object has the same origin as the original and uses the
+      // same outline, tier marks and shadows. Keep the procedural fallback.
+      if (source instanceof HTMLImageElement && source.naturalWidth === 64 && source.naturalHeight === 84) {
+        ctx.drawImage(source, 0, 0)
+      } else main(r)
     } else facility(r, id, tier)
     if (id === 'refinery') facilityDoor(r, 8, 0xfaae68)
     if (id === 'greenhouse') facilityDoor(r, 0, 0xb7e296)

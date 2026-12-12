@@ -2770,10 +2770,13 @@ export type SlotInfo = {
   savedAt: number
 }
 
-export function saveSlot(s: State, slot: number) {
+export function saveSlot(s: State, slot: number): boolean {
   try {
     writeStored(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }))
-  } catch { /* storage unavailable */ }
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function loadSlot(slot: number): State | null {
@@ -2854,7 +2857,5 @@ export function exportSlot(slot: number) {
 
 export function importSlot(serialized: string, slot: number) {
   const s = importPortableState(serialized)
-  if (!s) return null
-  saveSlot(s, slot)
-  return s
+  return s && saveSlot(s, slot) ? s : null
 }

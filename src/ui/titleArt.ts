@@ -1,6 +1,6 @@
 import { MENU_WIDTH, PLATE } from './titleLayout'
 import type { titleLayout } from './titleLayout'
-import type { Bounds } from './hudLayout'
+import { bindingLabel } from '../systems/input'
 
 type Layout = ReturnType<typeof titleLayout>
 type Ink = CanvasRenderingContext2D
@@ -64,7 +64,7 @@ export function paintVista(ctx: Ink, w: number, h: number, layout: Layout,
   ctx.restore()
 }
 
-export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFont: string) {
+export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFont: string, menuKey: string) {
   const { menu, scale } = layout
   ctx.save()
   ctx.translate(menu.x, menu.y)
@@ -76,6 +76,11 @@ export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFon
   ctx.textBaseline = 'middle'
   ctx.font = '400 11px ' + pixelFont
   ctx.fillText(kicker, 41, 7, MENU_WIDTH - 41)
+  if (layout.actions.length > 1 && menuKey !== 'TAB') {
+    ctx.textAlign = 'right'
+    ctx.font = `650 ${layout.actions[0].labelSize / scale}px system-ui, sans-serif`
+    ctx.fillText(`${bindingLabel('TAB')} ↕`, MENU_WIDTH - 18, 7)
+  }
   logotype(ctx)
   ctx.restore()
 }
@@ -88,8 +93,8 @@ function clippedRect(ctx: Ink, w: number, h: number, inset: number, color: strin
   ctx.fillRect(inset + 3, inset + 3, w - 2 * (inset + 3), h - 2 * (inset + 3))
 }
 
-export function paintTitleAction(ctx: Ink, box: Bounds, label: string, primary: boolean,
-  focused: boolean, danger: boolean, pixelFont: string) {
+export function paintTitleAction(ctx: Ink, box: Layout['actions'][number], label: string, primary: boolean,
+  focused: boolean, danger: boolean, pixelFont: string, menuKey: string) {
   const scale = box.h / 60
   const w = box.w / scale
   ctx.save()
@@ -105,9 +110,28 @@ export function paintTitleAction(ctx: Ink, box: Bounds, label: string, primary: 
   ctx.fillStyle = primary ? '#152b32' : danger ? '#ffae92' : '#efe4de'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
-  ctx.font = '400 14px ' + pixelFont
-  ctx.fillText(label, 23, 30, w - 78)
-  if (!primary && focused) ctx.fillStyle = peach
-  for (let i = 0; i < 7; i++) ctx.fillRect(w - 40 + (3 - Math.abs(3 - i)) * 3, 19 + i * 3, 6, 3)
+  // Reserve the keycap even before focus so Tab never makes the text jump.
+  const size = box.labelSize / scale
+  const labelWidth = w - 106
+  ctx.font = `400 ${size}px ${pixelFont}`
+  if (ctx.measureText(label).width > labelWidth && label.includes(' ')) {
+    const middle = label.length / 2
+    const split = [...label.matchAll(/ /g)].map(match => match.index!)
+      .reduce((a, b) => Math.abs(a - middle) < Math.abs(b - middle) ? a : b)
+    ctx.fillText(label.slice(0, split), 18, 19, labelWidth)
+    ctx.fillText(label.slice(split + 1), 18, 40, labelWidth)
+  } else ctx.fillText(label, 18, 30, labelWidth)
+  if (focused) {
+    // A remapped Menu consumes Enter before the title handles activation.
+    const key = bindingLabel(menuKey === 'ENTER' ? 'SPACE' : 'ENTER')
+    ctx.fillStyle = primary ? '#152b32' : peach
+    ctx.fillRect(w - 78, 16, 64, 28)
+    ctx.fillStyle = primary ? '#e1ffea' : midnight
+    ctx.textAlign = 'center'
+    ctx.font = `650 ${size}px system-ui, sans-serif`
+    ctx.fillText(key, w - 46, 30, 60)
+  } else {
+    for (let i = 0; i < 7; i++) ctx.fillRect(w - 40 + (3 - Math.abs(3 - i)) * 3, 19 + i * 3, 6, 3)
+  }
   ctx.restore()
 }
