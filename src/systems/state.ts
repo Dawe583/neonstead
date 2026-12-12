@@ -510,6 +510,22 @@ function duneanchorAdvice(s: State) {
   return ''
 }
 
+function wrecklightAdvice(s: State) {
+  if (!s.sites.wrecklight || s.sites.wrecklight === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    for (const hours of [21, 23]) {
+      if (weatherAt('strand', day, hours * 60).kind !== 'neon-rain') continue
+      if (offset === 0 && s.time >= hours * 60) continue
+      const when = offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} nights`
+      return hasCrew(s, 'jax')
+        ? `Wrecklight: rain on the strand after dark ${when}—your rigger reads the lying light.`
+        : `Wrecklight: rain on the strand after dark ${when}, but the lamp door wants a reader of rigging—bring Jax.`
+    }
+  }
+  return ''
+}
+
 function stormwatchAdvice(s: State) {
   if (!s.sites.stormwatch || s.sites.stormwatch === 'recovered') return ''
   for (let offset = 0; offset < 21; offset++) {
@@ -862,6 +878,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'wrecklight') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain' && hasCrew(s, 'jax')
   if (id === 'stormwatch') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.seed >= 1
   if (id === 'bondhouse') return s.inventory.alloy >= 1 && s.inventory.seed >= 1
   if (id === 'scalehouse') return hasCrew(s, 'kael') && s.inventory.alloy >= 1
@@ -1705,6 +1722,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const restAdvice = caravanrestAdvice(s)
     const countAdvice = countinghouseAdvice(s)
     const wardenAdvice = strandwardenAdvice(s)
+    const wreckAdvice = wrecklightAdvice(s)
     const watchAdvice = stormwatchAdvice(s)
     const anchorAdvice = duneanchorAdvice(s)
     const rainAdvice2 = raincatchAdvice(s)
@@ -1712,7 +1730,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

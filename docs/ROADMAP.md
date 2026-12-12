@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R153 · The Wrecklight — completed
+
+**Implemented**
+
+- New east-strand expedition: **The Wrecklight**, a false beacon tower of the bad years — second **triple-compound lock**, new trio weather+time+crew (neon-rain on the strand, after dark, Jax reading the lying light). Art: leaning timber tower with caged lamp room glowing false amber, wreck-salvage heaped at the foot. Advisory scans 14 nights with rigger readiness.
+
 ### R152 · East arc completion milestone — completed
 
 **Implemented**
