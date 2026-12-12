@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R177 · Rest camp fire glow at night — completed
+
+**Implemented**
+
+- Recovered rest camps now burn brighter: the seven rest-camp signal lights grow in radius and intensity and gain a fire pulse once the cache is recovered (`.35 → .55`, pulse 2) — a lit camp reads as 'kept' from across the flats at night. Signal key extended with the seven recovery flags so lighting cache invalidates correctly.
+
 ### R176 · Keeper camps restore energy and tick the day — completed
 
 **Implemented**
