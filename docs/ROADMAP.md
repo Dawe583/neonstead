@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R162 · Furnace depth: affinity, epilogue, story, settler reaction — completed
+
+**Implemented**
+
+- Kael × glasswright affinity (+25 practice) with epilogue ("I have repaired a thousand machines that ran on neglect. That one ran on respect—and respect, it turns out, is a renewable fuel."), campfire story (the glasswright who never blew the same prism twice) and a Mira settler reaction writing the furnace into the colony ledger as a standing account.
+
 ### R161 · The Glasswright's Furnace — completed
 
 **Implemented**
