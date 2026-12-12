@@ -1124,7 +1124,7 @@ export function actionLabel(s: State, a: Action): string {
     return text(tier === 1 ? 'action.build' : 'action.upgrade', { name: structureDisplayName(a.id), tier: tierLabel[tier], cost: formatCost(projectCost(s, a.id, tier)) })
   }
   if (a.type === 'salvage') return text(wreckInDust(s, a.id) ? 'action.salvageDust' : 'action.salvage')
-  if (a.type === 'camp') return text('action.camp', { forecast: text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind) })
+  if (a.type === 'rest') return text('action.camp', { forecast: text('weather.' + weatherAt('flats', s.day + 1, 8 * 60).kind) })
   if (a.type === 'supply') return text('action.supply')
   if (a.type === 'archive') return ARCHIVES[a.id].label
   if (a.type === 'reflect') return 'Reflect aboard the Ark'
@@ -1248,7 +1248,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (hours >= 5.5 && hours < 17) {
           s.time = 17 * 60
           reward(s, 5)
-          return report('You rest in the keeper\'s camp until dusk—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'camp')
+          return report('You rest in the keeper\'s camp until dusk—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
         }
         const days = hours >= 17 ? 1 : 0
         s.day += days
@@ -1257,7 +1257,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
           // already past midnight but before dawn: same day arrival at 5:30
         }
         reward(s, 5)
-        return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'camp')
+        return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
       }
       if (a.id === 'glasswright') {
         if (s.furnaceDay === s.day) return report('The furnace is already lit today—glass anneals on its own hours, not yours.')
@@ -1656,7 +1656,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     return report('There’s no new entry in this archive.')
   }
-  if (a.type === 'camp') {
+  if (a.type === 'rest') {
     const production = nextDay(s)
     s.time = 8 * 60
     s.energy = maxEnergy(s)
