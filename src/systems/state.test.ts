@@ -2264,6 +2264,46 @@ describe('Campfire story evenings', () => {
     expect(s.inventory.crop).toBe(cropBefore + 1)
   })
 
+  it('adds graveyard campfire stories to the rotation once the fleet caches are recovered', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.time = 21 * 60
+    const listen = () => interact(s, { type: 'campfire' })
+    const baseDays = new Set<string>()
+    for (let d = 0; d < 3; d++) { s.day = d; baseDays.add(listen()) }
+    expect([...baseDays].some(t => t.includes('mirrorland fleet'))).toBe(false)
+    s.sites.commodorebarge = 'recovered'
+    s.sites.mirrorbell = 'recovered'
+    const seen = new Set<string>()
+    for (let d = 0; d < 8; d++) { s.day = d; seen.add(listen()) }
+    expect([...seen].some(t => t.includes('commodore of the mirrorland fleet'))).toBe(true)
+    expect([...seen].some(t => t.includes('convoy bell of the mirrorland fleet'))).toBe(true)
+  })
+
+  it('gives jax the mirrorbell epilogue and settler reactions for the graveyard', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    s.caravan.requests.tobin = 'done'
+    s.crew.jax = 0
+    s.sites.mirrorbell = 'recovered'
+    s.sites.commodorebarge = 'recovered'
+    const lines = new Set<string>()
+    for (let d = 0; d < 6; d++) { s.day = d; lines.add(interact(s, { type: 'crew', id: 'jax' })) }
+    expect([...lines].some(t => t.includes('rigged bells on three working waters'))).toBe(true)
+    const mira = new Set<string>()
+    const tobin = new Set<string>()
+    for (let d = 0; d < 40; d++) {
+      s.day = d
+      mira.add(interact(s, { type: 'settler', id: 'mira' }))
+      tobin.add(interact(s, { type: 'settler', id: 'tobin' }))
+    }
+    expect([...mira].some(t => t.includes('never wrote the word end'))).toBe(true)
+    expect([...tobin].some(t => t.includes('ringer eats first'))).toBe(true)
+  })
+
   it('opens the mirrorbell only for the three agreements, and chains from the commodore', () => {
     const s = newState()
     s.sites.commodorebarge = 'charted'

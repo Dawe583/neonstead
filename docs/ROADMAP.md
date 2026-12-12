@@ -1,4 +1,10 @@
 # Neonstead product
+### R188 · graveyard depth — completed
+
+The mirrorland graveyard arc gets its character layer: Jax affinity for the Mirrorbell (+25 rigging practice, epilogue about halyard-rigged clappers and fed ringers), campfire stories for the commodore and the convoy bell, Mira\'s commodore reaction ("she never wrote the word end") and Tobin\'s bell reaction ("ringing is steering").
+
+- **Files**: `src/systems/state.ts`, `src/data/caravan.ts`, `src/systems/state.test.ts`
+
 ### R187 · the mirrorland graveyard — completed
 
 The deep basin floor gets its own arc: the Commodore\'s Barge (lock-free flagship of the mirrorland fleet, whose last chart chains discovery to the bell barge) and the Mirrorbell, the first time+crew+inventory triple-compound lock—dusk hour, Jax\'s rigging hands, and a fed hand must all agree before the convoy bell rings its cache open.
