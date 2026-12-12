@@ -131,6 +131,7 @@ export function expeditionSignalLights(s: State) {
     scalehouse: siteLight('scalehouse', 0, -12, 24, 0xd8c898, .4),
     bondhouse: siteLight('bondhouse', 0, -12, 24, 0x9ab8d8, .4),
     stormwatch: siteLight('stormwatch', 0, -16, 26, 0xe8c898, .45),
+    wrecklight: siteLight('wrecklight', 0, -24, 28, 0xe88a6a, .5),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),
     eelgrasslamp: siteLight('eelgrasslamp', 0, -26, 30, 0x6ae8c8, .45),

@@ -291,6 +291,11 @@ export const SITES = {
     log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
     cache: { x: 303, y: 112, loot: { seed: 2, crop: 2, circuit: 2 }, text: 'In the wall\'s seed vault, a hundred years of careful breeding in waxed rows: two glowseeds of the wall\'s own line, two waxed lumenleaf rations and two circuit spools wound in green-silver—the warden-general\'s grant to hands the frontier can be trusted to.' },
   },
+  wrecklight: {
+    zone: 'strand', x: 290, y: 228, name: 'The Wrecklight',
+    log: { x: 287, y: 226, name: 'Read the wrecker\'s confession', text: 'THE WRECKLIGHT: a false beacon tower of the bad years, when wreckers lit lying lights to bend ships onto the strand rocks. The last wrecker\'s confession is nailed inside the lamp door: "We never kept a ledger, but the tower kept one for us. It opens only for a reader of rigging, in the rain-dark, when no honest ship would be out—because only a rigger can tell a lying light from a true one, and only the rain-dark knows what we did. Three signs, or the door stays shut. Let the sea witness I am glad it never opened for us."' },
+    cache: { x: 293, y: 230, loot: { alloy: 3, circuit: 2, crop: 1 }, text: 'In the wrecker\'s hidden strongbox, a hundred years of ill-gotten salvage the sea never let them spend: three alloy ingots of ship plate, two circuit spools of lantern wire and a waxed lumenleaf ration—yielded at last to hands the rain-dark judges honest.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -376,6 +381,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   tithehouse: {
     closed: 'The tithe chest stays resin-sealed. The tollkeeper’s slate says it reads carried cargo, not promises: fresh glowseed and lumenleaf together, and it takes nothing.',
     hint: 'Hint: the tollkeeper’s slate is the clue source; carry at least one Glowseed and one Lumenleaf in your pack, then return.',
+  },
+  wrecklight: {
+    closed: 'The lamp door reads the night and stays shut. Three signs: a reader of rigging, the rain-dark, the hour when no honest ship would be out.',
+    hint: 'Hint: the confession names the terms; come with Jax in the crew when neon-rain falls on the strand after dark.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',

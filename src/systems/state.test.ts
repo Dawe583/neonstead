@@ -1968,6 +1968,21 @@ describe('Campfire story evenings', () => {
     expect(s.sites.stormwatch).toBe('recovered')
   })
 
+  it('opens the wrecklight cache only for a rigger in the strand rain-dark', () => {
+    const s = newState()
+    s.sites.wrecklight = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'wrecklight' })
+    s.time = 21 * 60
+    let guard = 0
+    while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
+    expect(open()).toContain('lamp door reads the night')
+    s.crew.jax = 0
+    const out = open()
+    expect(out).toContain('hidden strongbox')
+    expect(s.sites.wrecklight).toBe('recovered')
+    s.time = 12 * 60
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -2170,6 +2185,19 @@ describe('Campfire story evenings', () => {
     expect(interact(s, { type: 'forecast' })).toContain('your wall seed is ready')
     s.sites.stormwatch = 'recovered'
     expect(interact(s, { type: 'forecast' })).not.toContain('Stormwatch')
+  })
+
+  it('advises the wrecklight rain-dark windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.wrecklight = 'charted'
+    s.scannedDay = s.day
+    s.time = 6 * 60
+    expect(interact(s, { type: 'forecast' })).toContain('bring Jax')
+    s.crew.jax = 0
+    expect(interact(s, { type: 'forecast' })).toContain('your rigger reads')
+    s.sites.wrecklight = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Wrecklight')
   })
 
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
@@ -3968,6 +3996,12 @@ describe('Landmark expeditions', () => {
       s.day = 10
       s.time = 18 * 60
       before.seed = s.inventory.seed = 1
+    }
+    if (id === 'wrecklight') {
+      s.crew.jax = 0
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
     }
     if (id === 'raincatch') {
       let guard = 0
