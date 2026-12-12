@@ -952,6 +952,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R186 · Burned waystation depth: story and settler reaction — completed
+
+**Implemented**
+
+- Campfire story: Mira on the third keeper who burned her own station plank by plank for forty-one strangers ("a waystation is for the night you do not survive without it. Everything else is bookkeeping")
+- Mira × burnedwaystation settler epilogue reaction: "Some nights the honest answer is not a number. I am still learning how to write that down."
+
 ### R185 · The Burned Waystation — completed
 
 **Implemented**
