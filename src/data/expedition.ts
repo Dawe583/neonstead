@@ -346,6 +346,16 @@ export const SITES = {
     log: { x: 287, y: 21, name: 'Read the counter\'s daybook', text: 'THE COUNTER\'S REST: the stone windbreak where the storm-counters waited out the dust they came to count. The counter\'s daybook is mostly tally marks, except the last page: "They think the counting is the work. It is not. The work is the standing—keeping the tally stone dry, the ration unopened, the watch honest, while the desert tries to bury you in arithmetic. Whoever read the pillar: the counts agreed. Sit a while behind the windbreak. The storm does the counting now. It always did."' },
     cache: { x: 293, y: 22, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'Beneath the windbreak\'s flat stone, in the counter\'s ration tin: two waxed lumenleaf rations, a glowseed of the counter\'s carrying stock and an alloy ingot of waymark plate—the standing\'s small wages, left for the one the three counts knew.' },
   },
+  emberward: {
+    zone: 'dunes', x: 292, y: 25, name: 'The Emberward Stone',
+    log: { x: 289, y: 24, name: 'Read the wardkeeper\'s toll plate', text: 'THE EMBERWARD STONE: the waystation stone where caravans paid their storm insurance in the bad years, a fused pillar the color of banked fire. The wardkeeper\'s toll plate is bolted at its foot: "The stone is not a charity. It opens when the need is proven three ways: the storm—ember-dust blowing, because insurance is only owed in weather; the hour—dusk, when the caravans made camp and counted their losses; and the premium—one alloy weight for the stone\'s keeping, because a promise without a price is only a wish. In dust, at dusk, with the weight. The stone remembers every crew that paid, and not one of them ever needed it."' },
+    cache: { x: 295, y: 26, loot: { alloy: 3, crop: 1, circuit: 2 }, text: 'Beneath the stone\'s toll shelf, in a dust-sealed strongbox: three alloy ingots of waymark plate—the premium returned threefold, as honest insurance always pays—two circuit spools of tally wire and a waxed lumenleaf ration.' },
+  },
+  wardkeepershollow: {
+    zone: 'dunes', x: 290, y: 30, name: 'The Wardkeeper\'s Hollow',
+    log: { x: 287, y: 30, name: 'Read the wardkeeper\'s accounts', text: 'THE WARDKEEPER\'S HOLLOW: the dugout hollow where the toll-keeper waited out the storms he insured against. The wardkeeper\'s accounts are a century of premiums, except the last line: "They think the paying out is the work. It is not. The work is the never paying—not because we cheated, but because the crews who paid the stone learned to read the weather, and the weather never once beat them after that. Insurance is a teacher charging tuition. Whoever read the stone: you already know. The hollow is dry. The tuition was never wasted."' },
+    cache: { x: 293, y: 31, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'In the hollow\'s floor cache, beneath the wardkeeper\'s own bed stone: two waxed lumenleaf rations, a glowseed of the hollow\'s window pot and an alloy ingot of toll plate—the tuition\'s small refund, left for the one the stone educated.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -455,6 +465,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   stormcount: {
     closed: 'The pillar reads the counts and finds them disagreeing. The tally stone is plain: a drum due day, ember-dust blowing, and one waxed ration carried.',
     hint: 'Hint: the tally stone is the clue source; due days come every seventh day from the third, and the desert\'s ember-dust decides itself.',
+  },
+  emberward: {
+    closed: 'The stone reads the storm, the hour and the premium, and finds the claim unproven. The toll plate is plain: ember-dust blowing, dusk, and one alloy weight for the stone\'s keeping.',
+    hint: 'Hint: the toll plate is the clue source; dusk is the hour between late afternoon and full dark, and the desert\'s ember-dust decides itself.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
