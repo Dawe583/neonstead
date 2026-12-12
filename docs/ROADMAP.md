@@ -1,4 +1,10 @@
 # Neonstead product
+### R191 · fleet depth + saltwright advisory — completed
+
+The graveyard\'s character and planning layer: Nova\'s campfire story of the saltwright ("the sea is a delivery mechanism, the salt is the cargo, and cargo does not mourn trucks"), Ila\'s settler reaction tying the saltwright to the cold-car blanket rows, and a planning-board advisory that scans seven days ahead for clear skies once the barge is recovered—including the emptied-hoppers note after the day\'s yield is taken.
+
+- **Files**: `src/systems/state.ts`, `src/data/caravan.ts`, `src/systems/state.test.ts`
+
 ### R190 · graveyard walker milestone — completed
 
 Recovery of all three graveyard hulls (saltwright, commodore, mirrorbell) completes the graveyard walker milestone: +50 XP, `graveyardArcDay` in save v42 and the "Graveyard walker" casebook entry—the fleet that never admitted its ending admits the player instead.
