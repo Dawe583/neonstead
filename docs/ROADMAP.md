@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R170 · Emberward depth: affinity, epilogue, story, settler reaction — completed
+
+**Implemented**
+
+- Jax × emberward affinity (+25 practice) with epilogue ("insurance that only ever paid out in education … that is not a racket. That is craft."), campfire story (the cheapest weather teacher the desert ever had) and a Mira settler reaction entering the stone in the colony books as "the best insurance the frontier ever sold".
+
 ### R169 · The Emberward Stone and the Wardkeeper's Hollow — completed
 
 **Implemented**

@@ -702,6 +702,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['glasswright', 'Kael tells how the glasswright never blew the same prism twice, because glass remembers the hands that made it, and sloppy hands make glass that lies about the light. The furnace, he says, fired for ninety years because somebody respected it—and respect is the only fuel that never runs out.'],
   ['wardsmith', 'Kael tells how the wardsmith poured only at dusk because metal remembers the hour it was born, and how the shore crews swore they could tell a dawn-poured nail from a dusk-poured one by the ring. The anvil never once rang for free, he says, and nothing it made ever once broke.'],
   ['stormcount', 'Lyra tells how the storm-counters never once wrote down a number they had not stood inside, and how the pillar\'s hundred years of tally bands are the only honest history of the desert that exists. A count, she says, is a map of time—and this one was drawn in weather, not ink.'],
+  ['emberward', 'Jax tells how the caravan masters cursed the toll stone for a hundred years and paid it anyway, because the crews who paid learned to read the dust and the crews who did not are still out there somewhere, uninsured. The stone, he says, was the cheapest weather teacher the desert ever had.'],
+
 
 
 
@@ -1287,6 +1289,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'glasswright' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'wardsmith' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'stormcount' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
+    if (a.id === 'emberward' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'wrecklight' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'scalehouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'duneanchor' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
@@ -1490,6 +1493,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         const counter = (settler as { counterReaction?: string }).counterReaction
         if (counter && s.sites.stormcount === 'recovered') lines.push(counter)
       }
+      if (a.id === 'mira') {
+        const ward = (settler as { wardReaction?: string }).wardReaction
+        if (ward && s.sites.emberward === 'recovered') lines.push(ward)
+      }
       const east = (settler as { eastReaction?: string }).eastReaction
       const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
       if (east && s.sites[eastSite] === 'recovered') lines.push(east)
@@ -1564,6 +1571,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.glasswright === 'recovered') lines.push('Ninety years of melt arithmetic and the furnace never once fired for empty hands. I have repaired a thousand machines that ran on neglect. That one ran on respect—and respect, it turns out, is a renewable fuel.')
         if (a.id === 'kael' && s.sites.wardsmith === 'recovered') lines.push('Dusk hour, forge price, family wire—three proofs before the anvil rings. People think craft is skill. The wardsmith knew better: craft is refusing to pour when the hour is wrong, even when nobody is watching. Especially then.')
         if (a.id === 'lyra' && s.sites.stormcount === 'recovered') lines.push('A hundred years of tally bands, and not one number written down that the counter did not stand inside. That is the only kind of data I have ever trusted. The pillar is a map of time, drawn in weather.')
+        if (a.id === 'jax' && s.sites.emberward === 'recovered') lines.push('Insurance that only ever paid out in education—I have rigged through enough storms to know that is the only kind worth buying. The stone never once paid a claim, because nobody who paid the premium ever needed one. That is not a racket. That is craft.')
         if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
         if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')
         if (a.id === 'nova' && s.sites.sunkendome === 'recovered') lines.push('The vault trees did not escape that dome—they graduated from it. I found my grandmother\'s row numbers in the nursery cradle pattern. The first wardens taught the trees, and the trees taught us.')
