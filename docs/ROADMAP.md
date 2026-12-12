@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R154 · Wrecklight depth — completed
+
+**Implemented**
+
+- Jax affinity × wrecklight (+25 practice, epilogue: "I have untied a lot of bad knots in my time. Opening that door felt like finally cutting one.")
+- Campfire story: reading a lying light by what it does not do — "true beacons sweep, because they are watched; false ones glare, because they are only lit"
+- Tobin wrecklight reaction: "Some doors are the only honest witnesses left."
+
 ### R153 · The Wrecklight — completed
 
 **Implemented**
