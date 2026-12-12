@@ -1915,6 +1915,25 @@ describe('Campfire story evenings', () => {
     expect(s.sites.scalehouse).toBe('recovered')
   })
 
+  it('opens the bondhouse cache only with alloy bond and living cargo, and holds one alloy', () => {
+    const s = newState()
+    s.sites.bondhouse = 'charted'
+    s.inventory.seed = 0
+    s.inventory.alloy = 2
+    const open = () => interact(s, { type: 'site-cache', id: 'bondhouse' })
+    expect(open()).toContain('bonded seal holds')
+    s.inventory.seed = 1
+    s.inventory.alloy = 0
+    expect(open()).toContain('bonded seal holds')
+    s.inventory.alloy = 2
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('bonded vault')
+    expect(out).toContain('holds one alloy bond')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.bondhouse).toBe('recovered')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -3875,6 +3894,10 @@ describe('Landmark expeditions', () => {
       s.crew.kael = 0
       before.alloy = s.inventory.alloy = 2
     }
+    if (id === 'bondhouse') {
+      before.alloy = s.inventory.alloy = 2
+      before.seed = s.inventory.seed = 1
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -3964,7 +3987,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {

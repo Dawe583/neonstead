@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R149 · The Bondhouse — completed
+
+**Implemented**
+
+- New east-shore expedition: **The Bondhouse**, the bonded warehouse — the final deduction-grid pair, **cost+inventory compound lock** (one alloy bond it holds + living glowseed cargo in transit). Art: long warehouse with pitched roof, sealed vault door with glowing bond seal, bond-posts, crane arm. **The deduction grid is now complete: every pair of lock dimensions exists somewhere on the frontier.**
+
 ### R148 · The Scalehouse — completed
 
 **Implemented**
