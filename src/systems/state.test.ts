@@ -1934,6 +1934,24 @@ describe('Campfire story evenings', () => {
     expect(s.sites.bondhouse).toBe('recovered')
   })
 
+  it('opens the stormwatch cache only with all three proofs: due day, dusk and living seed', () => {
+    const s = newState()
+    s.sites.stormwatch = 'charted'
+    s.inventory.seed = 1
+    const open = () => interact(s, { type: 'site-cache', id: 'stormwatch' })
+    expect(open()).toContain('redoubt gate reads you')
+    s.day = 10
+    s.time = 12 * 60
+    expect(open()).toContain('redoubt gate reads you')
+    s.time = 18 * 60
+    s.inventory.seed = 0
+    expect(open()).toContain('redoubt gate reads you')
+    s.inventory.seed = 1
+    const out = open()
+    expect(out).toContain('magazine')
+    expect(s.sites.stormwatch).toBe('recovered')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -2122,6 +2140,20 @@ describe('Campfire story evenings', () => {
     expect(interact(s, { type: 'forecast' })).toContain('storm due is in the pack')
     s.sites.duneanchor = 'recovered'
     expect(interact(s, { type: 'forecast' })).not.toContain('Dune anchor')
+  })
+
+  it('advises the stormwatch due-day dusk windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.stormwatch = 'charted'
+    s.scannedDay = s.day
+    s.time = 6 * 60
+    s.inventory.seed = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry a glowseed')
+    s.inventory.seed = 1
+    expect(interact(s, { type: 'forecast' })).toContain('your wall seed is ready')
+    s.sites.stormwatch = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Stormwatch')
   })
 
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
@@ -3896,6 +3928,11 @@ describe('Landmark expeditions', () => {
     }
     if (id === 'bondhouse') {
       before.alloy = s.inventory.alloy = 2
+      before.seed = s.inventory.seed = 1
+    }
+    if (id === 'stormwatch') {
+      s.day = 10
+      s.time = 18 * 60
       before.seed = s.inventory.seed = 1
     }
     if (id === 'raincatch') {
