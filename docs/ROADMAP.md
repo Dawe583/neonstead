@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R157 · Strand arc completion milestone — completed
+
+**Implemented**
+
+- Recovering all 10 saltstrand caches (buoy, pans, dome, mirror, caravaner's rest, counting house, pump house, gristkeeper's rest, wrecklight, mourning light) completes the **strand keeper** milestone once per save: +75 XP, `strandArcDay` (save v35), casebook entry. The completionist pattern now spans rail arc, east arc and strand arc beneath the frontier completion capstone.
+
 ### R156 · Mourning light depth — completed
 
 **Implemented**

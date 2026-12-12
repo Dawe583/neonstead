@@ -226,6 +226,21 @@ describe('Chapter 01', () => {
     expect(journal.some(entry => entry.id === 'clue-east-arc' && entry.body.includes('reads you as a warden'))).toBe(true)
   })
 
+  it('completes the strand arc milestone when every saltstrand cache is recovered', () => {
+    const s = newState()
+    const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'wrecklight', 'mourninglight'] as const
+    for (const id of strandArcSites) s.sites[id] = 'recovered'
+    s.sites.gristkeeper = 'charted'
+    Object.assign(s, world(SITES.gristkeeper.cache))
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('strand keeper')
+    expect(s.strandArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 75 + 30)
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-strand-arc' && entry.body.includes('reads you as a keeper'))).toBe(true)
+  })
+
   it('opens the wainwright cache only for a due-day trader carrying fresh goods', () => {
     const s = newState()
     s.day = 10
