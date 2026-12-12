@@ -68,6 +68,7 @@ export const CARAVAN_SETTLERS = {
     railReaction: { id: 'eastreach' as const, text: 'The last lamp before the green wall still burning after all these years—someone should write down what the east line was carrying, before the dunes finish forgetting.' },
     arcBeat: 'Ila ties a third green thread into the blanket\'s edge—one for each delivery. “The blanket keeps count better than I do,” she says. “Three threads means you are part of where it goes now.”',
     arcBeat2: 'Ila ties the sixth green thread and the blanket\'s edge closes into a full circle for the first time in her keeping. “The count is complete,” she whispers. “Wherever it goes next, it goes there with you in it.”',
+    watchReaction: 'Three proofs every dusk, for a hundred years, so the wall never went a season untended. The blanket knows that kind of keeping—it is how the cold car survivors carried their seedstock through the long night. Some things are only kept by never once not keeping them.',
     eastReaction: 'A wall that asks whether the land behind you is read and kept before it opens. The blanket prickled green the whole way east—it has never once done that for a locked door before.',
     strandReaction: 'The mirror keeper waited for a sky that only dances sometimes. The blanket understands that kind of patience—it hums greenest on the same nights.',
     rain: 'The blanket hates the rain, but the green threads drink it. I am told that is a metaphor.',
