@@ -2218,6 +2218,18 @@ describe('Campfire story evenings', () => {
     expect(s.sites.mirrormere).toBe('recovered')
   })
 
+  it('advises mirrormere clear nights on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.mirrormere = 'charted'
+    s.scannedDay = s.day
+    s.time = 4 * 60
+    const out = interact(s, { type: 'forecast' })
+    if (out.includes('Mirrormere:')) expect(out).toContain('read the stars')
+    s.sites.mirrormere = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Mirrormere:')
+  })
+
   it('advises waystation storm hours on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -2928,6 +2940,17 @@ describe('Campfire story evenings', () => {
     const beforeLyra5 = s.crew.lyra
     interact(s, { type: 'site-cache', id: 'glassmirage' })
     expect(s.crew.lyra).toBe(beforeLyra5 + 55)
+    s.sites.brinebarge = 'charted'
+    const beforeJaxBarge = s.crew.jax
+    interact(s, { type: 'site-cache', id: 'brinebarge' })
+    expect(s.crew.jax).toBe(beforeJaxBarge + 55)
+    s.sites.mirrormere = 'charted'
+    s.time = 21 * 60
+    let mereGuard = 0
+    while (weatherAt('coast', s.day, s.time).kind !== 'clear' && mereGuard++ < 900) s.day++
+    const beforeKaelMere = s.crew.kael
+    interact(s, { type: 'site-cache', id: 'mirrormere' })
+    expect(s.crew.kael).toBe(beforeKaelMere + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2

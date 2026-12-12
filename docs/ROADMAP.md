@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R182 · Basin depth: affinities, epilogues, stories, advisory — completed
+
+**Implemented**
+
+- Jax × brinebarge affinity (+25 practice) and epilogue ("they just ran out of water to give her. There is a difference, and it is the whole difference"), Kael × mirrormere affinity and epilogue ("I have been building machines my whole life to do what that pool does by not moving")
+- Two campfire stories (the last basin crossing; the lens that was never built, only aimed) and Tobin's barge epilogue reaction ("you do not steal from a vehicle that did its job")
+- The planning board scans 14 nights ahead for clear basin skies — mirrormere star-reading windows plannable
+
 ### R181 · The Brine Barge and the Mirrormere — completed
 
 **Implemented**
