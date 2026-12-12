@@ -271,6 +271,24 @@ it('completes the basin walker milestone when every interior cache is recovered'
     expect(journal.some(entry => entry.id === 'clue-interior-arc' && entry.title === 'Basin walker')).toBe(true)
   })
 
+  it('advises saltwright clear days on the planning board once recovered', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.saltwrightbarge = 'recovered'
+    s.scannedDay = s.day
+    // walk forward to a clear-coast day so the advisory must fire as "today"
+    let guard = 0
+    while (weatherAt('coast', s.day, 12 * 60).kind !== 'clear' && guard++ < 900) s.day++
+    s.scannedDay = s.day
+    const report = interact(s, { type: 'forecast' })
+    expect(report).toContain('Saltwright')
+    expect(report).toContain('clear sky over the basin today')
+    // after taking the yield, the advisory notes the emptied hoppers
+    s.saltDay = s.day
+    const after = interact(s, { type: 'forecast' })
+    expect(after).toContain('already emptied')
+  })
+
   it('completes the graveyard walker milestone when every graveyard hull is recovered', () => {
     const s = newState()
     s.sites.saltwrightbarge = 'recovered'

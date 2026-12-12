@@ -614,6 +614,18 @@ function mirrormereAdvice(s: State) {
   return ''
 }
 
+function saltwrightAdvice(s: State) {
+  if (s.sites.saltwrightbarge !== 'recovered') return ''
+  for (let offset = 0; offset < 7; offset++) {
+    const day = s.day + offset
+    if (weatherAt('coast', day, 12 * 60).kind !== 'clear') continue
+    if (offset === 0 && s.saltDay === s.day) return 'Saltwright\'s Barge: clear sky over the basin today, but the hoppers are already emptied—they refill at dawn.'
+    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `in ${offset} days`
+    return `Saltwright\'s Barge: clear sky over the basin ${when}—the condensers will distill a day\'s yield.`
+  }
+  return ''
+}
+
 function waystationAdvice(s: State) {
   if (!s.sites.waystationnine || s.sites.waystationnine === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -741,6 +753,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['burnedwaystation', 'Mira tells the one about the third keeper, who burned her own station plank by plank to keep forty-one strangers warm, and when the caravan companies offered to rebuild it with interest, asked only that they stock the ninth instead—because a waystation is for the night you do not survive without it. Everything else, she says, is bookkeeping.'],
   ['brinebarge', 'Jax tells the one about the last basin crossing—how the bargemasters read the mirrorland not by the sky but by its reflection, because the water held the stars steadier than the air did, and how the helmsmen swore the barge sailed itself on clear nights, the crew just agreed with it.'],
   ['commodorebarge', 'Lyra tells the one about the commodore of the mirrorland fleet—how she followed the water down as it withdrew, deeper every season, because a flagship\'s place is the deepest water left; and how on the last chart she never once wrote the word end, just drew the next sounding and the next, until the ink ran out where the water did.'],
+  ['saltwrightbarge', 'Nova tells the one about the saltwright of the mirrorland fleet—how she was the only crewmember who never once looked at the horizon, because her work was the water itself, not where it went; and how on the last day she wrote in the evaporation log: the sea is a delivery mechanism, the salt is the cargo, and cargo does not mourn trucks.'],
   ['mirrorbell', 'Kael tells the one about the convoy bell of the mirrorland fleet—how it called forty years of evening convoys home across the water, rung always by a fed hand at the dusk hour, because the fleet held that a hungry hand rings a thin hour and a thin hour loses boats. Nobody ever once proved it wrong.'],
   ['mirrormere', 'Kael holds his hands flat and level, like a surface. The lens at the mere\'s heart is the oldest instrument on the frontier, he says, and it was never built—only aimed. The pool does the work. You just have to be there when the sky agrees to be read.'],
   ['glassmirage', 'Lyra unrolls no map at all tonight—she just points at the heat-shimmer on the horizon. The glass out there, she says, holds every sky it ever reflected: a hundred years of weather, layered. The first cartographers did not need instruments. They needed somewhere that remembered.'],
@@ -1647,6 +1660,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       if (a.id === 'ila') {
         const counter = (settler as { counterReaction?: string }).counterReaction
         if (counter && s.sites.stormcount === 'recovered') lines.push(counter)
+        const salt = (settler as { saltReaction?: string }).saltReaction
+        if (salt && s.sites.saltwrightbarge === 'recovered') lines.push(salt)
       }
       if (a.id === 'mira') {
         const ward = (settler as { wardReaction?: string }).wardReaction
@@ -2088,7 +2103,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const mirrormereAdv = mirrormereAdvice(s)
     const waystationAdv = waystationAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${mirrormereAdv ? ' ' + mirrormereAdv : ''}${waystationAdv ? ' ' + waystationAdv : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    const saltAdv = saltwrightAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${mirrormereAdv ? ' ' + mirrormereAdv : ''}${waystationAdv ? ' ' + waystationAdv : ''}${auroraWindow ? ' ' + auroraWindow : ''}${saltAdv ? ' ' + saltAdv : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

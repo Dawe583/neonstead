@@ -92,6 +92,7 @@ export const CARAVAN_SETTLERS = {
 
     watchReaction: 'Three proofs every dusk, for a hundred years, so the wall never went a season untended. The blanket knows that kind of keeping—it is how the cold car survivors carried their seedstock through the long night. Some things are only kept by never once not keeping them.',
     eastReaction: 'A wall that asks whether the land behind you is read and kept before it opens. The blanket prickled green the whole way east—it has never once done that for a locked door before.',
+    saltReaction: 'In the blanket stitch-count of the cold car, the rows that held longest were the ones worked by hands that never looked up. My grandmother said grief is a horizon and craft is a floor—one you watch, the other you stand on. That saltwright stood on her floor for forty years after the horizon left. I know exactly which rows of this blanket are hers now.',
     counterReaction: 'A pillar that counts only storms somebody stood inside—the blanket has never once recorded weather it did not feel, and I have never once trusted a number that cost nobody anything. The desert keeps honest books. That is rarer than rain.',
 
     strandReaction: 'The mirror keeper waited for a sky that only dances sometimes. The blanket understands that kind of patience—it hums greenest on the same nights.',
