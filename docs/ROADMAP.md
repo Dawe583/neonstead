@@ -1,4 +1,10 @@
 # Neonstead product
+### R192 · the Fleet Anchorage + the Fogwhistle — completed
+
+Two more graveyard hulls flesh out the fleet: the Fleet Anchorage (lock-free rest camp—the basin\'s first dusk/first-light rest utility, chained from the saltwright\'s log) and the Fogwhistle, the fleet\'s fog-signal tender with a cost+calendar+crew triple lock (due day + Kael\'s machinist hands + one alloy tuning tithe the valve keeps), chained from the mirrorbell\'s ringing card. The graveyard fleet is now five hulls.
+
+- **Files**: `src/data/expedition.ts`, `src/systems/state.ts`, `src/scenes/expeditionArt.ts`, `src/scenes/expeditionLights.ts`, `src/systems/journal.ts`, `src/systems/state.test.ts`
+
 ### R191 · fleet depth + saltwright advisory — completed
 
 The graveyard\'s character and planning layer: Nova\'s campfire story of the saltwright ("the sea is a delivery mechanism, the salt is the cargo, and cargo does not mourn trucks"), Ila\'s settler reaction tying the saltwright to the cold-car blanket rows, and a planning-board advisory that scans seven days ahead for clear skies once the barge is recovered—including the emptied-hoppers note after the day\'s yield is taken.
