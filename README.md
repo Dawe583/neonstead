@@ -2,7 +2,7 @@
 
 A warm 2D pixel-art frontier colony RPG for desktop PCs and the browser. Recruit four survivors, rebuild a settlement, shelter a stranded caravan and wake the Ark across five playable chapters. After the finale, the colony stays alive with settler requests, routines, restoration projects, farming, weather preparation and upgradeable buildings.
 
-Current version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and [docs/RELEASE.md](docs/RELEASE.md) for release notes and verification status.
+Current version: **0.4.0**. See [CHANGELOG.md](CHANGELOG.md) and [docs/RELEASE.md](docs/RELEASE.md) for release notes and verification status.
 
 ## Play locally
 
@@ -46,7 +46,7 @@ npm run perf:smoke
 npm run preview
 ```
 
-Vite builds a static site into `dist/`. The Phaser world, sprites and props are drawn in code; no external art or network services are required. Game data is in `src/data`, simulation and saves in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
+Vite builds a static site into `dist/`. Phaser draws the procedural world and combines it with original, bundled artwork baked in Blender. Players do not need Blender, external art, or network services. Game data is in `src/data`, simulation and saves in `src/systems`, presentation in `src/scenes`, `src/entities`, and `src/ui`.
 
 Run `npm run desktop:package` on the target host to build the configured desktop package (AppImage on Linux, NSIS on Windows, DMG/ZIP on macOS). Packages are written to `release/`; the **Package Neonstead desktop** GitHub Actions workflow also uploads Linux and Windows artifacts. Check [docs/RELEASE.md](docs/RELEASE.md) before claiming platform support for a release.
 

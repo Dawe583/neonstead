@@ -26,8 +26,9 @@ import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget,
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
-import { ObjectLayer, drawScenery } from './art'
+import { ObjectLayer, RELAY_ART_KEY, drawScenery } from './art'
 import type { Light } from './art'
+import signalRelayArt from './assets/signal-relay.png?no-inline'
 import { atlasScenery } from './atlas'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
@@ -208,6 +209,7 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.image(RELAY_ART_KEY, signalRelayArt)
     for (const effect of PIXEL_EFFECTS) {
       this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
     }
