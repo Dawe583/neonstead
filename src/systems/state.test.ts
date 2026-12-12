@@ -1897,6 +1897,24 @@ describe('Campfire story evenings', () => {
     expect(s.sites.duneanchor).toBe('recovered')
   })
 
+  it('opens the scalehouse cache only for a keeper of machines and keeps one alloy', () => {
+    const s = newState()
+    s.sites.scalehouse = 'charted'
+    s.inventory.alloy = 2
+    const open = () => interact(s, { type: 'site-cache', id: 'scalehouse' })
+    expect(open()).toContain('great scale holds its beam')
+    s.crew.kael = 0
+    s.inventory.alloy = 0
+    expect(open()).toContain('great scale holds its beam')
+    s.inventory.alloy = 2
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('strong room')
+    expect(out).toContain('great scale keeps one alloy weight')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.scalehouse).toBe('recovered')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -3853,6 +3871,10 @@ describe('Landmark expeditions', () => {
       while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 600) s.day++
       before.alloy = s.inventory.alloy = 2
     }
+    if (id === 'scalehouse') {
+      s.crew.kael = 0
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -3942,7 +3964,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {

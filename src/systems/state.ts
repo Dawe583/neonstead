@@ -844,6 +844,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'scalehouse') return hasCrew(s, 'kael') && s.inventory.alloy >= 1
   if (id === 'duneanchor') return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && s.inventory.alloy >= 1
   if (id === 'raincatch') return weatherAt('dunes', s.day, s.time).kind === 'neon-rain'
   if (id === 'strandwarden') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.crop >= 1
@@ -1166,6 +1167,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'duneanchor') {
       s.inventory.alloy -= 1
       toll = ' The anchor stone keeps one alloy weight, exact as the mooring log promised.'
+    }
+    if (a.id === 'scalehouse') {
+      s.inventory.alloy -= 1
+      toll = ' The great scale keeps one alloy weight, exact as the ledger promised.'
     }
     reward(s, 30)
     let chain = ''

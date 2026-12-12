@@ -271,6 +271,11 @@ export const SITES = {
     log: { x: 299, y: 18, name: 'Read the convoy master\'s tally', text: 'THE SEEDSTOCK CONVOY: the east line\'s last train, six wagons heavy with nursery seedstock bound for the verdant wall, frozen mid-dune when the line failed. The convoy master\'s tally ends mid-column: "The seed vault is no strongbox. It answers the way all nursery things answer—it knows its own. Bring the vault a living glowseed carried by hands that raise living things, and it will open as it opened for us every morning of the march."' },
     cache: { x: 305, y: 22, loot: { seed: 3, crop: 1, alloy: 2 }, text: 'In the seed vault, cooled a hundred years in waxed strata: three glowseeds of the east line\'s finest nursery stock, one waxed provision crate and two alloy ingots stamped with the convoy guild mark—the train\'s cargo, delivered at last.' },
   },
+  scalehouse: {
+    zone: 'coast', x: 292, y: 122, name: 'The Scalehouse',
+    log: { x: 289, y: 120, name: 'Read the weightmaster\'s ledger', text: 'THE SCALEHOUSE: the east shore weigh station where the wardens tallied every boat\'s catch and cargo against the strait\'s steep tithe. The weightmaster\'s ledger is a century of balanced columns, except the final entry: "The great scale trusts no ledger but its own beam. It answers weight carried by hands that know what weight means—bring a keeper of machines, for the beam\'s truth is a machine\'s truth, and pay the beam its due of one alloy exact. The scale keeps what it is given and yields what it guards. There was never any other arithmetic."' },
+    cache: { x: 295, y: 124, loot: { alloy: 3, circuit: 2, crop: 1 }, text: 'In the scalehouse strong room, weighed and sealed a hundred years ago: three alloy ingots of beam plate, two circuit spools of tally wire and a waxed lumenleaf ration—the beam\'s due returned threefold, balanced to the gram, as the great scale always promised honest hands.' },
+  },
   verdantwall: {
     zone: 'coast', x: 300, y: 110, name: 'The Verdant Wall',
     log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
@@ -393,6 +398,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   pumphouse: {
     closed: 'The pump brake will not free. The roster is explicit: the brake sets hard an hour past dawn, and the flywheel is no landsman\'s machine.',
     hint: 'Hint: the roster is the clue source; come at first light (5:30–8:00) with a mechanic in your crew—Kael knows brine-crusted bearings.',
+  },
+  scalehouse: {
+    closed: 'The great scale holds its beam level and shut. It wants weight carried by hands that know machines, and its due: one alloy, exact.',
+    hint: 'Hint: the ledger names the terms; come with Kael in the crew and two alloy in the pack—the beam keeps one.',
   },
   verdantwall: {
     closed: 'The gate resin reads you and stays green-dark. It wants proof the land is read and kept: the count kept, the brake freed, the lamp lit across the deep southern reach.',
