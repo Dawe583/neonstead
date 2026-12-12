@@ -511,6 +511,22 @@ function duneanchorAdvice(s: State) {
   return ''
 }
 
+function prismshelfAdvice(s: State) {
+  if (!s.sites.prismshelf || s.sites.prismshelf === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    for (const hours of [21, 23]) {
+      if (weatherAt('coast', day, hours * 60).kind !== 'aurora') continue
+      if (offset === 0 && s.time >= hours * 60) continue
+      const when = offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} nights`
+      if ((s.inventory.seed ?? 0) < 1) return `Prism shelf: the sky dances ${when}, but the shelf tunes toward living things—carry a glowseed.`
+      if ((s.inventory.alloy ?? 0) < 1) return `Prism shelf: the sky dances ${when}, but the shelf wants its tuning weight—carry alloy.`
+      return `Prism shelf: the sky dances ${when}—your seed and tuning weight are ready.`
+    }
+  }
+  return ''
+}
+
 function wrecklightAdvice(s: State) {
   if (!s.sites.wrecklight || s.sites.wrecklight === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -881,6 +897,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'prismshelf') return weatherAt('coast', s.day, s.time).kind === 'aurora' && s.inventory.seed >= 1 && s.inventory.alloy >= 1
   if (id === 'wrecklight') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain' && hasCrew(s, 'jax')
   if (id === 'stormwatch') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.seed >= 1
   if (id === 'bondhouse') return s.inventory.alloy >= 1 && s.inventory.seed >= 1
@@ -1219,6 +1236,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.inventory.alloy -= 1
       toll = ' The bondhouse holds one alloy bond, exact as the bond book promised.'
     }
+    if (a.id === 'prismshelf') {
+      s.inventory.alloy -= 1
+      toll = ' The prism shelf keeps one alloy weight, exact as the prism book promised.'
+    }
     reward(s, 30)
     let chain = ''
     if (a.id === 'tithehouse') chain = ' The tollkeepers\' platform coupling hums back to life—the siding is a maglev stop again, west end for the colony, east end for the halt.'
@@ -1229,6 +1250,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'beachedbuoy' && !s.sites.drainagepans) {
       s.sites.drainagepans = 'charted'
       chain = ' The salt-crusted survey peg marks the drainage pans further south—they are charted on your sector map now.'
+    }
+    if (a.id === 'prismshelf' && !s.sites.tunersrest) {
+      s.sites.tunersrest = 'charted'
+      chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
     }
     if (a.id === 'wrecklight' && !s.sites.mourninglight) {
       s.sites.mourninglight = 'charted'
@@ -1743,6 +1768,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const restAdvice = caravanrestAdvice(s)
     const countAdvice = countinghouseAdvice(s)
     const wardenAdvice = strandwardenAdvice(s)
+    const prismAdvice = prismshelfAdvice(s)
     const wreckAdvice = wrecklightAdvice(s)
     const watchAdvice = stormwatchAdvice(s)
     const anchorAdvice = duneanchorAdvice(s)
@@ -1751,7 +1777,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
