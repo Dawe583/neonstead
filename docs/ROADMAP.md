@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R166 · Coast keeper milestone extended to the smithy chain — completed
+
+**Implemented**
+
+- The coast keeper milestone now spans all seven keeper-coast caches (adding the wardsmith's anvil and the smith's lean, which are the same craft chain — the smithy forged what the shelf tuned). Lore, casebook body and milestone test updated.
+
 ### R165 · Anvil depth: affinity, epilogue, story, settler reaction — completed
 
 **Implemented**

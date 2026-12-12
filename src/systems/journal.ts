@@ -280,7 +280,7 @@ export function journalEntries(s: State): JournalEntry[] {
       kind: 'clue',
       title: 'Coast keeper',
       meta: 'Scanner casebook',
-      body: 'Every cache on the keeper\'s coast has answered: the prism shelf, the tuner\'s rest, the dawnlighter, the lamptender\'s cot and the glasswright\'s furnace. The shore reads you as a coast keeper—the kind of keeper the tuned glass was blown to wait for.',
+      body: 'Every cache on the keeper\'s coast has answered: the prism shelf, the tuner\'s rest, the dawnlighter, the lamptender\'s cot, the glasswright\'s furnace, the wardsmith\'s anvil and the smith\'s lean. The shore reads you as a coast keeper—the kind of keeper the tuned glass was blown to wait for.',
     })
   }
   if (s.strandArcDay) {
