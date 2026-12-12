@@ -24,12 +24,16 @@ import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEne
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import { actionLabel } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
+import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
 import { mergeOccupiedCells, occupiedCellsInRegions } from './hudCells'
 import type { CanvasCell } from './hudCells'
 import { APP_VERSION } from '../version'
+import { IDLE_FRAME } from '../entities/sprites'
+import { paintMasthead, paintTitleAction, paintVista } from './titleArt'
+import { PLATE, titleLayout } from './titleLayout'
 
 declare global {
   interface Window {
@@ -48,7 +52,7 @@ const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberR
 const pad = (value: number) => String(value).padStart(2, '0')
 
 type Control = { box: Bounds; run(): void }
-type FieldMessage = { text: string; name: string; portrait?: CrewId }
+type FieldMessage = { text: string; name: string; portrait?: CrewId; page?: number }
 type HudCell = CanvasCell & {
   gridX: number
   gridY: number
@@ -73,11 +77,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private clockBox?: { x: number; y: number }
   private clockValue = ''
   private messageText!: Phaser.GameObjects.Text
-  private messageTextBox?: { x: number; y: number; width: number }
+  private messageTextBox?: { x: number; y: number; text: string }
   private occupancyKey = ''
   private hudCoverage = 0
   private map!: HTMLCanvasElement
   private vignette!: HTMLCanvasElement
+  private titlePlate!: HTMLImageElement
+  private lamp!: Phaser.GameObjects.Image
+  private fire!: Phaser.GameObjects.Image
   private portraits = new Map<CrewId, HTMLCanvasElement>()
   private ctx!: CanvasRenderingContext2D
   private layout!: ReturnType<typeof hudLayout>
@@ -104,7 +111,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private lastHudKey?: string
   private capturingBinding?: InputAction
 
-  constructor(private saved: State | null, private audio: GameAudio) {
+  constructor(private saved: State | null, private audio: GameAudio, private firstPaint?: () => void) {
     super({ key: 'hud', active: true })
   }
 
@@ -172,6 +179,21 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     markerTexture.refresh()
     this.playerMarker = this.add.image(0, 0, markerTexture).setOrigin(.5).setVisible(false)
     this.ctx = this.texture.getContext()
+    this.titlePlate = new Image()
+    this.titlePlate.onload = () => { if (this.onTitle()) this.paint() }
+    this.titlePlate.src = new URL('./art/ember-flats.png', import.meta.url).href
+    const glow = this.textures.createCanvas('title-lantern', 32, 32)!
+    const brush = glow.getContext()
+    const bloom = brush.createRadialGradient(16, 16, 0, 16, 16, 16)
+    bloom.addColorStop(0, '#fff')
+    bloom.addColorStop(.25, '#ffffff70')
+    bloom.addColorStop(1, '#ffffff00')
+    brush.fillStyle = bloom
+    brush.fillRect(0, 0, 32, 32)
+    glow.refresh()
+    const light = (tint: number) => this.add.image(0, 0, glow).setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setVisible(false)
+    this.lamp = light(0xff6742)
+    this.fire = light(0xff9638)
     this.map = this.buildMap()
     this.vignette = this.buildVignette()
     for (const id of crewOrder) {
@@ -184,6 +206,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this)
+      this.titlePlate.onload = null
+      glow.destroy()
       this.texture?.destroy()
       this.texture = undefined
     })
@@ -202,7 +226,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
       this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
     })
-    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.key(event))
+    // Phaser may replay the same queued keydown when Shift+Tab spans a slow frame.
+    // Move focus or turn a page once per event, not once per queue scan.
+    const handledKeys = new WeakSet<KeyboardEvent>()
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => {
+      if (handledKeys.has(event)) return
+      handledKeys.add(event)
+      this.key(event)
+    })
   }
 
   updateHud(s: State, location?: string, target?: Action & Point) {
@@ -241,23 +272,28 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return shown + '░'.repeat(Math.min(1, text.length - count))
   }
 
-  private lastAnimPaint = 0
+  private onTitle() {
+    return this.overlay === 'title' || this.overlay === 'confirm'
+  }
 
   update(time: number) {
-    if (this.overlay === 'title' && !this.motionReduced() && time - this.lastAnimPaint > 40) {
-      this.lastAnimPaint = time
-      this.paint()
+    // Animate two tiny additive sprites, not a full-screen CanvasTexture upload.
+    if (this.onTitle()) {
+      const t = this.motionReduced() ? 0 : time
+      this.lamp.setAlpha(.2 + .75 * Math.max(0, Math.sin(t / 490)) ** 6)
+      this.fire.setAlpha(.39 + .08 * Math.sin(t / 122) + .05 * Math.sin(t / 73))
     }
     const msg = this.fieldMessage
-    if (!msg || this.motionReduced()) return
-    const count = Math.floor((time - this.revealStart) / 16)
-    if (count === this.revealCount || count >= msg.text.length + 4) return
-    if (count % 3 === 0) this.audio.play('blip')
+    const end = this.messageTextBox?.text.length ?? 0
+    if (!msg || msg.page !== undefined || this.revealCount >= end) return
+    const count = this.motionReduced() ? end : Math.min(end, Math.floor((time - this.revealStart) / 16))
+    if (count === this.revealCount) return
+    if (count < end && count % 3 === 0) this.audio.play('blip')
     this.revealCount = count
     // The typewriter only changes the small Phaser text layer. Repainting the
     // full-screen HUD texture here used to re-rasterize and reupload the whole
     // bitmap twice per glyph tick.
-    if (count % 2 === 0) this.syncMessageText()
+    if (count % 2 === 0 || count === end) this.syncMessageText()
   }
 
   ending(chapter: Chapter) {
@@ -356,9 +392,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       indices.push(base, base + 2, base + 1, base + 2, base + 3, base + 1)
     }
 
-    // The animated title can place embers anywhere. Keep it as one quad rather
-    // than repeatedly reading back the large canvas; gameplay uses sparse cells.
-    if (this.overlay === 'title') {
+    // The opening plate is opaque edge-to-edge; gameplay uses sparse cells.
+    if (this.onTitle()) {
       if (this.occupancyKey === 'title') return
       this.occupancyKey = 'title'
       this.hudCoverage = 1
@@ -484,19 +519,23 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
     this.drawnRegions = []
-    this.ctx.drawImage(this.vignette, 0, 0, w, h)
-    for (const region of this.vignetteRegions) {
-      this.markRegion({ x: region.x * w, y: region.y * h, w: region.w * w, h: region.h * h }, 0)
-    }
     this.controls = []
-    if (this.overlay !== 'title' && this.overlay !== 'confirm') {
+    if (this.onTitle()) {
+      this.opening(this.overlay === 'confirm')
+    } else {
+      this.lamp.setVisible(false)
+      this.fire.setVisible(false)
+      this.ctx.drawImage(this.vignette, 0, 0, w, h)
+      for (const region of this.vignetteRegions) {
+        this.markRegion({ x: region.x * w, y: region.y * h, w: region.w * w, h: region.h * h }, 0)
+      }
       this.hud(this.state)
-    }
-    if (this.overlay) {
-      this.controls = []
-      this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
-      this.embers(w, h)
-      this.modal(this.state, this.overlay)
+      if (this.overlay) {
+        this.controls = []
+        this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
+        this.embers(w, h)
+        this.modal(this.state, this.overlay)
+      }
     }
     if (this.focus >= this.controls.length) this.focus = -1
     this.updateCellVisibility()
@@ -504,6 +543,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (this.overlay || this.photoMode) this.clockText.setVisible(false)
     this.syncPlayerMarker()
     this.texture.refresh()
+    this.firstPaint?.()
+    this.firstPaint = undefined
   }
 
   private embers(w: number, h: number) {
@@ -753,7 +794,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       }
       this.ctx.restore()
     }
-    if (!disabled) this.controls.push({
+    if (!disabled) this.registerButton(box, run)
+  }
+
+  private registerButton(box: Bounds, run: () => void) {
+    this.controls.push({
       box,
       run: () => {
         void this.audio.unlock()
@@ -894,36 +939,41 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     }
 
-    this.drawTargetPrompt(w)
-    this.drawHint(s, w)
-
-    if (this.fieldMessage) this.drawMessage(w / 2 - 192, h - 124, this.fieldMessage)
+    const ratio = window.innerWidth ? this.scale.gameSize.width / window.innerWidth : 1
+    const field = fieldLayout(this.layout, ratio, loadSettings().hudScale, Boolean(this.fieldMessage?.portrait))
+    this.drawFieldGuide(s, field)
+    if (this.fieldMessage) this.drawMessage(this.fieldMessage, field)
   }
 
-  private drawTargetPrompt(width: number) {
-    if (this.overlay || this.hudHidden || !this.targetText) return
-    const key = bindingLabel(loadSettings().bindings.action)
-    const label = `${key} · ${this.targetText}`
-    const cardWidth = Math.min(430, width - 40)
-    const x = width / 2 - cardWidth / 2
-    const y = 76
-    this.panel({ x, y, w: cardWidth, h: 31 }, gold)
-    this.fitText(label.toUpperCase(), x + 13, y + 10, cardWidth - 26, 10, ink, 400, 'center', pixelFont)
+  private fieldButton(box: Bounds, label: string, unit: number, run: () => void) {
+    this.button(box, '', run)
+    const size = (label === 'Esc' ? 12 : 18) * unit
+    this.text(label, box.x + box.w / 2, box.y + (box.h - size) / 2 - unit, size, ink, 700, 'center')
   }
 
-  private drawHint(s: State, width: number) {
+  private drawFieldGuide(s: State, { unit, promptWidth: w, short }: ReturnType<typeof fieldLayout>) {
     if (this.overlay) return
     const settings = loadSettings()
+    const center = this.layout.w / 2
+    const x = center - w / 2
+    let y = 76
+    if (!this.hudHidden && this.targetText) {
+      const label = `${bindingLabel(settings.bindings.action)} · ${this.targetText}`
+      const h = (short ? 25 : 30) * unit
+      this.panel({ x, y, w, h }, gold)
+      this.fitText(label, center, y + 6 * unit, w - 16 * unit, (short ? 12 : 14) * unit, gold, 750, 'center')
+      y += h + 5 * unit
+    }
     const id = activeHint(s, settings.dismissedHints)
     if (!id) return
     const message = hintMessage(id, settings.language, settings.bindings)
-    const cardWidth = Math.min(430, width - 40)
-    const x = width / 2 - cardWidth / 2
-    const y = this.targetText ? 116 : 76
-    this.panel({ x, y, w: cardWidth, h: 48 }, gold)
-    this.text(this.t('hint.guide'), x + 13, y + 7, 9, gold, 800)
-    this.text(message, x + 13, y + 22, 12, ink, 650)
-    this.button({ x: x + cardWidth - 31, y: y + 6, w: 23, h: 22 }, '×', () => this.dismissHint(id))
+    const size = (short ? 11 : 12) * unit
+    const lines = this.lines(message, w - 56 * unit, size)
+    const h = (23 + lines.length * 15) * unit
+    this.panel({ x, y, w, h }, gold)
+    this.fitText(this.t('hint.guide'), x + 10 * unit, y + 5 * unit, w - 56 * unit, 9 * unit, gold, 800)
+    lines.forEach((line, i) => this.text(line, x + 10 * unit, y + (16 + i * 15) * unit, size, ink))
+    this.fieldButton({ x: x + w - 36 * unit, y: y + (h - 28 * unit) / 2, w: 30 * unit, h: 28 * unit }, '×', unit, () => this.dismissHint(id))
   }
 
   private dismissHint(id: HintId) {
@@ -939,21 +989,58 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
   }
 
-  private drawMessage(x: number, bottom: number, { text, name, portrait }: FieldMessage) {
-    const cardWidth = 384
-    const textX = x + (portrait ? 64 : 13)
-    const width = x + cardWidth - 15 - textX
-    const height = Math.max(portrait ? 68 : 52, this.lines(text, width, 14).length * 19 + 34)
-    const y = bottom - height
-    this.panel({ x, y, w: cardWidth, h: height }, gold)
+  private drawMessage(message: FieldMessage, f: ReturnType<typeof fieldLayout>) {
+    const { name, portrait, text } = message
+    const { x, width, header, unit, inset, padding, scale, font, spacing } = f
+    if (this.messageText.style.fontSize !== `${font}px`) this.messageText.setFontSize(font)
+    if (this.messageText.lineSpacing !== spacing) this.messageText.setLineSpacing(spacing)
+    // Size the card from the same backing-store font and actual line height Phaser draws.
+    this.ctx.font = `400 ${font}px ${bodyFont}`
+    const rows = fieldRows(text, f.wrapWidth, value => this.ctx.measureText(value).width)
+    const { index, pages, y, text: page } = fieldPage(f, rows, this.messageText.getTextMetrics().fontSize, message.page ?? 0)
+    const accent = portrait ? CREW[portrait].color : gold
+    this.panel({ x, y, w: width, h: f.bottom - y }, accent)
+
+    let left = x + padding
     if (portrait) {
+      const side = inset || (f.stacked ? 36 : 24) * unit
+      const size = inset ? 44 * unit : side
+      const top = inset ? y + padding : y + (header - size) / 2
+      this.fillChamfer({ x: left - unit, y: top - unit, w: size + 2 * unit, h: size + 2 * unit }, 4, '#130f1f')
       this.ctx.imageSmoothingEnabled = false
-      this.ctx.drawImage(this.portraits.get(portrait)!, x + 11, y + 11, 44, 44)
+      this.ctx.drawImage(this.portraits.get(portrait)!, left, top, size, size)
+      this.rect({ x: left, y: top + size, w: size, h: 2 * unit }, accent)
+      left += inset || size + 7 * unit
+    } else {
+      this.accentDiamond(left + 5 * unit, y + header / 2, accent, unit)
+      left += 16 * unit
     }
-    this.fitText(name.toUpperCase(), textX, y + 12, width, 8, portrait ? CREW[portrait].color : gold, 400, 'left', pixelFont)
-    this.messageTextBox = { x: textX, y: y + 29, width }
+
+    const buttonH = header - 10 * unit
+    let right = x + width - 6 * unit
+    const control = (label: string, w: number, run: () => void) => {
+      right -= w * unit
+      this.fieldButton({ x: right, y: y + 5 * unit, w: w * unit, h: buttonH }, label, unit, run)
+      right -= 5 * unit
+    }
+    control(f.stacked ? '×' : 'Esc', 44, () => this.dismissMessage())
+    if (pages > 1) {
+      const go = (step: number) => {
+        message.page = (index + step + pages) % pages
+        this.paint()
+      }
+      const side = f.stacked ? 38 : 28
+      control('›', side, () => go(1))
+      this.text(`${index + 1}/${pages}`, right - 15 * unit, y + header / 2 - 7 * unit, 11 * unit, ink, 700, 'center')
+      right -= 35 * unit
+      control('‹', side, () => go(-1))
+    }
+    const labelWidth = right - left - 3 * unit
+    const condensed = labelWidth < name.length * 9 * unit
+    this.fitText(name.toUpperCase(), left, y + header / 2 - 5 * unit, labelWidth,
+      (condensed ? 11 : 9) * unit, accent, condensed ? 750 : 400, 'left', condensed ? bodyFont : pixelFont)
+    this.messageTextBox = { x: Math.round((x + padding + inset) * scale), y: Math.round((y + header) * scale), text: page }
     this.syncMessageText()
-    this.button({ x: x + cardWidth - 64, y: y + 4, w: 56, h: 23 }, 'Esc ×', () => this.dismissMessage())
   }
 
   private syncPlayerMarker() {
@@ -996,14 +1083,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.messageText.setVisible(false)
       return
     }
-    const scale = this.layout?.scale ?? 1
-    const rows = this.lines(this.revealedText(message.text), box.width, 14)
-    if (this.messageText.lineSpacing !== 5 * scale) this.messageText.setLineSpacing(5 * scale)
-    this.messageText
-      .setFontSize(14 * scale)
-      .setPosition(box.x * scale, box.y * scale)
-      .setText(rows.join('\n'))
-      .setVisible(true)
+    // Reveal the pre-wrapped page on this small text layer, never the full HUD canvas.
+    const text = message.page === undefined ? this.revealedText(box.text) : box.text
+    this.messageText.setPosition(box.x, box.y).setText(text).setVisible(true)
   }
 
   private buildVignette() {
@@ -1108,11 +1190,64 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
   }
 
+  private opening(confirm: boolean) {
+    const buttons: [TranslationKey, () => void][] = []
+    if (confirm) {
+      buttons.push(['confirm.keep', () => this.show('title')], ['confirm.replace', () => this.begin(false)])
+    } else {
+      if (this.saved) buttons.push(['title.continue', () => this.begin(true)])
+      buttons.push([this.saved ? 'title.new' : 'title.start', () => this.saved ? this.show('confirm') : this.begin(false)])
+      if (window.neonstead) buttons.push(['title.quit', () => window.neonstead!.quit()])
+    }
+    const { w, h } = this.layout
+    const ratio = window.innerWidth ? this.scale.gameSize.width / window.innerWidth : 1
+    const layout = titleLayout(w, h, buttons.length, ratio / this.layout.scale)
+    const { menu, actions, art, beacon, scale } = layout
+    const warden = this.textures.get('warden-up-' + IDLE_FRAME).getSourceImage()
+    paintVista(this.ctx, w, h, layout, this.titlePlate, warden as CanvasImageSource)
+    const pixel = art.w / PLATE.w
+    const unit = this.layout.scale
+    const ready = Boolean(this.titlePlate.naturalWidth)
+    this.lamp.setPosition(beacon.x * unit, beacon.y * unit).setScale(pixel * unit).setVisible(ready)
+    this.fire.setPosition((art.x + 430 * pixel) * unit, (art.y + 284 * pixel) * unit)
+      .setScale(pixel * unit * 1.3).setVisible(ready)
+
+    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont)
+    this.ctx.save()
+    this.ctx.translate(menu.x, menu.y)
+    this.ctx.scale(scale, scale)
+    if (confirm) {
+      this.text(this.t('confirm.title'), 0, 133, 26, gold, 750)
+      this.wrap(this.t('confirm.copy'), 0, 180, 424, 18, '#e1d6dc', 25)
+    } else if (this.saved) {
+      const saved = this.saved
+      const id = chapter(saved)
+      this.fitText(chapterText(id, 'name'), 0, 131, 452, 27, ink, 750)
+      this.fitText(this.t('title.progress', { day: pad(saved.day), chapter: CHAPTERS[id].number }),
+        0, 180, 456, 12, mint, 400, 'left', pixelFont)
+      this.fitText(this.t('title.party', { count: crewOrder.filter(id => saved.crew[id] !== undefined).length, total: crewOrder.length,
+        sites: siteIds.filter(site => saved.sites[site] === 'recovered').length, all: siteIds.length }),
+        0, 217, 454, 18, '#e1d6dc', 500)
+    } else {
+      const first = this.t('title.buildHome')
+      this.text(first, 0, 128, 25, ink, 750)
+      this.text(this.t('title.hearSignal'), this.ctx.measureText(first).width + 8, 128, 25, mint, 750)
+      this.wrap(this.t('title.intro'), 0, 171, 445, 17, '#e4dbe2', 23)
+    }
+    this.fitText(this.t(confirm ? 'confirm.escape' : 'title.controls'), 0, menu.h / scale - 24, 473, 14, muted, 500)
+    this.ctx.restore()
+    buttons.forEach(([key, run], index) => {
+      const box = actions[index]
+      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont)
+      this.registerButton(box, run)
+    })
+  }
+
   private modal(s: State, overlay: Overlay) {
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans' || overlay === 'journal'
     const wide = dossier ? 672 : overlay === 'saves' ? 640 : 500
-    const height = dossier ? 450 : overlay === 'title' ? 382 : overlay === 'pause' ? (window.neonstead ? 470 : 424) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
+    const height = dossier ? 450 : overlay === 'pause' ? (window.neonstead ? 470 : 424) : overlay === 'settings' ? 560 : overlay === 'saves' ? 326 : overlay === 'ending' ? 340 : 260
     const x = (w - wide) / 2, y = (h - height) / 2
     this.panel({ x, y, w: wide, h: height }, gold)
     const label = (value: string) => this.fitText(value, x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
@@ -1121,28 +1256,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const button = (value: string, offset: number, run: () => void, primary = false) =>
       this.button({ x: x + 26, y: y + offset, w: wide - 52, h: 36 }, value, run, false, primary)
 
-    if (overlay === 'title') {
-      label(this.t('title.kicker'))
-      title(this.t('title.buildHome'))
-      const pulse = this.motionReduced() ? 0 : (Math.sin(this.time.now / 620) + 1) / 2
-      this.ctx.globalAlpha = .18 + .3 * pulse
-      this.text(this.t('title.hearSignal'), x + 25, y + 89, 31, mint, 800)
-      this.text(this.t('title.hearSignal'), x + 27, y + 91, 31, mint, 800)
-      this.ctx.globalAlpha = 1
-      this.text(this.t('title.hearSignal'), x + 26, y + 90, 31, mint, 800)
-      copy(this.t('title.intro'), 146)
-      if (this.saved) button(this.t('title.continue'), 230, () => this.begin(true), true)
-      button(this.saved ? this.t('title.new') : this.t('title.start'), this.saved ? 275 : 230,
-        () => this.saved ? this.show('confirm') : this.begin(false), !this.saved)
-      if (window.neonstead) button(this.t('title.quit'), this.saved ? 320 : 275, () => window.neonstead!.quit())
-      this.text(this.t('title.controls'), x + wide / 2, y + height - 22, 11, muted, 500, 'center')
-    } else if (overlay === 'confirm') {
-      label(this.t('confirm.kicker'))
-      title(this.t('confirm.title'))
-      copy(this.t('confirm.copy'))
-      button(this.t('confirm.keep'), 158, () => this.show('title'), true)
-      button(this.t('confirm.replace'), 202, () => this.begin(false))
-    } else if (overlay === 'pause') {
+    if (overlay === 'pause') {
       this.fitText(this.t('pause.title'), x + 26, y + 22, wide - 52, 18, gold, 400, 'left', pixelFont)
       this.fitText(this.t('pause.dayChapter', { day: pad(s.day), chapter: CHAPTERS[chapter(s)].number }), x + 28, y + 58, wide - 56, 7, mint, 400, 'left', pixelFont)
       this.rect({ x: x + 26, y: y + 78, w: wide - 52, h: 1 }, 'rgba(103, 86, 107, .8)')

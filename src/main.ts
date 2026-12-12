@@ -17,7 +17,7 @@ if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
 
 const saved = load()
 const audio = new GameAudio()
-const ui = new HudScene(saved, audio)
+const ui = new HudScene(saved, audio, () => document.getElementById('arrival')?.remove())
 const scene = new ColonyScene(saved ?? newState(), ui, audio)
 ui.bind(scene)
 window.addEventListener('pagehide', () => scene.saveProgress())
@@ -73,9 +73,11 @@ const fitToWindow = () => {
   const width = window.innerWidth
   const height = window.innerHeight
   if (!width || !height) return
-  game.scale.resize(Math.round(width * ratio), Math.round(height * ratio))
+  // Phaser synchronously derives pointer coordinates from CSS bounds in
+  // resize(). Set the new bounds first, not the previous window's dimensions.
   game.canvas.style.width = `${width}px`
   game.canvas.style.height = `${height}px`
+  game.scale.resize(Math.round(width * ratio), Math.round(height * ratio))
 }
 window.addEventListener('resize', fitToWindow)
 
@@ -141,6 +143,9 @@ const watchPixelRatio = () => {
 }
 watchPixelRatio()
 fitToWindow()
-void document.fonts.ready.then(() => ui.refresh())
+// The canvas is demand-painted. Request its pixel font explicitly before the
+// long terrain bake: fonts.ready alone can resolve before a first canvas draw.
+void document.fonts.load('14px "Press Start 2P"', 'Start expedition')
+  .then(() => ui.refresh(), () => ui.refresh())
 
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('perf')) (window as unknown as { __neonstead: unknown }).__neonstead = { game, scene, ui, version: APP_VERSION }
