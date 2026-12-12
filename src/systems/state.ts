@@ -999,6 +999,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
   if (id === 'waystationnine') { const h = s.time / 60; return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (h < 5.5 || h >= 19.5) }
+  if (id === 'mirrorbell') { const h = s.time / 60; return h >= 17 && h < 19.5 && hasCrew(s, 'jax') && s.inventory.crop >= 1 }
   if (id === 'mirrormere') { const h = s.time / 60; return weatherAt('coast', s.day, s.time).kind === 'clear' && (h < 5.5 || h >= 19.5) }
   if (id === 'pilgrimcache') return s.inventory.alloy <= 0 && s.inventory.circuit <= 0 && s.inventory.seed <= 0 && s.inventory.crop <= 0
   if (id === 'emberward') return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
@@ -1432,6 +1433,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'prismshelf' && !s.sites.tunersrest) {
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
+    }
+    if (a.id === 'commodorebarge' && !s.sites.mirrorbell) {
+      s.sites.mirrorbell = 'charted'
+      chain = ' The last chart\'s margin marks the bell barge southeast across the deep floor—it is charted on your sector map now.'
     }
     if (a.id === 'waystationnine' && !s.sites.burnedwaystation) {
       s.sites.burnedwaystation = 'charted'

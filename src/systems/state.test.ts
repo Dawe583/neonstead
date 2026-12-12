@@ -2264,6 +2264,38 @@ describe('Campfire story evenings', () => {
     expect(s.inventory.crop).toBe(cropBefore + 1)
   })
 
+  it('opens the mirrorbell only for the three agreements, and chains from the commodore', () => {
+    const s = newState()
+    s.sites.commodorebarge = 'charted'
+    Object.assign(s, world(SITES.commodorebarge.cache))
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('bell barge')
+    expect(s.sites.mirrorbell).toBe('charted')
+
+    Object.assign(s, world(SITES.mirrorbell.cache))
+    const cache = { type: 'site-cache', id: 'mirrorbell' } as const
+    s.time = 18 * 60
+    s.crew.jax = 0
+    s.inventory.crop = 1
+    // noon: locked even with the crew and the ration
+    s.time = 12 * 60
+    expect(interact(s, cache)).toContain('stays dumb')
+    expect(s.sites.mirrorbell).toBe('charted')
+    // dusk without the ration: locked
+    s.time = 18 * 60
+    s.inventory.crop = 0
+    expect(interact(s, cache)).toContain('stays dumb')
+    // dusk without jax: locked
+    s.inventory.crop = 1
+    delete s.crew.jax
+    expect(interact(s, cache)).toContain('stays dumb')
+    // all three agreements: open
+    s.crew.jax = 0
+    const opened = interact(s, cache)
+    expect(opened).not.toContain('stays dumb')
+    expect(s.sites.mirrorbell).toBe('recovered')
+  })
+
   it('advises mirrormere clear nights on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -4635,6 +4667,11 @@ describe('Landmark expeditions', () => {
       s.time = 21 * 60
       let guard = 0
       while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
+    }
+    if (id === 'mirrorbell') {
+      s.crew.jax = 0
+      s.time = 18 * 60
+      before.crop = s.inventory.crop = 1
     }
     if (id === 'dawnlighter') {
       s.time = 6.5 * 60

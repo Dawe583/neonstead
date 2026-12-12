@@ -391,6 +391,16 @@ export const SITES = {
     log: { x: 131, y: 24, name: 'Read the third keeper\'s scorched tally', text: 'THE BURNED WAYSTATION: the ruin of waystation three, the first of the six the burning took. The roof fell a century ago and the dunes have been sifting the ashes ever since, but the third keeper\'s scorched tally is still nailed to the door frame that no longer holds a door: "We knew the storm hours by heart, all nine of us. What we did not know was that the burning could last four nights. The stores went out the door on the second night, all of them, every seed and every ration—travelers pinned in the lee, forty-one souls. On the fourth night the station itself fed them: the beams, the door, the roof, all of it burned for warmth and nobody once said the word cost. The ninth keeper asked me once what a waystation is for. It is for the night you do not survive without it. Everything else is bookkeeping."' },
     cache: { x: 128, y: 28, loot: { alloy: 2, crop: 2, circuit: 1 }, text: 'In the third keeper\'s fireproof floor vault, sealed against the heat that took the roof: two alloy ingots of station plate, two waxed lumenleaf rations and a circuit spool of clock wire—the provision the third keeper never once regretted not having, left for the traveler who read the tally.' },
   },
+  commodorebarge: {
+    zone: 'coast', x: 120, y: 100, name: 'The Commodore\'s Barge',
+    log: { x: 120, y: 103, name: 'Read the commodore\'s last chart', text: 'THE COMMODORE\'S BARGE: the flagship of the mirrorland fleet, the largest of the graveyard hulls, beached deeper than all the others—because the commodore stayed with the water longest, following it down as it withdrew, until there was no more water to follow. The last chart is nailed to the wheel post, the ink salt-pale but readable: "They think the fleet died when the sea left. Wrong twice. The fleet died when the commodore admitted it. I never once admitted it. The bell is still rigged on the bell barge southeast of here—the fleet\'s own bell, the one that called the evening convoy home across the mirrorland every dusk of forty years. It answers the old hour still, and the old hands, and the old hunger. Ring it the way the fleet did and the bell\'s own cache will open. The fleet is not dead. It is waiting for someone who knows the hour."' },
+    cache: { x: 116, y: 101, loot: { crop: 2, alloy: 1, circuit: 1 }, text: 'In the commodore\'s chart chest, dry behind the wheel post: two waxed lumenleaf rations, an alloy ingot of ballast plate and a circuit spool of helm wire—the flagship\'s small provision, left for the traveler who found the deep floor.' },
+  },
+  mirrorbell: {
+    zone: 'coast', x: 140, y: 116, name: 'The Mirrorbell',
+    log: { x: 137, y: 116, name: 'Read the bellkeeper\'s ringing card', text: 'THE MIRRORBELL: the fleet\'s convoy bell, still rigged in its frame on the bell barge\'s deck, greened but sound. The ringing card is wired to the clapper chain: "The bell calls the convoy home at the evening hour, rung by a ringer\'s hands, never on an empty watch. Three things agree or the bell stays dumb: the dusk hour, as it always was; a ringer who knows rigging, because the clapper chain is rigged like a halyard and landsmen jam it; and a fed hand, because the fleet never once let a hungry hand ring the hour—carry a ration and eat after. Ring it so, and the bell cache opens. The convoy is not coming home anymore. Ring it anyway. Some things are for the ringing."' },
+    cache: { x: 144, y: 118, loot: { alloy: 2, crop: 1, seed: 1 }, text: 'In the bell frame\'s copper-shod cache: two alloy ingots of bell plate, a waxed lumenleaf ration and a glowseed of the fleet\'s scattering—the convoy hour\'s provision, yielded to the ringer the three agreements admitted.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -516,6 +526,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   mirrormere: {
     closed: 'The lens case stays triple-sealed, the starlight lens dark. The lens card is plain: the mere reads starlight—a clear night sky on the water, no rain, no dust.',
     hint: 'Hint: the lens card is the clue source; wait for a clear night sky over the basin—no rain, no dust, no dancing lights—then return after dark.',
+  },
+  mirrorbell: {
+    closed: 'The bell stays dumb in its frame, the clapper chain slack. The ringing card is plain: the dusk hour, a ringer\'s hands, and a fed hand—three agreements or no ringing.',
+    hint: 'Hint: the ringing card is the clue source; come at dusk with someone who knows rigging, and carry a lumenleaf ration.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
