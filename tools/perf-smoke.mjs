@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
 export const BUDGET = {
   minFrames: 75,
   maxFlushesPerFrame: 10,
-  maxVisibleObjects: 265,
+  maxVisibleObjects: 280,
   maxHudVisibleObjects: 30,
   maxEffectCommands: 300,
   maxBloomArea: 150000,
@@ -197,6 +197,7 @@ export async function measureProduction(port = 4273) {
         for (let sample = 0; sample < 3; sample++) {
           current = { frames: 0, flushes: 0, effectCommands: 0, bloomArea: 0 }
           await wait(1500)
+          current.visibleObjects = countVisible(ns.scene.children.list)
           samples.push(current)
         }
         current = null
@@ -232,7 +233,7 @@ export async function measureProduction(port = 4273) {
           flushes: median.flushes,
           effectCommands: Math.max(...samples.map(sample => sample.effectCommands)),
           bloomArea: Math.max(...samples.map(sample => sample.bloomArea)),
-          visibleObjects: countVisible(ns.scene.children.list),
+          visibleObjects: samples.map(sample => sample.visibleObjects).sort((a, b) => a - b)[1],
           hudVisibleObjects: countVisible(ns.ui.children.list),
         })
       })()

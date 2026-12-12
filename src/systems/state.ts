@@ -958,6 +958,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'pilgrimcache') return s.inventory.alloy <= 0 && s.inventory.circuit <= 0 && s.inventory.seed <= 0 && s.inventory.crop <= 0
   if (id === 'emberward') return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'stormcount') return (s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && s.inventory.crop >= 1
   if (id === 'wardsmith') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1 && s.inventory.circuit >= 1
@@ -1348,6 +1349,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'prismshelf' && !s.sites.tunersrest) {
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
+    }
+    if (a.id === 'pilgrimcache' && !s.sites.pilgrimrest) {
+      s.sites.pilgrimrest = 'charted'
+      chain = ' The vow stone\'s underside marks the pilgrim\'s rest in the lee of the next dune—it is charted on your sector map now.'
     }
     if (a.id === 'emberward' && !s.sites.wardkeepershollow) {
       s.sites.wardkeepershollow = 'charted'

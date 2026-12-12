@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R172 · The Pilgrim's Cache and the Pilgrim's Rest — completed
+
+**Implemented**
+
+- Two-site NE-dunes slice with a **new lock dimension inversion**: the waymark cache of the walking years opens for **empty hands** — no storm, drum, hour or price, only a traveler carrying nothing but the walking ("the walking was the wealth. It still is."). First lock that requires carrying nothing rather than something. Chained to **The Pilgrim's Rest**, the shaded scrape where walkers slept between the dunes and the shore ("the arriving is not the work; the walking light is").
+
 ### R171 · Settler arcs third beats — completed
 
 **Implemented**
