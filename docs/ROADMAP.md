@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R148 · The Scalehouse — completed
+
+**Implemented**
+
+- New east-shore expedition: **The Scalehouse**, the wardens' weigh station — first **cost+crew compound lock** (the great scale answers only weight carried by hands that know machines — Kael — plus one alloy of due it keeps). Art: beam scale mid-weigh with tilted pans, tally posts, stone strong room. Generic loot test covers the beam tithe.
+
 ### R147 · Dune anchor depth — completed
 
 **Implemented**
