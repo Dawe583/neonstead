@@ -210,7 +210,43 @@ describe('Chapter 01', () => {
     expect(journal.some(entry => entry.id === 'clue-rail-arc' && entry.body.includes('circuit rider'))).toBe(true)
   })
 
-  it('completes the east arc milestone when every eastern shore cache is recovered', () => {
+    it('completes the coast keeper milestone once all five keeper coast caches are recovered', () => {
+    const s = newState()
+    const recover = (id: 'prismshelf' | 'tunersrest' | 'dawnlighter' | 'lamptender' | 'glasswright') => {
+      s.sites[id] = 'charted'
+      if (id === 'prismshelf') {
+        s.time = 21 * 60
+        let guard = 0
+        while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 900) s.day++
+        s.inventory.seed = 1
+        s.inventory.alloy = 2
+      }
+      if (id === 'dawnlighter') {
+        s.time = 6.5 * 60
+        let guard = 0
+        while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('coast', s.day, s.time).kind === 'neon-rain') && guard++ < 900) s.day++
+      }
+      if (id === 'glasswright') {
+        s.inventory.seed = 1
+        s.inventory.circuit = 1
+      }
+      interact(s, { type: 'site-cache', id })
+      expect(s.sites[id]).toBe('recovered')
+    }
+    recover('tunersrest')
+    recover('lamptender')
+    expect(s.coastArcDay).toBe(0)
+    recover('prismshelf')
+    recover('dawnlighter')
+    const beforeXp = s.xp
+    recover('glasswright')
+    expect(s.coastArcDay).toBe(s.day)
+    expect(s.xp).toBe(beforeXp + 80)
+    const entries = journalEntries(s)
+    expect(entries.some(e => e.id === 'clue-coast-arc' && e.title === 'Coast keeper')).toBe(true)
+  })
+
+it('completes the east arc milestone when every eastern shore cache is recovered', () => {
     const s = newState()
     const eastArcSites = ['verdantwall', 'seedstock', 'strandwarden', 'lightstair', 'raincatch', 'wardenswharf', 'eelgrasslamp', 'tidemill', 'duneanchor', 'scalehouse', 'bondhouse', 'stormwatch'] as const
     for (const id of eastArcSites) s.sites[id] = 'recovered'

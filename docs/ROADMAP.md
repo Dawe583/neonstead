@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R163 · Coast keeper completion milestone — completed
+
+**Implemented**
+
+- Completionist capstone for the keeper's coast arc: recovering all five NE-coast caches (prism shelf, tuner's rest, dawnlighter, lamptender's cot, glasswright's furnace) completes the **coast keeper milestone** once per game — +50 XP, `coastArcDay` in save v37 and a casebook entry. Fourth completion milestone after rail/east/strand.
+
 ### R162 · Furnace depth: affinity, epilogue, story, settler reaction — completed
 
 **Implemented**
