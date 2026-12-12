@@ -1,4 +1,10 @@
 # Neonstead product
+### R189 · the Saltwright\'s Barge — completed
+
+Third graveyard hull and the frontier\'s first weather-gated repeatable economy: the fleet\'s salt-harvest barge, whose solar condensers still distill the brined basin floor. Lock-free dry-locker cache; post-recovery the hoppers yield +1 alloy +1 glowseed +10 XP once per clear day ("a hopper emptied twice in a day is a hopper emptied forever"). Save v41.
+
+- **Files**: `src/data/expedition.ts`, `src/systems/state.ts`, `src/scenes/expeditionArt.ts`, `src/scenes/expeditionLights.ts`, `src/systems/journal.ts`
+
 ### R188 · graveyard depth — completed
 
 The mirrorland graveyard arc gets its character layer: Jax affinity for the Mirrorbell (+25 rigging practice, epilogue about halyard-rigged clappers and fed ringers), campfire stories for the commodore and the convoy bell, Mira\'s commodore reaction ("she never wrote the word end") and Tobin\'s bell reaction ("ringing is steering").
