@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R169 · The Emberward Stone and the Wardkeeper's Hollow — completed
+
+**Implemented**
+
+- Two-site NE-dunes slice: **The Emberward Stone**, the waystation where caravans paid storm insurance in the bad years — seventh triple-compound lock, new trio cost+time+weather (ember-dust blowing + dusk + one alloy premium the stone keeps — "a promise without a price is only a wish") — chained to **The Wardkeeper's Hollow**, lock-free dugout where the toll-keeper waited out the storms he insured against ("insurance is a teacher charging tuition"). Advisory scans 14 days for dusty dusks with premium readiness.
+
 ### R168 · Stormcount depth: affinity, epilogue, story, settler reaction — completed
 
 **Implemented**

@@ -2054,6 +2054,43 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the emberward stone only in dusty dusk with the premium, and charts the wardkeeper\'s hollow', () => {
+    const s = newState()
+    s.sites.emberward = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'emberward' })
+    s.time = 18 * 60
+    let guard = 0
+    while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
+    s.inventory.alloy = 0
+    expect(open()).toContain('claim unproven')
+    s.inventory.alloy = 1
+    s.time = 12 * 60
+    expect(open()).toContain('claim unproven')
+    s.time = 18 * 60
+    const out = open()
+    expect(out).toContain('toll shelf')
+    expect(out).toContain('stone keeps one alloy weight')
+    expect(s.sites.emberward).toBe('recovered')
+    expect(out).toContain('wardkeeper\'s hollow')
+    expect(s.sites.wardkeepershollow).toBe('charted')
+  })
+
+  it('advises emberward dusty dusks on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.emberward = 'charted'
+    s.scannedDay = s.day
+    s.time = 4 * 60
+    s.inventory.alloy = 0
+    const out = interact(s, { type: 'forecast' })
+    if (out.includes('Emberward stone:') && !out.includes('waits for weather')) expect(out).toContain('carry one alloy weight')
+    s.inventory.alloy = 1
+    const out2 = interact(s, { type: 'forecast' })
+    if (out2.includes('Emberward stone:') && !out2.includes('waits for weather')) expect(out2).toContain('premium weight is ready')
+    s.sites.emberward = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Emberward stone:')
+  })
+
   it('opens the stormcount pillar only when the three counts agree, and charts the counter\'s rest', () => {
     const s = newState()
     s.sites.stormcount = 'charted'
@@ -4334,6 +4371,12 @@ describe('Landmark expeditions', () => {
       while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust') && guard++ < 900) s.day++
       before.crop = s.inventory.crop = 1
     }
+    if (id === 'emberward') {
+      s.time = 18 * 60
+      let guard = 0
+      while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -4423,7 +4466,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith' || id === 'emberward') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse' || id === 'glasswright') {
