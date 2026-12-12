@@ -2630,6 +2630,13 @@ describe('Campfire story evenings', () => {
     const beforeKael5 = s.crew.kael
     interact(s, { type: 'site-cache', id: 'glasswright' })
     expect(s.crew.kael).toBe(beforeKael5 + 55)
+    s.sites.wardsmith = 'charted'
+    s.time = 18 * 60
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    const beforeKael6 = s.crew.kael
+    interact(s, { type: 'site-cache', id: 'wardsmith' })
+    expect(s.crew.kael).toBe(beforeKael6 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2
