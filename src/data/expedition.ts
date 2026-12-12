@@ -336,6 +336,16 @@ export const SITES = {
     log: { x: 287, y: 102, name: 'Read the smith\'s wall charcoal', text: 'THE SMITH\'S LEAN: the driftwood lean-to where the wardsmith slept between dusk pours, close enough to hear the anvil cool. The wall charcoal is mostly forge-tally, except one long sentence: "They think the pour is the work. It is not. The work is the banking—raking the coals just so, so the dusk fire lights true and the metal pours honest. Whoever rang the anvil: you already know. The lean is dry, the bunk is sound, and there is a tin of nails behind the door post that never once rusted. The waiting was the craft."' },
     cache: { x: 291, y: 106, loot: { crop: 2, alloy: 1, circuit: 1 }, text: 'Behind the door post, in the smith\'s nail tin, dry a hundred years: two waxed lumenleaf rations, an alloy ingot of anvil plate and a circuit spool of cage wire—the banking\'s small wages, left for the one the dusk fire knew.' },
   },
+  stormcount: {
+    zone: 'dunes', x: 292, y: 16, name: 'The Stormcount Pillar',
+    log: { x: 289, y: 15, name: 'Read the counter\'s tally stone', text: 'THE STORMCOUNT PILLAR: the caravan waymark that counted ember-dust storms for a hundred years, a fused glass pillar the desert itself sandblasted into a ledger. The counter\'s tally stone is set at its foot: "The pillar does not open for the curious. It opens when three counts agree: the drum\'s count—a due day, when the storm-counters walked their rounds; the sky\'s count—ember-dust blowing, the storm itself present to be counted; and the traveler\'s count—one waxed ration carried, the counter\'s provision, because no count was ever taken on an empty stomach. Three counts, or the pillar keeps its own."' },
+    cache: { x: 295, y: 17, loot: { alloy: 2, crop: 2, circuit: 2 }, text: 'In the pillar\'s hollow foot, sealed against a century of blowing dust: two alloy ingots of waymark plate, two waxed lumenleaf rations of the counters\' own issue and two circuit spools of tally wire—the storm-count\'s keeping, yielded to the traveler who brought all three counts at once.' },
+  },
+  countersrest: {
+    zone: 'dunes', x: 290, y: 21, name: 'The Counter\'s Rest',
+    log: { x: 287, y: 21, name: 'Read the counter\'s daybook', text: 'THE COUNTER\'S REST: the stone windbreak where the storm-counters waited out the dust they came to count. The counter\'s daybook is mostly tally marks, except the last page: "They think the counting is the work. It is not. The work is the standing—keeping the tally stone dry, the ration unopened, the watch honest, while the desert tries to bury you in arithmetic. Whoever read the pillar: the counts agreed. Sit a while behind the windbreak. The storm does the counting now. It always did."' },
+    cache: { x: 293, y: 22, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'Beneath the windbreak\'s flat stone, in the counter\'s ration tin: two waxed lumenleaf rations, a glowseed of the counter\'s carrying stock and an alloy ingot of waymark plate—the standing\'s small wages, left for the one the three counts knew.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -441,6 +451,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   wardsmith: {
     closed: 'The anvil reads the hour, the price and the craft, and finds the account short. The tally iron is plain: dusk, one alloy weight for the forge\'s keeping, and one wound circuit carried.',
     hint: 'Hint: the tally iron is the clue source; dusk is the hour between late afternoon and full dark—come then, with alloy to pay and wire to prove the craft.',
+  },
+  stormcount: {
+    closed: 'The pillar reads the counts and finds them disagreeing. The tally stone is plain: a drum due day, ember-dust blowing, and one waxed ration carried.',
+    hint: 'Hint: the tally stone is the clue source; due days come every seventh day from the third, and the desert\'s ember-dust decides itself.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',

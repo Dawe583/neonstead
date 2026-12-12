@@ -2054,6 +2054,38 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the stormcount pillar only when the three counts agree, and charts the counter\'s rest', () => {
+    const s = newState()
+    s.sites.stormcount = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'stormcount' })
+    let guard = 0
+    while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust') && guard++ < 900) s.day++
+    s.inventory.crop = 0
+    expect(open()).toContain('finds them disagreeing')
+    s.inventory.crop = 1
+    const out = open()
+    expect(out).toContain('hollow foot')
+    expect(s.sites.stormcount).toBe('recovered')
+    expect(out).toContain('counter\'s rest in the lee')
+    expect(s.sites.countersrest).toBe('charted')
+  })
+
+  it('advises stormcount dusty due days on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.stormcount = 'charted'
+    s.scannedDay = s.day
+    s.time = 4 * 60
+    s.inventory.crop = 0
+    const out = interact(s, { type: 'forecast' })
+    if (out.includes('Stormcount pillar:')) expect(out).toContain('carry a waxed lumenleaf ration')
+    s.inventory.crop = 1
+    const out2 = interact(s, { type: 'forecast' })
+    if (out2.includes('Stormcount pillar:')) expect(out2).toContain('ration pack is ready')
+    s.sites.stormcount = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Stormcount pillar:')
+  })
+
   it('opens the wardsmith anvil only at dusk with the price and the craft, and charts the smith\'s lean', () => {
     const s = newState()
     s.sites.wardsmith = 'charted'
@@ -4287,6 +4319,11 @@ describe('Landmark expeditions', () => {
       s.time = 18 * 60
       before.alloy = s.inventory.alloy = 2
       before.circuit = s.inventory.circuit = 1
+    }
+    if (id === 'stormcount') {
+      let guard = 0
+      while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('dunes', s.day, s.time).kind === 'ember-dust') && guard++ < 900) s.day++
+      before.crop = s.inventory.crop = 1
     }
     if (id === 'raincatch') {
       let guard = 0
