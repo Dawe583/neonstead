@@ -919,6 +919,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'wardsmith') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1 && s.inventory.circuit >= 1
   if (id === 'glasswright') return s.inventory.seed >= 1 && s.inventory.circuit >= 1
   if (id === 'dawnlighter') {
     const h = s.time / 60
@@ -1281,6 +1282,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.inventory.alloy -= 1
       toll = ' The prism shelf keeps one alloy weight, exact as the prism book promised.'
     }
+    if (a.id === 'wardsmith') {
+      s.inventory.alloy -= 1
+      toll = ' The anvil keeps one alloy weight, exact as the tally iron promised.'
+    }
     reward(s, 30)
     let chain = ''
     if (a.id === 'tithehouse') chain = ' The tollkeepers\' platform coupling hums back to life—the siding is a maglev stop again, west end for the colony, east end for the halt.'
@@ -1295,6 +1300,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'prismshelf' && !s.sites.tunersrest) {
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
+    }
+    if (a.id === 'wardsmith' && !s.sites.smithslean) {
+      s.sites.smithslean = 'charted'
+      chain = ' The tally iron\'s back face marks the smith\'s lean down the shore—it is charted on your sector map now.'
     }
     if (a.id === 'dawnlighter' && !s.sites.lamptender) {
       s.sites.lamptender = 'charted'

@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R164 · The Wardsmith's Anvil and the Smith's Lean — completed
+
+**Implemented**
+
+- Two-site coast slice: **The Wardsmith's Anvil**, the shore smithy where every lamp cage and prism frame on the keeper's coast was forged — fifth triple-compound lock, new trio cost+time+inventory (dusk pour hour + one alloy weight the anvil keeps + one wound circuit carried — "the tuning wire was the smith's own child and the anvil opens only for family") — chained to **The Smith's Lean**, lock-free driftwood shelter where the smith slept between dusk pours ("the pour is not the work; the banking is"). No advisory: dusk is daily, nothing to forecast.
+
 ### R163 · Coast keeper completion milestone — completed
 
 **Implemented**
