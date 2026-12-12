@@ -1,0 +1,100 @@
+{
+  "name": "A Light in the Dust",
+  "version": 1,
+  "units": "centimetres",
+  "axes": "Unreal +X north, +Y east. All points mark the floor, not the capsule centre.",
+  "radius_cm": 42,
+  "height_cm": 186,
+  "eye_cm": 147,
+  "step_cm": 8,
+  "points": [
+    {
+      "at": [
+        -450,
+        0
+      ],
+      "stop": "Warden"
+    },
+    {
+      "at": [
+        -150,
+        0
+      ]
+    },
+    {
+      "at": [
+        -150,
+        -750
+      ]
+    },
+    {
+      "at": [
+        20,
+        -750
+      ],
+      "stop": "FieldHabitat",
+      "contact_cm": [
+        92.5,
+        -750
+      ]
+    },
+    {
+      "at": [
+        -150,
+        -750
+      ]
+    },
+    {
+      "at": [
+        -18,
+        160
+      ]
+    },
+    {
+      "at": [
+        -18,
+        380
+      ]
+    },
+    {
+      "at": [
+        -150,
+        600
+      ]
+    },
+    {
+      "at": [
+        150,
+        600
+      ],
+      "stop": "WaterCondenser",
+      "contact_cm": [
+        229,
+        600
+      ]
+    },
+    {
+      "at": [
+        -150,
+        600
+      ]
+    },
+    {
+      "at": [
+        -150,
+        770
+      ]
+    },
+    {
+      "at": [
+        -330,
+        900
+      ],
+      "stop": "SignalRelay",
+      "contact_cm": [
+        -300,
+        981
+      ]
+    }
+  ]
+}
