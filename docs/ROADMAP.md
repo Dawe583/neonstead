@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R180 · Waystation storm-hours advisory — completed
+
+**Implemented**
+
+- The weather planning board now scans 14 days ahead for ember-dust nights on the dunes and reports waystation storm hours ("ember-dust on the dunes after dark tonight / tomorrow night / in N nights—the station keeps storm hours") — the interior lock is plannable instead of guesswork.
+
 ### R179 · Interior depth: affinity, epilogue, stories, settler reaction — completed
 
 **Implemented**

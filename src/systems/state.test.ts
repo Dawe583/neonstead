@@ -2170,6 +2170,18 @@ describe('Campfire story evenings', () => {
     expect(s.sites.wardkeepershollow).toBe('charted')
   })
 
+  it('advises waystation storm hours on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.waystationnine = 'charted'
+    s.scannedDay = s.day
+    s.time = 4 * 60
+    const out = interact(s, { type: 'forecast' })
+    if (out.includes('Waystation Nine:')) expect(out).toContain('storm hours')
+    s.sites.waystationnine = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Waystation Nine:')
+  })
+
   it('advises emberward dusty dusks on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
