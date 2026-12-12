@@ -1248,17 +1248,21 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         const hours = s.time / 60
         if (hours >= 5.5 && hours < 17) {
           s.time = 17 * 60
+          s.energy = maxEnergy(s)
           reward(s, 5)
-          return report('You rest in the keeper\'s camp until dusk—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
+          return report('You rest in the keeper\'s camp until dusk—the fire low, the watch honest, the road patient. You wake restored. The waiting was the craft. +5 XP.', 'rest')
         }
-        const days = hours >= 17 ? 1 : 0
-        s.day += days
+        if (hours >= 17) {
+          const production = nextDay(s)
+          s.time = 5.5 * 60
+          s.energy = maxEnergy(s)
+          reward(s, 5)
+          return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. You wake restored. The waiting was the craft. +5 XP.' + (production ? ' ' + production : ''), 'rest')
+        }
         s.time = 5.5 * 60
-        if (hours < 5.5) {
-          // already past midnight but before dawn: same day arrival at 5:30
-        }
+        s.energy = maxEnergy(s)
         reward(s, 5)
-        return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. The waiting was the craft. +5 XP.', 'rest')
+        return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. You wake restored. The waiting was the craft. +5 XP.', 'rest')
       }
       if (a.id === 'glasswright') {
         if (s.furnaceDay === s.day) return report('The furnace is already lit today—glass anneals on its own hours, not yours.')

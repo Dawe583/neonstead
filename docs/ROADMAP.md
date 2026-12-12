@@ -952,6 +952,13 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R176 · Keeper camps restore energy and tick the day — completed
+
+**Implemented**
+
+- Rest spots now restore full energy ("You wake restored") — the camps become real waypoints for deep east-coast exploration
+- Overnight rests (evening → first light) now tick the colony day through `nextDay` production, consistent with colony sleep — no more skipped harvests/caravan days when camping out east
+
 ### R175 · Rim walker completion milestone — completed
 
 **Implemented**
