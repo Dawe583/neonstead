@@ -67,6 +67,7 @@ export type State = {
   interiorArcDay: number
   stationDay: number
   saltDay: number
+  graveyardArcDay: number
   strandArcDay: number
   frontierCompleteDay: number
   reviewDay: number
@@ -89,7 +90,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 41
+export const SAVE_VERSION = 42
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -99,7 +100,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, rimArcDay: 0, interiorArcDay: 0, stationDay: 0, saltDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, rimArcDay: 0, interiorArcDay: 0, stationDay: 0, saltDay: 0, graveyardArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -1535,6 +1536,12 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion += ' Every cache in the interior basin has now answered you—crater to waystation, barge to mere. The mirrorland reads you as a basin walker. +50 XP.'
     }
+    const graveyardArcSites = ['saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
+    if (!s.graveyardArcDay && graveyardArcSites.every(id => s.sites[id] === 'recovered')) {
+      s.graveyardArcDay = s.day
+      reward(s, 50)
+      completion += ' Every hull in the graveyard has answered you—the working barge, the flagship, the bell. The fleet that never admitted its ending has admitted you instead. The basin reads you as a graveyard walker. +50 XP.'
+    }
     const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'gristkeeper', 'wrecklight', 'mourninglight'] as const
     if (!s.strandArcDay && strandArcSites.every(id => s.sites[id] === 'recovered')) {
       s.strandArcDay = s.day
@@ -2512,6 +2519,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   40: state => {
     state.saltDay = typeof state.saltDay === 'number' ? state.saltDay : 0
+  },
+  41: state => {
+    state.graveyardArcDay = typeof state.graveyardArcDay === 'number' ? state.graveyardArcDay : 0
   },
   38: state => {
     state.interiorArcDay = typeof state.interiorArcDay === 'number' ? state.interiorArcDay : 0

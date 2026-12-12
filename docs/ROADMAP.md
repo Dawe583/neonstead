@@ -1,4 +1,10 @@
 # Neonstead product
+### R190 · graveyard walker milestone — completed
+
+Recovery of all three graveyard hulls (saltwright, commodore, mirrorbell) completes the graveyard walker milestone: +50 XP, `graveyardArcDay` in save v42 and the "Graveyard walker" casebook entry—the fleet that never admitted its ending admits the player instead.
+
+- **Files**: `src/systems/state.ts`, `src/systems/journal.ts`, `src/systems/state.test.ts`
+
 ### R189 · the Saltwright\'s Barge — completed
 
 Third graveyard hull and the frontier\'s first weather-gated repeatable economy: the fleet\'s salt-harvest barge, whose solar condensers still distill the brined basin floor. Lock-free dry-locker cache; post-recovery the hoppers yield +1 alloy +1 glowseed +10 XP once per clear day ("a hopper emptied twice in a day is a hopper emptied forever"). Save v41.
