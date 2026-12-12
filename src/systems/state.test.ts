@@ -2075,6 +2075,33 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens waystation nine only in the night storm hours', () => {
+    const s = newState()
+    s.sites.glassmirage = 'charted'
+    Object.assign(s, world(SITES.glassmirage.cache))
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('waybill')
+    expect(s.sites.waystationnine).toBe('charted')
+
+    Object.assign(s, world(SITES.waystationnine.cache))
+    const cache = { type: 'site-cache', id: 'waystationnine' } as const
+    // find a dunes ember-dust night within the scan horizon
+    let guard = 0
+    while (!(weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (s.time / 60 < 5.5 || s.time / 60 >= 19.5)) && guard++ < 900) {
+      s.time = 21 * 60
+      if (!(weatherAt('dunes', s.day, s.time).kind === 'ember-dust')) s.day++
+    }
+    expect(weatherAt('dunes', s.day, s.time).kind).toBe('ember-dust')
+    // daytime: locked even in the storm
+    s.time = 12 * 60
+    expect(interact(s, cache)).toContain('storm hours')
+    // night storm: open
+    s.time = 21 * 60
+    const opened = interact(s, cache)
+    expect(opened).not.toContain('storm hours')
+    expect(s.sites.waystationnine).toBe('recovered')
+  })
+
   it('lets recovered keeper camps rest the traveler to dusk or first light', () => {
     const s = newState()
     s.sites.tunersrest = 'recovered'
