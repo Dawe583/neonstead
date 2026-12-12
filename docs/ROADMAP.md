@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R150 · The Stormwatch Redoubt — completed
+
+**Implemented**
+
+- New east-shore expedition: **The Stormwatch Redoubt**, the sea-watch fort — the frontier's first **triple-compound lock** (calendar+time+inventory: drum day, dusk turning, living seed for the wall — "three proofs, or no proof at all"). Art: bastion wall with gun-slits, crenellated corner tower with lit lamp room, gate arch. Planning board advisory scans 21 days for due-day dusk windows with wall-seed readiness.
+
 ### R149 · The Bondhouse — completed
 
 **Implemented**

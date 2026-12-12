@@ -281,6 +281,11 @@ export const SITES = {
     log: { x: 289, y: 166, name: 'Read the bondmaster\'s bond book', text: 'THE BONDHOUSE: the bonded warehouse of the east shore wardens, where cargo too precious for open storage waited out the storms under seal. The bondmaster\'s bond book is a century of sealed entries, except the last: "A bond is two proofs, never one: proof of weight — one alloy exact, held against the bond — and proof of purpose — living cargo in transit, for sealed stores exist to serve the carrying of things. Bring the house its alloy bond with a living glowseed in your pack, and the seal answers as it answered every honest carrier. One proof is a promise. Two proofs is a bond."' },
     cache: { x: 295, y: 170, loot: { alloy: 3, circuit: 2, seed: 1 }, text: 'In the bonded vault, sealed against a hundred years of storm surge: three alloy ingots of vault plate, two circuit spools of seal wire and a glowseed of the wardens\' own carrying stock—the bond returned threefold, as the bond book always promised two honest proofs.' },
   },
+  stormwatch: {
+    zone: 'coast', x: 292, y: 90, name: 'The Stormwatch Redoubt',
+    log: { x: 289, y: 88, name: 'Read the watch commander\'s rota', text: 'THE STORMWATCH REDOUBT: the sea-watch fort of the east shore wardens, built where the strait narrows and the storms turn. The watch commander\'s rota is a century of watch entries, except the last: "The redoubt does not open for the strong, the early or the well-intentioned. It opens for a watch kept properly: on the drum day, at the dusk turning, carrying living seed for the wall—as every relief watch carried it, so the wall never went a season untended. Three proofs, or no proof at all. The strait is watching."' },
+    cache: { x: 295, y: 92, loot: { alloy: 3, circuit: 2, seed: 2 }, text: 'In the redoubt\'s magazine, sealed behind three proofs a hundred years: three alloy ingots of bastion plate, two circuit spools of signal wire and two glowseeds of the relief watch\'s wall stock—the watch\'s stores, yielded to a watch kept properly, as the rota always promised.' },
+  },
   verdantwall: {
     zone: 'coast', x: 300, y: 110, name: 'The Verdant Wall',
     log: { x: 297, y: 108, name: 'Read the warden-general\'s seal', text: 'THE VERDANT WALL: across the eastern strait stands the wall the east line was carrying seedstock toward—a living windbreak a hundred years in the growing, now wild past all tending. The warden-general\'s seal is pressed into the gate resin: "The wall does not open for strength, nor for weather, nor for any single key. It opens for proof that the land is read and kept: show me the count kept at the counting house, the brake freed at the pump house, the lamp lit at the caravaner\'s rest—and the gate will believe the frontier is in keeping hands."' },
@@ -411,6 +416,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   scalehouse: {
     closed: 'The great scale holds its beam level and shut. It wants weight carried by hands that know machines, and its due: one alloy, exact.',
     hint: 'Hint: the ledger names the terms; come with Kael in the crew and two alloy in the pack—the beam keeps one.',
+  },
+  stormwatch: {
+    closed: 'The redoubt gate reads you and stays shut. Three proofs, or no proof at all: the drum day, the dusk turning, living seed for the wall.',
+    hint: 'Hint: the rota names the terms; come on a caravan due day at dusk (17:00–19:30) with a glowseed in the pack.',
   },
   verdantwall: {
     closed: 'The gate resin reads you and stays green-dark. It wants proof the land is read and kept: the count kept, the brake freed, the lamp lit across the deep southern reach.',
