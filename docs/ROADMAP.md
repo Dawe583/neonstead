@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R183 · Basin walker completion milestone — completed
+
+**Implemented**
+
+- New completionist milestone: recovering all four interior basin caches (glassmirage, waystationnine, brinebarge, mirrormere) completes the **basin walker** arc once per playthrough — +50 XP and the 'Basin walker' scanner casebook entry. Save v39 (`interiorArcDay`, migration 38).
+
 ### R182 · Basin depth: affinities, epilogues, stories, advisory — completed
 
 **Implemented**
