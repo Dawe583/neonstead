@@ -738,6 +738,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['emberward', 'Jax tells how the caravan masters cursed the toll stone for a hundred years and paid it anyway, because the crews who paid learned to read the dust and the crews who did not are still out there somewhere, uninsured. The stone, he says, was the cheapest weather teacher the desert ever had.'],
   ['burnedwaystation', 'Mira tells the one about the third keeper, who burned her own station plank by plank to keep forty-one strangers warm, and when the caravan companies offered to rebuild it with interest, asked only that they stock the ninth instead—because a waystation is for the night you do not survive without it. Everything else, she says, is bookkeeping.'],
   ['brinebarge', 'Jax tells the one about the last basin crossing—how the bargemasters read the mirrorland not by the sky but by its reflection, because the water held the stars steadier than the air did, and how the helmsmen swore the barge sailed itself on clear nights, the crew just agreed with it.'],
+  ['commodorebarge', 'Lyra tells the one about the commodore of the mirrorland fleet—how she followed the water down as it withdrew, deeper every season, because a flagship\'s place is the deepest water left; and how on the last chart she never once wrote the word end, just drew the next sounding and the next, until the ink ran out where the water did.'],
+  ['mirrorbell', 'Kael tells the one about the convoy bell of the mirrorland fleet—how it called forty years of evening convoys home across the water, rung always by a fed hand at the dusk hour, because the fleet held that a hungry hand rings a thin hour and a thin hour loses boats. Nobody ever once proved it wrong.'],
   ['mirrormere', 'Kael holds his hands flat and level, like a surface. The lens at the mere\'s heart is the oldest instrument on the frontier, he says, and it was never built—only aimed. The pool does the work. You just have to be there when the sky agrees to be read.'],
   ['glassmirage', 'Lyra unrolls no map at all tonight—she just points at the heat-shimmer on the horizon. The glass out there, she says, holds every sky it ever reflected: a hundred years of weather, layered. The first cartographers did not need instruments. They needed somewhere that remembered.'],
   ['waystationnine', 'Mira tells the one about the ninth stationkeeper, who stocked the locker for forty years against storms that came maybe nine times, and wrote in the clock card that the loneliness was the easy part—the hard part was never once being tempted to open the stores on a clear night, for a friend.'],
@@ -1372,6 +1374,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'stormcount' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'emberward' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'brinebarge' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'mirrorbell' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'mirrormere' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'glassmirage' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
     if (a.id === 'pilgrimcache' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
@@ -1608,12 +1611,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (station && s.sites.waystationnine === 'recovered') lines.push(station)
         const burned = (settler as { burnedReaction?: string }).burnedReaction
         if (burned && s.sites.burnedwaystation === 'recovered') lines.push(burned)
+        const commodore = (settler as { commodoreReaction?: string }).commodoreReaction
+        if (commodore && s.sites.commodorebarge === 'recovered') lines.push(commodore)
       }
       if (a.id === 'tobin') {
         const anvil = (settler as { anvilReaction?: string }).anvilReaction
         if (anvil && s.sites.wardsmith === 'recovered') lines.push(anvil)
         const barge = (settler as { bargeReaction?: string }).bargeReaction
         if (barge && s.sites.brinebarge === 'recovered') lines.push(barge)
+        const bell = (settler as { bellReaction?: string }).bellReaction
+        if (bell && s.sites.mirrorbell === 'recovered') lines.push(bell)
       }
       if (a.id === 'ila') {
         const counter = (settler as { counterReaction?: string }).counterReaction
@@ -1703,6 +1710,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'lyra' && s.sites.stormcount === 'recovered') lines.push('A hundred years of tally bands, and not one number written down that the counter did not stand inside. That is the only kind of data I have ever trusted. The pillar is a map of time, drawn in weather.')
         if (a.id === 'jax' && s.sites.emberward === 'recovered') lines.push('Insurance that only ever paid out in education—I have rigged through enough storms to know that is the only kind worth buying. The stone never once paid a claim, because nobody who paid the premium ever needed one. That is not a racket. That is craft.')
         if (a.id === 'jax' && s.sites.brinebarge === 'recovered') lines.push('Fifty miles from water and she still sits level. That is the best grounding I have ever seen on anything with a hull. The basin crews did not abandon her when the sea left—they just ran out of water to give her. There is a difference, and it is the whole difference.')
+        if (a.id === 'jax' && s.sites.mirrorbell === 'recovered') lines.push('I have rigged bells on three working waters and I am telling you: nobody rigs a clapper like a halyard unless they expect the ringer to be one of theirs. That bell was not a fixture. It was a post, with a watchbill, and the fleet fed whoever stood it. Fourteen hundred mornings I have eaten standing a rope. I know exactly what that arrangement means.')
         if (a.id === 'kael' && s.sites.mirrormere === 'recovered') lines.push('The lens is copper and glass and nothing else—no power, no gears, no cleverness. It just sits in the middle of still water and waits for the sky to be honest. I have been building machines my whole life to do what that pool does by not moving.')
         if (a.id === 'lyra' && s.sites.glassmirage === 'recovered') lines.push('Every sky that crater ever held is still in the glass, layered a hundred years deep. It is the only weather archive on the frontier and nobody built it—it just remembered. I have started checking my forecasts against it. The glass is more honest than my instruments.')
         if (a.id === 'lyra' && s.sites.pilgrimcache === 'recovered') lines.push('I charted this frontier with a pack full of instruments and I thought that made me thorough. The walkers did it with empty hands and they missed nothing. The vow stone is right: the walking was the wealth. Everything I carry is just footnotes.')
