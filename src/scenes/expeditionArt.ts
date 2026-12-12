@@ -13,7 +13,7 @@ const ivory = 0xffdfaa
 const teal = 0x9de4c3
 const accents: Record<SiteId, number> = {
   lantern: 0xf3a675, station: 0xd0a0dd, signalhive: 0xa9a8ef, yard: 0xe8ad63, nursery: 0x9cdb9a, tide: 0x89d8e7,
-  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8, auroralmirror: 0xa8e8f2, caravanrest: 0xe8b87a, countinghouse: 0xd8c89a, pumphouse: 0x9ac8d8, verdantwall: 0x7ae8a8, seedstock: 0xd8a86a, strandwarden: 0xe8d8a8, lightstair: 0xffe8a8, prismshelf: 0xa8e8f2, tunersrest: 0xffc888, dawnlighter: 0xffd898, lamptender: 0xd8a86a, glasswright: 0xff9a58, wardsmith: 0xff8a4a, smithslean: 0xc89868, stormcount: 0xe8a86a, countersrest: 0xc8a878, emberward: 0xff8a4a, wardkeepershollow: 0xa89878, pilgrimcache: 0xd8c8a8, pilgrimrest: 0xb8a888, glassmirage: 0x8ac8c8, waystationnine: 0xc8a868, brinebarge: 0xd8e8e8, mirrormere: 0xaee8e8, burnedwaystation: 0x8a5a3a, fleetanchorage: 0xf4c87a, fogwhistle: 0xb88a4a, saltwrightbarge: 0xe8f4f4, commodorebarge: 0xd8e8e8, mirrorbell: 0x6a9a7a, mourninglight: 0x9ad8e8, wrecklight: 0xe88a6a, stormwatch: 0xe8c898, bondhouse: 0x9ab8d8, scalehouse: 0xd8c898, duneanchor: 0xe8a86a, raincatch: 0x6ac8e8, wardenswharf: 0x8ab8c8, eelgrasslamp: 0x6ae8c8, tidemill: 0xa8926a, gristkeeper: 0xc8b088,
+  solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8, auroralmirror: 0xa8e8f2, caravanrest: 0xe8b87a, countinghouse: 0xd8c89a, pumphouse: 0x9ac8d8, verdantwall: 0x7ae8a8, seedstock: 0xd8a86a, strandwarden: 0xe8d8a8, lightstair: 0xffe8a8, prismshelf: 0xa8e8f2, tunersrest: 0xffc888, dawnlighter: 0xffd898, lamptender: 0xd8a86a, glasswright: 0xff9a58, wardsmith: 0xff8a4a, smithslean: 0xc89868, stormcount: 0xe8a86a, countersrest: 0xc8a878, emberward: 0xff8a4a, wardkeepershollow: 0xa89878, pilgrimcache: 0xd8c8a8, pilgrimrest: 0xb8a888, glassmirage: 0x8ac8c8, waystationnine: 0xc8a868, brinebarge: 0xd8e8e8, mirrormere: 0xaee8e8, burnedwaystation: 0x8a5a3a, longboat: 0x8a6a4a, fleetanchorage: 0xf4c87a, fogwhistle: 0xb88a4a, saltwrightbarge: 0xe8f4f4, commodorebarge: 0xd8e8e8, mirrorbell: 0x6a9a7a, mourninglight: 0x9ad8e8, wrecklight: 0xe88a6a, stormwatch: 0xe8c898, bondhouse: 0x9ab8d8, scalehouse: 0xd8c898, duneanchor: 0xe8a86a, raincatch: 0x6ac8e8, wardenswharf: 0x8ab8c8, eelgrasslamp: 0x6ae8c8, tidemill: 0xa8926a, gristkeeper: 0xc8b088,
 }
 
 function crates(r: Ink, x: number, y: number, hue: number) {
@@ -623,6 +623,33 @@ function lamptender(r: Ink) {
   // folded rain tarp by the door
   r(0x544b60, -14, -2, 6, 3)
   r(0x85717c, -14, -2, 6, 1)
+}
+
+function longboat(r: Ink) {
+  // the fleet's longboat hull-up on the basin slope: overturned hull curved like a shell, sixteen oars scattered in a line trailing west, stroke oar pinning the last entry, small bow locker exposed
+  // overturned hull: dome shape, darker keel line on top
+  r(dark, -16, -14, 32, 13)
+  r(0x7a6248, -15, -13, 30, 11)
+  r(0x8a7258, -13, -13, 26, 3)
+  r(0x6a5a44, -15, -6, 30, 4)
+  // keel line
+  r(dark, -15, -14, 30, 2)
+  r(0x3a2e22, -13, -13, 26, 1)
+  // hull ribs exposed at the edges
+  for (const rx of [-12, -7, -2, 3, 8]) r(0x4a3a2c, rx, -10, 1, 8)
+  // scattered oars trailing west: thin slanted lines
+  for (const [ox, oy] of [[-18, -4], [-22, -1], [-17, 1]] as const) {
+    r(dark, ox, oy, 7, 1)
+    r(0x8a6a4a, ox + 1, oy, 5, 1)
+  }
+  // stroke oar pinning the entry, near the hull
+  r(dark, 10, -6, 8, 1)
+  r(0x8a6a4a, 11, -6, 6, 1)
+  r(0xc8c8b8, 12, -7, 2, 2)
+  // bow locker exposed at the east end
+  r(dark, 12, -10, 6, 5)
+  r(0x6a4a2a, 13, -9, 4, 3)
+  r(0xb87a4a, 13, -9, 4, 1)
 }
 
 function fleetanchorage(r: Ink) {
@@ -2550,7 +2577,7 @@ function heliograph(r: Ink) {
 
 const paint: Record<SiteId, (r: Ink) => void> = {
   lantern: depot, station, signalhive: signalHive, yard: salvageYard, nursery, tide: listeningPost,
-  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome, auroralmirror, caravanrest, countinghouse, pumphouse, verdantwall, seedstock, strandwarden, lightstair, raincatch, duneanchor, scalehouse, bondhouse, prismshelf, tunersrest, dawnlighter, lamptender, glasswright, wardsmith, smithslean, stormcount, countersrest, emberward, wardkeepershollow, pilgrimcache, pilgrimrest, glassmirage, waystationnine, brinebarge, mirrormere, burnedwaystation, fleetanchorage, fogwhistle, saltwrightbarge, commodorebarge, mirrorbell, stormwatch, wrecklight, mourninglight, wardenswharf, eelgrasslamp, tidemill, gristkeeper,
+  solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome, auroralmirror, caravanrest, countinghouse, pumphouse, verdantwall, seedstock, strandwarden, lightstair, raincatch, duneanchor, scalehouse, bondhouse, prismshelf, tunersrest, dawnlighter, lamptender, glasswright, wardsmith, smithslean, stormcount, countersrest, emberward, wardkeepershollow, pilgrimcache, pilgrimrest, glassmirage, waystationnine, brinebarge, mirrormere, burnedwaystation, longboat, fleetanchorage, fogwhistle, saltwrightbarge, commodorebarge, mirrorbell, stormwatch, wrecklight, mourninglight, wardenswharf, eelgrasslamp, tidemill, gristkeeper,
 }
 
 function hidingPlace(r: Ink, id: SiteId) {

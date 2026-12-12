@@ -1,4 +1,10 @@
 # Neonstead product
+### R194 · the Longboat — completed
+
+The graveyard\'s coda and the frontier\'s first catch-up mechanic: the fleet\'s longboat, hull-up on the basin\'s eastern slope—the nine crew who refused to wait and carried sixteen oars toward a sea already gone. Lock-free; recovering the bow locker uses the rowing master\'s chart to reveal **every uncharted graveyard hull** on the sector map ("they are wrong, but they are ours. Tell them we rowed.").
+
+- **Files**: `src/data/expedition.ts`, `src/systems/state.ts`, `src/scenes/expeditionArt.ts`, `src/scenes/expeditionLights.ts`, `src/systems/journal.ts`
+
 ### R193 · fleet completion — completed
 
 The graveyard milestone now spans all five hulls (anchorage, fogwhistle, saltwright, commodore, mirrorbell). Depth layer: fogwhistle due-day advisory with machinist/tithe readiness variants, Kael\'s fogwhistle epilogue ("no crew ever sailed the white morning uncounted"), two campfire stories (the berth-master\'s one-way chalkboard, the whistle-keeper\'s echo-reading), Ila\'s anchorage reaction and Mira\'s whistle reaction ("an inventory system with a voice").
