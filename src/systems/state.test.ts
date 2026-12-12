@@ -2010,6 +2010,37 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the glasswright furnace only with life and wire, then fires daily for circuit', () => {
+    const s = newState()
+    s.sites.glasswright = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'glasswright' })
+    s.inventory.seed = 0
+    s.inventory.circuit = 1
+    expect(open()).toContain('life and wire carried together')
+    s.inventory.seed = 1
+    s.inventory.circuit = 0
+    expect(open()).toContain('life and wire carried together')
+    s.inventory.circuit = 1
+    const out = open()
+    expect(out).toContain('annealing arch')
+    expect(s.sites.glasswright).toBe('recovered')
+    // repeatable furnace economy
+    s.inventory.alloy = 0
+    expect(open()).toContain('empty hands')
+    s.inventory.alloy = 1
+    const circuits = s.inventory.circuit
+    const fired = open()
+    expect(fired).toContain('breathes orange')
+    expect(s.inventory.circuit).toBe(circuits + 2)
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.inventory.seed).toBe(1)
+    expect(open()).toContain('already lit today')
+    s.day++
+    s.inventory.alloy = 1
+    s.inventory.seed = 1
+    expect(open()).toContain('breathes orange')
+  })
+
   it('opens the dawnlighter cache only on a rain-dark due-day dawn, and charts the lamptender cot', () => {
     const s = newState()
     s.sites.dawnlighter = 'charted'
@@ -4168,6 +4199,10 @@ describe('Landmark expeditions', () => {
       let guard = 0
       while (!((s.day - 3) % 7 === 0 && s.day >= 3 && weatherAt('coast', s.day, s.time).kind === 'neon-rain') && guard++ < 900) s.day++
     }
+    if (id === 'glasswright') {
+      before.seed = s.inventory.seed = 1
+      before.circuit = s.inventory.circuit = 1
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -4260,7 +4295,7 @@ describe('Landmark expeditions', () => {
       const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
-    if (id === 'tithehouse') {
+    if (id === 'tithehouse' || id === 'glasswright') {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
       expect(interact(s, hatch)).not.toBe('The cache is empty.')
     } else {
@@ -4273,7 +4308,7 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(xpAfterRecovery)
-    expect(s.xp).toBe(id === 'tithehouse' ? 40 : 30)
+    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : 30)
   })
 
   it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {

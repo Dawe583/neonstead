@@ -58,6 +58,7 @@ export type State = {
   maglevRideDay: number
   maglevJammed: boolean
   tithedDay: number
+  furnaceDay: number
   logTrail: string[]
   railArcDay: number
   eastArcDay: number
@@ -83,7 +84,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 35
+export const SAVE_VERSION = 36
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -93,7 +94,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -915,6 +916,7 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'glasswright') return s.inventory.seed >= 1 && s.inventory.circuit >= 1
   if (id === 'dawnlighter') {
     const h = s.time / 60
     return (s.day - 3) % 7 === 0 && s.day >= 3 && h >= 5.5 && h < 8 && weatherAt('coast', s.day, s.time).kind === 'neon-rain'
@@ -1144,6 +1146,7 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') {
     if (a.id === 'tithehouse' && s.sites[a.id] === 'recovered') return s.tithedDay === s.day ? 'Tithe chest · paid today' : 'Offer a tithe · 1 Glowseed + 1 Lumenleaf'
+    if (a.id === 'glasswright' && s.sites[a.id] === 'recovered') return s.furnaceDay === s.day ? 'Furnace · lit today' : 'Fire the furnace · 1 Alloy + 1 Glowseed'
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
       if (a.id === 'signalhive') return 'Signal Hive cache · phase handshake'
@@ -1189,6 +1192,16 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
     if (s.sites[a.id] === 'recovered') {
+      if (a.id === 'glasswright') {
+        if (s.furnaceDay === s.day) return report('The furnace is already lit today—glass anneals on its own hours, not yours.')
+        if (s.inventory.alloy < 1 || s.inventory.seed < 1) return report('The furnace mouth reads empty hands. It still fires for the old charge: one alloy weight and one living glowseed together, no more often than once a day.')
+        s.inventory.alloy -= 1
+        s.inventory.seed -= 1
+        s.inventory.circuit += 2
+        s.furnaceDay = s.day
+        reward(s, 15)
+        return report('You feed the furnace its old charge—one alloy weight, one living glowseed—and the brick mouth breathes orange for the first time in a century. By the annealing arch, two fresh-wound circuit spools cool in the ash-felt, exact as the batch book promised. +15 XP.', 'salvage')
+      }
       if (a.id !== 'tithehouse') return report('The cache is empty.')
       if (s.tithedDay === s.day) return report('The tithe chest has already paid out today. Its resin seal is recharging the count.')
       if (s.inventory.crop < 1 || s.inventory.seed < 1) return report('The tithe chest reads empty hands. It still pays for honest tithes: one Lumenleaf and one Glowseed together, no more often than once a day.')
@@ -1990,7 +2003,7 @@ export function targets(s: State): Array<Action & Point> {
     ...siteIds.flatMap((id): Array<Action & Point> => {
       const { log, cache } = SITES[id]
       const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
-      if (s.sites[id] === 'charted' || (id === 'tithehouse' && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      if (s.sites[id] === 'charted' || ((id === 'tithehouse' || id === 'glasswright') && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
       return points
     }),
   ]
@@ -2237,6 +2250,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   33: state => {
     state.eastArcDay = typeof state.eastArcDay === 'number' ? state.eastArcDay : 0
+  },
+  35: state => {
+    state.furnaceDay = typeof state.furnaceDay === 'number' ? state.furnaceDay : 0
   },
   34: state => {
     state.strandArcDay = typeof state.strandArcDay === 'number' ? state.strandArcDay : 0
