@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R158 · The Prism Shelf and the Tuner's Rest — completed
+
+**Implemented**
+
+- Two-site NE-coast slice: **The Prism Shelf**, the wardens' aurora-tuning shrine — third triple-compound lock, new trio cost+inventory+weather (aurora overhead, living glowseed to tune toward, one alloy weight the shelf keeps) — chained to **The Tuner's Rest**, the lock-free watch camp where tuners waited out dark nights ("the waiting was never wasted"). Art: three angled prism panes glowing aurora-cyan over a stepped pedestal; a-frame tent, fire kettle, prism-cloth drying line. Advisory scans 14 nights with seed/alloy readiness.
+
 ### R157 · Strand arc completion milestone — completed
 
 **Implemented**

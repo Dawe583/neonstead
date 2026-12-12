@@ -133,6 +133,8 @@ export function expeditionSignalLights(s: State) {
     stormwatch: siteLight('stormwatch', 0, -16, 26, 0xe8c898, .45),
     wrecklight: siteLight('wrecklight', 0, -24, 28, 0xe88a6a, .5),
     mourninglight: siteLight('mourninglight', 0, -16, 24, 0x9ad8e8, .45),
+    prismshelf: siteLight('prismshelf', 0, -12, 26, 0xa8e8f2, .5),
+    tunersrest: siteLight('tunersrest', 0, -8, 20, 0xffc888, .35),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),
     eelgrasslamp: siteLight('eelgrasslamp', 0, -26, 30, 0x6ae8c8, .45),

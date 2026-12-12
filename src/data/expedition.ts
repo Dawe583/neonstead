@@ -301,6 +301,16 @@ export const SITES = {
     log: { x: 293, y: 214, name: 'Read the memorial plaque', text: 'THE MOURNING LIGHT: a small true beacon built by the families of the wrecked, close enough to the wreckers\' tower to answer it. The memorial plaque is weathered almost smooth: "We could not unlight their lying lamp. So we lit a true one beside it, and kept it swept, and read the names every year at the turning of the dark. A true light is not vengeance. It is the opposite, lit nightly. If you found the tower\'s strongbox, then the worst is over—sit a while. The names are read. The light is true."' },
     cache: { x: 299, y: 218, loot: { crop: 2, seed: 1, circuit: 1 }, text: 'Beneath the memorial stones, in a dry tin the families kept for whoever would finish the story: two waxed lumenleaf rations, a glowseed of the memorial garden and a circuit spool of lamp wire—the vigil\'s small inheritance, left for the one who read both lights.' },
   },
+  prismshelf: {
+    zone: 'coast', x: 290, y: 44, name: 'The Prism Shelf',
+    log: { x: 287, y: 42, name: 'Read the tuner\'s prism book', text: 'THE PRISM SHELF: the aurora-tuning shrine of the east shore wardens, a shelf of tuned prism glass angled at the northern sky. The tuner\'s prism book is a century of tuning entries, except the last: "The prisms drink only sky-fire, and they tune only toward living things. Three offerings, one night: the aurora overhead, a living glowseed to tune toward, and one alloy weight for the shelf\'s keeping—the metal remembers the tuning. The sky does the work. The seed aims it. The weight pays for the remembering."' },
+    cache: { x: 293, y: 46, loot: { alloy: 3, circuit: 2, crop: 1 }, text: 'In the prism shelf\'s tuning case, sealed against a hundred years of dark nights: three alloy ingots of shelf plate, two circuit spools of tuning wire and a waxed lumenleaf ration—the tuning due returned threefold, as the prism book always promised honest nights.' },
+  },
+  tunersrest: {
+    zone: 'coast', x: 294, y: 54, name: 'The Tuner\'s Rest',
+    log: { x: 291, y: 52, name: 'Read the tuner\'s daybook', text: 'THE TUNER\'S REST: the small camp where the prism tuners waited out the dark nights between aurora. The tuner\'s daybook is mostly weather tallies, except the last page: "They think tuning is the work. It is not. The work is the waiting—keeping the fire low, the tea warm, the prism cloth dry, and the watch honest through a hundred dark nights for one hour of sky-fire. Whoever reads this: the shelf is tuned. Sit a while. The waiting was never wasted."' },
+    cache: { x: 297, y: 56, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'In the tuner\'s fireside tin, dry a hundred years: two waxed lumenleaf rations, a glowseed of the tuner\'s own carrying stock and an alloy ingot of prism-shelf plate—the waiting\'s small inheritance, left for whoever the sky-fire brings.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -390,6 +400,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   wrecklight: {
     closed: 'The lamp door reads the night and stays shut. Three signs: a reader of rigging, the rain-dark, the hour when no honest ship would be out.',
     hint: 'Hint: the confession names the terms; come with Jax in the crew when neon-rain falls on the strand after dark.',
+  },
+  prismshelf: {
+    closed: 'The prism shelf drinks only darkness. It wants three offerings: the aurora overhead, a living glowseed, one alloy weight.',
+    hint: 'Hint: the prism book names the terms; come when the aurora dances on the coast, carrying a glowseed and two alloy—the shelf keeps one.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',

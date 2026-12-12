@@ -2010,6 +2010,30 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the prism shelf cache only under aurora with seed and alloy, and keeps one alloy', () => {
+    const s = newState()
+    s.sites.prismshelf = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'prismshelf' })
+    s.time = 21 * 60
+    let clearGuard = 0
+    while (weatherAt('coast', s.day, s.time).kind === 'aurora' && clearGuard++ < 600) s.day++
+    expect(open()).toContain('prism shelf drinks only darkness')
+    let guard = 0
+    while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+    s.inventory.seed = 0
+    s.inventory.alloy = 2
+    expect(open()).toContain('prism shelf drinks only darkness')
+    s.inventory.seed = 1
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('tuning case')
+    expect(out).toContain('shelf keeps one alloy weight')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.prismshelf).toBe('recovered')
+    expect(out).toContain("tuner\'s rest down the shore")
+    expect(s.sites.tunersrest).toBe('charted')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -2225,6 +2249,23 @@ describe('Campfire story evenings', () => {
     expect(interact(s, { type: 'forecast' })).toContain('your rigger reads')
     s.sites.wrecklight = 'recovered'
     expect(interact(s, { type: 'forecast' })).not.toContain('Wrecklight')
+  })
+
+  it('advises the prism shelf aurora windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.prismshelf = 'charted'
+    s.scannedDay = s.day
+    s.time = 6 * 60
+    s.inventory.seed = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry a glowseed')
+    s.inventory.seed = 1
+    s.inventory.alloy = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry alloy')
+    s.inventory.alloy = 1
+    expect(interact(s, { type: 'forecast' })).toContain('tuning weight are ready')
+    s.sites.prismshelf = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Prism shelf')
   })
 
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
@@ -4055,6 +4096,13 @@ describe('Landmark expeditions', () => {
       let guard = 0
       while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
     }
+    if (id === 'prismshelf') {
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
+      before.seed = s.inventory.seed = 1
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -4144,7 +4192,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {
