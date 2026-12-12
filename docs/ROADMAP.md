@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R185 · The Burned Waystation — completed
+
+**Implemented**
+
+- Chain depth extended: Waystation Nine's cache now chart-discovers **The Burned Waystation** — the ruin of waystation three, first of the six the burning took — a second chain step in the interior crossing arc
+- Lock-free lore ruin with the third keeper's scorched tally ("the stores went out the door on the second night, all of them … and nobody once said the word cost") and a fireproof floor vault cache
+- Charred-ruin pixel art verified in production screenshot (door frame standing alone in the ash beside the old crossing road), signal light, scanner casebook clue, chain test extension
+
 ### R184 · Waystation storm stores repeatable economy — completed
 
 **Implemented**
