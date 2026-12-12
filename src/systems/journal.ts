@@ -264,6 +264,15 @@ export function journalEntries(s: State): JournalEntry[] {
       body: 'Every cache on the eastern shore has answered: the verdant wall, the convoy, the bothy, the stair, the repeater, the wharf, the lamp, the mill and its keeper, the anchor, the scalehouse, the bondhouse and the redoubt. The shore reads you as a warden—the kind of keeper it was built to wait for.',
     })
   }
+  if (s.strandArcDay) {
+    entries.push({
+      id: 'clue-strand-arc',
+      kind: 'clue',
+      title: 'Strand keeper',
+      meta: 'Scanner casebook',
+      body: 'Every cache on the saltstrand has answered: the beached buoy, the drainage pans, the sunken dome, the auroral mirror, the caravaner\'s rest, the counting house, the pump house, the gristkeeper\'s rest, the wrecklight and the mourning light. The strand reads you as a keeper—the kind the tide-line was built to wait for.',
+    })
+  }
   if (s.frontierCompleteDay) {
     entries.push({
       id: 'clue-frontier-complete',
