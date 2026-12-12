@@ -614,6 +614,21 @@ function mirrormereAdvice(s: State) {
   return ''
 }
 
+function fogwhistleAdvice(s: State) {
+  if (!s.sites.fogwhistle || s.sites.fogwhistle === 'recovered') return ''
+  for (let offset = 0; offset < 21; offset++) {
+    const day = s.day + offset
+    if (day < 3 || (day - 3) % 7 !== 0) continue
+    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : `in ${offset} days`
+    const crew = s.crew.kael !== undefined
+    const alloy = (s.inventory.alloy ?? 0) >= 1
+    if (!crew) return `Fogwhistle: the drum counts a due day ${when}, but the whistle valve wants a machinist\'s hands—Kael has never rigged it.`
+    if (!alloy) return `Fogwhistle: the drum counts a due day ${when}, but the valve wants one alloy of tuning tithe—carry the plate.`
+    return `Fogwhistle: the drum counts a due day ${when}—the whistle valve is ready for your machinist and your tithe.`
+  }
+  return ''
+}
+
 function saltwrightAdvice(s: State) {
   if (s.sites.saltwrightbarge !== 'recovered') return ''
   for (let offset = 0; offset < 7; offset++) {
@@ -753,6 +768,8 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['burnedwaystation', 'Mira tells the one about the third keeper, who burned her own station plank by plank to keep forty-one strangers warm, and when the caravan companies offered to rebuild it with interest, asked only that they stock the ninth instead—because a waystation is for the night you do not survive without it. Everything else, she says, is bookkeeping.'],
   ['brinebarge', 'Jax tells the one about the last basin crossing—how the bargemasters read the mirrorland not by the sky but by its reflection, because the water held the stars steadier than the air did, and how the helmsmen swore the barge sailed itself on clear nights, the crew just agreed with it.'],
   ['commodorebarge', 'Lyra tells the one about the commodore of the mirrorland fleet—how she followed the water down as it withdrew, deeper every season, because a flagship\'s place is the deepest water left; and how on the last chart she never once wrote the word end, just drew the next sounding and the next, until the ink ran out where the water did.'],
+  ['fleetanchorage', 'Lyra tells the one about the fleet anchorage—how the berth-master chalked every hull in and out for forty years, and how on the last morning the board held forty-one departure marks and not one return, because the fleet had scattered after the water, and the berth-master still chalked the board every evening for a year, just in case.'],
+  ['fogwhistle', 'Kael tells the one about the fogwhistle—how the mirrorland\'s white mornings were so thick the convoys sailed by sound alone, position called hull to hull, and how the whistle-keeper swore she could tell which barge was answering by the echo, and was never once wrong in forty years.'],
   ['saltwrightbarge', 'Nova tells the one about the saltwright of the mirrorland fleet—how she was the only crewmember who never once looked at the horizon, because her work was the water itself, not where it went; and how on the last day she wrote in the evaporation log: the sea is a delivery mechanism, the salt is the cargo, and cargo does not mourn trucks.'],
   ['mirrorbell', 'Kael tells the one about the convoy bell of the mirrorland fleet—how it called forty years of evening convoys home across the water, rung always by a fed hand at the dusk hour, because the fleet held that a hungry hand rings a thin hour and a thin hour loses boats. Nobody ever once proved it wrong.'],
   ['mirrormere', 'Kael holds his hands flat and level, like a surface. The lens at the mere\'s heart is the oldest instrument on the frontier, he says, and it was never built—only aimed. The pool does the work. You just have to be there when the sky agrees to be read.'],
@@ -1563,11 +1580,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion += ' Every cache in the interior basin has now answered you—crater to waystation, barge to mere. The mirrorland reads you as a basin walker. +50 XP.'
     }
-    const graveyardArcSites = ['saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
+    const graveyardArcSites = ['fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
     if (!s.graveyardArcDay && graveyardArcSites.every(id => s.sites[id] === 'recovered')) {
       s.graveyardArcDay = s.day
       reward(s, 50)
-      completion += ' Every hull in the graveyard has answered you—the working barge, the flagship, the bell. The fleet that never admitted its ending has admitted you instead. The basin reads you as a graveyard walker. +50 XP.'
+      completion += ' Every hull in the graveyard has answered you—anchorage to whistle, working barge to flagship to bell. The fleet that never admitted its ending has admitted you instead. The basin reads you as a graveyard walker. +50 XP.'
     }
     const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'gristkeeper', 'wrecklight', 'mourninglight'] as const
     if (!s.strandArcDay && strandArcSites.every(id => s.sites[id] === 'recovered')) {
@@ -1662,6 +1679,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (burned && s.sites.burnedwaystation === 'recovered') lines.push(burned)
         const commodore = (settler as { commodoreReaction?: string }).commodoreReaction
         if (commodore && s.sites.commodorebarge === 'recovered') lines.push(commodore)
+        const whistle = (settler as { whistleReaction?: string }).whistleReaction
+        if (whistle && s.sites.fogwhistle === 'recovered') lines.push(whistle)
       }
       if (a.id === 'tobin') {
         const anvil = (settler as { anvilReaction?: string }).anvilReaction
@@ -1676,6 +1695,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (counter && s.sites.stormcount === 'recovered') lines.push(counter)
         const salt = (settler as { saltReaction?: string }).saltReaction
         if (salt && s.sites.saltwrightbarge === 'recovered') lines.push(salt)
+        const anchorage = (settler as { anchorageReaction?: string }).anchorageReaction
+        if (anchorage && s.sites.fleetanchorage === 'recovered') lines.push(anchorage)
       }
       if (a.id === 'mira') {
         const ward = (settler as { wardReaction?: string }).wardReaction
@@ -1761,6 +1782,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'lyra' && s.sites.stormcount === 'recovered') lines.push('A hundred years of tally bands, and not one number written down that the counter did not stand inside. That is the only kind of data I have ever trusted. The pillar is a map of time, drawn in weather.')
         if (a.id === 'jax' && s.sites.emberward === 'recovered') lines.push('Insurance that only ever paid out in education—I have rigged through enough storms to know that is the only kind worth buying. The stone never once paid a claim, because nobody who paid the premium ever needed one. That is not a racket. That is craft.')
         if (a.id === 'jax' && s.sites.brinebarge === 'recovered') lines.push('Fifty miles from water and she still sits level. That is the best grounding I have ever seen on anything with a hull. The basin crews did not abandon her when the sea left—they just ran out of water to give her. There is a difference, and it is the whole difference.')
+        if (a.id === 'kael' && s.sites.fogwhistle === 'recovered') lines.push('A valve that only opens for the day, the hands and the tithe—the fleet did not blow that whistle for fog. They blew it for each other, position by position, hull by hull, so no crew ever sailed the white morning uncounted. I have never heard of a better use for noise.')
         if (a.id === 'jax' && s.sites.mirrorbell === 'recovered') lines.push('I have rigged bells on three working waters and I am telling you: nobody rigs a clapper like a halyard unless they expect the ringer to be one of theirs. That bell was not a fixture. It was a post, with a watchbill, and the fleet fed whoever stood it. Fourteen hundred mornings I have eaten standing a rope. I know exactly what that arrangement means.')
         if (a.id === 'kael' && s.sites.mirrormere === 'recovered') lines.push('The lens is copper and glass and nothing else—no power, no gears, no cleverness. It just sits in the middle of still water and waits for the sky to be honest. I have been building machines my whole life to do what that pool does by not moving.')
         if (a.id === 'lyra' && s.sites.glassmirage === 'recovered') lines.push('Every sky that crater ever held is still in the glass, layered a hundred years deep. It is the only weather archive on the frontier and nobody built it—it just remembered. I have started checking my forecasts against it. The glass is more honest than my instruments.')
@@ -2118,7 +2140,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const waystationAdv = waystationAdvice(s)
     const auroraWindow = auroraAdvice(s)
     const saltAdv = saltwrightAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${mirrormereAdv ? ' ' + mirrormereAdv : ''}${waystationAdv ? ' ' + waystationAdv : ''}${auroraWindow ? ' ' + auroraWindow : ''}${saltAdv ? ' ' + saltAdv : ''}`, 'signal')
+    const fogAdv = fogwhistleAdvice(s)
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${mirrormereAdv ? ' ' + mirrormereAdv : ''}${waystationAdv ? ' ' + waystationAdv : ''}${auroraWindow ? ' ' + auroraWindow : ''}${saltAdv ? ' ' + saltAdv : ''}${fogAdv ? ' ' + fogAdv : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

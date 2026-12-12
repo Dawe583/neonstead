@@ -1,4 +1,10 @@
 # Neonstead product
+### R193 · fleet completion — completed
+
+The graveyard milestone now spans all five hulls (anchorage, fogwhistle, saltwright, commodore, mirrorbell). Depth layer: fogwhistle due-day advisory with machinist/tithe readiness variants, Kael\'s fogwhistle epilogue ("no crew ever sailed the white morning uncounted"), two campfire stories (the berth-master\'s one-way chalkboard, the whistle-keeper\'s echo-reading), Ila\'s anchorage reaction and Mira\'s whistle reaction ("an inventory system with a voice").
+
+- **Files**: `src/systems/state.ts`, `src/data/caravan.ts`, `src/systems/state.test.ts`
+
 ### R192 · the Fleet Anchorage + the Fogwhistle — completed
 
 Two more graveyard hulls flesh out the fleet: the Fleet Anchorage (lock-free rest camp—the basin\'s first dusk/first-light rest utility, chained from the saltwright\'s log) and the Fogwhistle, the fleet\'s fog-signal tender with a cost+calendar+crew triple lock (due day + Kael\'s machinist hands + one alloy tuning tithe the valve keeps), chained from the mirrorbell\'s ringing card. The graveyard fleet is now five hulls.

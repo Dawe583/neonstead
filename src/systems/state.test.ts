@@ -345,10 +345,60 @@ it('completes the basin walker milestone when every interior cache is recovered'
     expect(s.energy).toBe(maxEnergy(s))
   })
 
+  it('advises fogwhistle due days with crew and tithe readiness', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.fogwhistle = 'charted'
+    s.scannedDay = s.day
+    const out = interact(s, { type: 'forecast' })
+    expect(out).toContain('Fogwhistle:')
+    expect(out).toContain('machinist')
+    s.crew.kael = 0
+    const out2 = interact(s, { type: 'forecast' })
+    expect(out2).toContain('tuning tithe')
+    s.inventory.alloy = 1
+    const out3 = interact(s, { type: 'forecast' })
+    expect(out3).toContain('ready for your machinist')
+    s.sites.fogwhistle = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Fogwhistle:')
+  })
+
+  it('adds fleet campfire stories and settler reactions for the anchorage and whistle', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    s.caravan.requests.mira = 'done'
+    s.caravan.requests.ila = 'done'
+    s.time = 21 * 60
+    s.sites.fleetanchorage = 'recovered'
+    s.sites.fogwhistle = 'recovered'
+    const listen = () => interact(s, { type: 'campfire' })
+    const seen = new Set<string>()
+    for (let d = 0; d < 10; d++) { s.day = d; seen.add(listen()) }
+    expect([...seen].some(t => t.includes('berth-master'))).toBe(true)
+    expect([...seen].some(t => t.includes('white mornings'))).toBe(true)
+    const mira = new Set<string>()
+    const ila = new Set<string>()
+    for (let d = 0; d < 40; d++) {
+      s.day = d
+      mira.add(interact(s, { type: 'settler', id: 'mira' }))
+      ila.add(interact(s, { type: 'settler', id: 'ila' }))
+    }
+    expect([...mira].some(t => t.includes('inventory system with a voice'))).toBe(true)
+    expect([...ila].some(t => t.includes('only honest building ever raised'))).toBe(true)
+    // kael epilogue
+    s.crew.kael = 0
+    const lines = new Set<string>()
+    for (let d = 0; d < 30; d++) { s.day = d; lines.add(interact(s, { type: 'crew', id: 'kael' })) }
+    expect([...lines].some(t => t.includes('better use for noise'))).toBe(true)
+  })
+
   it('completes the graveyard walker milestone when every graveyard hull is recovered', () => {
     const s = newState()
     s.sites.saltwrightbarge = 'recovered'
     s.sites.commodorebarge = 'recovered'
+    s.sites.fleetanchorage = 'recovered'
+    s.sites.fogwhistle = 'recovered'
     // mirrorbell recovered last, through its lock
     s.sites.mirrorbell = 'charted'
     Object.assign(s, world(SITES.mirrorbell.cache))
