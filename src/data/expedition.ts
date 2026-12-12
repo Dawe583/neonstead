@@ -261,6 +261,11 @@ export const SITES = {
     log: { x: 297, y: 6, name: 'Read the catchment log', text: 'THE RAINCATCH REPEATER: a catchment tower of the east line survey, built where the dunes almost never drink. The keeper\'s log is a century of dust entries, except the last: "Rain is the one signal this desert cannot noise out. The repeater drinks only when the sky does—when neon-rain falls on these dunes, the catchment gates open and the tower remembers it was built for water, not waiting. Come in the rain. There is no other key, because there is no other weather that matters here."' },
     cache: { x: 303, y: 10, loot: { circuit: 2, alloy: 2, seed: 1 }, text: 'In the catchment cistern, sealed against a hundred years of dust: two circuit spools of repeater wire, two alloy ingots of tower plate and a glowseed the keepers swore they would plant the day the rains came back—the tower\'s harvest, yielded to the rain.' },
   },
+  duneanchor: {
+    zone: 'dunes', x: 268, y: 6, name: 'The Dune Anchor',
+    log: { x: 265, y: 4, name: 'Read the stormmaster\'s mooring log', text: 'THE DUNE ANCHOR: the caravan ground where east line crews moored their wagons against the ember-dust storms, four deadman anchors sunk in a ring around a stone-cold fire pit. The stormmaster\'s mooring log is a century of storm entries, except the last: "The anchor stone reads only weather and weight. When the ember-dust blows and the crew pays its storm due—one alloy weight exact, for the irons that hold—the stone keeps what it is given and opens what it guards. The storm is the doorkeeper. The weight is the key. There was never any other arrangement."' },
+    cache: { x: 271, y: 8, loot: { alloy: 3, circuit: 1, crop: 1 }, text: 'In the anchor stone\'s storm cache, sealed against a century of blowing dust: three alloy ingots of anchor plate, one circuit spool of lightning ground wire and a waxed lumenleaf ration the stormmasters never needed—the storm due returned threefold, as the mooring log always promised honest weight.' },
+  },
   seedstock: {
     zone: 'dunes', x: 302, y: 20, name: 'The Seedstock Convoy',
     log: { x: 299, y: 18, name: 'Read the convoy master\'s tally', text: 'THE SEEDSTOCK CONVOY: the east line\'s last train, six wagons heavy with nursery seedstock bound for the verdant wall, frozen mid-dune when the line failed. The convoy master\'s tally ends mid-column: "The seed vault is no strongbox. It answers the way all nursery things answer—it knows its own. Bring the vault a living glowseed carried by hands that raise living things, and it will open as it opened for us every morning of the march."' },
@@ -400,6 +405,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   strandwarden: {
     closed: 'The stores hatch reads you and stays shut. It knows a keeper: a drum day, and a provision ration carried for the watch.',
     hint: 'Hint: the rota is the clue source; come on a caravan due day with a lumenleaf ration in the pack.',
+  },
+  duneanchor: {
+    closed: 'The anchor stone stays shut. It reads only weather and weight: ember-dust on the wind, and one alloy of storm due.',
+    hint: 'Hint: the mooring log is the clue source; come when ember-dust blows over the dunes with two alloy in the pack—the stone keeps one.',
   },
   raincatch: {
     closed: 'The catchment gates stay shut. The tower drinks only when the sky does—neon-rain on these dunes.',

@@ -1875,6 +1875,28 @@ describe('Campfire story evenings', () => {
     expect(s.sites.tidemill).toBe('recovered')
   })
 
+  it('opens the duneanchor cache only in ember-dust and keeps one alloy', () => {
+    const s = newState()
+    s.sites.duneanchor = 'charted'
+    s.time = 12 * 60
+    const open = () => interact(s, { type: 'site-cache', id: 'duneanchor' })
+    let clearGuard = 0
+    while (weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && clearGuard++ < 600) s.day++
+    expect(open()).toContain('anchor stone stays shut')
+    let guard = 0
+    while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 600) s.day++
+    expect(guard).toBeLessThan(600)
+    s.inventory.alloy = 0
+    expect(open()).toContain('anchor stone stays shut')
+    s.inventory.alloy = 2
+    const before = s.inventory.alloy
+    const out = open()
+    expect(out).toContain('storm cache')
+    expect(out).toContain('stone keeps one alloy weight')
+    expect(s.inventory.alloy).toBe(before - 1 + 3)
+    expect(s.sites.duneanchor).toBe('recovered')
+  })
+
   it('opens the eelgrasslamp cache only in strand neon-rain after dark', () => {
     const s = newState()
     s.sites.eelgrasslamp = 'charted'
@@ -2049,6 +2071,20 @@ describe('Campfire story evenings', () => {
     expect(interact(s, { type: 'forecast' })).toContain('your alloy weight is ready')
     s.sites.tidemill = 'recovered'
     expect(interact(s, { type: 'forecast' })).not.toContain('Tidemill')
+  })
+
+  it('advises the duneanchor ember-dust windows on the planning board', () => {
+    const s = newState()
+    s.structures.push('observatory')
+    s.sites.duneanchor = 'charted'
+    s.scannedDay = s.day
+    s.time = 6 * 60
+    s.inventory.alloy = 0
+    expect(interact(s, { type: 'forecast' })).toContain('carry alloy')
+    s.inventory.alloy = 1
+    expect(interact(s, { type: 'forecast' })).toContain('storm due is in the pack')
+    s.sites.duneanchor = 'recovered'
+    expect(interact(s, { type: 'forecast' })).not.toContain('Dune anchor')
   })
 
   it('forecasts eelgrass lamp rain-dark windows on the planning board', () => {
@@ -3793,6 +3829,11 @@ describe('Landmark expeditions', () => {
       s.day = 10
       before.alloy = s.inventory.alloy = 2
     }
+    if (id === 'duneanchor') {
+      let guard = 0
+      while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 600) s.day++
+      before.alloy = s.inventory.alloy = 2
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -3882,7 +3923,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse') {

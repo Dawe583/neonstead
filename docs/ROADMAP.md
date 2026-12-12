@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R146 · The Dune Anchor — completed
+
+**Implemented**
+
+- New NE-dunes expedition: **The Dune Anchor**, the caravan storm-mooring ground — first **cost+weather compound lock** (ember-dust on the dunes plus one alloy of storm due the anchor stone keeps). Art: broken wagon, four mooring posts with ember ring eyes, central anchor stone with iron ring and tally scratches. Planning board advisory scans 14 days for ember-dust windows and reports storm-due readiness.
+
 ### R144–R145 · Release 0.4.0 and the Gristkeeper's Rest — completed
 
 **Implemented**
