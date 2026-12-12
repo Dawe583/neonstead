@@ -1489,6 +1489,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
     }
+    if (a.id === 'longboat') {
+      const hulls = ['fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
+      const uncharted = hulls.filter(id => !s.sites[id])
+      if (uncharted.length) {
+        for (const id of uncharted) s.sites[id] = 'charted'
+        chain = ' The rowing master\'s chart marks every hull of the fleet they passed on the way out—' + uncharted.length + (uncharted.length === 1 ? ' hull is' : ' hulls are') + ' charted on your sector map now.'
+      }
+    }
     if (a.id === 'saltwrightbarge' && !s.sites.fleetanchorage) {
       s.sites.fleetanchorage = 'charted'
       chain = ' The saltwright\'s evaporation log ends with a berth note—the fleet\'s night anchorage southeast is charted on your sector map now.'

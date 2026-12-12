@@ -393,6 +393,24 @@ it('completes the basin walker milestone when every interior cache is recovered'
     expect([...lines].some(t => t.includes('better use for noise'))).toBe(true)
   })
 
+  it('charts the uncharted fleet hulls when the longboat cache is recovered', () => {
+    const s = newState()
+    s.sites.longboat = 'charted'
+    Object.assign(s, world(SITES.longboat.cache))
+    // nothing charted yet: the chart reveals all five hulls
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('5 hulls are charted')
+    for (const id of ['fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const) {
+      expect(s.sites[id]).toBe('charted')
+    }
+    // already-charted hulls are not double-reported
+    const s2 = newState()
+    for (const id of ['fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell', 'longboat'] as const) s2.sites[id] = 'charted'
+    Object.assign(s2, world(SITES.longboat.cache))
+    const report2 = interact(s2, currentTarget(s2)!)
+    expect(report2).not.toContain('charted on your sector map')
+  })
+
   it('completes the graveyard walker milestone when every graveyard hull is recovered', () => {
     const s = newState()
     s.sites.saltwrightbarge = 'recovered'
