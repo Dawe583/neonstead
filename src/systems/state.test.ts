@@ -2094,11 +2094,22 @@ describe('Campfire story evenings', () => {
     expect(weatherAt('dunes', s.day, s.time).kind).toBe('ember-dust')
     // daytime: locked even in the storm
     s.time = 12 * 60
-    expect(interact(s, cache)).toContain('storm hours')
-    // night storm: open
+    expect(interact(s, cache)).toContain('stays shut')
+    expect(s.sites.waystationnine).toBe('charted')
+    // night without storm: still locked
+    let clearGuard = 0
+    while (weatherAt('dunes', s.day, 21 * 60).kind === 'ember-dust' && clearGuard++ < 600) s.day++
     s.time = 21 * 60
+    expect(interact(s, cache)).toContain('stays shut')
+    expect(s.sites.waystationnine).toBe('charted')
+    // night storm: open
+    let guard2 = 0
+    while (!(weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (s.time / 60 < 5.5 || s.time / 60 >= 19.5)) && guard2++ < 900) {
+      s.time = 21 * 60
+      if (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust') s.day++
+    }
     const opened = interact(s, cache)
-    expect(opened).not.toContain('storm hours')
+    expect(opened).not.toContain('stays shut')
     expect(s.sites.waystationnine).toBe('recovered')
   })
 
@@ -2168,6 +2179,43 @@ describe('Campfire story evenings', () => {
     expect(s.sites.emberward).toBe('recovered')
     expect(out).toContain('wardkeeper\'s hollow')
     expect(s.sites.wardkeepershollow).toBe('charted')
+  })
+
+  it('opens the mirrormere only on a clear night sky, and chains from the brine barge', () => {
+    const s = newState()
+    s.sites.brinebarge = 'charted'
+    Object.assign(s, world(SITES.brinebarge.cache))
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('star chart')
+    expect(s.sites.mirrormere).toBe('charted')
+
+    Object.assign(s, world(SITES.mirrormere.cache))
+    const cache = { type: 'site-cache', id: 'mirrormere' } as const
+    // find a clear night within the scan horizon
+    let guard = 0
+    while (!(weatherAt('coast', s.day, 21 * 60).kind === 'clear') && guard++ < 900) s.day++
+    s.time = 21 * 60
+    expect(weatherAt('coast', s.day, s.time).kind).toBe('clear')
+    // daytime even when clear: locked
+    let dayGuard = 0
+    while (weatherAt('coast', s.day, 12 * 60).kind !== 'clear' && dayGuard++ < 900) s.day++
+    s.time = 12 * 60
+    expect(weatherAt('coast', s.day, s.time).kind).toBe('clear')
+    expect(interact(s, cache)).toContain('starlight')
+    expect(s.sites.mirrormere).toBe('charted')
+    // rainy night: locked
+    let rainGuard = 0
+    while (weatherAt('coast', s.day, 21 * 60).kind !== 'neon-rain' && rainGuard++ < 900) s.day++
+    s.time = 21 * 60
+    expect(interact(s, cache)).toContain('starlight')
+    expect(s.sites.mirrormere).toBe('charted')
+    // clear night: open
+    let clearGuard = 0
+    while (weatherAt('coast', s.day, 21 * 60).kind !== 'clear' && clearGuard++ < 900) s.day++
+    s.time = 21 * 60
+    const opened = interact(s, cache)
+    expect(opened).not.toContain('lens case stays')
+    expect(s.sites.mirrormere).toBe('recovered')
   })
 
   it('advises waystation storm hours on the planning board', () => {
@@ -4508,6 +4556,16 @@ describe('Landmark expeditions', () => {
       while (weatherAt('coast', s.day, s.time).kind !== 'aurora' && guard++ < 600) s.day++
       before.seed = s.inventory.seed = 1
       before.alloy = s.inventory.alloy = 2
+    }
+    if (id === 'waystationnine') {
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
+    }
+    if (id === 'mirrormere') {
+      s.time = 21 * 60
+      let guard = 0
+      while (weatherAt('coast', s.day, s.time).kind !== 'clear' && guard++ < 900) s.day++
     }
     if (id === 'dawnlighter') {
       s.time = 6.5 * 60

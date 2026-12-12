@@ -952,6 +952,15 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R181 · The Brine Barge and the Mirrormere — completed
+
+**Implemented**
+
+- New basin pair in the coast-zone interior: **The Brine Barge** — a basin trader's barge beached upright fifty miles from water; its strongbox star chart chain-discovers **The Mirrormere**, the last water of the inland sea
+- The mirrormere is the frontier's first **inverted weather lock**: every other weather lock wants rare bad weather, but the starlight lens opens only on a **clear night sky** — no rain, no dust, no dancing lights — after dark. "The stars were the first cargo. The mere still takes them."
+- **Bugfix shipped in this slice**: the Waystation Nine storm-hours lock line was missing from `cacheLockOpen` since R178 (silent insertion failure), so the cache opened unconditionally — now inserted and the lock test strengthened to prove closure at day, closure on clear nights, and opening only in the dusty night storm
+- Pixel art verified in production screenshots (beached hull with salt waterline on the dark basin floor), signal lights, scanner casebook clues, chain test and a dedicated inverted-lock test
+
 ### R180 · Waystation storm-hours advisory — completed
 
 **Implemented**

@@ -376,6 +376,16 @@ export const SITES = {
     log: { x: 163, y: 26, name: 'Read the waystation clock card', text: 'WAYSTATION NINE: the last standing waystation of the interior crossing, its dugout roof still tight after a hundred years of burning nights. The clock card is nailed inside the door, the printing small and exact: "This station keeps storm hours. The cache opens when the burning is on the dunes after dark—ember-dust falling in the night hours, when a pinned traveler needs the stores most and can least be turned away. Daytime is for the able. The night storm is for the desperate. The station was built for the desperate. —Stationkeeper, ninth of nine."' },
     cache: { x: 160, y: 29, loot: { crop: 2, alloy: 1, circuit: 1 }, text: 'In the station\'s floor locker, beneath a century of drifted ember-dust: two waxed lumenleaf rations, an alloy ingot of station plate and a circuit spool of clock wire—the desperate hour\'s provision, yielded to the traveler the storm hours admitted.' },
   },
+  brinebarge: {
+    zone: 'coast', x: 146, y: 52, name: 'The Brine Barge',
+    log: { x: 143, y: 52, name: 'Read the bargemaster\'s salt manifest', text: 'THE BRINE BARGE: a basin trader\'s barge, beached upright in the middle of the desert, fifty miles from any water the maps still show. The salt manifest is fused to the helm post: "They called it the mirrorland then—an inland sea so still the stars drowned in it whole. We carried salt and glass across it for forty years. Then the water stepped back one winter and never once looked over its shoulder. The basin is dry but the sea never really left: it weathers this ground still, the same rain, the same sky. East of here the mirrormere remains—the last water of the mirrorland, a shallow pool no wider than a courtyard. It keeps the old habit: it reads the stars. The barge\'s cache marks the shore."' },
+    cache: { x: 150, y: 54, loot: { crop: 2, circuit: 1, seed: 1 }, text: 'In the barge\'s salt-crusted strongbox, dry since the water left: two waxed lumenleaf rations, a circuit spool of helm wire and a glowseed of the basin\'s scattering—and a star chart of the mirrorland\'s last water, inked for the traveler who walks the sea floor.' },
+  },
+  mirrormere: {
+    zone: 'coast', x: 170, y: 48, name: 'The Mirrormere',
+    log: { x: 167, y: 48, name: 'Read the mere keeper\'s lens card', text: 'THE MIRRORMERE: the last water of the inland sea, a shallow hypersaline pool ringed with salt crust that no wind ever seems to ripple. The lens card is bolted to the keeper\'s lectern: "The mere reads starlight, nothing else. When the sky is clear and the night is on the water, the surface becomes the old mirrorland entire—and the starlight lens at the pool\'s heart focuses, and the cache seam opens. Rain ripples it blind. Dust films it blind. It must be a clear night sky, the kind the basin only keeps when the weather is looking elsewhere. The stars were the first cargo. The mere still takes them."' },
+    cache: { x: 170, y: 51, loot: { alloy: 2, circuit: 1, crop: 1 }, text: 'In the mere keeper\'s lens case, dry inside its triple seal: two alloy ingots of ballast plate, a circuit spool of focus wire and a waxed lumenleaf ration—the starlight cargo, yielded to the traveler the clear night admitted.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -497,6 +507,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   waystationnine: {
     closed: 'The floor locker stays shut, its clockwork still. The clock card is plain: the station keeps storm hours—ember-dust on the dunes, after dark.',
     hint: 'Hint: the clock card is the clue source; wait for ember-dust falling on the dunes in the night hours, then return.',
+  },
+  mirrormere: {
+    closed: 'The lens case stays triple-sealed, the starlight lens dark. The lens card is plain: the mere reads starlight—a clear night sky on the water, no rain, no dust.',
+    hint: 'Hint: the lens card is the clue source; wait for a clear night sky over the basin—no rain, no dust, no dancing lights—then return after dark.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
