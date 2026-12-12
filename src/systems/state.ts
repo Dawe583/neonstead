@@ -608,6 +608,9 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['tidemill', 'Kael tells how the miller ground for every crew on the shore and never once for herself, and how the wheelbook\'s last measure was left unground on purpose—for whoever the tide would bring. Some people, he says, keep faith by leaving the machine ready.'],
   ['duneanchor', 'Jax tells how the stormmasters moored whole wagon trains against the ember-dust with nothing but deadman irons and honest weight, and how no crew that paid its storm due ever lost a wagon to the wind. The stone, he says, was the only ledger the desert ever balanced.'],
   ['gristkeeper', 'Someone heard the gristkeeper never minded the waiting—that she said the wheel does the work and the keeper does the watching, and a shore watched honestly is never wasted hours. The bench faces the strait to this day.'],
+  ['scalehouse', 'Kael tells how the weightmaster never once corrected a boat crew\'s arithmetic in public—she just let the beam speak, and the crews corrected themselves. The best machines, he says, are the ones that make honest people out of everyone who uses them.'],
+  ['bondhouse', 'Mira tells how the bondmasters invented the two-proof bond because a single proof is only a promise wearing a uniform. She checked the colony\'s manifests twice after hearing it, and found them honest—but thinner than she liked.'],
+  ['stormwatch', 'Someone heard the relief watches never missed a drum day in a hundred years, not once, and that the wall seed they carried at dusk is why anything green survives east of the strait at all. Three proofs, every time, no exceptions—until the sea took the shore road and there was nobody left to carry them.'],
 ]
 
 function campfireStory(s: State) {
@@ -1162,6 +1165,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'pumphouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
+    if (a.id === 'scalehouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'duneanchor' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'raincatch' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'eelgrasslamp' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
@@ -1285,6 +1289,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         const storm = (settler as { stormReaction?: string }).stormReaction
         if (storm && s.sites.duneanchor === 'recovered') lines.push(storm)
       }
+      if (a.id === 'ila') {
+        const watch = (settler as { watchReaction?: string }).watchReaction
+        if (watch && s.sites.stormwatch === 'recovered') lines.push(watch)
+      }
       const east = (settler as { eastReaction?: string }).eastReaction
       const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
       if (east && s.sites[eastSite] === 'recovered') lines.push(east)
@@ -1367,6 +1375,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'kael' && s.sites.raincatch === 'recovered') lines.push('A catchment tower with no key but the rain itself—that is not a lock, that is a schedule written in weather. The survey crews trusted the desert to keep their stores better than any metal could.')
         if (a.id === 'lyra' && s.sites.eelgrasslamp === 'recovered') lines.push('A lamp that unseals only in the weather it was hung for—the southern watch did not chart their light on paper. They charted it in rain-dark, and the chart still reads true a hundred years on.')
         if (a.id === 'kael' && s.sites.tidemill === 'recovered') lines.push('A mill wheel that only grinds for the turning tide, and exacts its due in honest weight—no gears stripped, no bearings fought. The miller built patience into the sluice itself. I have never respected a machine more.')
+      if (a.id === 'kael' && s.sites.scalehouse === 'recovered') lines.push('A beam scale that keeps its own due and balances nothing but truth—a machine that cannot be argued with, only answered. The weightmaster understood what I have always known: the best mechanism is the one that makes honesty effortless.')
         if (a.id === 'nova' && s.sites.verdantwall === 'recovered') lines.push('The wall was a windbreak once—my grandmother\'s seed lists had its row numbers in the margin. It stopped being a hedge a hundred years ago and became a keeper. The seed vault knew its own lines, the way the nursery rows know theirs.')
         return report(lines[(s.day + crewOrder.indexOf(a.id)) % lines.length], 'talk')
       }

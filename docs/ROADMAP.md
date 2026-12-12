@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R151 · East-shore depth web — completed
+
+**Implemented**
+
+- Kael affinity × scalehouse (+25 practice, epilogue: "a machine that cannot be argued with, only answered … the best mechanism is the one that makes honesty effortless")
+- Campfire stories: the weightmaster who let the beam speak, the two-proof bond (Mira checks her manifests twice), the relief watches who never missed a drum day in a hundred years
+- Ila stormwatch reaction: "Some things are only kept by never once not keeping them."
+
 ### R150 · The Stormwatch Redoubt — completed
 
 **Implemented**
