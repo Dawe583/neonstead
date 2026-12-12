@@ -15,6 +15,8 @@ export const CARAVAN_SETTLERS = {
     arcBeat: 'Mira closes the ledger and almost smiles: three deliveries in, the camp runs like a caravan that chose to stop. “Quartermasters do not say thank you. I am writing it in the ledger instead—you are in the permanent column now.”',
     arcBeat2: 'Mira turns to a fresh ledger page and writes the colony\'s name at the top in the quartermaster\'s shorthand—the one caravans use for places that supply other places. “Six deliveries. You are not a camp with a ledger anymore. You are a ledger with a future.”',
     stormReaction: 'A stone that keeps one alloy of storm due and returns it threefold a hundred years later—do you understand what that means? The desert ran a credit ledger with no paper, no clerk and no defaults. I have never been so jealous of a rock.',
+    furnaceReaction: 'A furnace that pays two spools of wire for weight and life, once a day, never more—that is not a machine, that is a supplier with honest hours. I have been writing it into the ledger as a standing account. The frontier finally has a second income.',
+
     eastReaction: 'A lightkeeper who never once let the light go out, on a shore with nobody left to see it. That is not duty, that is love of the work itself. The caravan had keepers like that—they are why anything of ours survives at all.',
     strandReaction: 'A buoy beached forty years and nobody looted it. That is not a frontier virtue, that is a frontier ledger—someone was keeping count the whole time. I checked our manifests twice after you told me.',
     rain: 'The rain makes every rivet glow. For once, the wagons sound like roofs instead of drums.',
