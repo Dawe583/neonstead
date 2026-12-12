@@ -596,6 +596,20 @@ function wrecklightAdvice(s: State) {
   return ''
 }
 
+function waystationAdvice(s: State) {
+  if (!s.sites.waystationnine || s.sites.waystationnine === 'recovered') return ''
+  for (let offset = 0; offset < 14; offset++) {
+    const day = s.day + offset
+    for (const hours of [21, 23, 2, 4]) {
+      if (weatherAt('dunes', day, hours * 60).kind !== 'ember-dust') continue
+      if (offset === 0 && s.time >= hours * 60 && hours > 12) continue
+      const when = offset === 0 ? 'tonight' : offset === 1 ? 'tomorrow night' : `in ${offset} nights`
+      return `Waystation Nine: ember-dust on the dunes after dark ${when}—the station keeps storm hours.`
+    }
+  }
+  return ''
+}
+
 function stormwatchAdvice(s: State) {
   if (!s.sites.stormwatch || s.sites.stormwatch === 'recovered') return ''
   for (let offset = 0; offset < 21; offset++) {
@@ -1977,8 +1991,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const eelAdvice = eelgrassAdvice(s)
     const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
+    const waystationAdv = waystationAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${stormcountAdv ? ' ' + stormcountAdv : ''}${emberwardAdv ? ' ' + emberwardAdv : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${waystationAdv ? ' ' + waystationAdv : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')
