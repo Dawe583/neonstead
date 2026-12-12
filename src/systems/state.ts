@@ -65,6 +65,7 @@ export type State = {
   coastArcDay: number
   rimArcDay: number
   interiorArcDay: number
+  stationDay: number
   strandArcDay: number
   frontierCompleteDay: number
   reviewDay: number
@@ -87,7 +88,7 @@ export const frontierSynergySiteIds: FrontierSynergySiteId[] = [...frontierTriad
 export type Point = { x: number; y: number }
 export const TILE = 16
 export const SAVE_KEY = 'neonstead.save.v1'
-export const SAVE_VERSION = 39
+export const SAVE_VERSION = 40
 export const SLOT_COUNT = 3
 export const slotKey = (slot: number) => `${SAVE_KEY}.slot.${slot}`
 export const world = ({ x, y }: Point) => ({ x: x * TILE + 8, y: y * TILE + 8 })
@@ -97,7 +98,7 @@ export function newState(): State {
     ...world(START), day: 1, time: 8 * 60, energy: 12,
     inventory: { alloy: 0, circuit: 0, seed: 1, crop: 0, emberSeed: 0, emberRoot: 0 }, xp: 0, spent: 0,
     crew: {}, structures: [], wrecks: [], plot: 'bare', supply: false, story: 'landing', discovered: ['flats'], sites: {},
-    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, rimArcDay: 0, interiorArcDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
+    upgrades: {}, construction: {}, crewSkills: [], arkProjects: [], caravan: { arrived: false, requests: {}, supplies: {} }, condensedDay: 0, tunedDay: 0, scannedDay: 0, smeltedDay: 0, securedDay: 0, campfireStoryDay: 0, calibratedDay: 0, frontierCare: {}, frontierCareStats: {}, frontierSynergy: {}, frontierTriadDay: 0, outerTriadDay: 0, grandPatternDay: 0, grandPatternRenewals: 0, maglevRideDay: 0, maglevJammed: false, tithedDay: 0, furnaceDay: 0, logTrail: [], railArcDay: 0, eastArcDay: 0, strandArcDay: 0, coastArcDay: 0, rimArcDay: 0, interiorArcDay: 0, stationDay: 0, frontierCompleteDay: 0, reviewDay: 0, logDays: {}, nursery: 'bare', nurseryPaired: false, plotPaired: false, puzzleAttempts: {}, decorations: [], decorationVariants: {}, arkReflection: false, saveVersion: SAVE_VERSION,
   }
 }
 
@@ -1233,6 +1234,11 @@ export function actionLabel(s: State, a: Action): string {
   if (a.type === 'site-cache') {
     if (a.id === 'tithehouse' && s.sites[a.id] === 'recovered') return s.tithedDay === s.day ? 'Tithe chest · paid today' : 'Offer a tithe · 1 Glowseed + 1 Lumenleaf'
     if ((REST_CAMPS as readonly string[]).includes(a.id) && s.sites[a.id] === 'recovered') return s.time / 60 >= 5.5 && s.time / 60 < 17 ? 'Rest until dusk' : 'Rest until first light'
+    if (a.id === 'waystationnine' && s.sites[a.id] === 'recovered') {
+      if (s.stationDay === s.day) return 'Stores · taken tonight'
+      const h = s.time / 60
+      return weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (h < 5.5 || h >= 19.5) ? 'Take the storm stores' : 'The station keeps storm hours'
+    }
     if (a.id === 'glasswright' && s.sites[a.id] === 'recovered') return s.furnaceDay === s.day ? 'Furnace · lit today' : 'Fire the furnace · 1 Alloy + 1 Glowseed'
     if (s.sites[a.id] === 'charted' && !cacheLockOpen(s, a.id)) {
       if (a.id === 'solarspur') return 'Sunspire cache · panel sign'
@@ -1298,6 +1304,17 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         s.energy = maxEnergy(s)
         reward(s, 5)
         return report('You rest in the keeper\'s camp until first light—the fire low, the watch honest, the road patient. You wake restored. The waiting was the craft. +5 XP.', 'rest')
+      }
+      if (a.id === 'waystationnine') {
+        const h = s.time / 60
+        const stormNight = weatherAt('dunes', s.day, s.time).kind === 'ember-dust' && (h < 5.5 || h >= 19.5)
+        if (!stormNight) return report('The station keeps storm hours—the locker only opens when ember-dust falls on the dunes after dark.')
+        if (s.stationDay === s.day) return report('The locker stands open but empty tonight—the station dispenses once a storm, no more. The clock card is exact about it.')
+        s.stationDay = s.day
+        s.inventory.crop += 1
+        s.inventory.seed += 1
+        reward(s, 10)
+        return report('The clockwork locker turns over for the storm night: one waxed lumenleaf ration and one glowseed of the station\'s keeping, dispensed exact as the clock card promised. The station was built for the desperate. +10 XP.', 'salvage')
       }
       if (a.id === 'glasswright') {
         if (s.furnaceDay === s.day) return report('The furnace is already lit today—glass anneals on its own hours, not yours.')
@@ -2207,7 +2224,7 @@ export function targets(s: State): Array<Action & Point> {
     ...siteIds.flatMap((id): Array<Action & Point> => {
       const { log, cache } = SITES[id]
       const points: Array<Action & Point> = [{ type: 'site-log', id, x: log.x, y: log.y }]
-      if (s.sites[id] === 'charted' || ((id === 'tithehouse' || id === 'glasswright' || (REST_CAMPS as readonly string[]).includes(id)) && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
+      if (s.sites[id] === 'charted' || ((id === 'tithehouse' || id === 'glasswright' || id === 'waystationnine' || (REST_CAMPS as readonly string[]).includes(id)) && s.sites[id] === 'recovered')) points.push({ type: 'site-cache', id, x: cache.x, y: cache.y })
       return points
     }),
   ]
@@ -2454,6 +2471,9 @@ const saveMigrations: Record<number, (state: MutableSave, complete?: boolean) =>
   },
   33: state => {
     state.eastArcDay = typeof state.eastArcDay === 'number' ? state.eastArcDay : 0
+  },
+  39: state => {
+    state.stationDay = typeof state.stationDay === 'number' ? state.stationDay : 0
   },
   38: state => {
     state.interiorArcDay = typeof state.interiorArcDay === 'number' ? state.interiorArcDay : 0

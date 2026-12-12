@@ -2235,6 +2235,32 @@ describe('Campfire story evenings', () => {
     expect(s.sites.mirrormere).toBe('recovered')
   })
 
+  it('dispenses waystation storm stores once per storm night after recovery', () => {
+    const s = newState()
+    s.sites.waystationnine = 'recovered'
+    const cache = { type: 'site-cache', id: 'waystationnine' } as const
+    // find a dusty night
+    s.time = 21 * 60
+    let guard = 0
+    while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
+    const cropBefore = s.inventory.crop
+    const seedBefore = s.inventory.seed
+    const out = interact(s, cache)
+    expect(out).toContain('storm night')
+    expect(s.inventory.crop).toBe(cropBefore + 1)
+    expect(s.inventory.seed).toBe(seedBefore + 1)
+    expect(s.stationDay).toBe(s.day)
+    // second time same night: denied
+    expect(interact(s, cache)).toContain('once a storm')
+    expect(s.inventory.crop).toBe(cropBefore + 1)
+    // clear night: storm hours denial
+    let guard2 = 0
+    while (weatherAt('dunes', s.day, 21 * 60).kind === 'ember-dust' && guard2++ < 900) s.day++
+    s.time = 21 * 60
+    expect(interact(s, cache)).toContain('keeps storm hours')
+    expect(s.inventory.crop).toBe(cropBefore + 1)
+  })
+
   it('advises mirrormere clear nights on the planning board', () => {
     const s = newState()
     s.structures.push('observatory')
@@ -4731,7 +4757,7 @@ describe('Landmark expeditions', () => {
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     const restCamps = ['tunersrest', 'lamptender', 'smithslean', 'countersrest', 'wardkeepershollow', 'pilgrimrest', 'gristkeeper']
-    if (id === 'tithehouse' || id === 'glasswright' || restCamps.includes(id)) {
+    if (id === 'tithehouse' || id === 'glasswright' || id === 'waystationnine' || restCamps.includes(id)) {
       expect(currentTarget(s)).toMatchObject({ type: 'site-cache', id })
       expect(interact(s, hatch)).not.toBe('The cache is empty.')
     } else {
@@ -4744,7 +4770,7 @@ describe('Landmark expeditions', () => {
     expect(s.inventory).toEqual(recovered)
     expect(s.sites[id]).toBe('recovered')
     expect(s.xp).toBe(xpAfterRecovery)
-    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : restCamps.includes(id) ? 35 : 30)
+    expect(s.xp).toBe(id === 'tithehouse' ? 40 : id === 'glasswright' ? 45 : id === 'waystationnine' ? 40 : restCamps.includes(id) ? 35 : 30)
   })
 
   it('uses concise clue-domain labels for locked outer caches without changing open behavior', () => {

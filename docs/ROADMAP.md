@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R184 · Waystation storm stores repeatable economy — completed
+
+**Implemented**
+
+- Waystation Nine keeps storm hours forever: after cache recovery, the clockwork locker dispenses one lumenleaf ration + one glowseed once per storm night (ember-dust after dark), free — "the station was built for the desperate." The interior crossing now has a provisioning tap exactly where the lore always said it did. Save v40 (`stationDay`, migration 39).
+
 ### R183 · Basin walker completion milestone — completed
 
 **Implemented**
