@@ -2421,6 +2421,14 @@ describe('Campfire story evenings', () => {
     interact(s, { type: 'site-cache', id: 'scalehouse' })
     expect(s.sites.scalehouse).toBe('recovered')
     expect(s.crew.kael).toBe(beforeKael3 + 55)
+    s.sites.wrecklight = 'charted'
+    s.time = 21 * 60
+    let wreckGuard = 0
+    while (weatherAt('strand', s.day, s.time).kind !== 'neon-rain' && wreckGuard++ < 600) s.day++
+    const beforeJax3 = s.crew.jax
+    interact(s, { type: 'site-cache', id: 'wrecklight' })
+    expect(s.sites.wrecklight).toBe('recovered')
+    expect(s.crew.jax).toBe(beforeJax3 + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
@@ -2456,6 +2464,10 @@ describe('Campfire story evenings', () => {
     const ila2 = new Set<string>()
     for (let d = 120; d < 160; d++) { s.day = d; ila2.add(interact(s, { type: 'settler', id: 'ila' })) }
     expect([...ila2].some(t => t.includes('never once not keeping them'))).toBe(true)
+    s.sites.wrecklight = 'recovered'
+    const tobin3 = new Set<string>()
+    for (let d = 160; d < 200; d++) { s.day = d; tobin3.add(interact(s, { type: 'settler', id: 'tobin' })) }
+    expect([...tobin3].some(t => t.includes('only honest witnesses left'))).toBe(true)
     expect([...ila].some(t => t.includes('read and kept before it opens'))).toBe(true)
   })
 
@@ -2540,6 +2552,10 @@ describe('Campfire story evenings', () => {
     expect([...seen6].some(t => t.includes('let the beam speak'))).toBe(true)
     expect([...seen6].some(t => t.includes('two-proof bond'))).toBe(true)
     expect([...seen6].some(t => t.includes('never missed a drum day'))).toBe(true)
+    s.sites.wrecklight = 'recovered'
+    const seen7 = new Set<string>()
+    for (let d = 0; d < 44; d++) { s.day = d; seen7.add(listen()) }
+    expect([...seen7].some(t => t.includes('read a lying light'))).toBe(true)
   })
 
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
