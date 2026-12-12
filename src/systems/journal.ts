@@ -301,6 +301,15 @@ export function journalEntries(s: State): JournalEntry[] {
       body: 'Every cache on the saltstrand has answered: the beached buoy, the drainage pans, the sunken dome, the auroral mirror, the caravaner\'s rest, the counting house, the pump house, the gristkeeper\'s rest, the wrecklight and the mourning light. The strand reads you as a keeper—the kind the tide-line was built to wait for.',
     })
   }
+  if (s.rimArcDay) {
+    entries.push({
+      id: 'clue-rim-arc',
+      kind: 'clue',
+      title: 'Rim walker',
+      meta: 'Scanner casebook',
+      body: 'Every cache on the pilgrim\'s rim has answered: the stormcount pillar, the counter\'s rest, the emberward stone, the wardkeeper\'s hollow, the pilgrim\'s cache and the pilgrim\'s rest. The rim reads you as a walker—the kind of traveler the standing stones were raised to wait for.',
+    })
+  }
   if (s.frontierCompleteDay) {
     entries.push({
       id: 'clue-frontier-complete',

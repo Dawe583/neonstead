@@ -254,7 +254,28 @@ describe('Chapter 01', () => {
     expect(entries.some(e => e.id === 'clue-coast-arc' && e.title === 'Coast keeper')).toBe(true)
   })
 
-it('completes the east arc milestone when every eastern shore cache is recovered', () => {
+it('completes the rim walker milestone when every pilgrim rim cache is recovered', () => {
+    const s = newState()
+    const rimArcSites = ['stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache'] as const
+    for (const id of rimArcSites) s.sites[id] = 'recovered'
+    // pilgrimrest recovered last, through its lock-free cache
+    s.sites.pilgrimrest = 'charted'
+    Object.assign(s, world(SITES.pilgrimrest.cache))
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('rim walker')
+    expect(s.rimArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 50 + 30)
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-rim-arc' && entry.title === 'Rim walker')).toBe(true)
+    // does not complete twice
+    const day = s.rimArcDay
+    s.sites.pilgrimrest = 'charted'
+    interact(s, { type: 'site-cache', id: 'pilgrimrest' })
+    expect(s.rimArcDay).toBe(day)
+  })
+
+  it('completes the east arc milestone when every eastern shore cache is recovered', () => {
     const s = newState()
     const eastArcSites = ['verdantwall', 'seedstock', 'strandwarden', 'lightstair', 'raincatch', 'wardenswharf', 'eelgrasslamp', 'tidemill', 'duneanchor', 'scalehouse', 'bondhouse', 'stormwatch'] as const
     for (const id of eastArcSites) s.sites[id] = 'recovered'
