@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R168 · Stormcount depth: affinity, epilogue, story, settler reaction — completed
+
+**Implemented**
+
+- Lyra × stormcount affinity (+25 practice) with epilogue ("the pillar is a map of time, drawn in weather"), campfire story (counters who never wrote down a number they had not stood inside) and an Ila settler reaction ("the desert keeps honest books. That is rarer than rain.").
+
 ### R167 · The Stormcount Pillar and the Counter's Rest — completed
 
 **Implemented**
