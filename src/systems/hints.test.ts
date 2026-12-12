@@ -62,3 +62,9 @@ describe('contextual onboarding hints', () => {
   })
 
 })
+
+it('teaches touch-only players how to walk, stop and use the named action', () => {
+  expect(hintMessage('move', 'en', defaultBindings, true)).toMatch(/drag.*release/i)
+  expect(hintMessage('interact', 'en', defaultBindings, true)).toMatch(/tap.*action/i)
+  expect(hintMessage('menu', 'en', defaultBindings, true)).toMatch(/tap.*menu/i)
+})

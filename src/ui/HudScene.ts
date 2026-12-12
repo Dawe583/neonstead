@@ -22,8 +22,9 @@ import { loadSettings, reducedMotionActive, storeSettings } from '../systems/set
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
-import { actionLabel } from '../systems/state'
-import type { Action, Point, State } from '../systems/state'
+import type { FieldPrompt } from '../systems/fieldAction'
+import type { State } from '../systems/state'
+import { FieldPointer } from './fieldPointer'
 import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
@@ -51,7 +52,7 @@ const line = '#67566b'
 const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberRoot']
 const pad = (value: number) => String(value).padStart(2, '0')
 
-type Control = { box: Bounds; run(): void }
+type Control = { box: Bounds; key?: string; run(): void }
 type FieldMessage = { text: string; name: string; portrait?: CrewId; page?: number }
 type HudCell = CanvasCell & {
   gridX: number
@@ -91,7 +92,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private reducedMotionMedia?: MediaQueryList
   private state?: State
   private location?: string
-  private targetText?: string
+  private prompt?: FieldPrompt
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
   private revealStart = 0
@@ -103,7 +104,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private journalFilter: (typeof journalFilters)[number] = 'all'
   private controls: Control[] = []
   private focus = -1
-  private pressed = -1
+  private touch = window.matchMedia('(pointer: coarse)').matches
+  private contact = new FieldPointer()
+  private fieldPanels: Bounds[] = []
+  private steeringCue?: Phaser.GameObjects.Graphics
   private renderScale = 1
   private collapsedPanels = new Set<string>()
   private hudHidden = false
@@ -202,29 +206,62 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       drawPortrait(canvas, id)
       this.portraits.set(id, canvas)
     }
+    this.steeringCue = this.add.graphics().setDepth(-1).setVisible(false)
     this.resize()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this)
+    this.game.events.on(Phaser.Core.Events.BLUR, this.cancelPointer, this)
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.cancelPointer, this)
+    // A browser can end implicit pointer capture before Phaser delivers touchend.
+    // Only cancel steering on capture loss; normal taps still need their release.
+    const lost = (event: PointerEvent) => {
+      if (!event.isPrimary || event.pointerType !== 'touch') return
+      if (event.type === 'pointercancel' || this.contact.origin) this.cancelPointer()
+    }
+    this.game.canvas.addEventListener('pointercancel', lost)
+    this.game.canvas.addEventListener('lostpointercapture', lost)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this)
+      this.game.events.off(Phaser.Core.Events.BLUR, this.cancelPointer, this)
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.cancelPointer, this)
+      this.game.canvas.removeEventListener('pointercancel', lost)
+      this.game.canvas.removeEventListener('lostpointercapture', lost)
+      this.contact.reset()
+      this.steeringCue = undefined
       this.titlePlate.onload = null
       glow.destroy()
       this.texture?.destroy()
       this.texture = undefined
     })
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      this.pressed = this.hit(pointer)
-      if (this.focus >= 0) {
+      const hit = this.hit(pointer)
+      const { scale } = this.layout
+      const canWalk = pointer.wasTouch && this.colony.acceptsMovement &&
+        !this.fieldPanels.some(box => contains(box, pointer.x / scale, pointer.y / scale))
+      this.contact.down(pointer.id, pointer.x, pointer.y, hit, this.controls[hit]?.key, canWalk)
+      if (this.focus >= 0 || this.touch !== pointer.wasTouch) {
+        this.touch = pointer.wasTouch
         this.focus = -1
         this.paint()
       }
     })
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
-      const hit = this.hit(pointer)
-      if (hit >= 0 && hit === this.pressed) this.controls[hit].run()
-      this.pressed = -1
+      const hit = pointer.wasCanceled ? -1 : this.hit(pointer)
+      const control = this.controls[hit]
+      if (this.contact.up(pointer.id, hit, control?.key)) control.run()
+      if (!this.contact.origin) this.steeringCue?.setVisible(false)
+    })
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (pointer: Phaser.Input.Pointer) => {
+      this.contact.up(pointer.id, -1)
+      if (!this.contact.origin) this.steeringCue?.setVisible(false)
     })
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
-      this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
+      if (!pointer.wasTouch) {
+        this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
+        return
+      }
+      const ratio = this.scale.gameSize.width / window.innerWidth
+      this.contact.move(pointer.id, pointer.x, pointer.y, ratio)
+      this.drawSteeringCue(ratio)
     })
     // Phaser may replay the same queued keydown when Shift+Tab spans a slow frame.
     // Move focus or turn a page once per event, not once per queue scan.
@@ -232,13 +269,42 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.keyboard!.on('keydown', (event: KeyboardEvent) => {
       if (handledKeys.has(event)) return
       handledKeys.add(event)
+      if (this.touch) {
+        this.touch = false
+        this.paint()
+      }
       this.key(event)
     })
   }
 
-  updateHud(s: State, location?: string, target?: Action & Point) {
-    this.targetText = target ? actionLabel(s, target) : undefined
-    const key = hudKey(s) + '|' + (location ?? '') + '|' + (this.targetText ?? '')
+  get walkDirection() {
+    return this.contact.direction
+  }
+
+  cancelPointer() {
+    this.contact.reset()
+    this.steeringCue?.setVisible(false)
+  }
+
+  private drawSteeringCue(ratio: number) {
+    const { origin, direction: { x, y } } = this.contact
+    const cue = this.steeringCue
+    if (!cue || !origin) return
+    cue.setVisible(Boolean(x || y))
+    if (!x && !y) return
+    // A single transient compass, independent of the full-screen HUD texture.
+    const radius = 25 * ratio
+    const offset = radius / Math.hypot(x, y)
+    cue.clear().setPosition(origin.x, origin.y)
+    cue.fillStyle(0x171421, .64).fillCircle(0, 0, radius)
+    cue.lineStyle(2 * ratio, 0xffc890, .9).strokeCircle(0, 0, radius)
+    cue.lineStyle(3 * ratio, 0xffedcd).lineBetween(0, 0, x * offset, y * offset)
+    cue.fillStyle(0xaeeed4).fillCircle(x * offset, y * offset, 6 * ratio)
+  }
+
+  updateHud(s: State, location?: string, prompt?: FieldPrompt) {
+    this.prompt = prompt
+    const key = hudKey(s) + '|' + (location ?? '') + '|' + (prompt?.key ?? '')
     this.state = s
     this.location = location
     this.syncClockText()
@@ -318,7 +384,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.renderScale = renderScale
     this.texture!.setSize(Math.round(this.layout.w * this.renderScale), Math.round(this.layout.h * this.renderScale))
     this.rebuildCells()
-    this.pressed = -1
+    this.cancelPointer()
     this.paint()
   }
 
@@ -364,7 +430,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.overlay ?? 'play', [...this.collapsedPanels].sort().join(','),
       this.hudHidden, this.photoMode,
       this.fieldMessage ? `${this.fieldMessage.name}|${this.fieldMessage.portrait ?? ''}|${this.fieldMessage.text}` : '',
-      Boolean(this.targetText), hint ?? '', this.location ?? '',
+      Boolean(this.prompt), this.touch, hint ?? '', this.location ?? '',
     ].join('|')
   }
 
@@ -490,7 +556,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.journalPage = 0
       this.journalFilter = 'all'
     }
-    this.focus = this.pressed = -1
+    this.focus = -1
     this.colony.panel(Boolean(overlay))
     this.paint()
   }
@@ -519,6 +585,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0)
     this.ctx.clearRect(0, 0, w, h)
     this.drawnRegions = []
+    this.fieldPanels = []
     this.controls = []
     if (this.onTitle()) {
       this.opening(this.overlay === 'confirm')
@@ -673,6 +740,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private patternCache?: Map<string, CanvasPattern>
 
   private panel(box: Bounds, accent = mint) {
+    this.fieldPanels.push(box)
     const { x, y, w, h } = box
     this.markRegion({ x, y, w: w + 3, h: h + 4 }, 1)
     const cut = Math.min(8, w / 5, h / 3)
@@ -753,7 +821,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return false
   }
 
-  private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false) {
+  private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false, key?: string) {
     const { x, y, w, h } = box
     this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
@@ -794,12 +862,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       }
       this.ctx.restore()
     }
-    if (!disabled) this.registerButton(box, run)
+    if (!disabled) this.registerButton(box, run, key)
   }
 
-  private registerButton(box: Bounds, run: () => void) {
+  private registerButton(box: Bounds, run: () => void, key?: string) {
     this.controls.push({
-      box,
+      box, key,
       run: () => {
         void this.audio.unlock()
         this.audio.play('click')
@@ -951,22 +1019,27 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(label, box.x + box.w / 2, box.y + (box.h - size) / 2 - unit, size, ink, 700, 'center')
   }
 
-  private drawFieldGuide(s: State, { unit, promptWidth: w, short }: ReturnType<typeof fieldLayout>) {
+  private drawFieldGuide(s: State, { unit, promptWidth: w, short, action }: ReturnType<typeof fieldLayout>) {
     if (this.overlay) return
     const settings = loadSettings()
     const center = this.layout.w / 2
     const x = center - w / 2
-    let y = 76
-    if (!this.hudHidden && this.targetText) {
-      const label = `${bindingLabel(settings.bindings.action)} · ${this.targetText}`
-      const h = (short ? 25 : 30) * unit
-      this.panel({ x, y, w, h }, gold)
-      this.fitText(label, center, y + 6 * unit, w - 16 * unit, (short ? 12 : 14) * unit, gold, 750, 'center')
-      y += h + 5 * unit
+    let y = action.y
+    const prompt = this.prompt
+    if (prompt && (this.touch || !this.hudHidden)) {
+      const label = this.touch ? prompt.label : `${bindingLabel(settings.bindings.action)} · ${prompt.label}`
+      this.button(action, '', () => this.colony.perform(prompt.key), false, true, prompt.key)
+      const font = (short ? 12 : 14) * unit
+      const lines = this.lines(label, w - 20 * unit, font)
+      const draw = (text: string, offset: number) => this.fitText(text, center, y + action.h / 2 - font / 2 + offset * unit,
+        w - 20 * unit, font, ink, 750, 'center')
+      draw(lines[0], lines.length > 1 ? -8 : 0)
+      if (lines.length > 1) draw(lines.slice(1).join(' '), 8)
+      y += action.h + 5 * unit
     }
     const id = activeHint(s, settings.dismissedHints)
-    if (!id) return
-    const message = hintMessage(id, settings.language, settings.bindings)
+    if (!id || (this.touch && !prompt && (id === 'interact' || id === 'decorate'))) return
+    const message = hintMessage(id, settings.language, settings.bindings, this.touch)
     const size = (short ? 11 : 12) * unit
     const lines = this.lines(message, w - 56 * unit, size)
     const h = (23 + lines.length * 15) * unit
@@ -1023,7 +1096,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.fieldButton({ x: right, y: y + 5 * unit, w: w * unit, h: buttonH }, label, unit, run)
       right -= 5 * unit
     }
-    control(f.stacked ? '×' : 'Esc', 44, () => this.dismissMessage())
+    control(this.touch || f.stacked ? '×' : 'Esc', 44, () => this.dismissMessage())
     if (pages > 1) {
       const go = (step: number) => {
         message.page = (index + step + pages) % pages
@@ -1212,7 +1285,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.fire.setPosition((art.x + 430 * pixel) * unit, (art.y + 284 * pixel) * unit)
       .setScale(pixel * unit * 1.3).setVisible(ready)
 
-    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont)
+    const menuKey = loadSettings().bindings.menu
+    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont, menuKey)
     this.ctx.save()
     this.ctx.translate(menu.x, menu.y)
     this.ctx.scale(scale, scale)
@@ -1234,11 +1308,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(this.t('title.hearSignal'), this.ctx.measureText(first).width + 8, 128, 25, mint, 750)
       this.wrap(this.t('title.intro'), 0, 171, 445, 17, '#e4dbe2', 23)
     }
-    this.fitText(this.t(confirm ? 'confirm.escape' : 'title.controls'), 0, menu.h / scale - 24, 473, 14, muted, 500)
+    this.fitText(this.t(confirm ? 'confirm.escape' : this.touch ? 'touch.controls' : 'title.controls'), 0, menu.h / scale - 24, 473, 14, muted, 500)
     this.ctx.restore()
     buttons.forEach(([key, run], index) => {
       const box = actions[index]
-      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont)
+      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont, menuKey)
       this.registerButton(box, run)
     })
   }
@@ -1270,7 +1344,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
-      this.text(this.t('pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      this.text(this.t(this.touch ? 'touch.controls' : 'pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
       this.text('v' + APP_VERSION, x + wide - 26, y + height - 26, 11, muted, 600, 'right')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]

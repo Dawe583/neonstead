@@ -58,3 +58,18 @@ describe('field readout', () => {
     expect(sizes[1]).toBeLessThan(sizes[2])
   })
 })
+
+it('keeps the action inside the open lane with a 44 CSS px hit height at every HUD density', () => {
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390], [1280, 720]]) {
+    for (const ratio of [1, 1.25]) for (const preset of [80, 100, 120]) {
+      const layout = hudLayout(width * ratio, height * ratio, ratio, preset)
+      const { action, unit } = fieldLayout(layout, ratio, preset, false)
+      expect(action).toBeDefined()
+      expect(action.x).toBeGreaterThan(layout.mission.x + layout.mission.w)
+      expect(action.x + action.w).toBeLessThan(layout.map.x)
+      expect(action.y).toBeGreaterThan(64)
+      expect(action.h / unit).toBeCloseTo(44)
+      expect(action.y + action.h).toBeLessThan(layout.h / 2)
+    }
+  }
+})
