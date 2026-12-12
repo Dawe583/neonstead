@@ -253,6 +253,15 @@ export function journalEntries(s: State): JournalEntry[] {
       body: 'Every lock on the old glassline arc has answered: viaduct, halt, switchtower, tithehouse, milepost, keeper’s vault and the wainwright’s box. The line reads you as a circuit rider—the kind of traveler it was built to carry.',
     })
   }
+  if (s.eastArcDay) {
+    entries.push({
+      id: 'clue-east-arc',
+      kind: 'clue',
+      title: 'Shore warden',
+      meta: 'Scanner casebook',
+      body: 'Every cache on the eastern shore has answered: the verdant wall, the convoy, the bothy, the stair, the repeater, the wharf, the lamp, the mill and its keeper, the anchor, the scalehouse, the bondhouse and the redoubt. The shore reads you as a warden—the kind of keeper it was built to wait for.',
+    })
+  }
   if (s.frontierCompleteDay) {
     entries.push({
       id: 'clue-frontier-complete',

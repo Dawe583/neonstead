@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R152 · East arc completion milestone — completed
+
+**Implemented**
+
+- Recovering all 13 eastern-shore caches (wall, convoy, bothy, stair, repeater, wharf, lamp, mill, gristkeeper, anchor, scalehouse, bondhouse, redoubt) completes the **shore warden** milestone once per save: +75 XP, `eastArcDay` (save v34), casebook entry listing the whole east arc.
+
 ### R151 · East-shore depth web — completed
 
 **Implemented**

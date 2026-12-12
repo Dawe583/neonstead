@@ -210,6 +210,22 @@ describe('Chapter 01', () => {
     expect(journal.some(entry => entry.id === 'clue-rail-arc' && entry.body.includes('circuit rider'))).toBe(true)
   })
 
+  it('completes the east arc milestone when every eastern shore cache is recovered', () => {
+    const s = newState()
+    const eastArcSites = ['verdantwall', 'seedstock', 'strandwarden', 'lightstair', 'raincatch', 'wardenswharf', 'eelgrasslamp', 'tidemill', 'duneanchor', 'scalehouse', 'bondhouse', 'stormwatch'] as const
+    for (const id of eastArcSites) s.sites[id] = 'recovered'
+    // gristkeeper recovered last, through its chain-free cache
+    s.sites.gristkeeper = 'charted'
+    Object.assign(s, world(SITES.gristkeeper.cache))
+    const xpBefore = s.xp
+    const report = interact(s, currentTarget(s)!)
+    expect(report).toContain('shore warden')
+    expect(s.eastArcDay).toBe(s.day)
+    expect(s.xp).toBe(xpBefore + 75 + 30)
+    const journal = journalEntries(s)
+    expect(journal.some(entry => entry.id === 'clue-east-arc' && entry.body.includes('reads you as a warden'))).toBe(true)
+  })
+
   it('opens the wainwright cache only for a due-day trader carrying fresh goods', () => {
     const s = newState()
     s.day = 10
