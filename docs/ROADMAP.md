@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R147 · Dune anchor depth — completed
+
+**Implemented**
+
+- Jax affinity × duneanchor (+25 rigging practice, epilogue line: "Deadman irons and storm due, weight against weather … I have never seen cleaner work")
+- Campfire stories: the stormmasters' desert ledger + the gristkeeper's honest watching
+- Mira storm-due reaction: "The desert ran a credit ledger with no paper, no clerk and no defaults. I have never been so jealous of a rock."
+
 ### R146 · The Dune Anchor — completed
 
 **Implemented**

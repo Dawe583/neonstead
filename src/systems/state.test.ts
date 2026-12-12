@@ -2293,6 +2293,15 @@ describe('Campfire story evenings', () => {
     interact(s, { type: 'site-cache', id: 'verdantwall' })
     expect(s.sites.verdantwall).toBe('recovered')
     expect(s.crew.nova).toBe(beforeNova + 55)
+    s.sites.duneanchor = 'charted'
+    s.time = 12 * 60
+    s.inventory.alloy = 2
+    let anchorGuard = 0
+    while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && anchorGuard++ < 600) s.day++
+    const beforeJax2 = s.crew.jax
+    interact(s, { type: 'site-cache', id: 'duneanchor' })
+    expect(s.sites.duneanchor).toBe('recovered')
+    expect(s.crew.jax).toBe(beforeJax2 + 55)
   })
 
   it('surfaces settler east reactions once the east caches are recovered', () => {
@@ -2320,6 +2329,10 @@ describe('Campfire story evenings', () => {
     const tobin2 = new Set<string>()
     for (let d = 40; d < 80; d++) { s.day = d; tobin2.add(interact(s, { type: 'settler', id: 'tobin' })) }
     expect([...tobin2].some(t => t.includes('ground for every crew but its own'))).toBe(true)
+    s.sites.duneanchor = 'recovered'
+    const mira2 = new Set<string>()
+    for (let d = 80; d < 120; d++) { s.day = d; mira2.add(interact(s, { type: 'settler', id: 'mira' })) }
+    expect([...mira2].some(t => t.includes('jealous of a rock'))).toBe(true)
     expect([...ila].some(t => t.includes('read and kept before it opens'))).toBe(true)
   })
 
@@ -2390,6 +2403,12 @@ describe('Campfire story evenings', () => {
     const seen4 = new Set<string>()
     for (let d = 0; d < 30; d++) { s.day = d; seen4.add(listen()) }
     expect([...seen4].some(t => t.includes('never once for herself'))).toBe(true)
+    s.sites.duneanchor = 'recovered'
+    s.sites.gristkeeper = 'recovered'
+    const seen5 = new Set<string>()
+    for (let d = 0; d < 34; d++) { s.day = d; seen5.add(listen()) }
+    expect([...seen5].some(t => t.includes('stormmasters moored whole wagon trains'))).toBe(true)
+    expect([...seen5].some(t => t.includes('the wheel does the work and the keeper does the watching'))).toBe(true)
   })
 
   it('offers a walkable campfire story target only after caravan arrival in the evening', () => {
