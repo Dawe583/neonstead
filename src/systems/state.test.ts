@@ -2054,6 +2054,23 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the pilgrim cache only for empty hands, and charts the pilgrim\'s rest', () => {
+    const s = newState()
+    s.sites.pilgrimcache = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'pilgrimcache' })
+    s.inventory.crop = 1
+    expect(open()).toContain('finds them full')
+    s.inventory.crop = 0
+    s.inventory.seed = 0
+    s.inventory.alloy = 0
+    s.inventory.circuit = 0
+    const out = open()
+    expect(out).toContain('stone boot')
+    expect(s.sites.pilgrimcache).toBe('recovered')
+    expect(out).toContain('pilgrim\'s rest in the lee')
+    expect(s.sites.pilgrimrest).toBe('charted')
+  })
+
   it('opens the emberward stone only in dusty dusk with the premium, and charts the wardkeeper\'s hollow', () => {
     const s = newState()
     s.sites.emberward = 'charted'
@@ -4414,6 +4431,12 @@ describe('Landmark expeditions', () => {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'ember-dust' && guard++ < 900) s.day++
       before.alloy = s.inventory.alloy = 2
+    }
+    if (id === 'pilgrimcache') {
+      before.alloy = s.inventory.alloy = 0
+      before.circuit = s.inventory.circuit = 0
+      before.seed = s.inventory.seed = 0
+      before.crop = s.inventory.crop = 0
     }
     if (id === 'raincatch') {
       let guard = 0

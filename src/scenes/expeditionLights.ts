@@ -143,6 +143,8 @@ export function expeditionSignalLights(s: State) {
      countersrest: siteLight('countersrest', 0, -6, 18, 0xffc888, .3),
      emberward: siteLight('emberward', 0, -12, 24, 0xff8a4a, .45),
      wardkeepershollow: siteLight('wardkeepershollow', 0, -6, 18, 0xffc888, .3),
+     pilgrimcache: siteLight('pilgrimcache', 0, -8, 22, 0xd8c8a8, .35),
+     pilgrimrest: siteLight('pilgrimrest', 0, -5, 16, 0xffc888, .3),
     tunersrest: siteLight('tunersrest', 0, -8, 20, 0xffc888, .35),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),

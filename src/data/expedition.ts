@@ -356,6 +356,16 @@ export const SITES = {
     log: { x: 287, y: 30, name: 'Read the wardkeeper\'s accounts', text: 'THE WARDKEEPER\'S HOLLOW: the dugout hollow where the toll-keeper waited out the storms he insured against. The wardkeeper\'s accounts are a century of premiums, except the last line: "They think the paying out is the work. It is not. The work is the never paying—not because we cheated, but because the crews who paid the stone learned to read the weather, and the weather never once beat them after that. Insurance is a teacher charging tuition. Whoever read the stone: you already know. The hollow is dry. The tuition was never wasted."' },
     cache: { x: 293, y: 31, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'In the hollow\'s floor cache, beneath the wardkeeper\'s own bed stone: two waxed lumenleaf rations, a glowseed of the hollow\'s window pot and an alloy ingot of toll plate—the tuition\'s small refund, left for the one the stone educated.' },
   },
+  pilgrimcache: {
+    zone: 'dunes', x: 292, y: 7, name: 'The Pilgrim\'s Cache',
+    log: { x: 289, y: 6, name: 'Read the pilgrim\'s vow stone', text: 'THE PILGRIM\'S CACHE: the waymark cache of the walking years, before caravans, when the frontier was crossed on foot or not at all. The pilgrim\'s vow stone is worn to the grain: "The road read what you carried, and it reads it still. This cache opens for no storm, no drum, no hour and no price. It opens for empty hands—for the traveler who arrives carrying nothing but the walking. Lay down your alloy, your wire, your seed and your bread, and the cache will know you for a pilgrim. The walking was the wealth. It still is."' },
+    cache: { x: 295, y: 8, loot: { crop: 2, seed: 2, circuit: 1 }, text: 'In the pilgrim\'s stone boot, sealed since the walking years: two waxed lumenleaf rations, two glowseeds of the road\'s own scattering and a circuit spool of vow wire—the road\'s provision, yielded to the traveler who arrived with empty hands and full walking.' },
+  },
+  pilgrimrest: {
+    zone: 'dunes', x: 290, y: 11, name: 'The Pilgrim\'s Rest',
+    log: { x: 287, y: 11, name: 'Read the pilgrim\'s sand letters', text: 'THE PILGRIM\'S REST: the shaded scrape where the walkers slept their one night between the dunes and the shore. The sand letters are re-cut every generation, the last cutting still sharp: "They think the arriving is the work. It is not. The work is the walking light—leaving behind everything that makes the road shorter, because the road is the point. Whoever read the vow stone with empty hands: you already know. Rest. The scrape is cool, the night is short, and the road keeps what you carried for you. It always did."' },
+    cache: { x: 293, y: 12, loot: { crop: 2, alloy: 1, seed: 1 }, text: 'Beneath the scrape\'s night stone, in the pilgrim\'s walking tin: two waxed lumenleaf rations, an alloy ingot of waymark plate and a glowseed of the road\'s scattering—the walking\'s small wages, left for the one who came light.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -469,6 +479,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   emberward: {
     closed: 'The stone reads the storm, the hour and the premium, and finds the claim unproven. The toll plate is plain: ember-dust blowing, dusk, and one alloy weight for the stone\'s keeping.',
     hint: 'Hint: the toll plate is the clue source; dusk is the hour between late afternoon and full dark, and the desert\'s ember-dust decides itself.',
+  },
+  pilgrimcache: {
+    closed: 'The cache reads your hands and finds them full. The vow stone is plain: it opens for empty hands—for the traveler carrying nothing but the walking.',
+    hint: 'Hint: the vow stone is the clue source; arrive carrying no alloy, no circuit, no seed and no rations at all.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
