@@ -2778,6 +2778,14 @@ describe('Campfire story evenings', () => {
     const beforeJax4 = s.crew.jax
     interact(s, { type: 'site-cache', id: 'emberward' })
     expect(s.crew.jax).toBe(beforeJax4 + 55)
+    s.sites.pilgrimcache = 'charted'
+    s.inventory.alloy = 0
+    s.inventory.circuit = 0
+    s.inventory.seed = 0
+    s.inventory.crop = 0
+    const beforeLyra4 = s.crew.lyra
+    interact(s, { type: 'site-cache', id: 'pilgrimcache' })
+    expect(s.crew.lyra).toBe(beforeLyra4 + 55)
     s.sites.duneanchor = 'charted'
     s.time = 12 * 60
     s.inventory.alloy = 2

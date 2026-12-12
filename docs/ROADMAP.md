@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R173 · Pilgrim depth: affinity, epilogue, story, settler reaction — completed
+
+**Implemented**
+
+- Lyra × pilgrim cache affinity (+25 practice) with epilogue ("the walkers did it with empty hands and they missed nothing … everything I carry is just footnotes"), campfire story (the first charts were walked, not drawn — distance measured in water gourds) and a Tobin settler reaction about his grandmother walking the rim road before there were wheels on it. Includes the perf smoke metric stabilization + budget recalibration commit from R172.
+
 ### R172 · The Pilgrim's Cache and the Pilgrim's Rest — completed
 
 **Implemented**
