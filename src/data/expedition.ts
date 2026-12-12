@@ -366,6 +366,16 @@ export const SITES = {
     log: { x: 287, y: 11, name: 'Read the pilgrim\'s sand letters', text: 'THE PILGRIM\'S REST: the shaded scrape where the walkers slept their one night between the dunes and the shore. The sand letters are re-cut every generation, the last cutting still sharp: "They think the arriving is the work. It is not. The work is the walking light—leaving behind everything that makes the road shorter, because the road is the point. Whoever read the vow stone with empty hands: you already know. Rest. The scrape is cool, the night is short, and the road keeps what you carried for you. It always did."' },
     cache: { x: 293, y: 12, loot: { crop: 2, alloy: 1, seed: 1 }, text: 'Beneath the scrape\'s night stone, in the pilgrim\'s walking tin: two waxed lumenleaf rations, an alloy ingot of waymark plate and a glowseed of the road\'s scattering—the walking\'s small wages, left for the one who came light.' },
   },
+  glassmirage: {
+    zone: 'dunes', x: 140, y: 28, name: 'The Glassmirage',
+    log: { x: 137, y: 28, name: 'Read the mirage survey stake', text: 'THE GLASSMIRAGE: a heat-glassed crater pool in the deep interior, where some old burning fused the sand into a sheet of green-black glass that holds the sky like water. The survey stake is scorched but legible: "They crossed the interior before the rail, before the rim road—nine waystations, dug and stocked, numbered north to south. The glass you are standing on was waystation seven. The burning took six of them. If you are reading this with the wind wrong and the light strange, do not trust what the crater shows you: the glass keeps every sky it has ever held, and it shows them all at once. Waystation Nine still stands east of here. The waybill in the cache marks it."' },
+    cache: { x: 144, y: 30, loot: { alloy: 1, crop: 2, seed: 1 }, text: 'In a copper tube sunk at the crater\'s rim, sealed against the heat that made the glass: an alloy ingot of survey plate, two waxed lumenleaf rations and a glowseed of the interior\'s scattering—and the waybill, ink still dark, charting the last standing waystation of the nine.' },
+  },
+  waystationnine: {
+    zone: 'dunes', x: 160, y: 26, name: 'Waystation Nine',
+    log: { x: 163, y: 26, name: 'Read the waystation clock card', text: 'WAYSTATION NINE: the last standing waystation of the interior crossing, its dugout roof still tight after a hundred years of burning nights. The clock card is nailed inside the door, the printing small and exact: "This station keeps storm hours. The cache opens when the burning is on the dunes after dark—ember-dust falling in the night hours, when a pinned traveler needs the stores most and can least be turned away. Daytime is for the able. The night storm is for the desperate. The station was built for the desperate. —Stationkeeper, ninth of nine."' },
+    cache: { x: 160, y: 29, loot: { crop: 2, alloy: 1, circuit: 1 }, text: 'In the station\'s floor locker, beneath a century of drifted ember-dust: two waxed lumenleaf rations, an alloy ingot of station plate and a circuit spool of clock wire—the desperate hour\'s provision, yielded to the traveler the storm hours admitted.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -483,6 +493,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   pilgrimcache: {
     closed: 'The cache reads your hands and finds them full. The vow stone is plain: it opens for empty hands—for the traveler carrying nothing but the walking.',
     hint: 'Hint: the vow stone is the clue source; arrive carrying no alloy, no circuit, no seed and no rations at all.',
+  },
+  waystationnine: {
+    closed: 'The floor locker stays shut, its clockwork still. The clock card is plain: the station keeps storm hours—ember-dust on the dunes, after dark.',
+    hint: 'Hint: the clock card is the clue source; wait for ember-dust falling on the dunes in the night hours, then return.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',

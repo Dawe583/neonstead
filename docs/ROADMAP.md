@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R178 · The Glassmirage and Waystation Nine — completed
+
+**Implemented**
+
+- New deep-interior pair opening the central dunes: **The Glassmirage** — a heat-glassed crater pool holding every sky it ever reflected; its cache carries the waybill that chart-discovers **Waystation Nine**, the last standing waystation of the pre-rail interior crossing
+- Waystation Nine is a **weather+time compound lock in the dunes**: the floor locker opens only when ember-dust falls on the dunes after dark — "the station keeps storm hours; daytime is for the able, the night storm is for the desperate"
+- Pixel art verified in production screenshots (crater glass with cyan sky reflections; dugout beside the old caravan road), signal lights, scanner casebook clues, chain-discovery test and a dedicated storm-hours lock test
+
 ### R177 · Rest camp fire glow at night — completed
 
 **Implemented**

@@ -1377,6 +1377,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
     }
+    if (a.id === 'glassmirage' && !s.sites.waystationnine) {
+      s.sites.waystationnine = 'charted'
+      chain = ' The waybill in the copper tube marks Waystation Nine east across the interior—it is charted on your sector map now.'
+    }
     if (a.id === 'pilgrimcache' && !s.sites.pilgrimrest) {
       s.sites.pilgrimrest = 'charted'
       chain = ' The vow stone\'s underside marks the pilgrim\'s rest in the lee of the next dune—it is charted on your sector map now.'

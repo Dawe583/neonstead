@@ -152,6 +152,8 @@ export function expeditionSignalLights(s: State) {
      wardkeepershollow: (s.sites.wardkeepershollow === 'recovered' ? siteLight('wardkeepershollow', 0, -6, 26, 0xffc888, .55, 2) : siteLight('wardkeepershollow', 0, -6, 18, 0xffc888, .3)),
      pilgrimcache: siteLight('pilgrimcache', 0, -8, 22, 0xd8c8a8, .35),
      pilgrimrest: (s.sites.pilgrimrest === 'recovered' ? siteLight('pilgrimrest', 0, -5, 24, 0xffc888, .55, 2) : siteLight('pilgrimrest', 0, -5, 16, 0xffc888, .3)),
+     glassmirage: siteLight('glassmirage', 0, -2, 24, 0x8ac8c8, .4),
+     waystationnine: siteLight('waystationnine', 0, -8, 22, 0xc8a868, .35),
     tunersrest: (s.sites.tunersrest === 'recovered' ? siteLight('tunersrest', 0, -8, 28, 0xffc888, .55, 2) : siteLight('tunersrest', 0, -8, 20, 0xffc888, .35)),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),
