@@ -369,14 +369,18 @@ it('completes the basin walker milestone when every interior cache is recovered'
     s.caravan.arrived = true
     s.caravan.requests.mira = 'done'
     s.caravan.requests.ila = 'done'
+    s.caravan.requests.tobin = 'done'
     s.time = 21 * 60
     s.sites.fleetanchorage = 'recovered'
     s.sites.fogwhistle = 'recovered'
     const listen = () => interact(s, { type: 'campfire' })
     const seen = new Set<string>()
     for (let d = 0; d < 10; d++) { s.day = d; seen.add(listen()) }
+    s.sites.longboat = 'recovered'
+    for (let d = 10; d < 24; d++) { s.day = d; seen.add(listen()) }
     expect([...seen].some(t => t.includes('berth-master'))).toBe(true)
     expect([...seen].some(t => t.includes('white mornings'))).toBe(true)
+    expect([...seen].some(t => t.includes('sixteen oars'))).toBe(true)
     const mira = new Set<string>()
     const ila = new Set<string>()
     for (let d = 0; d < 40; d++) {
@@ -385,6 +389,9 @@ it('completes the basin walker milestone when every interior cache is recovered'
       ila.add(interact(s, { type: 'settler', id: 'ila' }))
     }
     expect([...mira].some(t => t.includes('inventory system with a voice'))).toBe(true)
+    const tobin = new Set<string>()
+    for (let d = 0; d < 40; d++) { s.day = d; tobin.add(interact(s, { type: 'settler', id: 'tobin' })) }
+    expect([...tobin].some(t => t.includes('only sailors I have ever truly understood'))).toBe(true)
     expect([...ila].some(t => t.includes('only honest building ever raised'))).toBe(true)
     // kael epilogue
     s.crew.kael = 0
@@ -417,6 +424,7 @@ it('completes the basin walker milestone when every interior cache is recovered'
     s.sites.commodorebarge = 'recovered'
     s.sites.fleetanchorage = 'recovered'
     s.sites.fogwhistle = 'recovered'
+    s.sites.longboat = 'recovered'
     // mirrorbell recovered last, through its lock
     s.sites.mirrorbell = 'charted'
     Object.assign(s, world(SITES.mirrorbell.cache))

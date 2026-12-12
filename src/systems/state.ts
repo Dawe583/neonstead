@@ -768,6 +768,7 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['burnedwaystation', 'Mira tells the one about the third keeper, who burned her own station plank by plank to keep forty-one strangers warm, and when the caravan companies offered to rebuild it with interest, asked only that they stock the ninth instead—because a waystation is for the night you do not survive without it. Everything else, she says, is bookkeeping.'],
   ['brinebarge', 'Jax tells the one about the last basin crossing—how the bargemasters read the mirrorland not by the sky but by its reflection, because the water held the stars steadier than the air did, and how the helmsmen swore the barge sailed itself on clear nights, the crew just agreed with it.'],
   ['commodorebarge', 'Lyra tells the one about the commodore of the mirrorland fleet—how she followed the water down as it withdrew, deeper every season, because a flagship\'s place is the deepest water left; and how on the last chart she never once wrote the word end, just drew the next sounding and the next, until the ink ran out where the water did.'],
+  ['longboat', 'Jax tells the one about the longboat—nine crew, sixteen oars, six days carried over the dry floor, and never once did the hull touch water. The fleet called them deserters for a hundred years, and the rowing master\'s entry calls them neither right nor wrong, just ours. Some nights he says that is the only verdict the basin ever gave anyone.'],
   ['fleetanchorage', 'Lyra tells the one about the fleet anchorage—how the berth-master chalked every hull in and out for forty years, and how on the last morning the board held forty-one departure marks and not one return, because the fleet had scattered after the water, and the berth-master still chalked the board every evening for a year, just in case.'],
   ['fogwhistle', 'Kael tells the one about the fogwhistle—how the mirrorland\'s white mornings were so thick the convoys sailed by sound alone, position called hull to hull, and how the whistle-keeper swore she could tell which barge was answering by the echo, and was never once wrong in forty years.'],
   ['saltwrightbarge', 'Nova tells the one about the saltwright of the mirrorland fleet—how she was the only crewmember who never once looked at the horizon, because her work was the water itself, not where it went; and how on the last day she wrote in the evaporation log: the sea is a delivery mechanism, the salt is the cargo, and cargo does not mourn trucks.'],
@@ -1588,11 +1589,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       reward(s, 50)
       completion += ' Every cache in the interior basin has now answered you—crater to waystation, barge to mere. The mirrorland reads you as a basin walker. +50 XP.'
     }
-    const graveyardArcSites = ['fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
+    const graveyardArcSites = ['longboat', 'fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
     if (!s.graveyardArcDay && graveyardArcSites.every(id => s.sites[id] === 'recovered')) {
       s.graveyardArcDay = s.day
       reward(s, 50)
-      completion += ' Every hull in the graveyard has answered you—anchorage to whistle, working barge to flagship to bell. The fleet that never admitted its ending has admitted you instead. The basin reads you as a graveyard walker. +50 XP.'
+      completion += ' Every hull in the graveyard has answered you—anchorage to whistle, working barge to flagship to bell, and the longboat that refused to wait. The fleet that never admitted its ending has admitted you instead. The basin reads you as a graveyard walker. +50 XP.'
     }
     const strandArcSites = ['beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'gristkeeper', 'wrecklight', 'mourninglight'] as const
     if (!s.strandArcDay && strandArcSites.every(id => s.sites[id] === 'recovered')) {
@@ -1697,6 +1698,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (barge && s.sites.brinebarge === 'recovered') lines.push(barge)
         const bell = (settler as { bellReaction?: string }).bellReaction
         if (bell && s.sites.mirrorbell === 'recovered') lines.push(bell)
+        const longboat = (settler as { longboatReaction?: string }).longboatReaction
+        if (longboat && s.sites.longboat === 'recovered') lines.push(longboat)
       }
       if (a.id === 'ila') {
         const counter = (settler as { counterReaction?: string }).counterReaction

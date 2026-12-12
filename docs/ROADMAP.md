@@ -1,4 +1,10 @@
 # Neonstead product
+### R195 · the fleet muster — completed
+
+The graveyard milestone now spans all six vessels including the longboat. Jax\'s campfire story of the nine who carried sixteen oars ("the only verdict the basin ever gave anyone") and Tobin\'s reaction—the wheelwright who finally met sailors he understood ("a vehicle is a promise that the journey matters more than the cargo").
+
+- **Files**: `src/systems/state.ts`, `src/data/caravan.ts`, `src/systems/state.test.ts`
+
 ### R194 · the Longboat — completed
 
 The graveyard\'s coda and the frontier\'s first catch-up mechanic: the fleet\'s longboat, hull-up on the basin\'s eastern slope—the nine crew who refused to wait and carried sixteen oars toward a sea already gone. Lock-free; recovering the bow locker uses the rowing master\'s chart to reveal **every uncharted graveyard hull** on the sector map ("they are wrong, but they are ours. Tell them we rowed.").
