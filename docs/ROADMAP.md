@@ -952,6 +952,14 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R179 · Interior depth: affinity, epilogue, stories, settler reaction — completed
+
+**Implemented**
+
+- Lyra × glassmirage affinity (+25 practice) and epilogue line ("the only weather archive on the frontier and nobody built it—it just remembered")
+- Two campfire stories: Lyra on the glass that remembers skies, Mira on the ninth stationkeeper who never once opened the stores on a clear night
+- Mira × waystationnine settler epilogue reaction ("the best supplier the frontier ever had: it never once sold anything")
+
 ### R178 · The Glassmirage and Waystation Nine — completed
 
 **Implemented**
