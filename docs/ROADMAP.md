@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R161 · The Glasswright's Furnace — completed
+
+**Implemented**
+
+- New coast expedition south of the lamptender's cot: the shore glassworks where every prism on the shelf was blown. Inventory lock with a lore twist — life and wire carried together (glowseed + circuit spool). **Second repeatable post-cache economy** after the tithehouse: fire the furnace once a day with 1 alloy + 1 glowseed → 2 fresh-wound circuit spools + 15 XP ("glass anneals on its own hours"). Save v36 with `furnaceDay` migration.
+
 ### R160 · East coast depth: affinities, epilogues, stories — completed
 
 **Implemented**

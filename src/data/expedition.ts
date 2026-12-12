@@ -321,6 +321,11 @@ export const SITES = {
     log: { x: 287, y: 70, name: 'Read the tender\'s narrow ledger', text: 'THE LAMPTENDER\'S COT: the narrow shelter of the keeper who waited out the due-day nights below the lamp. The tender\'s ledger is mostly tallies of wick and oil, except the last page: "They think the lighting is the work. It is not. The work is the week before—counting the drum, reading the sky, sleeping in your boots so the first light finds you awake. Whoever lit the lamp: you already know. The cot is yours the next time the drum and the rain agree. The coffee tin is behind the door stone."' },
     cache: { x: 291, y: 74, loot: { crop: 2, seed: 1, circuit: 1 }, text: 'Behind the door stone, in the tender\'s coffee tin, dry a hundred years: two waxed lumenleaf rations, a glowseed of the cot\'s window box and a circuit spool of wick wire—the waiting\'s small wages, left for the one the lamp woke.' },
   },
+  glasswright: {
+    zone: 'coast', x: 292, y: 84, name: 'The Glasswright\'s Furnace',
+    log: { x: 289, y: 82, name: 'Read the glasswright\'s batch book', text: 'THE GLASSWRIGHT\'S FURNACE: the shore glassworks where every prism on the shelf was blown, a brick-mouthed furnace that never fully cooled for ninety years. The glasswright\'s batch book is all melt arithmetic, except the last page: "Glass reads what the blower carries. Dead hands make dead glass. The furnace opens for two proofs carried together: a living seed, because glass is only frozen light and light belongs to growing things, and a wound circuit, because the tuning wire is the furnace\'s own child come home. Bring life and wire, or bring nothing."' },
+    cache: { x: 295, y: 86, loot: { circuit: 2, alloy: 2, seed: 1 }, text: 'In the furnace\'s annealing arch, wrapped in a century of ash-felt: two circuit spools of the furnace\'s own tuning wire, two alloy ingots of door plate and a glowseed of the glasswright\'s window row—the melt\'s keeping, yielded to hands that carry life and wire together.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -418,6 +423,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   dawnlighter: {
     closed: 'The lamp head reads the morning and finds no agreement. The rota is plain: a caravan due day, neon rain on the shore, and first light—all three, or the head stays dark.',
     hint: 'Hint: the rota is the clue source; due days come every seventh day from the third, first light is the early morning, and the rain decides itself.',
+  },
+  glasswright: {
+    closed: 'The furnace mouth reads your hands and stays dark. The batch book is plain: it opens for life and wire carried together—a living glowseed and a wound circuit spool.',
+    hint: 'Hint: the batch book is the clue source; carry both a glowseed and a circuit spool when you come.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
