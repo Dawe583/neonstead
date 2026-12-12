@@ -2094,8 +2094,15 @@ describe('Campfire story evenings', () => {
     expect(s.time).toBe(5.5 * 60)
     // evening label
     s.time = 20 * 60
+    s.energy = 2
     expect(interact(s, { type: 'site-cache', id: 'tunersrest' })).toContain('until first light')
     expect(s.day).toBe(7)
+    expect(s.energy).toBe(maxEnergy(s))
+    // dusk rest also restores
+    s.time = 12 * 60
+    s.energy = 1
+    interact(s, { type: 'site-cache', id: 'tunersrest' })
+    expect(s.energy).toBe(maxEnergy(s))
   })
 
   it('opens the pilgrim cache only for empty hands, and charts the pilgrim\'s rest', () => {
