@@ -4,7 +4,8 @@ from math import cos, dist, radians, sin
 from pathlib import Path
 import unittest
 
-from check import OUT, glb, values
+from check import OUT
+from glb_reader import glb, values
 
 
 def swept(a, b, rect):
