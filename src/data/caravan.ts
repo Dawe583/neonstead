@@ -52,6 +52,8 @@ export const CARAVAN_SETTLERS = {
     wreckReaction: 'A false light on the rocks—I knew crews that lost everything to wreckers in the bad years, and I know what it means that the tower never opened for them. Some doors are the only honest witnesses left. You did right opening it, and the sea knows it.',
     dawnReaction: 'A lamp that would not light for the lazy, the early, or the dry—my mother ran a wagon by the same rule, and she outlived every crew that cut corners. Some machines are just patience with a wick. You did right waiting for it.',
     anvilReaction: 'An anvil that rings only for the hour, the price and the family—I have set a thousand wheel nails and I tell you the metal knows. My rims never once came loose on the rim road, and it was because I learned to wait for the right hour before I ever learned to strike. That smith and I would have gotten along.',
+    pilgrimReaction: 'My grandmother walked the rim road before there were wheels on it—carried her own rims on her own back, if you can believe it. She used to say the wagon is just the road\'s way of letting you rest while you walk. A cache that opens for empty hands? That is the whole walking years in one vow. She would have cried, and then pretended she did not.',
+
 
 
     millReaction: 'A tide mill that ground for every crew but its own. I know that kind of keeping. You do not do it for thanks—you do it so that the shore stays a shore. I re-rimmed wheels for crews like that miller my whole life.',
