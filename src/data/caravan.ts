@@ -42,6 +42,8 @@ export const CARAVAN_SETTLERS = {
     arcBeat: 'Tobin holds up three fingers, grease and all: that many deliveries means you are crew now, not custom. He hangs a spare rim with your name chalked on it—wheelwright\'s highest honor, he insists, wiping his hands like it was nothing.',
     arcBeat2: 'Tobin unhooks the oldest rim in his collection—the one from the wheel that survived the cold car—and re-hangs it over your colony gate. “Six deliveries. That rim carried everyone I ever lost and everyone I ever found. Now it carries this place.”',
     wreckReaction: 'A false light on the rocks—I knew crews that lost everything to wreckers in the bad years, and I know what it means that the tower never opened for them. Some doors are the only honest witnesses left. You did right opening it, and the sea knows it.',
+    dawnReaction: 'A lamp that would not light for the lazy, the early, or the dry—my mother ran a wagon by the same rule, and she outlived every crew that cut corners. Some machines are just patience with a wick. You did right waiting for it.',
+
     millReaction: 'A tide mill that ground for every crew but its own. I know that kind of keeping. You do not do it for thanks—you do it so that the shore stays a shore. I re-rimmed wheels for crews like that miller my whole life.',
     eastReaction: 'Six wagons of seedstock frozen mid-march, a hundred years, and the vault still knew its own. I have re-rimmed wheels older than that convoy. You can tell a crew by what their wagons refuse to forget.',
     strandReaction: 'Evaporation pans, all that work to harvest a retreating sea. I know crews like that. They would have re-rimmed the tide itself if they had the spokes.',

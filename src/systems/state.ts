@@ -662,6 +662,9 @@ const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
   ['stormwatch', 'Someone heard the relief watches never missed a drum day in a hundred years, not once, and that the wall seed they carried at dusk is why anything green survives east of the strait at all. Three proofs, every time, no exceptions—until the sea took the shore road and there was nobody left to carry them.'],
   ['wrecklight', 'Jax tells how a rigger can read a lying light by what it does not do—true beacons sweep, because they are watched; false ones glare, because they are only lit. The wreckers\' tower glared for forty years, he says, and the sea never once mistook it for company.'],
   ['mourninglight', 'Lyra tells how the families of the wrecked did the only thing cartography has ever really been: they put a true mark where the false one stood, and kept it true, and read the names until the reading was the point. That, she says, is what a map is for.'],
+  ['prismshelf', 'Nova tells how the tuners swore the prisms could tell a living seed from a dead one at a hundred paces, and how the shelf never once tuned toward stone or steel or anything that was not growing. The aurora, she says, only ever aimed at life—it just needed someone to build the lens.'],
+  ['dawnlighter', 'Kael tells how the lamp-keepers trusted no clock and no calendar but the drum and the sky, and how the head lit itself only when all three agreed—because a lamp that lights for less, he says, teaches the shore to stop watching. The best ignition he ever saw, and it never once fired early.'],
+
 ]
 
 function campfireStory(s: State) {
@@ -1223,6 +1226,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'auroralmirror' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'wardenswharf' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'mourninglight' && hasCrew(s, 'lyra')) practice(s, 'lyra', 25)
+    if (a.id === 'prismshelf' && hasCrew(s, 'nova')) practice(s, 'nova', 25)
+    if (a.id === 'dawnlighter' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'wrecklight' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
     if (a.id === 'scalehouse' && hasCrew(s, 'kael')) practice(s, 'kael', 25)
     if (a.id === 'duneanchor' && hasCrew(s, 'jax')) practice(s, 'jax', 25)
@@ -1384,6 +1389,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         const wreck = (settler as { wreckReaction?: string }).wreckReaction
         if (wreck && s.sites.wrecklight === 'recovered') lines.push(wreck)
       }
+      if (a.id === 'tobin') {
+        const dawn = (settler as { dawnReaction?: string }).dawnReaction
+        if (dawn && s.sites.dawnlighter === 'recovered') lines.push(dawn)
+      }
       const east = (settler as { eastReaction?: string }).eastReaction
       const eastSite = a.id === 'mira' ? 'lightstair' : a.id === 'tobin' ? 'seedstock' : 'verdantwall'
       if (east && s.sites[eastSite] === 'recovered') lines.push(east)
@@ -1453,6 +1462,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
         if (a.id === 'jax' && s.maglevRideDay) lines.push('Halfway across the flats before your tea cooled. If the caravans ever learn what that line can do, we will be running tickets instead of salvage.')
         if (a.id === 'lyra' && s.sites.viaduct === 'recovered') lines.push('A lock you can only read from a moving capsule window—the survey crews designed the answer into the journey itself. That is the neatest sign on the frontier.')
       if (a.id === 'lyra' && s.sites.mourninglight === 'recovered') lines.push('They put a true mark where the false one stood and kept it true for a hundred years. Every chart I have ever drawn is the same act, smaller. The mourning light is the whole of cartography in one lamp.')
+        if (a.id === 'nova' && s.sites.prismshelf === 'recovered') lines.push('The prisms tuned only toward living things. My grandmother numbered her nursery rows the same way—everything in the vaultkeeper\'s craft points at life, or it points at nothing. The shelf knew its own.')
+        if (a.id === 'kael' && s.sites.dawnlighter === 'recovered') lines.push('A lamp that reads the drum, the rain and the light before it fires—three witnesses or darkness. I have spent my whole life around machines that forgive sloppiness. That one never did, and the shore was safer for it.')
         if (a.id === 'lyra' && s.sites.mirrorcrag === 'recovered') lines.push('I charted those survey mirrors years ago and never knew they voted. True midday is the only hour a hundred faces agree—cartography by consensus. I wish I had thought of it.')
         if (a.id === 'jax' && s.sites.dredgerfloat === 'recovered') lines.push('That crane arm was rigged proper—swage-locked, not knotted. Whoever ran those rafts knew load lines the way I do. I checked the float locker twice, the way you check a good splice.')
         if (a.id === 'nova' && s.sites.sunkendome === 'recovered') lines.push('The vault trees did not escape that dome—they graduated from it. I found my grandmother\'s row numbers in the nursery cradle pattern. The first wardens taught the trees, and the trees taught us.')
