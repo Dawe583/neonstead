@@ -139,6 +139,8 @@ export function expeditionSignalLights(s: State) {
      glasswright: siteLight('glasswright', 0, -6, 24, 0xff9a58, .5),
      wardsmith: siteLight('wardsmith', 0, -8, 24, 0xff8a4a, .45),
      smithslean: siteLight('smithslean', 0, -6, 18, 0xffc888, .3),
+     stormcount: siteLight('stormcount', 0, -14, 24, 0xe8a86a, .4),
+     countersrest: siteLight('countersrest', 0, -6, 18, 0xffc888, .3),
     tunersrest: siteLight('tunersrest', 0, -8, 20, 0xffc888, .35),
     raincatch: siteLight('raincatch', 0, -14, 26, 0x6ac8e8, .4),
     wardenswharf: siteLight('wardenswharf', -18, -28, 24, 0x8ab8c8, .35),

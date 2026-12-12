@@ -952,6 +952,12 @@ The largest gap is no longer the main quest spine or basic colony embodiment. Th
 
 Version bump with curated changelog; annotated git tag `v0.3.0` pushed.
 
+### R167 · The Stormcount Pillar and the Counter's Rest — completed
+
+**Implemented**
+
+- Two-site NE-dunes slice: **The Stormcount Pillar**, the caravan waymark that counted ember-dust storms for a hundred years — sixth triple-compound lock, new trio calendar+inventory+weather (drum due day + ember-dust blowing + one waxed ration carried — "no count was ever taken on an empty stomach") — chained to **The Counter's Rest**, lock-free stone windbreak where counters waited out the dust they came to count ("the counting is not the work; the standing is"). Advisory scans 28 days for dusty due days with ration readiness.
+
 ### R166 · Coast keeper milestone extended to the smithy chain — completed
 
 **Implemented**
