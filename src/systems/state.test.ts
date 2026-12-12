@@ -2046,6 +2046,29 @@ describe('Campfire story evenings', () => {
     s.time = 12 * 60
   })
 
+  it('opens the wardsmith anvil only at dusk with the price and the craft, and charts the smith\'s lean', () => {
+    const s = newState()
+    s.sites.wardsmith = 'charted'
+    const open = () => interact(s, { type: 'site-cache', id: 'wardsmith' })
+    s.time = 12 * 60
+    s.inventory.alloy = 2
+    s.inventory.circuit = 1
+    expect(open()).toContain('the account short')
+    s.time = 18 * 60
+    s.inventory.circuit = 0
+    expect(open()).toContain('the account short')
+    s.inventory.circuit = 1
+    s.inventory.alloy = 0
+    expect(open()).toContain('the account short')
+    s.inventory.alloy = 2
+    const out = open()
+    expect(out).toContain('quench trough')
+    expect(out).toContain('anvil keeps one alloy weight')
+    expect(s.sites.wardsmith).toBe('recovered')
+    expect(out).toContain('smith\'s lean down the shore')
+    expect(s.sites.smithslean).toBe('charted')
+  })
+
   it('opens the glasswright furnace only with life and wire, then fires daily for circuit', () => {
     const s = newState()
     s.sites.glasswright = 'charted'
@@ -4245,6 +4268,11 @@ describe('Landmark expeditions', () => {
       before.seed = s.inventory.seed = 1
       before.circuit = s.inventory.circuit = 1
     }
+    if (id === 'wardsmith') {
+      s.time = 18 * 60
+      before.alloy = s.inventory.alloy = 2
+      before.circuit = s.inventory.circuit = 1
+    }
     if (id === 'raincatch') {
       let guard = 0
       while (weatherAt('dunes', s.day, s.time).kind !== 'neon-rain' && guard++ < 600) s.day++
@@ -4334,7 +4362,7 @@ describe('Landmark expeditions', () => {
     expect(s.sites[id]).toBe('recovered')
     for (const [item, amount] of Object.entries(cache.loot)) {
       const key = item as keyof State['inventory']
-      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf') && key === 'alloy' ? 1 : 0
+      const tithe = (id === 'wardenswharf' || id === 'tidemill' || id === 'duneanchor' || id === 'scalehouse' || id === 'bondhouse' || id === 'prismshelf' || id === 'wardsmith') && key === 'alloy' ? 1 : 0
       expect(s.inventory[key]).toBe(before[key] + amount - tithe)
     }
     if (id === 'tithehouse' || id === 'glasswright') {

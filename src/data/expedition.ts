@@ -326,6 +326,16 @@ export const SITES = {
     log: { x: 289, y: 82, name: 'Read the glasswright\'s batch book', text: 'THE GLASSWRIGHT\'S FURNACE: the shore glassworks where every prism on the shelf was blown, a brick-mouthed furnace that never fully cooled for ninety years. The glasswright\'s batch book is all melt arithmetic, except the last page: "Glass reads what the blower carries. Dead hands make dead glass. The furnace opens for two proofs carried together: a living seed, because glass is only frozen light and light belongs to growing things, and a wound circuit, because the tuning wire is the furnace\'s own child come home. Bring life and wire, or bring nothing."' },
     cache: { x: 295, y: 86, loot: { circuit: 2, alloy: 2, seed: 1 }, text: 'In the furnace\'s annealing arch, wrapped in a century of ash-felt: two circuit spools of the furnace\'s own tuning wire, two alloy ingots of door plate and a glowseed of the glasswright\'s window row—the melt\'s keeping, yielded to hands that carry life and wire together.' },
   },
+  wardsmith: {
+    zone: 'coast', x: 292, y: 98, name: 'The Wardsmith\'s Anvil',
+    log: { x: 289, y: 96, name: 'Read the smith\'s tally iron', text: 'THE WARDSMITH\'S ANVIL: the shore smithy where every lamp cage and prism frame on the keeper\'s coast was forged, an anvil of fused glass-steel that never once rang for free. The smith\'s tally iron is stamped with a century of accounts, except the last: "The anvil reads three things or nothing. The hour—dusk, when the fire was banked and the true metal was poured. The price—one alloy weight, exact, for the forge\'s keeping, because iron remembers what it cost. And the craft—one wound circuit carried, because the tuning wire was the smith\'s own child and the anvil opens only for family. Come at dusk, pay the weight, carry the wire. The anvil knows its own."' },
+    cache: { x: 295, y: 100, loot: { alloy: 3, circuit: 2, seed: 1 }, text: 'Beneath the anvil\'s quench trough, in a forge-sealed strongbox: three alloy ingots of anvil plate—the forge price returned threefold, as honest iron always pays—two circuit spools of cage wire and a glowseed of the smith\'s window row.' },
+  },
+  smithslean: {
+    zone: 'coast', x: 288, y: 104, name: 'The Smith\'s Lean',
+    log: { x: 287, y: 102, name: 'Read the smith\'s wall charcoal', text: 'THE SMITH\'S LEAN: the driftwood lean-to where the wardsmith slept between dusk pours, close enough to hear the anvil cool. The wall charcoal is mostly forge-tally, except one long sentence: "They think the pour is the work. It is not. The work is the banking—raking the coals just so, so the dusk fire lights true and the metal pours honest. Whoever rang the anvil: you already know. The lean is dry, the bunk is sound, and there is a tin of nails behind the door post that never once rusted. The waiting was the craft."' },
+    cache: { x: 291, y: 106, loot: { crop: 2, alloy: 1, circuit: 1 }, text: 'Behind the door post, in the smith\'s nail tin, dry a hundred years: two waxed lumenleaf rations, an alloy ingot of anvil plate and a circuit spool of cage wire—the banking\'s small wages, left for the one the dusk fire knew.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -427,6 +437,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   glasswright: {
     closed: 'The furnace mouth reads your hands and stays dark. The batch book is plain: it opens for life and wire carried together—a living glowseed and a wound circuit spool.',
     hint: 'Hint: the batch book is the clue source; carry both a glowseed and a circuit spool when you come.',
+  },
+  wardsmith: {
+    closed: 'The anvil reads the hour, the price and the craft, and finds the account short. The tally iron is plain: dusk, one alloy weight for the forge\'s keeping, and one wound circuit carried.',
+    hint: 'Hint: the tally iron is the clue source; dusk is the hour between late afternoon and full dark—come then, with alloy to pay and wire to prove the craft.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
