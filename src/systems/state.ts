@@ -527,6 +527,21 @@ function prismshelfAdvice(s: State) {
   return ''
 }
 
+
+function dawnlighterAdvice(s: State) {
+  if (!s.sites.dawnlighter || s.sites.dawnlighter === 'recovered') return ''
+  for (let ahead = 0; ahead < 28; ahead++) {
+    const day = s.day + ahead
+    if (day < 3 || (day - 3) % 7 !== 0) continue
+    // skip today's dawn window if it already passed
+    if (ahead === 0 && s.time / 60 >= 8) continue
+    if (weatherAt('coast', day, 6.5 * 60).kind !== 'neon-rain') continue
+    const when = ahead === 0 ? 'the drum counts a due day today, and the sky promises rain at dawn' : ahead === 1 ? 'the drum counts a due day tomorrow, and the sky promises rain at dawn' : `in ${ahead} days the drum and the rain agree at dawn`
+    return `Dawnlighter: ${when}—be at the lamp at first light.`
+  }
+  return 'Dawnlighter: no rain-dawn due day in the next four weeks—the lamp waits for the sky.'
+}
+
 function wrecklightAdvice(s: State) {
   if (!s.sites.wrecklight || s.sites.wrecklight === 'recovered') return ''
   for (let offset = 0; offset < 14; offset++) {
@@ -897,6 +912,10 @@ export function cacheLockOpen(s: State, id: SiteId) {
   if (id === 'tidemill') return s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.alloy >= 1
   if (id === 'eelgrasslamp') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain'
   if (id === 'wardenswharf') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.inventory.alloy >= 1
+  if (id === 'dawnlighter') {
+    const h = s.time / 60
+    return (s.day - 3) % 7 === 0 && s.day >= 3 && h >= 5.5 && h < 8 && weatherAt('coast', s.day, s.time).kind === 'neon-rain'
+  }
   if (id === 'prismshelf') return weatherAt('coast', s.day, s.time).kind === 'aurora' && s.inventory.seed >= 1 && s.inventory.alloy >= 1
   if (id === 'wrecklight') return (s.time < 5.5 * 60 || s.time >= 19.5 * 60) && weatherAt('strand', s.day, s.time).kind === 'neon-rain' && hasCrew(s, 'jax')
   if (id === 'stormwatch') return s.day >= 3 && (s.day - 3) % 7 === 0 && s.time / 60 >= 17 && s.time / 60 < 19.5 && s.inventory.seed >= 1
@@ -1254,6 +1273,10 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'prismshelf' && !s.sites.tunersrest) {
       s.sites.tunersrest = 'charted'
       chain = ' The prism book\'s back cover marks the tuner\'s rest down the shore—it is charted on your sector map now.'
+    }
+    if (a.id === 'dawnlighter' && !s.sites.lamptender) {
+      s.sites.lamptender = 'charted'
+      chain = ' The rota\'s back page marks the lamptender\'s cot below the lamp—it is charted on your sector map now.'
     }
     if (a.id === 'wrecklight' && !s.sites.mourninglight) {
       s.sites.mourninglight = 'charted'
@@ -1769,6 +1792,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const countAdvice = countinghouseAdvice(s)
     const wardenAdvice = strandwardenAdvice(s)
     const prismAdvice = prismshelfAdvice(s)
+    const dawnAdvice = dawnlighterAdvice(s)
     const wreckAdvice = wrecklightAdvice(s)
     const watchAdvice = stormwatchAdvice(s)
     const anchorAdvice = duneanchorAdvice(s)
@@ -1777,7 +1801,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     const millAdvice = tidemillAdvice(s)
     const stormAdvice = stormglassAdvice(s)
     const auroraWindow = auroraAdvice(s)
-    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
+    return report(`Weather planning board: ${scanForecast(s)}. ${scanAdvice(s)}${patternAdvice ? ' ' + patternAdvice : ''}${dustAdvice ? ' ' + dustAdvice : ''}${railAdvice ? ' ' + railAdvice : ''}${drumAdvice ? ' ' + drumAdvice : ''}${sumpAdvice ? ' ' + sumpAdvice : ''}${tideAdvice ? ' ' + tideAdvice : ''}${dueAdvice ? ' ' + dueAdvice : ''}${restAdvice ? ' ' + restAdvice : ''}${countAdvice ? ' ' + countAdvice : ''}${wardenAdvice ? ' ' + wardenAdvice : ''}${prismAdvice ? ' ' + prismAdvice : ''}${dawnAdvice ? ' ' + dawnAdvice : ''}${wreckAdvice ? ' ' + wreckAdvice : ''}${watchAdvice ? ' ' + watchAdvice : ''}${anchorAdvice ? ' ' + anchorAdvice : ''}${rainAdvice2 ? ' ' + rainAdvice2 : ''}${eelAdvice ? ' ' + eelAdvice : ''}${millAdvice ? ' ' + millAdvice : ''}${stormAdvice ? ' ' + stormAdvice : ''}${auroraWindow ? ' ' + auroraWindow : ''}`, 'signal')
   }
   if (a.type === 'scan') {
     if (!built(s, 'observatory')) return report('The Sky Scanner is not online.')

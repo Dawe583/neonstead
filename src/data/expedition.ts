@@ -311,6 +311,16 @@ export const SITES = {
     log: { x: 291, y: 52, name: 'Read the tuner\'s daybook', text: 'THE TUNER\'S REST: the small camp where the prism tuners waited out the dark nights between aurora. The tuner\'s daybook is mostly weather tallies, except the last page: "They think tuning is the work. It is not. The work is the waiting—keeping the fire low, the tea warm, the prism cloth dry, and the watch honest through a hundred dark nights for one hour of sky-fire. Whoever reads this: the shelf is tuned. Sit a while. The waiting was never wasted."' },
     cache: { x: 297, y: 56, loot: { crop: 2, seed: 1, alloy: 1 }, text: 'In the tuner\'s fireside tin, dry a hundred years: two waxed lumenleaf rations, a glowseed of the tuner\'s own carrying stock and an alloy ingot of prism-shelf plate—the waiting\'s small inheritance, left for whoever the sky-fire brings.' },
   },
+  dawnlighter: {
+    zone: 'coast', x: 292, y: 66, name: 'The Dawnlighter',
+    log: { x: 289, y: 64, name: 'Read the dawnlighter\'s rota', text: 'THE DAWNLIGHTER: the east shore\'s rain-fed signal lamp, a tall copper head that drank the rain-dark and answered it at first light. The dawnlighter\'s rota is a century of ignition entries, except the last: "The lamp is not lit by hand. It is lit by agreement: the drum must count a due day, the sky must weep its neon rain, and the light must be first—the lamp reads all three or none. Caravan morning, rain-dark, first light. The old lamps did not burn for the lazy, the early, or the dry."' },
+    cache: { x: 295, y: 68, loot: { circuit: 3, alloy: 2, crop: 1 }, text: 'In the dawnlighter\'s ignition case, sealed since the last due-day rain-dawn: three circuit spools of lamp wire, two alloy ingots of head plate and a waxed lumenleaf ration—the lamp\'s keeping, yielded to the reader who brought all three agreements at once.' },
+  },
+  lamptender: {
+    zone: 'coast', x: 288, y: 72, name: 'The Lamptender\'s Cot',
+    log: { x: 287, y: 70, name: 'Read the tender\'s narrow ledger', text: 'THE LAMPTENDER\'S COT: the narrow shelter of the keeper who waited out the due-day nights below the lamp. The tender\'s ledger is mostly tallies of wick and oil, except the last page: "They think the lighting is the work. It is not. The work is the week before—counting the drum, reading the sky, sleeping in your boots so the first light finds you awake. Whoever lit the lamp: you already know. The cot is yours the next time the drum and the rain agree. The coffee tin is behind the door stone."' },
+    cache: { x: 291, y: 74, loot: { crop: 2, seed: 1, circuit: 1 }, text: 'Behind the door stone, in the tender\'s coffee tin, dry a hundred years: two waxed lumenleaf rations, a glowseed of the cot\'s window box and a circuit spool of wick wire—the waiting\'s small wages, left for the one the lamp woke.' },
+  },
   overlook: {
     zone: 'coast', x: 240, y: 110, name: 'Cartographer’s Overlook',
     log: { x: 240, y: 112, name: 'Read the cartographer’s final plate', text: 'CARTOGRAPHER’S OVERLOOK: the last survey post, abandoned mid-inventory. The final plate is etched with a map of the whole frontier — and a warning. “This cache does not answer the greedy. It opens for the traveler who has already read the frontier: the mirror crag, the fossil pools, the eastern halt, the dustglass mirrors. Bring their stories and the map completes itself.”' },
@@ -404,6 +414,10 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   prismshelf: {
     closed: 'The prism shelf drinks only darkness. It wants three offerings: the aurora overhead, a living glowseed, one alloy weight.',
     hint: 'Hint: the prism book names the terms; come when the aurora dances on the coast, carrying a glowseed and two alloy—the shelf keeps one.',
+  },
+  dawnlighter: {
+    closed: 'The lamp head reads the morning and finds no agreement. The rota is plain: a caravan due day, neon rain on the shore, and first light—all three, or the head stays dark.',
+    hint: 'Hint: the rota is the clue source; due days come every seventh day from the third, first light is the early morning, and the rain decides itself.',
   },
   overlook: {
     closed: 'The survey chest stays shut along every seam. The final plate says it opens only for the traveler who has already read the frontier: mirror crag, fossil pools, eastern halt, dustglass mirrors.',
