@@ -13,9 +13,24 @@ describe('expedition journal', () => {
 
   it('adds only discovered sectors in travel order', () => {
     const s = newState()
-    s.discovered = ['flats', 'coast', 'ruins']
+    s.discovered = ['flats', 'strand', 'coast', 'ruins']
     const sectorIds = journalEntries(s).filter(entry => entry.kind === 'sector').map(entry => entry.id)
-    expect(sectorIds).toEqual(['sector-flats', 'sector-ruins', 'sector-coast'])
+    expect(sectorIds).toEqual(['sector-flats', 'sector-ruins', 'sector-coast', 'sector-strand'])
+  })
+
+  it('covers every zone defined in ZONES without dropping Saltstrand Flats', () => {
+    const s = newState()
+    s.discovered = ['flats', 'ruins', 'dunes', 'canopy', 'coast', 'strand']
+    const sectors = journalEntries(s).filter(entry => entry.kind === 'sector')
+    expect(sectors.map(entry => entry.id)).toEqual([
+      'sector-flats',
+      'sector-ruins',
+      'sector-dunes',
+      'sector-canopy',
+      'sector-coast',
+      'sector-strand',
+    ])
+    expect(sectors[5]).toMatchObject({ title: 'Saltstrand Flats', meta: 'Sector discovered' })
   })
 
   it('derives charted and recovered site entries without extra save fields', () => {

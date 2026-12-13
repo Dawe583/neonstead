@@ -19,7 +19,7 @@ export type JournalEntry = {
   body: string
 }
 
-const sectorOrder: Zone[] = ['flats', 'ruins', 'dunes', 'canopy', 'coast']
+export const sectorOrder: readonly Zone[] = Object.keys(ZONES) as Zone[]
 
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
