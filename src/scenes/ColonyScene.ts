@@ -195,7 +195,7 @@ export class ColonyScene extends Phaser.Scene {
   private relayPulseLight?: Light
   private animatedFx: Partial<Record<PixelEffect, Phaser.GameObjects.Sprite>> = {}
   private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
-  private readonly handledPackKeys = new WeakSet<KeyboardEvent>()
+  private readonly handledFieldKeys = new WeakSet<KeyboardEvent>()
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
@@ -528,21 +528,21 @@ export class ColonyScene extends Phaser.Scene {
       keyboard.removeKey(key, true, false)
     }
     this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
-    this.keys.action.on('down', () => this.perform())
-    const bindPack = (action: 'food' | 'meal', use: () => void) => {
+    const bindField = (action: 'action' | 'food' | 'meal', use: () => void) => {
       this.keys[action].on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
         // Phaser can replay an earlier keydown when another key arrives
         // before the next frame. Count distinct presses, not queue scans.
-        if (this.handledPackKeys.has(event)) return
-        this.handledPackKeys.add(event)
+        if (this.handledFieldKeys.has(event)) return
+        this.handledFieldKeys.add(event)
         // Phaser dispatches the binding before the HUD sees the same confirm.
         if (this.ui.ownsConfirm(event)) return
-        this.ui.cancelPointer(action)
+        if (action !== 'action') this.ui.cancelPointer(action)
         use()
       })
     }
-    bindPack('food', () => this.eat())
-    bindPack('meal', () => this.shareMeal())
+    bindField('action', () => this.perform())
+    bindField('food', () => this.eat())
+    bindField('meal', () => this.shareMeal())
   }
 
   packKeyDown(key: 'food' | 'meal') {
@@ -668,11 +668,11 @@ export class ColonyScene extends Phaser.Scene {
     return this.activePlay && !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning
   }
 
-  perform(expectedKey?: string) {
+  perform(expectedKey?: string, confirmation?: KeyboardEvent) {
     if (!this.acceptsMovement || this.actionFrame === this.game.loop.frame) return
-    // A held keyboard binding owns the interaction. Drop an overlapping tap;
-    // a key press midway through a touch must also invalidate its release.
-    if (expectedKey && this.keys.action.isDown) return
+    // A focused prompt can use the Interact key itself to confirm. Never
+    // accept a tap or an unrelated key while that binding is held.
+    if (expectedKey && this.keys.action.isDown && (!confirmation || confirmation !== this.keys.action.originalEvent)) return
     this.ui.cancelPointer()
     this.syncTarget()
     const command = fieldAction(this.s, this.room, this.target)
@@ -1355,7 +1355,9 @@ export class ColonyScene extends Phaser.Scene {
         aurora.setVisible(true)
         aurora.setPosition(view.left, view.top + band * 26 + (still ? 0 : Math.sin(time / 1700 + band * 2) * 5))
         aurora.setSize(view.width, 44)
-        aurora.tilePositionX = still ? band * 31 : time / (stormglass ? 130 : 90) + band * 31
+        // Even an identical scroll assignment makes Phaser repaint the whole Canvas strip.
+        const scroll = still ? band * 31 : time / (stormglass ? 130 : 90) + band * 31
+        if (aurora.tilePositionX !== scroll) aurora.tilePositionX = scroll
         aurora.setAlpha((stormglass ? .22 : .32) * report.intensity * (1 - band * .22))
       }
       if (stormglass) {

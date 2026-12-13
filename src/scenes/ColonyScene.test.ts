@@ -1,11 +1,13 @@
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import type Phaser from 'phaser'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { caravanOrder } from '../data/caravan'
 import { crewOrder } from '../data/colony'
 import { siteIds } from '../data/expedition'
 import { GameAudio } from '../systems/audio'
+import { fieldAction } from '../systems/fieldAction'
 import { capsulePose } from '../systems/maglev'
 import { newState } from '../systems/state'
 import { HudScene } from '../ui/HudScene'
@@ -386,6 +388,44 @@ it.each([
   expect(save).toHaveBeenCalledTimes(3)
 })
 
+it.each([['Enter', 'Enter'], [' ', 'Space']])('confirms the focused HUD only when Interact uses %s', (key, code) => {
+  const { scene, ui, keys, state, save } = packScene()
+  Object.assign(scene, { game: { loop: { frame: 1 } } })
+  Object.assign(state, { x: 792, y: 552, plot: 'tilled' })
+  state.inventory.seed = 2
+  const confirm = vi.fn(() => { ui['focus'] = -1 })
+  Object.assign(ui, { focus: 0, controls: [{ run: confirm }] })
+  const event = { key, code, preventDefault() {} } as KeyboardEvent
+  keys.action.emit('down', keys.action, event)
+  ui['key'](event)
+  // A later queue scan must not turn a handled confirmation into a field action.
+  keys.action.emit('down', keys.action, event)
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+  expect(state).toMatchObject({ plot: 'tilled', energy: 1, inventory: { seed: 2 } })
+  keys.action.emit('down', keys.action, { ...event })
+  expect(save).toHaveBeenCalledOnce()
+  expect(state).toMatchObject({ plot: 'planted', energy: 0, inventory: { seed: 1 } })
+})
+
+it('only lets the same keyboard confirmation activate a field prompt while Interact is held', () => {
+  const { scene, ui, keys, state, save } = packScene()
+  Object.assign(scene, { game: { loop: { frame: 1 } } })
+  Object.assign(state, { x: 792, y: 552, plot: 'tilled' })
+  state.inventory.seed = 2
+  const action = fieldAction(state, undefined, { type: 'crop', x: 49, y: 33 })!
+  const event = { key: 'Enter', code: 'Enter', preventDefault() {} } as KeyboardEvent
+  Object.assign(keys.action, { isDown: true, originalEvent: event })
+  Object.assign(ui, { focus: 0, controls: [{ run: (source?: KeyboardEvent) => scene.perform(action.key, source) }] })
+  scene.perform(action.key)
+  scene.perform(action.key, { ...event })
+  scene.perform('stale', event)
+  expect(save).not.toHaveBeenCalled()
+  ui['key'](event)
+  expect(save).toHaveBeenCalledOnce()
+  expect(state.plot).toBe('planted')
+})
+
 it.each([
   ['left', 'RIGHT', 39, -1, 0],
   ['up', 'LEFT', 37, 0, -1],
@@ -587,6 +627,48 @@ it('reuses the expedition key within a game minute without freezing moving or pu
   state.time += 1
   expect(scene['dynamicLights'](150)).toBe(lights)
   expect(key).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+  { day: 1, weather: 'aurora', speed: 90 },
+  { day: 9, weather: 'stormglass', speed: 130 },
+])('avoids dirtying stationary $weather bands but keeps live offsets and geometry', ({ day, speed }) => {
+  const { scene, state } = sceneWith()
+  Object.assign(state, { day, time: 1320 })
+  let still = true, writes = 0
+  const bands = [0, 1, 2].map(() => ({
+    offset: 0,
+    get tilePositionX() { return this.offset },
+    set tilePositionX(value: number) { writes++; this.offset = value },
+    setSize: vi.fn(), setPosition: vi.fn(), setVisible() {}, setAlpha() {},
+  }))
+  const layer = { setVisible() {} }
+  Object.assign(scene, {
+    auroras: bands, motionReduced: () => still, critters() {},
+    rainFx: layer, rainGlow: layer, dustFx: layer, stormFx: layer, stormGlow: layer,
+    critterFx: layer, critterGlow: layer,
+  })
+  const view = { left: 100, top: 200, width: 480, height: 270 } as Phaser.Geom.Rectangle
+  const ink = {} as Phaser.GameObjects.Graphics
+  const frame = (time: number) => scene['weather'](time, view, ink, ink, 1)
+  frame(1000)
+  expect(bands.map(b => b.offset)).toEqual([0, 31, 62])
+  writes = 0
+  Object.assign(view, { left: 110, top: 210, width: 512 })
+  frame(1016)
+  expect(bands[1].setPosition).toHaveBeenLastCalledWith(110, 236)
+  expect(bands[1].setSize).toHaveBeenLastCalledWith(512, 44)
+  expect(writes).toBe(0)
+
+  still = false
+  frame(1032)
+  frame(1048)
+  expect(bands.map(b => b.offset)).toEqual([0, 31, 62].map(x => 1048 / speed + x))
+  still = true
+  frame(1064)
+  frame(1080)
+  expect(bands.map(b => b.offset)).toEqual([0, 31, 62])
+  expect(writes).toBe(9)
 })
 
 it('observes daylight, weather, cache windows and day changes at their first frame', () => {

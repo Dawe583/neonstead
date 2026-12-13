@@ -53,7 +53,7 @@ const line = '#67566b'
 const hotbar: Item[] = ['alloy', 'circuit', 'seed', 'crop', 'emberSeed', 'emberRoot']
 const pad = (value: number) => String(value).padStart(2, '0')
 
-type Control = { box: Bounds; key?: string; run(): void }
+type Control = { box: Bounds; key?: string; run(confirmation?: KeyboardEvent): void }
 type FieldMessage = { text: string; name: string; portrait?: CrewId; page?: number }
 type HudCell = CanvasCell & {
   gridX: number
@@ -596,7 +596,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
       this.paint()
     } else if (this.ownsConfirm(event)) {
-      this.controls[this.focus < 0 ? 0 : this.focus]?.run()
+      this.controls[this.focus < 0 ? 0 : this.focus]?.run(event)
     } else return
     event.preventDefault()
   }
@@ -877,7 +877,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return false
   }
 
-  private button(box: Bounds, label: string, run: () => void, disabled = false, primary = false, key?: string) {
+  private button(box: Bounds, label: string, run: Control['run'], disabled = false, primary = false, key?: string) {
     const { x, y, w, h } = box
     this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
@@ -921,13 +921,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!disabled) this.registerButton(box, run, key)
   }
 
-  private registerButton(box: Bounds, run: () => void, key?: string) {
+  private registerButton(box: Bounds, run: Control['run'], key?: string) {
     this.controls.push({
       box, key,
-      run: () => {
+      run: confirmation => {
         void this.audio.unlock()
         this.audio.play('click')
-        run()
+        run(confirmation)
       },
     })
   }
@@ -1065,7 +1065,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const prompt = this.prompt
     if (prompt && (this.touch || !this.hudHidden)) {
       const label = this.touch ? prompt.label : `${bindingLabel(settings.bindings.action)} · ${prompt.label}`
-      this.button(action, '', () => this.colony.perform(prompt.key), false, true, prompt.key)
+      this.button(action, '', event => this.colony.perform(prompt.key, event), false, true, prompt.key)
       const font = (short ? 12 : 14) * unit
       const lines = this.lines(label, w - 20 * unit, font)
       const draw = (text: string, offset: number) => this.fitText(text, center, y + action.h / 2 - font / 2 + offset * unit,
