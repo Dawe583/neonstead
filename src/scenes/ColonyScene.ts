@@ -9,7 +9,7 @@ import type { InteriorId } from '../data/interiors'
 import type { SkillId } from '../data/skills'
 import { ARCHIVES, ARK } from '../data/story'
 import type { Chapter } from '../data/story'
-import { FIRST_WATER_TILE_X, HEIGHT, WIDTH, terrain, zoneAt } from '../data/world'
+import { HEIGHT, WIDTH, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
@@ -36,7 +36,7 @@ import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
 import { Lighting, LIGHTING_MARGIN } from './lighting'
-import { cloudVisible, waterSparkleSlots } from './effectsMath'
+import { cloudVisible, WaterSparkleWindow } from './effectsMath'
 import { LIGHTING_TICK } from './lightingMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
@@ -82,9 +82,14 @@ type GameKey = InputAction | 'arrowUp' | 'arrowLeft' | 'arrowDown' | 'arrowRight
 function gameKeys() {
   const bindings = loadSettings().bindings
   const configured = Object.fromEntries(inputActions.map(action => [action, keyCode(bindings[action])])) as Record<InputAction, number>
+  // Arrows are only movement shortcuts when unclaimed. If an arrow has
+  // its own binding, reuse the direction's primary key as the fallback.
+  const claimed = new Set(Object.values(configured))
+  const arrow = (code: number, primary: number) => claimed.has(code) ? primary : code
   return {
     ...configured,
-    arrowUp: CODES.UP, arrowLeft: CODES.LEFT, arrowDown: CODES.DOWN, arrowRight: CODES.RIGHT,
+    arrowUp: arrow(CODES.UP, configured.up), arrowLeft: arrow(CODES.LEFT, configured.left),
+    arrowDown: arrow(CODES.DOWN, configured.down), arrowRight: arrow(CODES.RIGHT, configured.right),
   }
 }
 
@@ -145,6 +150,7 @@ export class ColonyScene extends Phaser.Scene {
   private waterFx!: Phaser.GameObjects.Blitter
   private waterGlow!: Phaser.GameObjects.Blitter
   private shoreFx!: Phaser.GameObjects.Blitter
+  private readonly waterWindow = new WaterSparkleWindow()
   private waterSparkles: Phaser.GameObjects.Bob[] = []
   private waterGlowSparkles: Phaser.GameObjects.Bob[] = []
   private shoreSparkles: Phaser.GameObjects.Bob[] = []
@@ -1567,38 +1573,31 @@ export class ColonyScene extends Phaser.Scene {
 
     this.weather(time, view, g, add, dark)
 
-    const x0 = Math.max(0, Math.floor(view.left / TILE))
-    const y0 = Math.max(0, Math.floor(view.top / TILE))
-    const x1 = Math.min(WIDTH - 1, Math.ceil(view.right / TILE))
-    const y1 = Math.min(HEIGHT - 1, Math.ceil(view.bottom / TILE))
-    // Water only occurs along the eastern coast; skip the per-tile sparkle scan inland.
+    const candidates = this.waterWindow.update(view)
     let waterSparkleCount = 0
     let waterGlowCount = 0
-    if (x1 >= FIRST_WATER_TILE_X) for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      if (terrain(tx, ty) !== 'water') continue
-      const slots = waterSparkleSlots(tx, ty)
-      if (!slots) continue
-      for (let k = 0; k < slots; k++) {
-        const seed = hash(tx, ty, 20 + k)
-        const phase = (time / 1400 + seed * 7) % 1
-        if (phase > .18) continue
-        const px = tx * TILE + Math.floor(hash(tx, ty, 30 + k) * 14)
-        const py = ty * TILE + Math.floor(hash(tx, ty, 40 + k) * 14)
-        const a = Math.sin(phase / .18 * Math.PI)
-        const sparkle = this.waterSparkles[waterSparkleCount]
-        if (sparkle) {
-          waterSparkleCount++
-          sparkle.setFrame(phase < .09 ? 'single' : 'triple').setPosition(px, py)
-          sparkle.alpha = .75 * a
-          sparkle.setVisible(true)
-        }
-        const glowSparkle = this.waterGlowSparkles[waterGlowCount]
-        if (dark > .3 && glowSparkle) {
-          waterGlowCount++
-          glowSparkle.setPosition(px, py)
-          glowSparkle.alpha = .5 * a * dark
-          glowSparkle.setVisible(true)
-        }
+    for (let i = 0; i < candidates; i++) {
+      const { tx, ty, slot, offset } = this.waterWindow.points[i]
+      const phase = (time / 1400 + offset) % 1
+      if (phase > .18) continue
+      // Only resolve positions for live sparkles. A changing view must not
+      // pay for two extra hashes per dormant slot on every cache miss.
+      const x = tx * TILE + Math.floor(hash(tx, ty, 30 + slot) * 14)
+      const y = ty * TILE + Math.floor(hash(tx, ty, 40 + slot) * 14)
+      const a = Math.sin(phase / .18 * Math.PI)
+      const sparkle = this.waterSparkles[waterSparkleCount]
+      if (sparkle) {
+        waterSparkleCount++
+        sparkle.setFrame(phase < .09 ? 'single' : 'triple').setPosition(x, y)
+        sparkle.alpha = .75 * a
+        sparkle.setVisible(true)
+      }
+      const glowSparkle = this.waterGlowSparkles[waterGlowCount]
+      if (dark > .3 && glowSparkle) {
+        waterGlowCount++
+        glowSparkle.setPosition(x, y)
+        glowSparkle.alpha = .5 * a * dark
+        glowSparkle.setVisible(true)
       }
     }
     for (let i = waterSparkleCount; i < this.waterSparkleVisible; i++) this.waterSparkles[i].setVisible(false)
@@ -1609,16 +1608,16 @@ export class ColonyScene extends Phaser.Scene {
     this.waterGlow.setVisible(waterGlowCount > 0)
 
     let shoreSparkleCount = 0
-    for (let cy = Math.floor((view.top - 4) / SHORELINE_CELL); cy <= Math.floor((view.bottom + 4) / SHORELINE_CELL); cy++) {
+    shoreline: for (let cy = Math.floor((view.top - 4) / SHORELINE_CELL); cy <= Math.floor((view.bottom + 4) / SHORELINE_CELL); cy++) {
       for (let cx = Math.floor((view.left - 4) / SHORELINE_CELL); cx <= Math.floor((view.right + 4) / SHORELINE_CELL); cx++) {
         const cell = shorelineCells.get(cx + cy * 64)
         if (!cell) continue
         for (const p of cell) {
+          if (shoreSparkleCount >= this.shoreSparkles.length) break shoreline
           if (!visible(p.x, p.y, 4)) continue
           const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
           if (wave < .2) continue
           const shore = this.shoreSparkles[shoreSparkleCount]
-          if (!shore) continue
           shoreSparkleCount++
           shore.setPosition(p.x, p.y + Math.round(wave))
           shore.alpha = .55 * (wave - .2)

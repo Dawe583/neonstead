@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url)
 const AnimationManager = require('phaser/src/animations/AnimationManager')
 const AnimationState = require('phaser/src/animations/AnimationState')
 vi.mock('phaser', () => ({ default: {
-  Scene: class {}, Input: { Keyboard: { KeyCodes: {} } },
+  Scene: class {}, Input: { Keyboard: { KeyCodes: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 } } },
   Scenes: { Events: { CREATE: 'create', PRE_RENDER: 'prerender', RENDER: 'render', SHUTDOWN: 'shutdown' } },
   Loader: { Events: { FILE_COMPLETE: 'filecomplete', COMPLETE: 'complete' } },
 } }))
@@ -350,6 +350,28 @@ it.each([
   press(-1)
   expect(state.inventory[action === 'food' ? 'crop' : 'emberRoot']).toBe(3)
   expect(save).toHaveBeenCalledTimes(3)
+})
+
+it.each([
+  ['left', 'RIGHT', 39, -1, 0],
+  ['up', 'LEFT', 37, 0, -1],
+  ['food', 'DOWN', 40, 0, 0],
+  ['action', 'UP', 38, 0, 0],
+  ['right', 'RIGHT', 39, 1, 0],
+  ['food', 'DOWN', 37, -1, 0],
+  ['left', 'RIGHT', 68, 1, 0],
+] as const)('respects %s bound to %s while holding key code %i', (action, arrow, held, x, y) => {
+  const { scene } = openingCamera()
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ bindings: { [action]: arrow } }) })
+  const walk = vi.fn()
+  const addKeys = (codes: Record<string, number>) => Object.fromEntries(
+    Object.entries(codes).map(([name, code]) => [name, Object.assign(new EventEmitter(), { isDown: code === held })]),
+  )
+  Object.assign(scene, { walk, input: { keyboard: { addKeys } } })
+  scene.rebindInput()
+  scene.update(600, 16)
+  if (x || y) expect(walk.mock.calls[0]?.map(Math.sign)).toEqual([x, y])
+  else expect(walk).not.toHaveBeenCalled()
 })
 
 it('retires an active drag when keys take over, without canceling a pending button', () => {
