@@ -55,14 +55,17 @@ export function epilogueNextStop(s: State): EpilogueNextStop | null {
     }
   }
 
-  const chartedSite = siteIds.find(id => s.sites[id] === 'charted')
+  const openSite = siteIds.find(id => s.sites[id] === 'charted' && cacheLockOpen(s, id))
+  const chartedSite = openSite ?? siteIds.find(id => s.sites[id] === 'charted')
   if (chartedSite) {
     const site = SITES[chartedSite]
     return {
       category: 'site',
       title: `Next stop · ${site.name}`,
       meta: `Epilogue · ${ZONES[site.zone].name}`,
-      body: `The field record for ${site.name} is charted, and its supply cache is still waiting in ${ZONES[site.zone].name}.`,
+      body: openSite
+        ? `The field record for ${site.name} is charted, and its supply cache is still waiting in ${ZONES[site.zone].name}.`
+        : `The supply cache at ${site.name} is locked. Check its field record for a clue before heading out.`,
     }
   }
 
@@ -170,6 +173,7 @@ export function journalEntries(s: State): JournalEntry[] {
     tidewell: 'The receiver lens reads only a charged sky. An aurora is enough, and rare stormglass writes the pattern even more clearly.',
     heliograph: 'The mirror drawer reads only first light crossing ember dust. Clear dawn shows nothing, and afternoon glare blinds the pattern.',
     bloomvault: 'The cipher listens for two living crop charges at once: a dust-paired Emberroot still growing in the nursery and a rain-paired Lumenleaf still growing in the colony bed. Harvest either one and the pattern collapses.',
+    terminus: 'The platform drawer listens for the hum of the rails. A maglev ride powers the line for the rest of the day. A master station keeps the pilot signal lit.',
     viaduct: 'The inspection shaft under the Hollow Viaduct was never visible from the ground. Only a moving capsule window reads the service markings stamped across its face.',
     eastreach: 'The crew only ever opened the Eastreach crate when the buffer-stop lamp was lit against the dark: a narrow dusk window before the last lamps went out.',
     tidepools: 'A hundred shell mirrors hide the right one. The mirror ledger kept elsewhere names which shell in which pool — the ledger, not the pools, holds the answer.',
@@ -245,7 +249,7 @@ export function journalEntries(s: State): JournalEntry[] {
     shrine: 'The shrinekeeper swore the camp would never count its own hunger as wealth. Her coffer opens only for a traveler whose camp is kept: every caravan settler’s first promise—Mira’s, Tobin’s and Ila’s—paid in full.',
     overlook: 'The map-room charts close on themselves: the survey scope refuses hands that have not charted the records of the mirror crag, the fossil pools, the eastreach halt and the heliograph first.',
   } as const
-  const cacheClueIds = ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine', 'gloamlamp', 'beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'verdantwall', 'seedstock', 'strandwarden', 'lightstair', 'raincatch', 'duneanchor', 'scalehouse', 'bondhouse', 'prismshelf', 'tunersrest', 'dawnlighter', 'lamptender', 'glasswright', 'wardsmith', 'smithslean', 'stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache', 'pilgrimrest', 'stormwatch', 'wrecklight', 'mourninglight', 'wardenswharf', 'eelgrasslamp', 'tidemill', 'gristkeeper', 'glassmirage', 'waystationnine', 'brinebarge', 'mirrormere', 'burnedwaystation', 'longboat', 'fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
+  const cacheClueIds = ['solarspur', 'signalhive', 'rootvault', 'sporeloom', 'reefpost', 'tidewell', 'heliograph', 'bloomvault', 'terminus', 'viaduct', 'eastreach', 'tidepools', 'mirrorcrag', 'tithehouse', 'switchtower', 'keepermark', 'milepost', 'wainwright', 'tollgate', 'shrine', 'bargereserve', 'sumplight', 'tidesap', 'overlook', 'lanternshoal', 'sunkengalley', 'duewaterbell', 'canopylattice', 'riggersroost', 'stormglassspine', 'gloamlamp', 'beachedbuoy', 'drainagepans', 'sunkendome', 'auroralmirror', 'caravanrest', 'countinghouse', 'pumphouse', 'verdantwall', 'seedstock', 'strandwarden', 'lightstair', 'raincatch', 'duneanchor', 'scalehouse', 'bondhouse', 'prismshelf', 'tunersrest', 'dawnlighter', 'lamptender', 'glasswright', 'wardsmith', 'smithslean', 'stormcount', 'countersrest', 'emberward', 'wardkeepershollow', 'pilgrimcache', 'pilgrimrest', 'stormwatch', 'wrecklight', 'mourninglight', 'wardenswharf', 'eelgrasslamp', 'tidemill', 'gristkeeper', 'glassmirage', 'waystationnine', 'brinebarge', 'mirrormere', 'burnedwaystation', 'longboat', 'fleetanchorage', 'fogwhistle', 'saltwrightbarge', 'commodorebarge', 'mirrorbell'] as const
   const chartedCaches = siteIds.filter(id => s.sites[id])
   if (chartedCaches.length && cacheClueIds.some(id => s.sites[id])) {
     const recoveredCount = siteIds.filter(id => s.sites[id] === 'recovered').length

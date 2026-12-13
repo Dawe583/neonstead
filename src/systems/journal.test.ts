@@ -3,7 +3,7 @@ import { caravanOrder } from '../data/caravan'
 import { frontierCareSiteIds, siteIds } from '../data/expedition'
 import { arkProjectOrder } from '../data/story'
 import { epilogueNextStop, filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
-import { grandPatternNight, newState } from './state'
+import { grandPatternNight, interact, newState } from './state'
 
 describe('expedition journal', () => {
   it('always opens with the Warden’s first entry and the starting sector', () => {
@@ -143,6 +143,24 @@ describe('expedition journal', () => {
     expect(reflection.meta).toBe('Completion reflection witnessed')
     expect(reflection.body).toContain('both ship and settlement')
     expect(reflection.body).toContain('not a requirement')
+  })
+
+  it('keeps the Terminus casebook sign in step with the line and a recovered drawer', () => {
+    const s = newState()
+    const sign = () => journalEntries(s).find(entry => entry.id === 'clue-cache-terminus')?.body
+    s.structures.push('maglev')
+    expect(sign()).toBeUndefined()
+    s.sites.terminus = 'charted'
+    expect(sign()).toContain('Current sign: closed')
+    expect(journalEntries(s).some(entry => entry.id === 'clue-cache-progress')).toBe(true)
+    s.maglevRideDay = s.day
+    expect(sign()).toContain('Current sign: open')
+    s.day++
+    expect(sign()).toContain('Current sign: closed')
+    s.upgrades.maglev = 3
+    expect(sign()).toContain('Current sign: open')
+    s.sites.terminus = 'recovered'
+    expect(sign()).toContain('Current sign: recovered')
   })
 
   it('adds scanner casebook clues only from unlocked scan, relay and site knowledge', () => {
@@ -458,6 +476,44 @@ describe('journal filters', () => {
     const entries = journalEntries(s)
     expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1, clue: 0 })
     expect(journalFilterCounts(journalEntries(newState()))).toMatchObject({ chapter: 0, site: 0, colony: 0 })
+  })
+
+  it('sends the Warden to an open cache before an earlier locked one, then follows calibration', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = [...arkProjectOrder]
+    for (const id of caravanOrder) s.caravan.requests[id] = 'done'
+    interact(s, { type: 'site-log', id: 'signalhive' })
+    interact(s, { type: 'site-log', id: 'yard' })
+
+    const entries = journalEntries(s)
+    expect(entries.find(e => e.id === 'clue-cache-signalhive')?.body).toContain('Current sign: closed')
+    expect(entries.find(e => e.id === 'epilogue-next-stop')?.title).toContain('Sunspoke Salvage Yard')
+    interact(s, { type: 'site-cache', id: 'yard' })
+    expect(s.sites.yard).toBe('recovered')
+    expect(epilogueNextStop(s)?.title).toContain('Glassline Signal Hive')
+    expect(epilogueNextStop(s)?.body).toContain('locked')
+
+    s.calibratedDay = s.day
+    expect(epilogueNextStop(s)?.body).not.toContain('locked')
+    interact(s, { type: 'site-cache', id: 'signalhive' })
+    expect(s.sites.signalhive).toBe('recovered')
+  })
+
+  it('reflects the Sunspire cache closing at noon without changing the save', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = [...arkProjectOrder]
+    for (const id of caravanOrder) s.caravan.requests[id] = 'done'
+    interact(s, { type: 'site-log', id: 'solarspur' })
+    s.time = 12 * 60 - 1
+    expect(epilogueNextStop(s)?.body).not.toContain('locked')
+    s.time++
+    const before = structuredClone(s)
+    expect(epilogueNextStop(s)?.body).toContain('locked')
+    expect(s).toEqual(before)
+    interact(s, { type: 'site-cache', id: 'solarspur' })
+    expect(s.sites.solarspur).toBe('charted')
   })
 
   it('omits epilogue next-stop guidance before the epilogue and prioritizes Ark, caravan, sites, then campfire', () => {
