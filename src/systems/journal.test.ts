@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { frontierCareSiteIds } from '../data/expedition'
-import { filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
+import { caravanOrder } from '../data/caravan'
+import { frontierCareSiteIds, siteIds } from '../data/expedition'
+import { arkProjectOrder } from '../data/story'
+import { epilogueNextStop, filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
 import { grandPatternNight, newState } from './state'
 
 describe('expedition journal', () => {
@@ -456,6 +458,40 @@ describe('journal filters', () => {
     const entries = journalEntries(s)
     expect(journalFilterCounts(entries)).toEqual({ all: entries.length, journal: 1, chapter: 1, sector: 1, site: 1, colony: 1, clue: 0 })
     expect(journalFilterCounts(journalEntries(newState()))).toMatchObject({ chapter: 0, site: 0, colony: 0 })
+  })
+
+  it('omits epilogue next-stop guidance before the epilogue and prioritizes Ark, caravan, sites, then campfire', () => {
+    const early = newState()
+    early.story = 'arkOpen'
+    expect(epilogueNextStop(early)).toBeNull()
+    expect(journalEntries(early).some(entry => entry.id === 'epilogue-next-stop')).toBe(false)
+
+    const s = newState()
+    s.story = 'epilogue'
+    s.caravan.arrived = true
+    expect(epilogueNextStop(s)).toMatchObject({ category: 'ark', meta: 'Epilogue · Ark restoration' })
+    expect(journalEntries(s).find(entry => entry.id === 'epilogue-next-stop')?.title).toContain('Restore Ark medbay')
+
+    s.arkProjects = [...arkProjectOrder]
+    expect(epilogueNextStop(s)).toMatchObject({ category: 'caravan', meta: 'Epilogue · Caravan camp' })
+    expect(epilogueNextStop(s)?.body).toContain('Mira Sen')
+
+    for (const id of caravanOrder) s.caravan.requests[id] = 'done'
+    s.sites.lantern = 'charted'
+    expect(epilogueNextStop(s)).toMatchObject({ category: 'site' })
+    expect(epilogueNextStop(s)?.body).toContain('field record')
+    expect(epilogueNextStop(s)?.body).toContain('supply cache')
+
+    s.sites.lantern = 'recovered'
+    expect(epilogueNextStop(s)).toMatchObject({ category: 'site' })
+    expect(epilogueNextStop(s)?.body).toContain('uncharted frontier landmark')
+
+    for (const id of siteIds) s.sites[id] = 'recovered'
+    expect(epilogueNextStop(s)).toMatchObject({
+      category: 'campfire',
+      title: 'Next stop · Ember Flats campfire',
+      meta: 'Epilogue · Quiet return',
+    })
   })
 
 })
