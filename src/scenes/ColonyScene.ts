@@ -638,7 +638,7 @@ export class ColonyScene extends Phaser.Scene {
     this.lastLevel = 1 + Math.floor(s.xp / 100)
     this.input.keyboard!.resetKeys()
     this.direction = 'down'
-    this.player.setTexture('warden-down-0')
+    this.setActorTexture(this.player, 'warden-down-0')
     this.exterior.setVisible(true)
     if (this.room) {
       this.clearRoom()

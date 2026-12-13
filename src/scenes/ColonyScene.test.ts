@@ -413,6 +413,23 @@ it.each([false, true])('restores the covered exterior before the first playable 
   expect(layer.visible).toBe(true)
 })
 
+it.each([false, true])('resumes the current idle pose when starting during a breath (cinematic: %s)', cinematic => {
+  const { scene, state } = openingCamera()
+  Object.assign(scene, {
+    animateActors: ColonyScene.prototype['animateActors'],
+    crew: Object.fromEntries(crewOrder.map(id => [id, actor()])),
+    settlers: Object.fromEntries(caravanOrder.map(id => [id, actor()])),
+  })
+  const texture = vi.spyOn(scene['player'], 'setTexture')
+  scene.update(700, 16)
+  expect(texture).toHaveBeenLastCalledWith('warden-down-4')
+  texture.mockClear()
+  scene.startPlay(state, cinematic)
+  scene.update(750, 16)
+  scene.update(800, 16)
+  expect(texture.mock.calls).toEqual([['warden-down-0'], ['warden-down-4']])
+})
+
 it('restores crisp world zoom after a pause spans the entire end of the opening', () => {
   const { scene, camera } = openingCamera()
   scene.panel(true)

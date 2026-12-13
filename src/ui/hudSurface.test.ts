@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import Phaser from 'phaser'
+import { HEIGHT, WIDTH, isRoad, terrain, zoneAt } from '../data/world'
 import { GameAudio } from '../systems/audio'
 import { HudScene } from './HudScene'
 
@@ -94,4 +95,38 @@ it('only skips behind an opaque Fast Canvas title on even, fully covered backing
   const webgl = surface(Phaser.WEBGL).ui
   Object.assign(webgl, { state: {} })
   expect(webgl.coversWorld).toBe(false)
+})
+
+it('submits one span per uninterrupted map color without changing any 2×2 terrain sample', () => {
+  const { ui } = surface(Phaser.CANVAS)
+  const pixels = new Array<string>(WIDTH * HEIGHT)
+  let fills = 0, styles = 0, area = 0, color = ''
+  const context = {
+    set fillStyle(value: string) { styles++; color = value },
+    fillRect(x: number, y: number, w: number, h: number) {
+      fills++
+      area += w * h
+      for (let row = y; row < y + h; row++) pixels.fill(color, row * WIDTH + x, row * WIDTH + x + w)
+    },
+  }
+  const canvas = { width: 0, height: 0, getContext: () => context }
+  vi.stubGlobal('document', { createElement: () => canvas })
+  const map = ui['buildMap']()
+  expect([map.width, map.height, area]).toEqual([WIDTH, HEIGHT, WIDTH * HEIGHT])
+
+  // The original map samples the top-left world tile of each 2×2 block.
+  const shade = { flats: '#ae7d6b', ruins: '#6d648e', dunes: '#aa795f', canopy: '#4c806d', coast: '#53798c', strand: '#b0a184' }
+  let runs = 0, mismatches = 0
+  for (let y = 0; y < HEIGHT; y += 2) {
+    let previous = ''
+    for (let x = 0; x < WIDTH; x += 2) {
+      const expected = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
+      if (expected !== previous) runs++
+      previous = expected
+      const i = y * WIDTH + x
+      if (pixels[i] !== expected || pixels[i + 1] !== expected || pixels[i + WIDTH] !== expected || pixels[i + WIDTH + 1] !== expected) mismatches++
+    }
+  }
+  expect(mismatches).toBe(0)
+  expect([fills, styles]).toEqual([runs, runs])
 })

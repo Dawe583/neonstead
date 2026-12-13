@@ -1244,9 +1244,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     map.height = HEIGHT
     const ctx = map.getContext('2d')!
     const shade = { flats: '#ae7d6b', ruins: '#6d648e', dunes: '#aa795f', canopy: '#4c806d', coast: '#53798c', strand: '#b0a184' }
-    for (let y = 0; y < HEIGHT; y += 2) for (let x = 0; x < WIDTH; x += 2) {
-      ctx.fillStyle = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
-      ctx.fillRect(x, y, 2, 2)
+    // Keep every original 2×2 sample, but submit adjacent equal colors as one
+    // opaque span. Flush the last span on each row, including the right edge.
+    for (let y = 0; y < HEIGHT; y += 2) {
+      let start = 0, color = ''
+      for (let x = 0; x < WIDTH; x += 2) {
+        const next = terrain(x, y) === 'water' ? '#2d4758' : isRoad(x, y) ? '#bca293' : shade[zoneAt(x, y)]
+        if (next === color) continue
+        if (x > start) ctx.fillRect(start, y, x - start, 2)
+        start = x
+        color = next
+        ctx.fillStyle = color
+      }
+      ctx.fillRect(start, y, WIDTH - start, 2)
     }
     return map
   }
