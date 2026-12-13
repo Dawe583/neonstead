@@ -21,6 +21,70 @@ export type JournalEntry = {
 
 export const sectorOrder: readonly Zone[] = Object.keys(ZONES) as Zone[]
 
+export type EpilogueNextStop = {
+  category: 'ark' | 'caravan' | 'site' | 'campfire'
+  title: string
+  meta: string
+  body: string
+}
+
+export function epilogueNextStop(s: State): EpilogueNextStop | null {
+  if (s.story !== 'epilogue') return null
+
+  const nextArk = arkProjectOrder.find(id => !s.arkProjects.includes(id))
+  if (nextArk) {
+    const project = ARK_PROJECTS[nextArk]
+    return {
+      category: 'ark',
+      title: `Next stop · ${project.label}`,
+      meta: 'Epilogue · Ark restoration',
+      body: `${project.effect}. Board the Ark on Ion Coast when you have the materials ready.`,
+    }
+  }
+
+  if (caravanArrived(s)) {
+    const nextSettler = caravanOrder.find(id => s.caravan.requests[id] !== 'done')
+    if (nextSettler) {
+      const settler = CARAVAN_SETTLERS[nextSettler]
+      return {
+        category: 'caravan',
+        title: `Next stop · ${settler.name}`,
+        meta: 'Epilogue · Caravan camp',
+        body: `${settler.name} (${settler.role}) is waiting in Ember Flats for ${settler.request.label}.`,
+      }
+    }
+  }
+
+  const chartedSite = siteIds.find(id => s.sites[id] === 'charted')
+  if (chartedSite) {
+    const site = SITES[chartedSite]
+    return {
+      category: 'site',
+      title: `Next stop · ${site.name}`,
+      meta: `Epilogue · ${ZONES[site.zone].name}`,
+      body: `The field record for ${site.name} is charted, and its supply cache is still waiting in ${ZONES[site.zone].name}.`,
+    }
+  }
+
+  const unchartedSite = siteIds.find(id => !s.sites[id])
+  if (unchartedSite) {
+    const site = SITES[unchartedSite]
+    return {
+      category: 'site',
+      title: `Next stop · ${site.name}`,
+      meta: `Epilogue · ${ZONES[site.zone].name}`,
+      body: `An uncharted frontier landmark remains in ${ZONES[site.zone].name}. Follow the sector map to locate its field record.`,
+    }
+  }
+
+  return {
+    category: 'campfire',
+    title: 'Next stop · Ember Flats campfire',
+    meta: 'Epilogue · Quiet return',
+    body: 'Every Ark restoration project, caravan promise and frontier site is complete. Return to the lantern campfire in Ember Flats whenever you want a quiet evening with the colony.',
+  }
+}
+
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
     id: 'opening',
@@ -39,6 +103,17 @@ export function journalEntries(s: State): JournalEntry[] {
       title: `Chapter ${chapter.number} · ${chapter.name}`,
       meta: 'Main story complete',
       body: chapter.ending,
+    })
+  }
+
+  const nextStop = epilogueNextStop(s)
+  if (nextStop) {
+    entries.push({
+      id: 'epilogue-next-stop',
+      kind: 'journal',
+      title: nextStop.title,
+      meta: nextStop.meta,
+      body: nextStop.body,
     })
   }
 
