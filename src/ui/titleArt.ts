@@ -64,7 +64,7 @@ export function paintVista(ctx: Ink, w: number, h: number, layout: Layout,
   ctx.restore()
 }
 
-export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFont: string, menuKey: string) {
+export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFont: string) {
   const { menu, scale } = layout
   ctx.save()
   ctx.translate(menu.x, menu.y)
@@ -76,7 +76,7 @@ export function paintMasthead(ctx: Ink, layout: Layout, kicker: string, pixelFon
   ctx.textBaseline = 'middle'
   ctx.font = '400 11px ' + pixelFont
   ctx.fillText(kicker, 41, 7, MENU_WIDTH - 41)
-  if (layout.actions.length > 1 && menuKey !== 'TAB') {
+  if (layout.actions.length > 1) {
     ctx.textAlign = 'right'
     ctx.font = `650 ${layout.actions[0].labelSize / scale}px system-ui, sans-serif`
     ctx.fillText(`${bindingLabel('TAB')} ↕`, MENU_WIDTH - 18, 7)

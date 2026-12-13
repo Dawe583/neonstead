@@ -72,7 +72,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private cellSize = 16
   private drawnRegions: Bounds[] = []
   private vignetteRegions: Bounds[] = []
-  private mesh!: Phaser.GameObjects.Mesh
+  private mesh?: Phaser.GameObjects.Mesh
+  private canvasHud?: Phaser.GameObjects.Image
   private playerMarker!: Phaser.GameObjects.Image
   private playerMarkerMap?: { x: number; y: number; scale: number }
   private clockText!: Phaser.GameObjects.Text
@@ -154,12 +155,22 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  private addOverlay(texture: Phaser.Textures.CanvasTexture) {
+    // Phaser's Mesh renderer is a no-op on Canvas. Draw the same painted
+    // texture in the same display-list position, below text and markers.
+    if (this.game.renderer.type === Phaser.CANVAS) {
+      this.canvasHud = this.add.image(0, 0, texture).setOrigin(0)
+      return
+    }
+    this.mesh = this.add.mesh(0, 0, texture)
+    this.mesh.hideCCW = false
+    this.mesh.setVisible(false)
+  }
+
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
     this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
-    this.mesh = this.add.mesh(0, 0, this.texture)
-    this.mesh.hideCCW = false
-    this.mesh.setVisible(false)
+    this.addOverlay(this.texture)
     this.messageText = this.add.text(0, 0, '', {
       fontFamily: bodyFont,
       fontSize: '14px',
@@ -233,13 +244,18 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       glow.destroy()
       this.texture?.destroy()
       this.texture = undefined
+      this.mesh = undefined
+      this.canvasHud = undefined
     })
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
       const hit = this.hit(pointer)
+      const key = this.controls[hit]?.key
+      // Reject overlap at press time, even if the binding is released first.
+      if ((key === 'food' || key === 'meal') && this.colony.packKeyDown(key)) return
       const { scale } = this.layout
       const canWalk = pointer.wasTouch && this.colony.acceptsMovement &&
         !this.fieldPanels.some(box => contains(box, pointer.x / scale, pointer.y / scale))
-      this.contact.down(pointer.id, pointer.x, pointer.y, hit, this.controls[hit]?.key, canWalk)
+      this.contact.down(pointer.id, pointer.x, pointer.y, hit, key, canWalk)
       if (this.focus >= 0 || this.touch !== pointer.wasTouch) {
         this.touch = pointer.wasTouch
         this.focus = -1
@@ -283,9 +299,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return this.contact.direction
   }
 
-  cancelPointer() {
-    this.contact.reset()
-    this.steeringCue?.setVisible(false)
+  cancelPointer(only?: 'food' | 'meal') {
+    if (this.contact.reset(only)) this.steeringCue?.setVisible(false)
   }
 
   private drawSteeringCue(ratio: number) {
@@ -344,6 +359,17 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return this.overlay === 'title' || this.overlay === 'confirm'
   }
 
+  get coversWorld() {
+    const plate = this.canvasHud
+    if (!plate?.visible || plate.alpha !== 1 || !this.state || !this.onTitle() || loadSettings().quality !== 'fast') return false
+    // paintVista fills the entire title texture. Phaser rounds the camera
+    // origin on odd backing sizes, leaving an edge of the world exposed.
+    const { width, height } = this.game.canvas
+    return width > 0 && height > 0 && width % 2 === 0 && height % 2 === 0
+      && width === this.scale.gameSize.width && height === this.scale.gameSize.height
+      && plate.displayWidth >= width && plate.displayHeight >= height
+  }
+
   update(time: number) {
     // Animate two tiny additive sprites, not a full-screen CanvasTexture upload.
     if (this.onTitle()) {
@@ -399,6 +425,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (!this.texture || !this.layout) return
     this.cells = []
     this.occupancyKey = ''
+    if (!this.mesh) {
+      // CanvasTexture.setSize updates the base frame, not its Image. Keep
+      // image pixels aligned with hit-testing even when the layout rounds up.
+      this.canvasHud?.setSizeToFrame().setScale(this.layout.scale / this.renderScale)
+      this.hudCoverage = 1
+      return
+    }
     const size = this.cellSize
     for (let y = 0; y < this.layout.h; y += size) {
       for (let x = 0; x < this.layout.w; x += size) {
@@ -438,7 +471,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private updateCellVisibility() {
-    if (!this.texture || !this.cells.length) return
+    if (!this.mesh || !this.texture || !this.cells.length) return
     const texture = this.texture
     const centerX = this.mesh.width / 2
     const centerY = this.mesh.height / 2
@@ -499,6 +532,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     return this.controls.findIndex(({ box }) => contains(box, pointer.x / scale, pointer.y / scale))
   }
 
+  ownsConfirm(event: KeyboardEvent) {
+    const target = this.focus < 0 && this.overlay ? 0 : this.focus
+    return (event.key === 'Enter' || event.key === ' ') && !event.repeat && !event.altKey && Boolean(this.controls[target])
+  }
+
   private key(event: KeyboardEvent) {
     const { key } = event
     if (this.capturingBinding) {
@@ -513,6 +551,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       event.preventDefault()
       return
     }
+    // Tab can open the field menu, but inside any overlay it navigates.
+    // Escape remains available to leave the menu after rebinding.
+    const navigating = key === 'Tab' && this.overlay !== undefined
     if (!window.neonstead && !event.repeat && (key === 'F11' || (key === 'Enter' && event.altKey))) {
       if (this.scale.isFullscreen) this.scale.stopFullscreen()
       else this.scale.startFullscreen()
@@ -534,7 +575,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.togglePhoto(false)
     } else if (key === 'F8' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
       this.togglePhoto()
-    } else if ((normalizeKeyEvent(event) === loadSettings().bindings.menu || key === 'Escape') && !event.repeat) {
+    } else if (!navigating && !event.repeat && (normalizeKeyEvent(event) === loadSettings().bindings.menu || key === 'Escape')) {
       const action = escapeAction(this.overlay, Boolean(this.fieldMessage))
       if (action === 'dismiss') this.dismissMessage()
       else this.show(action)
@@ -546,7 +587,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const size = this.controls.length
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
       this.paint()
-    } else if ((key === 'Enter' || key === ' ') && !event.repeat && (this.overlay || this.focus >= 0) && !event.altKey) {
+    } else if (this.ownsConfirm(event)) {
       this.controls[this.focus < 0 ? 0 : this.focus]?.run()
     } else return
     event.preventDefault()
@@ -555,6 +596,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private show(overlay?: Overlay) {
     if (overlay) this.togglePhoto(false)
     this.overlay = overlay
+    // A pointer can leave Settings via × or Back before a key is chosen.
+    if (overlay !== 'settings') this.capturingBinding = undefined
     this.archiveNotice = undefined
     if (overlay === 'journal') {
       this.journalPage = 0
@@ -980,9 +1023,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const y = pack.y + 43
       const slot = { x, y, w: slotWidth, h: 36 }
       if (id === 'crop') {
-        this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1)
+        this.button(slot, '', () => this.colony.eat(), s.inventory.crop < 1, false, 'food')
       } else if (id === 'emberRoot') {
-        this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1)
+        this.button(slot, '', () => this.colony.shareMeal(), s.inventory.emberRoot < 1, false, 'meal')
       } else this.button(slot, '', () => undefined, true)
       this.text(pad(i + 1), x + 7, y + 4, 7, muted, 400, 'left', pixelFont)
       this.fitText(itemDisplayName(id).split(' ')[0].toUpperCase(), x + 4, y + 21, slotWidth - 8, 5, item.color, 400, 'left', pixelFont)
@@ -1348,7 +1391,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       .setScale(pixel * unit * 1.3).setVisible(ready)
 
     const menuKey = loadSettings().bindings.menu
-    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont, menuKey)
+    paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont)
     this.ctx.save()
     this.ctx.translate(menu.x, menu.y)
     this.ctx.scale(scale, scale)

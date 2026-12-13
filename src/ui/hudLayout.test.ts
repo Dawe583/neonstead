@@ -98,6 +98,30 @@ describe('HUD scaling density', () => {
     }
   })
 
+  it.each([[320, 568], [390, 844], [568, 320], [640, 480], [768, 1024], [1024, 768], [1920, 1080]])(
+    'never exposes Training or Crew Skills through the Field Pack at %i×%i', (width, height) => {
+      for (const ratio of [1, 1.25]) for (const preset of [80, 100, 120]) {
+        const { mission, map, pack, crew, vitals, w, h } = hudLayout(width * ratio, height * ratio, ratio, preset)
+        // The pack paints last but the earlier buttons win pointer hit-tests.
+        // Even a disabled Alloy slot must not spend an endurance point.
+        expect(overlap(pack, vitals)).toBe(false)
+        expect(overlap(pack, crew)).toBe(false)
+        expect(overlap(mission, vitals)).toBe(false)
+        expect(pack.x + pack.w / 2).toBeCloseTo(w / 2)
+        expect(pack.y + pack.h).toBeLessThan(h)
+        if (height > width) {
+          expect(pack.w).toBe(492)
+          expect(overlap(map, crew)).toBe(false)
+        }
+        if (preset <= 100 || w >= 1024) {
+          expect(pack.w).toBe(492)
+          expect(crew.y + crew.h).toBe(h - 20)
+          expect(vitals.y + vitals.h).toBe(h - 20)
+        }
+      }
+    },
+  )
+
   it('prioritizes active patrol signs over merely ready care in compact markers', () => {
     expect(patrolMarker(0, 0)).toBe('')
     expect(patrolMarker(2, 0)).toBe('+')

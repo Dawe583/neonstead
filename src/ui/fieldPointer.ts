@@ -31,14 +31,19 @@ export class FieldPointer {
 
   up(id: number, hit: number, key?: string) {
     if (id !== this.owner) return false
-    const activate = hit >= 0 && hit === this.pressed && key === this.key
+    // Pack slots have fixed positions, but emptying a preceding slot removes
+    // it from the active controls. Other buttons still need the same index.
+    const packSlot = this.pressed >= 0 && (key === 'food' || key === 'meal')
+    const activate = hit >= 0 && key === this.key && (hit === this.pressed || packSlot)
     this.reset()
     return activate
   }
 
-  reset() {
+  reset(only?: string) {
+    if (only !== undefined && this.key !== only) return false
     this.owner = this.origin = this.key = undefined
     this.pressed = -1
     this.direction.x = this.direction.y = 0
+    return true
   }
 }

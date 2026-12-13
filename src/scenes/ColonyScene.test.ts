@@ -1,28 +1,39 @@
+import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { caravanOrder } from '../data/caravan'
 import { crewOrder } from '../data/colony'
+import { siteIds } from '../data/expedition'
 import { GameAudio } from '../systems/audio'
 import { capsulePose } from '../systems/maglev'
 import { newState } from '../systems/state'
+import { HudScene } from '../ui/HudScene'
 import { ColonyScene } from './ColonyScene'
+import * as expeditionLights from './expeditionLights'
 
 // Keep Phaser’s real frame generation and playback, without loading the DOM renderer.
 const require = createRequire(import.meta.url)
 const AnimationManager = require('phaser/src/animations/AnimationManager')
 const AnimationState = require('phaser/src/animations/AnimationState')
-vi.mock('phaser', () => ({ default: { Scene: class {}, Input: { Keyboard: { KeyCodes: {} } } } }))
+vi.mock('phaser', () => ({ default: {
+  Scene: class {}, Input: { Keyboard: { KeyCodes: {} } },
+  Scenes: { Events: { CREATE: 'create', PRE_RENDER: 'prerender', RENDER: 'render', SHUTDOWN: 'shutdown' } },
+  Loader: { Events: { FILE_COMPLETE: 'filecomplete', COMPLETE: 'complete' } },
+} }))
+
+function atlasFrames(id: string) {
+  const { frames } = JSON.parse(readFileSync(`public/assets/fx/${id}.json`, 'utf8'))
+  return new Set<string>(frames.map((f: { filename: string }) => f.filename))
+}
 
 function sceneWith(...available: string[]) {
   const state = newState()
   const scene = new ColonyScene(state, {
-    walkDirection: { x: 0, y: 0 }, cancelPointer() {}, updateHud() {}, ending() {}, message() {},
+    walkDirection: { x: 0, y: 0 }, coversWorld: false, cancelPointer() {}, ownsConfirm: () => false,
+    updateHud() {}, ending() {}, message() {},
   }, new GameAudio())
-  const atlases = new Map(available.map(id => {
-    const { frames } = JSON.parse(readFileSync(`public/assets/fx/${id}.json`, 'utf8'))
-    return [`fx-${id}`, new Set<string>(frames.map((f: { filename: string }) => f.filename))]
-  }))
+  const atlases = new Map(available.map(id => [`fx-${id}`, atlasFrames(id)]))
   const textures = {
     exists: (key: string) => atlases.has(key),
     get: (key: string) => atlases.get(key),
@@ -31,7 +42,7 @@ function sceneWith(...available: string[]) {
   const anims = new AnimationManager({ textures, events: { once() {} } })
   anims.boot()
   Object.assign(scene, {
-    textures, anims,
+    textures, anims, exterior: { add: vi.fn() },
     add: { sprite: () => ({
       scene: { sys: { anims } }, y: 0, visible: true,
       emit() {}, setSizeToFrame() {},
@@ -66,6 +77,89 @@ it('skips an incomplete frame sequence without suppressing the other sprites', (
   atlases.get('fx-hologram')!.delete('hologram 5')
   scene['createPixelEffects']()
   expect(Object.keys(scene['animatedFx']).sort()).toEqual(['campfire', 'energy-core', 'plasma-ball'])
+})
+
+// Omit loader I/O here, but exercise the actual Phaser frame generation above.
+function effectBoot(...built: Array<'refinery' | 'relay' | 'observatory'>) {
+  const { scene, state, atlases } = sceneWith()
+  const events = new EventEmitter()
+  const load = Object.assign(new EventEmitter(), { image: vi.fn(), atlas: vi.fn(), start: vi.fn() })
+  const exterior = { add: vi.fn() }
+  Object.assign(scene, { load, events, exterior })
+  state.structures.push(...built)
+  const requests = () => load.atlas.mock.calls.map(([key]) => key)
+  const cache = (id: string) => atlases.set(`fx-${id}`, atlasFrames(id))
+  const create = () => {
+    scene['createPixelEffects']()
+    events.emit('create')
+  }
+  return { scene, state, load, events, exterior, requests, cache, create }
+}
+
+it('does not make the first frame wait for any unbuilt facilities', () => {
+  const { scene, load, events, requests, create } = effectBoot()
+  scene.preload()
+  events.emit('render') // Phaser can also render while the preload queue is in progress.
+  create()
+  expect(requests()).toEqual(['fx-campfire'])
+  expect(load.start).not.toHaveBeenCalled()
+  events.emit('render')
+  events.emit('render')
+  expect(requests()).toEqual(['fx-campfire', 'fx-energy-core', 'fx-hologram', 'fx-plasma-ball'])
+  expect(load.start).toHaveBeenCalledTimes(1)
+})
+
+it('preloads built facilities on resume, reuses cached atlases and skips empty background work', () => {
+  const { scene, load, events, requests, cache, create } = effectBoot('refinery', 'observatory')
+  cache('hologram')
+  scene.preload()
+  create()
+  expect(requests()).toEqual(['fx-campfire', 'fx-energy-core', 'fx-plasma-ball'])
+  events.emit('render')
+  expect(load.start).not.toHaveBeenCalled()
+})
+
+it('activates each late atlas against the current colony without restarting the campfire', () => {
+  const { scene, state, load, events, exterior, cache, create } = effectBoot()
+  scene.preload()
+  cache('campfire')
+  create()
+  const fire = scene['animatedFx'].campfire
+  expect(fire).toBeDefined()
+  events.emit('render')
+  state.structures.push('relay')
+  cache('hologram')
+  load.emit('filecomplete', 'fx-hologram', 'atlasjson')
+  const hologram = scene['animatedFx'].hologram
+  expect(hologram?.visible).toBe(true)
+  expect(exterior.add).toHaveBeenCalledWith(hologram)
+  state.structures.length = 0
+  cache('energy-core')
+  load.emit('filecomplete', 'fx-energy-core', 'atlasjson')
+  load.emit('complete') // missing plasma-ball must not suppress healthy effects
+  expect(hologram?.visible).toBe(false)
+  expect(scene['animatedFx'].campfire).toBe(fire)
+  expect(scene['animatedFx'].hologram).toBe(hologram)
+  expect(scene['animatedFx']['energy-core']?.visible).toBe(false)
+  expect(scene['animatedFx']['plasma-ball']).toBeUndefined()
+  expect(exterior.add).toHaveBeenCalledTimes(3)
+  expect(load.listenerCount('filecomplete')).toBe(0)
+})
+
+it.each(['preload', 'create', 'render'])('cancels the optional atlas callback on shutdown after %s', phase => {
+  const { scene, load, events, cache, create } = effectBoot()
+  scene.preload()
+  if (phase !== 'preload') create()
+  if (phase === 'render') events.emit('render')
+  events.emit('shutdown')
+  events.emit('create')
+  events.emit('render')
+  cache('energy-core')
+  load.emit('filecomplete', 'fx-energy-core', 'atlasjson')
+  expect(load.start).toHaveBeenCalledTimes(Number(phase === 'render'))
+  expect(load.listenerCount('filecomplete')).toBe(0)
+  expect(load.listenerCount('complete')).toBe(0)
+  expect(scene['animatedFx']['energy-core']).toBeUndefined()
 })
 
 // Every call to Phaser's depth setter queues a sort, even on equal values.
@@ -153,4 +247,331 @@ it('does not re-sort stationary effects when construction toggles their visibili
   state.structures.push('refinery')
   scene['syncPixelEffects']()
   expect(core).toMatchObject({ visible: true, depth: core.y + 2, writes: 1 })
+})
+
+function openingCamera() {
+  vi.stubGlobal('window', { devicePixelRatio: 2 })
+  onTestFinished(() => { vi.unstubAllGlobals() })
+  const { scene, state } = sceneWith()
+  const camera = {
+    zoom: 1, width: 568, height: 320, scrollX: 0, scrollY: 0, midPoint: { x: 0, y: 0 },
+    preRender: vi.fn(),
+    centerOn(x: number, y: number) {
+      this.midPoint = { x, y }
+      this.scrollX = x - this.width / 2
+      this.scrollY = y - this.height / 2
+    },
+    setZoom(zoom: number) { this.zoom = zoom; return this },
+    setSize(w: number, h: number) { this.width = w; this.height = h },
+    setBounds() { return this }, removeBounds() { return this }, setBackgroundColor() {}, fadeIn() {},
+  }
+  const gameSize = { width: 568, height: 320 }
+  Object.assign(scene, {
+    cameras: { main: camera }, scale: { gameSize }, time: { now: 0 }, player: actor(),
+    events: new EventEmitter(), exterior: { visible: false, depthSort: vi.fn(), setVisible(value: boolean) { this.visible = value } },
+    keys: new Proxy({}, { get: () => ({ isDown: false }) }), input: { keyboard: { resetKeys() {} } },
+    objects: { syncCampAmbience() {} }, lighting: { resize() {} },
+    motionReduced: () => false, refresh() {}, saveProgress() {}, animateActors() {}, effects() {}, updateCapsule() {},
+  })
+  scene.startPlay(state, true)
+  scene.update(500, 16)
+  expect(camera.zoom).toBeCloseTo(1.2)
+  const rotate = () => {
+    Object.assign(gameSize, { width: 320, height: 568 })
+    scene['resizeCamera']()
+  }
+  return { scene, state, camera, rotate }
+}
+
+function packScene() {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  onTestFinished(() => { vi.unstubAllGlobals() })
+  const { scene, state } = sceneWith()
+  const ui = new HudScene(null, new GameAudio())
+  const pointer = ui['contact']
+  const key = () => Object.assign(new EventEmitter(), { isDown: false })
+  const keys = { action: key(), food: key(), meal: key() }
+  const save = vi.fn()
+  Object.assign(ui, { overlay: undefined, message() {} })
+  Object.assign(scene, {
+    ui, input: { keyboard: { addKeys: () => keys } }, activePlay: true,
+    feedback() {}, refresh() {}, saveProgress: save,
+  })
+  state.energy = 1
+  state.inventory.crop = state.inventory.emberRoot = 5
+  scene.rebindInput()
+  return { scene, ui, keys, state, pointer, save }
+}
+
+it.each([
+  ['food', 'crop', 'meal'],
+  ['meal', 'emberRoot', 'food'],
+] as const)('gives a held %s binding ownership of only the matching pack press', (action, item, other) => {
+  const { scene, state, keys, pointer, save } = packScene()
+  const event = { key: action === 'food' ? '4' : '5' }
+  pointer.down(1, 0, 0, 1, action, false)
+  keys[action].isDown = true
+  keys[action].emit('down', keys[action], event)
+  expect(pointer.up(1, 1, action)).toBe(false)
+  expect(state.inventory[item]).toBe(4)
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(scene.packKeyDown(action)).toBe(true)
+  expect(scene.packKeyDown(other)).toBe(false)
+  keys[action].isDown = false
+  expect(scene.packKeyDown(action)).toBe(false)
+  pointer.down(1, 0, 0, 1, action, false)
+  expect(pointer.up(1, 1, action)).toBe(true)
+
+  pointer.down(1, 0, 0, 2, other, false)
+  keys[action].emit('down', keys[action], event)
+  expect(pointer.up(1, 2, other)).toBe(true)
+  expect(state.inventory[item]).toBe(3)
+  expect(save).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+  ['food', 'Enter', 'Enter'],
+  ['meal', ' ', 'Space'],
+] as const)('lets a focused HUD control own a confirmation rebound to %s', (action, key, code) => {
+  const { scene, ui, keys, state, save } = packScene()
+  Object.assign(ui, { controls: [{ run: () => scene.eat() }, { run: () => scene.shareMeal() }] })
+  const press = (focus: number) => {
+    ui['focus'] = focus
+    const event = { key, code, preventDefault() {} } as KeyboardEvent
+    // Phaser dispatches the colony binding before the HUD sees the same event.
+    keys[action].emit('down', keys[action], event)
+    ui['key'](event)
+  }
+  press(0)
+  expect(state.inventory).toMatchObject({ crop: 4, emberRoot: 5 })
+  press(1)
+  expect(state.inventory).toMatchObject({ crop: 4, emberRoot: 4 })
+  expect(save).toHaveBeenCalledTimes(2)
+  press(-1)
+  expect(state.inventory[action === 'food' ? 'crop' : 'emberRoot']).toBe(3)
+  expect(save).toHaveBeenCalledTimes(3)
+})
+
+it('retires an active drag when keys take over, without canceling a pending button', () => {
+  const { scene } = openingCamera()
+  const walk = vi.fn()
+  let held = true
+  const direction = { x: -1, y: 0 }
+  const cancel = vi.fn(() => { direction.x = 0 })
+  Object.assign(scene, {
+    walk, ui: { walkDirection: direction, cancelPointer: cancel, updateHud() {} },
+    keys: new Proxy({}, { get: (_, id) => ({ isDown: id === 'arrowRight' && held }) }),
+  })
+  scene.update(600, 16)
+  expect(walk.mock.calls[0][0]).toBeGreaterThan(0)
+  held = false
+  scene.update(616, 16)
+  expect(walk).toHaveBeenCalledTimes(1)
+  held = true
+  scene.update(632, 16)
+  expect(cancel).toHaveBeenCalledTimes(1)
+})
+
+it.each([false, true])('restores the covered exterior before the first playable frame (cinematic: %s)', cinematic => {
+  const { scene, state } = openingCamera()
+  const layer = scene['exterior']
+  const ui = scene['ui']
+  Object.assign(ui, { coversWorld: true })
+  scene['syncTitleCover']()
+  expect(layer.visible).toBe(false)
+  expect(layer.depthSort).toHaveBeenCalledOnce()
+  Object.assign(ui, { coversWorld: false })
+  scene['syncTitleCover']()
+  expect(layer.visible).toBe(true)
+  Object.assign(ui, { coversWorld: true })
+  scene['syncTitleCover']()
+  scene.startPlay(state, cinematic)
+  expect(layer.visible).toBe(true)
+  scene.panel(true)
+  expect(layer.visible).toBe(true)
+})
+
+it('restores crisp world zoom after a pause spans the entire end of the opening', () => {
+  const { scene, camera } = openingCamera()
+  scene.panel(true)
+  scene.update(2000, 16)
+  scene.panel(false)
+  scene.update(2016, 16)
+  expect(camera.zoom).toBe(1)
+})
+
+it('does not carry an interrupted opening into a loaded save', () => {
+  const { scene, camera } = openingCamera()
+  scene.startPlay(newState())
+  scene.update(750, 16)
+  expect(camera.zoom).toBe(1)
+})
+
+it('keeps the resized world zoom when the opening expires', () => {
+  const { scene, camera, rotate } = openingCamera()
+  rotate()
+  scene.update(1510, 16)
+  expect(camera.zoom).toBe(2)
+})
+
+it('lets the photo controls take over during the opening without restoring a cinematic frame on exit', () => {
+  const { scene, camera } = openingCamera()
+  scene.photo(true)
+  scene.photoFrame('in')
+  scene.update(1000, 16)
+  expect(camera.zoom).toBeCloseTo(1.2)
+  scene.photo(false)
+  expect(camera.zoom).toBe(1)
+})
+
+it('rebases photo zoom and pan on rotation and returns to the resized player view', () => {
+  const { scene, state, camera, rotate } = openingCamera()
+  scene.update(1510, 16)
+  scene.photo(true)
+  scene.photoFrame('in')
+  scene.photoPanFrame('right')
+  rotate()
+  expect(camera.zoom).toBeCloseTo(2.4)
+  expect(camera.midPoint).toEqual({ x: state.x + 24, y: state.y })
+  scene.photo(false)
+  expect(camera.zoom).toBe(2)
+  expect(camera.midPoint).toEqual({ x: state.x, y: state.y })
+})
+
+it('restores the fitted room instead of the previous landscape photo after rotation', () => {
+  const { scene, camera, rotate } = openingCamera()
+  Object.assign(scene, { room: { id: 'lantern' } })
+  scene['resizeCamera']()
+  scene.photo(true)
+  scene.photoFrame('out')
+  scene.photoPanFrame('up')
+  rotate()
+  const framed = { zoom: camera.zoom, y: camera.midPoint.y }
+  scene.photo(false)
+  const restored = { zoom: camera.zoom, y: camera.midPoint.y }
+  scene['resizeCamera']()
+  expect(restored).toEqual({ zoom: camera.zoom, y: camera.midPoint.y })
+  expect(framed.zoom).toBeCloseTo(camera.zoom * .8)
+  expect(framed.y).toBeCloseTo(camera.midPoint.y - 24)
+})
+
+it('updates the world view before the first photo light pass, not on every idle frame', () => {
+  const { scene, camera } = openingCamera()
+  scene.update(1510, 16)
+  const origin = camera.scrollX
+  let viewX = origin
+  const frames: number[] = []
+  camera.preRender.mockImplementation(() => { viewX = camera.scrollX })
+  Object.assign(scene, { effects() { frames.push(viewX) } })
+
+  scene.photo(true)
+  scene.photoPanFrame('right')
+  scene.update(1526, 16)
+  scene.update(1542, 16)
+  scene.photoFrame('reset')
+  scene.update(1558, 16)
+
+  expect(frames).toEqual([origin + 24, origin + 24, origin])
+  expect(camera.preRender).toHaveBeenCalledTimes(2)
+})
+
+it('sizes the photo light mask to the framed world and restores it on exit', () => {
+  const { scene, camera, rotate } = openingCamera()
+  scene.update(1510, 16)
+  let maskZoom = camera.zoom
+  const frames: number[] = []
+  Object.assign(scene, {
+    lighting: { resize() { maskZoom = camera.zoom } },
+    effects() { frames.push(maskZoom) },
+  })
+
+  scene.photo(true)
+  scene.photoFrame('out')
+  scene.update(1526, 16)
+  rotate()
+  scene.update(1542, 16)
+  scene.photo(false)
+  scene.update(1558, 16)
+
+  expect(frames).toEqual([.8, 1.6, 2])
+})
+
+it('reuses the expedition key within a game minute without freezing moving or pulsing lights', () => {
+  const { scene, state } = sceneWith()
+  const key = vi.spyOn(expeditionLights, 'expeditionSignalKey')
+  onTestFinished(() => { key.mockRestore() })
+  state.structures.push('relay')
+  const lights = scene['dynamicLights'](0)
+  const pulse = scene['relayPulseLight']!.intensity
+  for (let frame = 1; frame <= 8; frame++) {
+    state.time += .1
+    state.x += 2
+    expect(scene['dynamicLights'](frame * 16)).toBe(lights)
+  }
+  expect(lights.at(-1)).toMatchObject({ x: state.x, y: state.y - 4 })
+  expect(scene['relayPulseLight']!.intensity).not.toBe(pulse)
+  expect(key).toHaveBeenCalledTimes(1)
+  state.time += 1
+  expect(scene['dynamicLights'](150)).toBe(lights)
+  expect(key).toHaveBeenCalledTimes(2)
+})
+
+it('observes daylight, weather, cache windows and day changes at their first frame', () => {
+  const { scene, state } = sceneWith()
+  for (const day of [3, 4]) for (const time of [329.9, 330, 599.9, 600, 720, 840, 1020, 1170]) {
+    Object.assign(state, { day, time })
+    const fresh = sceneWith()
+    Object.assign(fresh.state, { day, time })
+    expect(scene['dynamicLights'](0)).toEqual(fresh.scene['dynamicLights'](0))
+  }
+  const previous = scene['dynamicLights'](0)
+  state.day++
+  state.calibratedDay = state.day
+  expect(scene['dynamicLights'](0)).not.toBe(previous)
+})
+
+it('rechecks same-minute field actions and keeps identical light objects on an unrelated refresh', () => {
+  const { scene, state } = sceneWith()
+  const ink = { clear() {}, fillStyle() { return this }, fillRect() {} }
+  Object.assign(scene, {
+    player: actor(), objects: { sync() {} }, records: ink, ark: ink,
+    syncCaravan() {}, bakeExpeditionArt() {}, bakeArk() {}, drawDoors() {}, syncTarget() {}, updateHud() {},
+  })
+  const before = scene['dynamicLights'](0)
+  state.inventory.alloy = 2
+  scene['refresh']()
+  const unlocked = scene['dynamicLights'](0)
+  expect(unlocked).not.toBe(before)
+  scene['refresh']()
+  expect(scene['dynamicLights'](0)).toBe(unlocked)
+  state.inventory.alloy = 0
+  scene['refresh']()
+  expect(scene['dynamicLights'](0)).toEqual(before)
+})
+
+function expeditionDraws() {
+  const { scene, state } = sceneWith()
+  const draw = vi.fn()
+  Object.assign(scene, { expeditionBaked: siteIds.map(() => ({ clear() {}, draw })) })
+  return (sites: typeof state.sites) => {
+    draw.mockClear()
+    state.sites = sites
+    scene['bakeExpeditionArt']()
+    return draw.mock.calls.length
+  }
+}
+
+it.each(['charted', 'recovered'] as const)('redraws when the %s record moves to a different site on load', status => {
+  const bake = expeditionDraws()
+  bake({ station: status })
+  expect(bake({ yard: status })).toBeGreaterThan(0)
+  expect(bake({ station: status })).toBeGreaterThan(0)
+})
+
+it('redraws changed records but ignores insertion order and repeated refreshes', () => {
+  const bake = expeditionDraws()
+  bake({ station: 'charted', yard: 'charted' })
+  expect(bake({ station: 'charted', yard: 'recovered' })).toBeGreaterThan(0)
+  expect(bake({ yard: 'recovered', station: 'charted' })).toBe(0)
+  expect(bake({ yard: 'recovered', station: 'charted' })).toBe(0)
 })

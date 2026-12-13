@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { DECORATIONS } from '../data/colony'
+import { activeHint, hintIds } from './hints'
 import { loadSettings, reducedMotionActive, storeSettings } from './settings'
+import { newState, world } from './state'
 
 function storage(map = new Map<string, string>()) {
   const api = { getItem: vi.fn(map.get.bind(map)), setItem: vi.fn(map.set.bind(map)) }
@@ -65,4 +68,32 @@ it('round-trips dismissed onboarding hints and rejects unknown hint ids', () => 
   const { map } = storage()
   map.set('neonstead.settings.v1', JSON.stringify({ dismissedHints: ['move', 'unknown', 'menu'] }))
   expect(loadSettings().dismissedHints).toEqual(['move', 'menu'])
+})
+
+it.each(['fastTravel', 'decorate'] as const)('keeps %s dismissed immediately and on reload', id => {
+  const { map } = storage()
+  const s = newState()
+  if (id === 'fastTravel') {
+    s.x += 24
+    s.structures.push('relay')
+    s.discovered.push('coast')
+  } else {
+    s.caravan.arrived = true
+    Object.assign(s, world(DECORATIONS.waylights))
+  }
+  const earlier = ['move', 'interact', 'quickUse', 'menu']
+  expect(activeHint(s, earlier)).toBe(id)
+  const dismissedHints = [...earlier, id]
+  storeSettings({ ...loadSettings(), dismissedHints })
+  expect(activeHint(s, loadSettings().dismissedHints)).toBeUndefined()
+  storage(map) // fresh storage handle forces a read, not the in-memory cache
+  expect(loadSettings().dismissedHints).toEqual(dismissedHints)
+  expect(activeHint(s, loadSettings().dismissedHints)).toBeUndefined()
+})
+
+it('recovers all supported IDs from existing v1 settings without accepting lookalikes or rewriting storage', () => {
+  const dismissedHints = [...hintIds, 'other', 'fasttravel', '__proto__', 'constructor', ['decorate'], null, 1]
+  const { api } = storage(new Map([['neonstead.settings.v1', JSON.stringify({ dismissedHints })]]))
+  expect(loadSettings().dismissedHints).toEqual(hintIds)
+  expect(api.setItem).not.toHaveBeenCalled()
 })

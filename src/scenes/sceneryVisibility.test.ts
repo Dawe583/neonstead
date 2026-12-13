@@ -75,3 +75,38 @@ describe('scenery camera visibility', () => {
     }
   })
 })
+
+describe('fixed world art', () => {
+  it('keeps neighbouring terrain available at rounded seams and drops it away from the seam', () => {
+    const chunks = [sprite(0, 0, 2048, 2048, 0, 0), sprite(2048, 0, 2048, 2048, 0, 0),
+      sprite(0, 2048, 2048, 2048, 0, 0), sprite(2048, 2048, 2048, 2048, 0, 0)]
+    const cull = createSceneryCuller(chunks, 2)
+    const shown = () => chunks.map(c => c.visible)
+    cull(frame(1566, 1776, 480, 270))
+    expect(shown()).toEqual([true, true, true, true])
+    cull(frame(1565, 1775, 480, 270))
+    expect(shown()).toEqual([true, false, false, false])
+    cull(frame(2050, 2050, 320, 168))
+    expect(shown()).toEqual([true, true, true, true])
+    cull(frame(2051, 2051, 320, 168))
+    expect(shown()).toEqual([false, false, false, true])
+  })
+
+  it('restores a hidden expedition texture after a camera cut and a full-world shake fallback', () => {
+    const depot = sprite(1153, 769, 200, 170, 0, 0)
+    const ark = sprite(3456, 3100, 224, 150, 0, 0)
+    const cull = createSceneryCuller([depot, ark], 2)
+    const view = frame(670, 497, 481, 270)
+    cull(view)
+    expect([depot.visible, ark.visible]).toEqual([true, false])
+    const writes = [depot.writes, ark.writes]
+    cull(view)
+    expect([depot.writes, ark.writes]).toEqual(writes)
+    cull(frame(0, 0, 5120, 4096))
+    expect([depot.visible, ark.visible]).toEqual([true, true])
+    cull(frame(3500, 3200))
+    expect([depot.visible, ark.visible]).toEqual([false, true])
+    cull(view)
+    expect([depot.visible, ark.visible]).toEqual([true, false])
+  })
+})

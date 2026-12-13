@@ -8,18 +8,19 @@ type Entry = View & { image: Prop; seen: number }
 const cell = (position: number) => Math.floor(position / 128)
 
 /** Static scenery has a fixed origin and scale after the texture atlas is built.
- * Index its full footprint, so roofs and canopies can enter before their anchors. */
-export function createSceneryCuller(images: readonly Prop[]) {
+ * Index its full footprint, so roofs and canopies can enter before their anchors.
+ * Fixed backdrops can request a small margin for fractional zoom and rounding. */
+export function createSceneryCuller(images: readonly Prop[], margin = 0) {
   const rows = new Map<number, Map<number, Entry[]>>()
   for (const image of images) {
     const { x, y, displayWidth, displayHeight, originX, originY } = image
     const left = x - displayWidth * originX, top = y - displayHeight * originY
     const right = left + displayWidth, bottom = top + displayHeight
-    const entry = { image, left, right, top, bottom, seen: 0 }
-    for (let cy = cell(top); cy <= cell(bottom); cy++) {
+    const entry = { image, left: left - margin, right: right + margin, top: top - margin, bottom: bottom + margin, seen: 0 }
+    for (let cy = cell(entry.top); cy <= cell(entry.bottom); cy++) {
       let row = rows.get(cy)
       if (!row) rows.set(cy, row = new Map())
-      for (let cx = cell(left); cx <= cell(right); cx++) {
+      for (let cx = cell(entry.left); cx <= cell(entry.right); cx++) {
         const bucket = row.get(cx)
         if (bucket) bucket.push(entry)
         else row.set(cx, [entry])

@@ -89,16 +89,18 @@ function gameKeys() {
 }
 
 const PIXEL_EFFECTS = [
-  { id: 'campfire', frames: 36, pivotY: .875 },
-  { id: 'energy-core', frames: 29, pivotY: .88 },
-  { id: 'hologram', frames: 48, pivotY: .885 },
-  { id: 'plasma-ball', frames: 36, pivotY: .923 },
+  { id: 'campfire', frames: 36, pivotY: .875, structure: null },
+  { id: 'energy-core', frames: 29, pivotY: .88, structure: 'refinery' },
+  { id: 'hologram', frames: 48, pivotY: .885, structure: 'relay' },
+  { id: 'plasma-ball', frames: 36, pivotY: .923, structure: 'observatory' },
 ] as const
 type PixelEffect = typeof PIXEL_EFFECTS[number]['id']
 
 export interface ColonyUI {
   readonly walkDirection: Point
-  cancelPointer(): void
+  readonly coversWorld: boolean
+  cancelPointer(only?: 'food' | 'meal'): void
+  ownsConfirm(event: KeyboardEvent): boolean
   updateHud(s: State, location?: string, prompt?: FieldPrompt): void
   message(text: string, name?: string, portrait?: CrewId): void
   ending(chapter: Chapter): void
@@ -183,6 +185,7 @@ export class ColonyScene extends Phaser.Scene {
   private lightBuffer: Light[] = []
   private dynamicLightCache: Light[] = []
   private dynamicLightKey = ''
+  private dynamicLightMinute = -1
   private relayPulseLight?: Light
   private animatedFx: Partial<Record<PixelEffect, Phaser.GameObjects.Sprite>> = {}
   private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
@@ -195,6 +198,7 @@ export class ColonyScene extends Phaser.Scene {
   private started = false
   private panelOpen = false
   private photoMode = false
+  private photoViewPending = false
   private photoZoom = 1
   private photoPan = { x: 0, y: 0 }
   private photoCamera?: { zoom: number; centerX: number; centerY: number }
@@ -222,21 +226,45 @@ export class ColonyScene extends Phaser.Scene {
 
   preload() {
     this.load.image(RELAY_ART_KEY, signalRelayArt)
-    for (const effect of PIXEL_EFFECTS) {
-      this.load.atlas(`fx-${effect.id}`, `assets/fx/${effect.id}.webp`, `assets/fx/${effect.id}.json`)
+    const queue = (id: PixelEffect) => this.load.atlas(`fx-${id}`, `assets/fx/${id}.webp`, `assets/fx/${id}.json`)
+    const later: PixelEffect[] = []
+    for (const { id, structure } of PIXEL_EFFECTS) {
+      if (this.textures.exists(`fx-${id}`)) continue
+      if (structure && !structureTier(this.s, structure)) later.push(id)
+      else queue(id)
     }
+    if (!later.length) return
+
+    // Phaser also renders during preload. Only the first frame after CREATE
+    // should trigger the warm-up for unbuilt facilities.
+    const created = () => this.events.once(Phaser.Scenes.Events.RENDER, start)
+    const start = () => {
+      for (const id of later) queue(id)
+      this.load.on(Phaser.Loader.Events.FILE_COMPLETE, ready)
+      this.load.once(Phaser.Loader.Events.COMPLETE, finish)
+      this.load.start()
+    }
+    const ready = (_key: string, type: string) => {
+      // Install complete image + JSON pairs independently of slow or missing siblings.
+      if (type === 'atlasjson') this.createPixelEffects()
+    }
+    const finish = () => {
+      this.events.off(Phaser.Scenes.Events.CREATE, created)
+      this.events.off(Phaser.Scenes.Events.RENDER, start)
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, finish)
+      this.load.off(Phaser.Loader.Events.FILE_COMPLETE, ready)
+      this.load.off(Phaser.Loader.Events.COMPLETE, finish)
+    }
+    this.events.once(Phaser.Scenes.Events.CREATE, created)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, finish)
   }
 
   create() {
-    for (const part of drawGround(this)) this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10)
+    const fixedArt = drawGround(this).map(part => this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10))
     const scenery = drawScenery(this, this.sceneLights)
     atlasScenery(this, scenery)
     const cull = createSceneryCuller(scenery)
     const camera = this.cameras.main
-    // The camera computes worldView after Scene.update. Use the same frame's
-    // bounds, just before Phaser draws the exterior layer and its children.
-    const beforeDraw = () => { if (!this.room) cull(camera.worldView) }
-    camera.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
     for (const light of this.sceneLights) {
       const x0 = Math.floor((light.x - light.radius) / LIGHT_CELL)
       const x1 = Math.floor((light.x + light.radius) / LIGHT_CELL)
@@ -442,21 +470,48 @@ export class ColonyScene extends Phaser.Scene {
     this.objectiveBadge = this.add.image(0, 0, dial).setDepth(9300).setVisible(false)
     this.marker = this.add.graphics().setDepth(9300)
     this.doors = this.add.graphics().setDepth(-3)
-    this.createPixelEffects()
     const outside = this.children.getChildren().slice()
     this.exterior = this.add.layer()
     this.exterior.add(outside)
+    this.animatedFx = {}
+    this.createPixelEffects()
     this.lighting = new Lighting(this, this.exterior)
     this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
     this.cameras.main.setRoundPixels(true)
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
+    this.rebindInput()
+    this.refresh()
+
+    // The first refresh creates the site and Ark textures. Later bakes replace
+    // their pixels, not their bounds. Phaser Layers don't cull these quads.
+    fixedArt.push(...this.expeditionBaked)
+    if (this.arkBaked) fixedArt.push(this.arkBaked)
+    const cullArt = createSceneryCuller(fixedArt, 2)
+    const worldBounds = { left: 0, top: 0, right: WIDTH * TILE, bottom: HEIGHT * TILE }
+    // worldView is current only after Scene.update. Shake translates the
+    // camera matrix outside those bounds; keep all backdrops for its duration.
+    const beforeDraw = () => {
+      if (this.room) return
+      cull(camera.worldView)
+      cullArt(camera.shakeEffect.isRunning ? worldBounds : camera.worldView)
+    }
+    camera.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
+    // The camera event is too late to hide a whole layer: Phaser already
+    // selected its visible children. Decide before that list is built.
+    if (!this.started) this.events.on(Phaser.Scenes.Events.PRE_RENDER, this.syncTitleCover, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PRE_RENDER, this.syncTitleCover, this)
       camera.off(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
       this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
     })
-    this.rebindInput()
-    this.refresh()
+  }
+
+  private syncTitleCover() {
+    const visible = !this.ui.coversWorld
+    if (this.exterior.visible !== visible) this.exterior.setVisible(visible)
+    // Don't defer the layer's pending depth sort to the first playable frame.
+    if (!visible) this.exterior.depthSort()
   }
 
   rebindInput() {
@@ -467,13 +522,25 @@ export class ColonyScene extends Phaser.Scene {
     }
     this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
     this.keys.action.on('down', () => this.perform())
-    this.keys.food.on('down', () => this.eat())
-    this.keys.meal.on('down', () => this.shareMeal())
+    const bindPack = (action: 'food' | 'meal', use: () => void) => {
+      this.keys[action].on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+        // Phaser dispatches the binding before the HUD sees the same confirm.
+        if (this.ui.ownsConfirm(event)) return
+        this.ui.cancelPointer(action)
+        use()
+      })
+    }
+    bindPack('food', () => this.eat())
+    bindPack('meal', () => this.shareMeal())
+  }
+
+  packKeyDown(key: 'food' | 'meal') {
+    return this.keys[key].isDown
   }
 
   private createPixelEffects() {
-    this.animatedFx = {}
     for (const effect of PIXEL_EFFECTS) {
+      if (this.animatedFx[effect.id]) continue
       const key = `fx-${effect.id}`
       // The first offline reload can have the shell but no runtime-cached
       // atlases. Phaser cannot play an animation without a first frame.
@@ -483,10 +550,12 @@ export class ColonyScene extends Phaser.Scene {
         if (frames.length !== effect.frames) continue
         this.anims.create({ key, frames, frameRate: 12, repeat: -1 })
       }
-      this.animatedFx[effect.id] = this.add.sprite(0, 0, key)
+      const sprite = this.add.sprite(0, 0, key)
         .setOrigin(.5, effect.pivotY)
         .setScale(.2)
         .play(key)
+      this.animatedFx[effect.id] = sprite
+      this.exterior.add(sprite)
     }
 
     const camp = world(CAMP)
@@ -529,21 +598,34 @@ export class ColonyScene extends Phaser.Scene {
       const zoom = snapped >= 1 ? snapped : fit
       camera.removeBounds().setZoom(zoom).setBackgroundColor(0x211a29)
       camera.centerOn(ROOM_SIZE.width / 2, ROOM_SIZE.height / 2 + (height / 2 - 72 * scale - availableHeight / 2) / zoom)
-      return
+      this.introUntil = 0
+    } else {
+      camera.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE).setBackgroundColor(0x483c4b)
+      // Game units are device pixels: an integer zoom maps every art texel to a whole
+      // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
+      camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
+      camera.centerOn(this.s.x, this.s.y)
+      if (!this.photoMode) this.lighting.resize(camera)
+      if (this.introUntil) this.introZoom = camera.zoom
     }
-    camera.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE).setBackgroundColor(0x483c4b)
-    // Game units are device pixels: an integer zoom maps every art texel to a whole
-    // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
-    camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
-    camera.centerOn(this.s.x, this.s.y)
-    this.lighting.resize(camera)
+    // A rotation or adaptive resolution change replaces the underlying view.
+    // Reapply relative photo controls, not the old viewport's absolute zoom.
+    if (this.photoMode) this.anchorPhotoFrame()
+  }
+
+  private finishIntroZoom() {
+    if (!this.introUntil) return
+    this.cameras.main.setZoom(this.introZoom)
+    this.introUntil = 0
   }
 
   startPlay(s: State, cinematic = false) {
     this.ui.cancelPointer()
     this.cancelRoomFade?.()
+    this.finishIntroZoom()
     this.transitioning = false
     this.s = s
+    this.events.off(Phaser.Scenes.Events.PRE_RENDER, this.syncTitleCover, this)
     this.started = true
     this.activePlay = true
     this.lastXp = s.xp
@@ -551,9 +633,9 @@ export class ColonyScene extends Phaser.Scene {
     this.input.keyboard!.resetKeys()
     this.direction = 'down'
     this.player.setTexture('warden-down-0')
+    this.exterior.setVisible(true)
     if (this.room) {
       this.clearRoom()
-      this.exterior.setVisible(true)
       this.resizeCamera()
     } else this.cameras.main.centerOn(s.x, s.y)
     if (cinematic && !this.room && !this.motionReduced()) {
@@ -688,15 +770,13 @@ export class ColonyScene extends Phaser.Scene {
     if (open) {
       this.photoZoom = 1
       this.photoPan = { x: 0, y: 0 }
-      this.photoCamera = {
-        zoom: camera.zoom,
-        centerX: camera.midPoint.x,
-        centerY: camera.midPoint.y,
-      }
+      this.finishIntroZoom()
+      this.anchorPhotoFrame()
     } else if (this.photoCamera) {
       camera.setZoom(this.photoCamera.zoom)
       camera.centerOn(this.photoCamera.centerX, this.photoCamera.centerY)
       this.photoCamera = undefined
+      this.photoViewPending = !this.room
     }
     this.target = undefined
     this.moving = false
@@ -716,14 +796,22 @@ export class ColonyScene extends Phaser.Scene {
     this.applyPhotoFrame()
   }
 
+  private anchorPhotoFrame() {
+    const { zoom, midPoint } = this.cameras.main
+    this.photoCamera = { zoom, centerX: midPoint.x, centerY: midPoint.y }
+    this.applyPhotoFrame()
+  }
+
   private applyPhotoFrame() {
     const camera = this.cameras.main
     const base = this.photoCamera
     camera.setZoom((base?.zoom ?? camera.zoom) * this.photoZoom)
     if (base) camera.centerOn(base.centerX + this.photoPan.x, base.centerY + this.photoPan.y)
+    this.photoViewPending = !this.room
   }
 
   private refresh() {
+    this.dynamicLightMinute = -1
     this.syncPlayerPosition()
     this.syncPixelEffects()
     this.objects.sync(this.s)
@@ -859,7 +947,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private bakeExpeditionArt() {
-    const key = Object.values(this.s.sites).join(',')
+    // Keep an empty slot for unseen sites: two saves can have the same statuses at different IDs.
+    const key = siteIds.map(id => this.s.sites[id] ?? '').join(',')
     if (this.expeditionBaked.length && this.expeditionBakeKey === key) return
     this.expeditionBakeKey = key
     if (!this.expeditionBaked.length) {
@@ -969,8 +1058,12 @@ export class ColonyScene extends Phaser.Scene {
         Number(this.keys[low].isDown || this.keys[high].isDown)
       const keyX = held('right', 'arrowRight') - held('left', 'arrowLeft')
       const keyY = held('down', 'arrowDown') - held('up', 'arrowUp')
-      const x = keyX || keyY ? keyX : this.ui.walkDirection.x
-      const y = keyX || keyY ? keyY : this.ui.walkDirection.y
+      const drag = this.ui.walkDirection
+      // End an active drag on keyboard takeover. Releasing the key must not
+      // restart old movement, and a pending button isn't a drag.
+      if ((keyX || keyY) && (drag.x || drag.y)) this.ui.cancelPointer()
+      const x = keyX || keyY ? keyX : drag.x
+      const y = keyX || keyY ? keyY : drag.y
       let moving = false
       if (!inputBlocked && (x || y)) {
         this.direction = x ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'
@@ -986,6 +1079,7 @@ export class ColonyScene extends Phaser.Scene {
           this.syncPlayerPosition()
           const text = !this.room && discover(this.s)
           if (text) {
+            this.dynamicLightMinute = -1
             this.ui.message(text, 'New region')
             this.feedback('discover')
           }
@@ -1008,9 +1102,9 @@ export class ColonyScene extends Phaser.Scene {
       if (!this.room && time < this.introUntil) {
         const left = (this.introUntil - time) / 1500
         camera.setZoom(this.introZoom * (1 + .45 * left * left))
-      } else if (!this.room && this.introUntil && time < this.introUntil + 200) {
-        camera.setZoom(this.introZoom)
-        this.introUntil = 0
+      } else if (!this.room && this.introUntil) {
+        // A paused or suspended game can skip the final animation frames.
+        this.finishIntroZoom()
       }
       this.trackProgress()
       const plot = this.s.plot
@@ -1038,6 +1132,14 @@ export class ColonyScene extends Phaser.Scene {
       const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
       this.room.art.update(time, station, this.motionReduced())
     } else {
+      // Phaser normally updates worldView after update(). Resolve the final
+      // bounds and zoom once per photo change so the first mask already fits.
+      if (this.photoViewPending) {
+        this.photoViewPending = false
+        const camera = this.cameras.main
+        camera.preRender()
+        this.lighting.resize(camera)
+      }
       this.effects(time)
       this.updateCapsule(time)
     }
@@ -1095,13 +1197,19 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private dynamicLights(time: number) {
-    const variantKey = decorationOrderKey(this.s)
+    // Weather and lock windows change on whole game minutes. Actions,
+    // restores and discoveries invalidate this check even inside the minute.
+    const minute = this.s.day * 1440 + Math.floor(this.s.time)
     const decorationWeather = weatherAt('flats', this.s.day, this.s.time).kind
-    const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather, expeditionSignalKey(this.s)].join('|')
-    if (key !== this.dynamicLightKey) {
-      this.dynamicLightKey = key
-      this.dynamicLightCache = []
-      this.relayPulseLight = undefined
+    if (minute !== this.dynamicLightMinute) {
+      const variantKey = decorationOrderKey(this.s)
+      const key = [this.s.story, this.s.plot, this.s.wrecks.join(','), this.s.structures.join(','), this.s.decorations.join(','), variantKey, decorationWeather, expeditionSignalKey(this.s)].join('|')
+      if (key !== this.dynamicLightKey) {
+        this.dynamicLightKey = key
+        this.dynamicLightCache = []
+        this.relayPulseLight = undefined
+      }
+      this.dynamicLightMinute = minute
     }
     const lights = this.dynamicLightCache
     if (lights.length) {

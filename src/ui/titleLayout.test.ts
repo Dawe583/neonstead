@@ -86,12 +86,18 @@ describe('title keyboard cues and compact action labels', () => {
     return { ctx: ctx as unknown as CanvasRenderingContext2D, rows }
   }
 
-  it('keeps the active key visible without advertising a remapped menu key', () => {
+  it('shows Tab navigation only when the title has a choice', () => {
+    for (const count of [1, 2, 3]) {
+      const { ctx, rows } = recorder()
+      paintMasthead(ctx, titleLayout(1280, 720, count, 1), 'NEW EXPEDITION', 'pixel')
+      expect(rows.some(row => row.text.includes('Tab'))).toBe(count > 1)
+    }
+  })
+
+  it('keeps the activation key visible without advertising a remapped menu key', () => {
     const layout = titleLayout(1280, 720, 2, 1)
     for (const menu of ['ESCAPE', 'ENTER', 'TAB', 'SPACE']) {
       const { ctx, rows } = recorder()
-      paintMasthead(ctx, layout, 'NEW EXPEDITION', 'pixel', menu)
-      expect(rows.some(row => row.text.includes('Tab'))).toBe(menu !== 'TAB')
       const box = layout.actions[1]
       const key = menu === 'ENTER' ? 'Space' : 'Enter'
       for (const focused of [false, true]) {

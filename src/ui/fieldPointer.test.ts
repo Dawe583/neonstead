@@ -50,6 +50,17 @@ describe('field input', () => {
     expect(field.origin).toBeUndefined()
   })
 
+  it('preserves a held pack slot when the preceding slot empties, but rejects another item or a miss', () => {
+    const field = new FieldPointer()
+    field.down(1, 100, 100, 10, 'meal', false)
+    expect(field.up(1, 9, 'meal')).toBe(true)
+    expect(field.up(1, 9, 'meal')).toBe(false)
+    field.down(1, 100, 100, 9, 'food', false)
+    expect(field.up(1, 9, 'meal')).toBe(false)
+    field.down(1, 100, 100, 10, 'meal', false)
+    expect(field.up(1, -1)).toBe(false)
+  })
+
   it('rejects a swapped action at the same index and activates only once on a matching release', () => {
     const field = new FieldPointer()
     field.down(1, 100, 100, 2, 'loot:1', false)

@@ -1,0 +1,97 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import Phaser from 'phaser'
+import { GameAudio } from '../systems/audio'
+import { HudScene } from './HudScene'
+
+vi.mock('phaser', () => ({ default: { Scene: class {}, CANVAS: 1, WEBGL: 2 } }))
+afterEach(() => { vi.unstubAllGlobals() })
+
+function surface(renderer: number) {
+  vi.stubGlobal('window', { innerWidth: 640, matchMedia: () => ({ matches: true }) })
+  const ui = new HudScene(null, new GameAudio())
+  const image = {
+    setOrigin: vi.fn().mockReturnThis(), setSizeToFrame: vi.fn().mockReturnThis(), setScale: vi.fn().mockReturnThis(),
+  }
+  const mesh = {
+    hideCCW: true, setVisible: vi.fn(), clear: vi.fn(), setOrtho: vi.fn(), setPosition: vi.fn(),
+    setSize(w: number, h: number) { Object.assign(this, { width: w, height: h }) },
+    addVertices: vi.fn(),
+  }
+  const add = { image: vi.fn(() => image), mesh: vi.fn(() => mesh) }
+  const texture = { setSize(w: number, h: number) { Object.assign(this, { width: w, height: h }) } }
+  Object.assign(ui, { game: { renderer: { type: renderer } }, texture, add, scale: {}, paint() {} })
+  ui['addOverlay'](ui['texture']!)
+  function resize(width: number, height: number, cssWidth: number) {
+    Object.assign(window, { innerWidth: cssWidth })
+    Object.assign(ui.scale, { gameSize: { width, height } })
+    ui['resize']()
+    ui['updateCellVisibility']()
+    return ui['layout'].scale
+  }
+  return { ui, image, mesh, add, texture, resize }
+}
+
+it('draws a single top-left Canvas HUD at the same scale as its controls after quality changes and rotation', () => {
+  const { ui, image, add, texture, resize } = surface(Phaser.CANVAS)
+  expect(add.mesh).not.toHaveBeenCalled()
+  expect(add.image).toHaveBeenCalledWith(0, 0, texture)
+  expect(image.setOrigin).toHaveBeenCalledWith(0)
+  for (const [w, h, css] of [[640, 400, 640], [800, 500, 640], [500, 800, 400], [400, 640, 400]]) {
+    const scale = resize(w, h, css)
+    expect(image.setScale).toHaveBeenLastCalledWith(scale)
+    expect(ui['cells']).toHaveLength(0)
+  }
+  expect(image.setSizeToFrame).toHaveBeenCalledTimes(4)
+  expect(add.image).toHaveBeenCalledTimes(1)
+})
+
+it('retains the WebGL title quad and does not add a duplicate image', () => {
+  const { mesh, add, resize } = surface(Phaser.WEBGL)
+  resize(640, 400, 640)
+  expect(add.image).not.toHaveBeenCalled()
+  expect(mesh.hideCCW).toBe(false)
+  expect(mesh.addVertices).toHaveBeenCalledTimes(1)
+  expect(mesh.setVisible).toHaveBeenLastCalledWith(true)
+})
+
+it('only skips behind an opaque Fast Canvas title on even, fully covered backing pixels', () => {
+  const quality = (value: string) => vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ quality: value }) })
+  quality('fast')
+  const { ui, image, resize } = surface(Phaser.CANVAS)
+  const canvas = { width: 800, height: 500 }
+  Object.assign(ui.game, { canvas })
+  Object.assign(image, { visible: true, alpha: 1, displayWidth: 800, displayHeight: 500 })
+  resize(800, 500, 640)
+  expect(ui.coversWorld).toBe(false)
+  Object.assign(ui, { state: {} })
+  expect(ui.coversWorld).toBe(true)
+  Object.assign(ui, { overlay: 'confirm' })
+  expect(ui.coversWorld).toBe(true)
+  Object.assign(ui, { overlay: 'pause' })
+  expect(ui.coversWorld).toBe(false)
+  Object.assign(ui, { overlay: 'title' })
+  for (const [width, height] of [[799, 500], [800, 499], [799, 499], [0, 0]]) {
+    Object.assign(canvas, { width, height })
+    resize(width, height, 640)
+    expect(ui.coversWorld).toBe(false)
+  }
+  Object.assign(canvas, { width: 500, height: 800 })
+  expect(ui.coversWorld).toBe(false) // rotation: the HUD does not yet match the backing store
+  resize(500, 800, 400)
+  expect(ui.coversWorld).toBe(false) // stale or undersized image
+  Object.assign(image, { displayWidth: 500, displayHeight: 800 })
+  expect(ui.coversWorld).toBe(true)
+  Object.assign(image, { alpha: .9 })
+  expect(ui.coversWorld).toBe(false)
+  Object.assign(image, { alpha: 1, visible: false })
+  expect(ui.coversWorld).toBe(false)
+  Object.assign(image, { visible: true })
+  for (const preset of ['auto', 'sharp']) {
+    quality(preset)
+    expect(ui.coversWorld).toBe(false)
+  }
+  quality('fast')
+  const webgl = surface(Phaser.WEBGL).ui
+  Object.assign(webgl, { state: {} })
+  expect(webgl.coversWorld).toBe(false)
+})

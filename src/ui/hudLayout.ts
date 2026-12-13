@@ -21,13 +21,23 @@ export function hudLayout(width: number, height: number, dpr = 1, interfaceScale
   const scale = Math.min(fit, target) * interfaceScale / 100
   const w = Math.ceil(width / scale)
   const h = Math.ceil(height / scale)
+  const mission = { x: 20, y: 78, w: 232, h: 284 }
+  const map = { x: w - 252, y: 78, w: 232, h: 252 }
+  // At 120% the pack can cover both training buttons. Give it its own
+  // row when there's room for a radio message below the player (104 CSS
+  // pixels including header and padding); otherwise fit it between the rails.
+  const gap = 12
+  const lane = map.x - mission.x - mission.w - 2 * gap
+  const packY = h - 112
+  const crewHeight = 214
+  const separate = lane < 492 && packY - 2 * gap - crewHeight - h / 2 >= 104 * dpr / scale
+  const bottom = separate ? packY - gap : h - 20
+  const packWidth = separate ? 492 : Math.min(492, lane)
   return {
-    scale, w, h,
-    mission: { x: 20, y: 78, w: 232, h: 284 },
-    vitals: { x: 20, y: h - 174, w: 232, h: 154 },
-    crew: { x: w - 252, y: h - 234, w: 232, h: 214 },
-    map: { x: w - 252, y: 78, w: 232, h: 252 },
-    pack: { x: w / 2 - 246, y: h - 112, w: 492, h: 92 },
+    scale, w, h, mission, map,
+    vitals: { x: mission.x, y: bottom - 154, w: mission.w, h: 154 },
+    crew: { x: map.x, y: bottom - crewHeight, w: map.w, h: crewHeight },
+    pack: { x: (w - packWidth) / 2, y: packY, w: packWidth, h: 92 },
     objectiveArea: { x: 270, y: 82, w: w - 540, h: h - 382 },
   }
 }

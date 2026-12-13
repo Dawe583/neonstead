@@ -1,8 +1,14 @@
 import { defaultBindings, parseBindings } from './input'
 import type { InputBindings } from './input'
 import type { Language } from './i18n'
+import type { HintId } from './hints'
 
 const SETTINGS_KEY = 'neonstead.settings.v1'
+
+// Check every Field Guide ID at compile time without pulling game state into settings.
+const knownHints: Record<HintId, true> = {
+  move: true, interact: true, quickUse: true, menu: true, fastTravel: true, decorate: true,
+}
 
 export type MotionSetting = 'auto' | 'on' | 'off'
 export type QualitySetting = 'auto' | 'sharp' | 'fast'
@@ -43,7 +49,9 @@ function parseSettings(raw: string | null | undefined): Settings {
       quality: ['auto', 'sharp', 'fast'].includes(data.quality) ? data.quality : defaults.quality,
       language: defaults.language,
       bindings: parseBindings(data.bindings),
-      dismissedHints: Array.isArray(data.dismissedHints) ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && ['move', 'interact', 'quickUse', 'menu'].includes(id)) : [],
+      dismissedHints: Array.isArray(data.dismissedHints)
+        ? data.dismissedHints.filter((id: unknown) => typeof id === 'string' && Object.hasOwn(knownHints, id))
+        : [],
     }
   } catch {
     return { ...defaults }
