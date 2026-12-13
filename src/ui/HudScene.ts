@@ -1501,7 +1501,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     } else if (overlay === 'saves') {
       this.savesModal(s, x, y, wide, focusKey)
     } else if (overlay === 'journal') {
-      this.journalModal(s, x, y, wide)
+      this.journalModal(s, x, y, wide, focusKey)
     } else {
       label(overlay === 'skills' ? 'EXPEDITION TRAINING' : 'EMBER FLATS · ARCHITECTURE')
       title(overlay === 'skills' ? 'Crew skills' : 'Colony plans')
@@ -1517,7 +1517,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     else this.scale.startFullscreen()
   }
 
-  private journalModal(s: State, x: number, y: number, wide: number) {
+  private journalModal(s: State, x: number, y: number, wide: number, focusKey?: string) {
     this.fitText(this.t('journal.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     this.text(this.t('journal.title'), x + 26, y + 52, 31, ink, 800)
     this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
@@ -1564,17 +1564,25 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       shown.forEach((row, rowIndex) => this.text(row, card.x + 15, card.y + 45 + rowIndex * 15, 13, rowIndex === 0 ? ink : muted, rowIndex === 0 ? 650 : 500))
     })
 
+    // Disabled controls do not occupy a Tab stop. Preserve the active direction
+    // before painting its focus ring, falling back to the sole button at either end.
+    const previous = this.journalPage > 0
+    const next = this.journalPage < lastPage
+    if (focusKey === 'journal:previous' || focusKey === 'journal:next') {
+      const second = previous && next && focusKey === 'journal:next'
+      this.focus = this.controls.length + (second ? 1 : 0)
+    }
     const navY = y + 392
     this.button({ x: x + 26, y: navY, w: 184, h: 30 }, this.t('journal.previous'), () => {
       this.journalPage--
       this.paint()
-    }, this.journalPage === 0)
+    }, !previous, false, 'journal:previous')
     this.fitText(this.t('journal.page', { from: start + 1, to: start + visible.length, total: entries.length }),
       x + wide / 2, navY + 8, 160, 7, muted, 400, 'center', pixelFont)
     this.button({ x: x + wide - 210, y: navY, w: 184, h: 30 }, this.t('journal.next'), () => {
       this.journalPage++
       this.paint()
-    }, this.journalPage >= lastPage)
+    }, !next, false, 'journal:next')
   }
 
   private settingsModal(x: number, y: number, wide: number) {
