@@ -2750,8 +2750,22 @@ function readStored(key: string) {
 
 function writeStored(key: string, serialized: string) {
   const previous = localStorage.getItem(key)
-  if (previous && decodeSave(previous)) localStorage.setItem(backupKey(key), previous)
-  localStorage.setItem(key, serialized)
+  if (!previous || !decodeSave(previous)) return localStorage.setItem(key, serialized)
+
+  const backup = backupKey(key)
+  const older = localStorage.getItem(backup)
+  localStorage.setItem(backup, previous)
+  try {
+    localStorage.setItem(key, serialized)
+  } catch (error) {
+    // A rejected primary write must not consume the player's recovery point.
+    // Undo only our rotation, not another tab's newer backup.
+    if (localStorage.getItem(key) === previous && localStorage.getItem(backup) === previous) {
+      if (older === null) localStorage.removeItem(backup)
+      else localStorage.setItem(backup, older)
+    }
+    throw error
+  }
 }
 
 export function load(): State | null {
