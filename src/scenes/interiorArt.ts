@@ -311,6 +311,15 @@ function lightPool(r: Ink, x: number, y: number, tint: number, width: number, he
   }
 }
 
+// Only these rooms have a light pool above the player. A transparent
+// room-sized Image still submits a full quad on every frame.
+const roomGlows: Partial<Record<InteriorId, (r: Ink) => void>> = {
+  refinery: r => lightPool(r, 61, 78, 0xff9c62, 53, 30),
+  habitat: r => lightPool(r, 186, 69, 0xffae72, 30, 25),
+  greenhouse: r => lightPool(r, 195, 70, 0xc3f1a0, 45, 26),
+  lantern: r => lightPool(r, 126, 65, 0xfac184, 40, 32),
+}
+
 export class InteriorArt {
   private objects: Phaser.GameObjects.Image[] = []
   private plot?: Phaser.GameObjects.Image
@@ -337,13 +346,11 @@ export class InteriorArt {
       if (prop.kind === 'plot') this.plot = image
       this.objects.push(image)
     }
-    const glows = paint(scene, `room-glows-${id}`, width, height, 0, 0, r => {
-      if (id === 'refinery') lightPool(r, 61, 78, 0xff9c62, 53, 30)
-      if (id === 'habitat') lightPool(r, 186, 69, 0xffae72, 30, 25)
-      if (id === 'greenhouse') lightPool(r, 195, 70, 0xc3f1a0, 45, 26)
-      if (id === 'lantern') lightPool(r, 126, 65, 0xfac184, 40, 32)
-    }, { outline: false })
-    this.objects.push(scene.add.image(0, 0, glows).setOrigin(0).setDepth(500))
+    const glow = roomGlows[id]
+    if (glow) {
+      const key = paint(scene, `room-glows-${id}`, width, height, 0, 0, glow, { outline: false })
+      this.objects.push(scene.add.image(0, 0, key).setOrigin(0).setDepth(500))
+    }
     this.shimmer = scene.add.graphics().setDepth(501)
   }
 

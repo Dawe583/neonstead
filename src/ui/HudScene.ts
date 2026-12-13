@@ -21,7 +21,7 @@ import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
 import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
-import { PORTABLE_SAVE_MAX_BYTES, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
+import { PORTABLE_SAVE_MAX_BYTES, checkAutosave, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { FieldPrompt } from '../systems/fieldAction'
 import type { State } from '../systems/state'
 import { FieldPointer } from './fieldPointer'
@@ -97,6 +97,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private prompt?: FieldPrompt
   private overlay?: Overlay = 'title'
   private fieldMessage?: FieldMessage
+  private titleNotice?: TranslationKey
   private archiveNotice?: string
   private revealStart = 0
   private revealCount = 0
@@ -620,8 +621,17 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private begin(resume: boolean) {
+    // startPlay immediately autosaves. Never overwrite another tab's newer
+    // expedition with a stale title preview or replacement confirmation.
+    const save = checkAutosave(this.saved)
+    if (!save || (resume ? !save.current : save.changed)) {
+      this.cancelPointer()
+      if (save) this.saved = save.current
+      this.titleNotice = save ? 'title.saveChanged' : 'title.saveBlocked'
+      return this.show('title')
+    }
     this.show()
-    this.colony.startPlay(resume && this.saved ? this.saved : newState(), !resume)
+    this.colony.startPlay(resume && save.current ? save.current : newState(), !resume)
     this.message(resume ? 'Expedition restored.' : FIRST_JOURNAL, 'Warden’s journal')
     void this.audio.unlock().then(() => this.audio.play('start'))
   }
@@ -1434,7 +1444,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(this.t('title.hearSignal'), this.ctx.measureText(first).width + 8, 128, 25, mint, 750)
       this.wrap(this.t('title.intro'), 0, 171, 445, 17, '#e4dbe2', 23)
     }
-    this.fitText(this.t(confirm ? 'confirm.escape' : this.touch ? 'touch.controls' : 'title.controls'), 0, menu.h / scale - 24, 473, 14, muted, 500)
+    const tip = confirm ? 'confirm.escape' : this.titleNotice ?? (this.touch ? 'touch.controls' : 'title.controls')
+    this.fitText(this.t(tip), 0, menu.h / scale - 24, 473, 14, muted, 500)
     this.ctx.restore()
     buttons.forEach(([key, run], index) => {
       const box = actions[index]

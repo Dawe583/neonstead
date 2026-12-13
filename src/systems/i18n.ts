@@ -12,6 +12,8 @@ const en = {
   'title.quit': 'Quit to desktop',
   'title.progress': 'DAY {day}  /  CHAPTER {chapter}',
   'title.party': 'Crew {count}/{total}     ·     Caches recovered {sites}/{all}',
+  'title.saveChanged': 'Your save changed. Choose an expedition again.',
+  'title.saveBlocked': 'Cannot read your save. Check storage access and retry.',
   'title.controls': 'WASD / arrows · walk      E · interact      Esc · menu      M · music',
   'confirm.kicker': 'NEW EXPEDITION',
   'confirm.escape': 'Esc · Back to the title screen',

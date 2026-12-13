@@ -2794,6 +2794,17 @@ export function load(): State | null {
   }
 }
 
+// Unlike the initial preview, a title action must distinguish an empty
+// autosave from a failed read. Compare decoded progress after migration.
+export function checkAutosave(shown: State | null) {
+  try {
+    const current = readStored(SAVE_KEY)?.state ?? null
+    return { current, changed: !sameProgress(shown, current) }
+  } catch {
+    return null
+  }
+}
+
 export type SlotInfo = {
   slot: number
   day: number
