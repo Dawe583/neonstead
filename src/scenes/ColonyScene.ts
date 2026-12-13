@@ -31,6 +31,7 @@ import { ObjectLayer, RELAY_ART_KEY, drawScenery } from './art'
 import type { Light } from './art'
 import signalRelayArt from './assets/signal-relay.png?no-inline'
 import { atlasScenery } from './atlas'
+import { createSceneryCuller } from './sceneryVisibility'
 import { drawArk, drawExpedition, drawFieldRecords } from './expeditionArt'
 import { SHORELINE_CELL, drawGround, isWaterPixel, shorelineCells } from './ground'
 import { InteriorArt } from './interiorArt'
@@ -43,7 +44,6 @@ import { badgeKinds, drawBearingDial, drawObjectiveBadge, objectivePose } from '
 
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
-const CULL = 128
 const LIGHT_CELL = 256
 function decorationOrderKey(s: State) {
   return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
@@ -63,6 +63,18 @@ function compact<T>(items: T[], keep: (item: T) => boolean) {
     if (keep(item)) items[write++] = item
   }
   items.length = write
+}
+
+// Phaser queues a sort of the entire layer even when setDepth writes the
+// existing value. Preserve exact depth (including fractional rail positions)
+// and only invalidate draw order on a real change.
+function syncDepth(item: Phaser.GameObjects.Components.Depth, depth: number) {
+  if (item.depth !== depth) item.setDepth(depth)
+}
+
+function placeActor(image: Phaser.GameObjects.Image, x: number, y: number) {
+  image.setPosition(x, y)
+  syncDepth(image, y)
 }
 
 type GameKey = InputAction | 'arrowUp' | 'arrowLeft' | 'arrowDown' | 'arrowRight'
@@ -162,10 +174,6 @@ export class ColonyScene extends Phaser.Scene {
   private objectiveBadge!: Phaser.GameObjects.Image
   private readonly crewLight: Light = { x: 0, y: 0, radius: 36, color: 0xffc28c, intensity: .82 }
   private lighting!: Lighting
-  private cells = new Map<number, Phaser.GameObjects.Image[]>()
-  private cullBounds = new WeakMap<Phaser.GameObjects.Image, { left: number; right: number; top: number; bottom: number }>()
-  private shown: Phaser.GameObjects.Image[][] = []
-  private cullView = ''
   private lastEffectsTime = 0
   private actorTextureKeys = new WeakMap<Phaser.GameObjects.Image, string>()
   private sceneLights: Light[] = []
@@ -223,21 +231,12 @@ export class ColonyScene extends Phaser.Scene {
     for (const part of drawGround(this)) this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10)
     const scenery = drawScenery(this, this.sceneLights)
     atlasScenery(this, scenery)
-    for (const image of scenery) {
-      const key = Math.floor(image.x / CULL) + Math.floor(image.y / CULL) * 64
-      const cell = this.cells.get(key)
-      if (cell) cell.push(image)
-      else this.cells.set(key, [image])
-      const width = image.width * image.scaleX
-      const height = image.height * image.scaleY
-      this.cullBounds.set(image, {
-        left: image.x - width * image.originX,
-        right: image.x + width * (1 - image.originX),
-        top: image.y - height * image.originY,
-        bottom: image.y + height * (1 - image.originY),
-      })
-      image.setVisible(false)
-    }
+    const cull = createSceneryCuller(scenery)
+    const camera = this.cameras.main
+    // The camera computes worldView after Scene.update. Use the same frame's
+    // bounds, just before Phaser draws the exterior layer and its children.
+    const beforeDraw = () => { if (!this.room) cull(camera.worldView) }
+    camera.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
     for (const light of this.sceneLights) {
       const x0 = Math.floor((light.x - light.radius) / LIGHT_CELL)
       const x1 = Math.floor((light.x + light.radius) / LIGHT_CELL)
@@ -452,7 +451,10 @@ export class ColonyScene extends Phaser.Scene {
     this.cameras.main.setRoundPixels(true)
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this))
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      camera.off(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
+    })
     this.rebindInput()
     this.refresh()
   }
@@ -508,7 +510,7 @@ export class ColonyScene extends Phaser.Scene {
     this.animatedFx['plasma-ball']
       ?.setPosition(observatory.x - 2, observatory.y - 12)
       .setVisible(Boolean(structureTier(this.s, 'observatory')))
-    for (const sprite of Object.values(this.animatedFx)) sprite.setDepth(sprite.y + 2)
+    for (const sprite of Object.values(this.animatedFx)) syncDepth(sprite, sprite.y + 2)
   }
 
   private resizeCamera() {
@@ -835,7 +837,7 @@ export class ColonyScene extends Phaser.Scene {
   private syncPlayerPosition() {
     const { x, y } = this.room?.point ?? this.s
     const player = this.room?.player ?? this.player
-    player.setPosition(Math.round(x), Math.round(y) + 4).setDepth(Math.round(y) + 4)
+    placeActor(player, Math.round(x), Math.round(y) + 4)
   }
 
   private walk(dx: number, dy: number) {
@@ -1036,7 +1038,6 @@ export class ColonyScene extends Phaser.Scene {
       const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
       this.room.art.update(time, station, this.motionReduced())
     } else {
-      this.cull()
       this.effects(time)
       this.updateCapsule(time)
     }
@@ -1060,7 +1061,7 @@ export class ColonyScene extends Phaser.Scene {
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
-      if (walking) image.setPosition(point.x, point.y + 4).setDepth(point.y + 4)
+      if (walking) placeActor(image, point.x, point.y + 4)
       const dx = this.s.x - image.x
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
@@ -1079,7 +1080,7 @@ export class ColonyScene extends Phaser.Scene {
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
-      if (walking) image.setPosition(point.x, point.y + 4).setDepth(point.y + 4)
+      if (walking) placeActor(image, point.x, point.y + 4)
       const playerX = this.s.x - image.x
       const playerY = this.s.y + 4 - image.y
       const near = playerX * playerX + playerY * playerY < 60 * 60
@@ -1311,11 +1312,11 @@ export class ColonyScene extends Phaser.Scene {
     if (!visible) return
     this.capsule.setPosition(Math.round(pose.x), Math.round(pose.y - 2))
     this.capsule.setAngle(pose.angle)
-    this.capsule.setDepth(pose.y + 4)
+    syncDepth(this.capsule, pose.y + 4)
     const bob = pose.moving ? Math.sin(time / 90) * .6 : 0
     this.capsuleGlow.setPosition(Math.round(pose.x), Math.round(pose.y - 2 + bob))
     this.capsuleGlow.setAngle(pose.angle)
-    this.capsuleGlow.setDepth(9200)
+    syncDepth(this.capsuleGlow, 9200)
     this.capsuleGlow.setAlpha(pose.moving ? .5 : .3)
   }
 
@@ -1394,26 +1395,6 @@ export class ColonyScene extends Phaser.Scene {
         normal('skimmer', x - 2, y - 1)
         if (dark > .3) glow('pixel', x - dir * 3, y, .4 * dark, 0x9fdcff)
       }
-    }
-  }
-
-  private cull() {
-    const view = this.cameras.main.worldView
-    const x0 = Math.floor((view.left - 48) / CULL), x1 = Math.floor((view.right + 48) / CULL)
-    const y0 = Math.floor((view.top - 32) / CULL), y1 = Math.floor((view.bottom + 112) / CULL)
-    const id = `${x0},${x1},${y0},${y1}`
-    if (id === this.cullView) return
-    this.cullView = id
-    for (const cell of this.shown) for (const image of cell) image.setVisible(false)
-    this.shown = []
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const cell = this.cells.get(x + y * 64)
-      if (!cell) continue
-      for (const image of cell) {
-        const bounds = this.cullBounds.get(image)!
-        image.setVisible(bounds.right >= view.left && bounds.left <= view.right && bounds.bottom >= view.top && bounds.top <= view.bottom)
-      }
-      this.shown.push(cell)
     }
   }
 

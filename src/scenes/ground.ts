@@ -28,8 +28,10 @@ export const shorelineCells = new Map<number, Shore[]>()
 export let waterMask = new Uint8Array(0)
 
 function chamfer(mask: (i: number) => boolean) {
-  const d = new Uint16Array(W * H)
-  const big = 999
+  // The deepest colour saturates 73 pixels offshore (146 half-pixels).
+  // Capping at 255 still covers every sample and saves 40 MiB across both fields.
+  const d = new Uint8Array(W * H)
+  const big = 255
   for (let i = 0; i < W * H; i++) d[i] = mask(i) ? 0 : big
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x
@@ -122,6 +124,54 @@ function beachDetail(r: Ink, x: number, y: number, n: number) {
   else r(0x8a7c6d, x, y, 2, 1)
 }
 
+// All overlay strokes use integer world pixels. Let the individual canvases
+// clip a stroke that crosses a seam; never replay the entire world per canvas.
+export function chunkInk(inks: readonly Ink[], cols: number, rows: number, shift: number): Ink {
+  return (color, x, y, w, h, alpha) => {
+    const right = Math.min(cols - 1, (x + w - 1) >> shift)
+    const bottom = Math.min(rows - 1, (y + h - 1) >> shift)
+    for (let row = Math.max(0, y >> shift); row <= bottom; row++) {
+      for (let col = Math.max(0, x >> shift); col <= right; col++) {
+        inks[row * cols + col](color, x, y, w, h, alpha)
+      }
+    }
+  }
+}
+
+// Equivalent to valueNoise(px / size, py / size, seed) for integer pixels.
+// Fold the four lattice corners into interpolation coefficients once per row.
+// Keep Float64 precision and the original evaluation order for pixel parity.
+export function terrainNoise(size: number, seed: number) {
+  const cells = Math.ceil(W / size)
+  const coefficients = new Float64Array(cells * 4)
+  const offsets = new Uint16Array(W), weights = new Float64Array(W)
+  for (let x = 0; x < W; x++) {
+    const ix = Math.floor(x / size), fx = x / size - ix
+    offsets[x] = ix * 4
+    weights[x] = fx * fx * (3 - 2 * fx)
+  }
+  let row = -1
+  return (px: number, py: number) => {
+    const iy = Math.floor(py / size)
+    if (iy !== row) {
+      let a = hash(0, iy, seed), c = hash(0, iy + 1, seed)
+      for (let i = 0; i < cells; i++) {
+        const b = hash(i + 1, iy, seed), d = hash(i + 1, iy + 1, seed)
+        coefficients[i * 4] = a
+        coefficients[i * 4 + 1] = b - a
+        coefficients[i * 4 + 2] = c - a
+        coefficients[i * 4 + 3] = d - c - b + a
+        a = b
+        c = d
+      }
+      row = iy
+    }
+    const fy = py / size - iy, sy = fy * fy * (3 - 2 * fy)
+    const i = offsets[px], sx = weights[px]
+    return coefficients[i] + coefficients[i + 1] * sx + (coefficients[i + 2] + coefficients[i + 3] * sx) * sy
+  }
+}
+
 export function drawGround(scene: Phaser.Scene) {
   const tiles = new Array<string>(WIDTH * HEIGHT)
   const zones = new Array<Zone>(WIDTH * HEIGHT)
@@ -130,18 +180,36 @@ export function drawGround(scene: Phaser.Scene) {
     zones[y * WIDTH + x] = zoneAt(x, y)
   }
   const at = (x: number, y: number) => tiles[Math.max(0, Math.min(HEIGHT - 1, y)) * WIDTH + Math.max(0, Math.min(WIDTH - 1, x))]
+  // Road edges, markings and asphalt are fixed across a 16×16 tile.
+  // Resolve them once, instead of scanning the road network for each pixel.
+  const roadTile = (x: number, y: number) => {
+    const base = PALETTES[zones[y * WIDTH + x]].base
+    return {
+      base, lane: laneAt(x, y),
+      left: at(x - 1, y) !== 'road', right: at(x + 1, y) !== 'road',
+      up: at(x, y - 1) !== 'road', down: at(x, y + 1) !== 'road',
+      asphalt: [mix(base[0], 0x262230, .62), mix(base[1], 0x2a2636, .6), mix(base[2], 0x2c2838, .58)],
+    }
+  }
+  const roadTiles = new Array<ReturnType<typeof roadTile> | undefined>(WIDTH * HEIGHT)
+  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+    if (tiles[y * WIDTH + x] === 'road') roadTiles[y * WIDTH + x] = roadTile(x, y)
+  }
   const water = new Uint8Array(W * H)
+  const waterTop = Uint16Array.from({ length: W }, (_, px) => 512 + Math.floor(valueNoise(px / 18, 3, 5) * 10))
   for (let py = 0; py < H; py++) {
     for (let px = 0; px < W; px++) {
-      if (at(px >> 4, py >> 4) !== 'water') continue
-      const top = 512 + Math.floor(valueNoise(px / 18, 3, 5) * 10)
-      if (px / TILE > shoreEdge(px, py) && py >= top) water[py * W + px] = 1
+      if (tiles[(py >> 4) * WIDTH + (px >> 4)] !== 'water' || py < waterTop[px]) continue
+      if (px / TILE > shoreEdge(px, py)) water[py * W + px] = 1
     }
   }
   waterMask = water
   const toLand = chamfer(i => !water[i])
   const toWater = chamfer(i => water[i] === 1)
 
+  const broad = terrainNoise(38, 1), grain = terrainNoise(11, 2), speck = terrainNoise(3.5, 3)
+  const jitterX = terrainNoise(14, 7), jitterY = terrainNoise(14, 8)
+  const groundNoise = (x: number, y: number) => broad(x, y) * .58 + grain(x, y) * .3 + speck(x, y) * .12
   const CHUNK_SHIFT = 11
   const CHUNK_SIZE = 1 << CHUNK_SHIFT
   const cols = Math.ceil(W / CHUNK_SIZE)
@@ -164,7 +232,7 @@ export function drawGround(scene: Phaser.Scene) {
     const i = py * W + px
     const tx = px >> 4
     const ty = py >> 4
-    const t = at(tx, ty)
+    const road = roadTiles[ty * WIDTH + tx]
     const dither = bayer(px, py)
     let color: number
     if (water[i]) {
@@ -178,14 +246,32 @@ export function drawGround(scene: Phaser.Scene) {
         if (wave > .94 && hash(px >> 1, py, 15) > .25) color = mix(color, 0x9ad9d4, .45)
         else if (wave < -.97) color = mix(color, 0x18314f, .4)
       }
+    } else if (road) {
+      // Asphalt is opaque: no biome jitter, relief or sand survives underneath it.
+      const { base, asphalt, left, right, up, down, lane } = road
+      const n = groundNoise(px, py)
+      const lx = px & 15
+      const ly = py & 15
+      color = asphalt[Math.max(0, Math.min(2, Math.floor(n * 3.4 - .3 + dither - .5)))]
+      if (valueNoise(px / 5, py / 5, 17) > .86) color = mix(color, base[1], .5)
+      if ((up && ly === 0) || (left && lx === 0)) color = 0x9a8890
+      else if ((up && ly === 1) || (left && lx === 1)) color = 0x5a4c58
+      else if ((down && ly === 15) || (right && lx === 15)) color = 0x2a2232
+      else if ((down && ly === 14) || (right && lx === 14)) color = 0x8a7880
+      if ((up || down) && (ly === (up ? 0 : 15)) && px % 48 < 2) color = 0x7fe6d0
+      if ((left || right) && (lx === (left ? 0 : 15)) && py % 48 < 2) color = 0x7fe6d0
+      if (lane === 'h' && (ly === 7 || ly === 8) && px % 16 < 8) color = mix(color, 0xe5ad62, ly === 7 ? .85 : .55)
+      if (lane === 'v' && (lx === 7 || lx === 8) && py % 16 < 8) color = mix(color, 0xe5ad62, lx === 7 ? .85 : .55)
+      if (lane === 'cross' && (lx + ly) % 4 === 0 && lx > 2 && lx < 13 && ly > 2 && ly < 13) color = mix(color, 0xe5ad62, .35)
+      if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, base[2], .7)
     } else {
-      const jx = (valueNoise(px / 14, py / 14, 7) - .5) * 24
-      const jy = (valueNoise(px / 14, py / 14, 8) - .5) * 24
+      const jx = (jitterX(px, py) - .5) * 24
+      const jy = (jitterY(px, py) - .5) * 24
       const zx = Math.max(0, Math.min(WIDTH - 1, Math.floor((px + jx) / TILE)))
       const zy = Math.max(0, Math.min(HEIGHT - 1, Math.floor((py + jy) / TILE)))
-      const z = t === 'road' ? zones[ty * WIDTH + tx] : zones[zy * WIDTH + zx]
+      const z = zones[zy * WIDTH + zx]
+      const n = groundNoise(px, py)
       const p = PALETTES[z]
-      const n = valueNoise(px / 38, py / 38, 1) * .58 + valueNoise(px / 11, py / 11, 2) * .3 + valueNoise(px / 3.5, py / 3.5, 3) * .12
       const idx = Math.max(0, Math.min(4, Math.floor(n * 6.2 - .9 + dither - .5)))
       color = p.base[idx]
       if (z === 'dunes') {
@@ -207,28 +293,6 @@ export function drawGround(scene: Phaser.Scene) {
         color = shore < 5 ? mix(SAND[0], 0x5e6b72, .35) : SAND[3 - s]
         if (shore > 15 && dither > .5) color = mix(color, p.base[2], .5)
       }
-      if (t === 'road') {
-        const lx = px & 15
-        const ly = py & 15
-        const asphalt = [mix(p.base[0], 0x262230, .62), mix(p.base[1], 0x2a2636, .6), mix(p.base[2], 0x2c2838, .58)]
-        color = asphalt[Math.max(0, Math.min(2, Math.floor(n * 3.4 - .3 + dither - .5)))]
-        if (valueNoise(px / 5, py / 5, 17) > .86) color = mix(color, p.base[1], .5)
-        const left = at(tx - 1, ty) !== 'road'
-        const right = at(tx + 1, ty) !== 'road'
-        const up = at(tx, ty - 1) !== 'road'
-        const down = at(tx, ty + 1) !== 'road'
-        if ((up && ly === 0) || (left && lx === 0)) color = 0x9a8890
-        else if ((up && ly === 1) || (left && lx === 1)) color = 0x5a4c58
-        else if ((down && ly === 15) || (right && lx === 15)) color = 0x2a2232
-        else if ((down && ly === 14) || (right && lx === 14)) color = 0x8a7880
-        if ((up || down) && (ly === (up ? 0 : 15)) && px % 48 < 2) color = 0x7fe6d0
-        if ((left || right) && (lx === (left ? 0 : 15)) && py % 48 < 2) color = 0x7fe6d0
-        const lane = laneAt(tx, ty)
-        if (lane === 'h' && (ly === 7 || ly === 8) && px % 16 < 8) color = mix(color, 0xe5ad62, ly === 7 ? .85 : .55)
-        if (lane === 'v' && (lx === 7 || lx === 8) && py % 16 < 8) color = mix(color, 0xe5ad62, lx === 7 ? .85 : .55)
-        if (lane === 'cross' && (lx + ly) % 4 === 0 && lx > 2 && lx < 13 && ly > 2 && ly < 13) color = mix(color, 0xe5ad62, .35)
-        if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, p.base[2], .7)
-      }
     }
     const li = (ly * part.cw + lx) * 4
     part.d[li] = color >> 16 & 255
@@ -238,7 +302,7 @@ export function drawGround(scene: Phaser.Scene) {
   }
   for (const part of parts) part.ctx.putImageData(part.image, 0, 0)
 
-  const paintOverlays = (r: Ink) => {
+  const r = chunkInk(parts.map(part => canvasInk(part.ctx, -part.x0, -part.y0)), cols, rows, CHUNK_SHIFT)
   for (let ty = 0; ty < HEIGHT; ty++) for (let tx = 0; tx < WIDTH; tx++) {
     if (at(tx, ty) !== 'ground') continue
     const c = (ty * TILE + 8) * W + tx * TILE + 8
@@ -283,9 +347,6 @@ export function drawGround(scene: Phaser.Scene) {
       r(0xc8bce0, x + 9, y, 1, 16, .8)
     }
   }
-
-  }
-  for (const part of parts) paintOverlays(canvasInk(part.ctx, -part.x0, -part.y0))
 
   shorelineCells.clear()
   for (let py = 0; py < H; py += 3) for (let px = 0; px < W; px += 2) {
