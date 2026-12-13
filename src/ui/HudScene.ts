@@ -596,8 +596,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     } else if (event.code === 'KeyM' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       this.toggleMusic()
     } else if (key === 'Tab' && this.controls.length) {
-      // A stale Atlas release must not spend travel time after focus moves to Close or another route.
-      if (this.overlay === 'atlas') this.cancelPointer()
+      // Keyboard navigation takes over a held press: releasing it later
+      // must not spend travel time or skip another journal page.
+      if (this.overlay === 'atlas' || this.overlay === 'journal') this.cancelPointer()
       const size = this.controls.length
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
       this.paint()

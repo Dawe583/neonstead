@@ -69,3 +69,30 @@ it('leaves pointer focus unset and a single-page filter focused after paging', (
   press('Tab', true)
   expect(focused().box.x).toBeLessThan(filter.x)
 })
+
+it.each(['Enter', ' '])('turns only one page when %j takes over a held Next press', key => {
+  const { ui, press, focused } = journal()
+  // Four pages leave Next at the same Tab index on pages two and three.
+  ui['state']!.discovered.push('strand')
+  ui.refresh()
+  ui['controls'].at(-1)!.run()
+  const next = ui['controls'].length - 1
+  const pointer = ui['contact']
+  const hold = () => pointer.down(1, 0, 0, next, 'journal:next', false)
+  const release = () => {
+    const button = ui['controls'][next]
+    if (pointer.up(1, next, button.key)) button.run()
+  }
+  hold()
+  press('Tab', true)
+  press(key)
+  expect(ui['journalPage']).toBe(2)
+  release()
+  expect(ui['journalPage']).toBe(2)
+  expect(focused().key).toBe('journal:next')
+
+  hold()
+  press('q')
+  release()
+  expect(ui['journalPage']).toBe(3)
+})
