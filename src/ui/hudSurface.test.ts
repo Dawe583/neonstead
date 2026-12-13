@@ -2,10 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import Phaser from 'phaser'
 import { HEIGHT, WIDTH, isRoad, terrain, zoneAt } from '../data/world'
 import { GameAudio } from '../systems/audio'
+import { newState } from '../systems/state'
+import * as hudKeys from './hudKey'
 import { HudScene } from './HudScene'
 
 vi.mock('phaser', () => ({ default: { Scene: class {}, CANVAS: 1, WEBGL: 2 } }))
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 function surface(renderer: number) {
   vi.stubGlobal('window', { innerWidth: 640, matchMedia: () => ({ matches: true }) })
@@ -129,4 +131,52 @@ it('submits one span per uninterrupted map color without changing any 2×2 terra
   }
   expect(mismatches).toBe(0)
   expect([fills, styles]).toEqual([runs, runs])
+})
+
+it('keeps Photo controls live without rebuilding route keys or repainting on a world update', () => {
+  const { ui } = surface(Phaser.CANVAS)
+  const paint = vi.fn()
+  const clockText = { setVisible: vi.fn() }, playerMarker = { setVisible: vi.fn() }
+  Object.assign(ui, { overlay: undefined, colony: { photo: vi.fn() }, paint, clockText, playerMarker })
+  const before = newState()
+  before.time = 1169
+  ui.updateHud(before)
+  ui['togglePhoto'](true)
+  expect(paint).toHaveBeenCalledTimes(2)
+  const key = vi.spyOn(hudKeys, 'hudKey')
+  ui.updateHud({ ...before, time: 1171 }) // dusk
+  const next = { ...before, day: 2, time: 1 }
+  const prompt = { key: 'exit:habitat', label: 'Leave habitat' }
+  ui.updateHud(next, 'Habitat', prompt)
+  expect(key).not.toHaveBeenCalled()
+  expect(paint).toHaveBeenCalledTimes(2)
+  expect(ui['state']).toBe(next)
+  expect(ui['location']).toBe('Habitat')
+  expect(ui['prompt']).toBe(prompt)
+  expect(clockText.setVisible).toHaveBeenLastCalledWith(false)
+  expect(playerMarker.setVisible).toHaveBeenLastCalledWith(false)
+
+  ui.refresh() // explicit repaints are not periodic world updates
+  expect(paint).toHaveBeenCalledTimes(3)
+  ui['togglePhoto'](false)
+  expect(paint).toHaveBeenCalledTimes(4)
+  ui.updateHud(next, 'Habitat', prompt)
+  expect(paint).toHaveBeenCalledTimes(4)
+  ui.updateHud(before) // the pre-Photo key must not hide this change
+  expect(paint).toHaveBeenCalledTimes(5)
+})
+
+it('keeps dusk and inventory redraws active outside the bare Photo frame', () => {
+  const { ui } = surface(Phaser.WEBGL)
+  const paint = vi.fn()
+  Object.assign(ui, { overlay: undefined, paint })
+  const evening = newState()
+  evening.time = 1169
+  ui.updateHud(evening)
+  ui.updateHud({ ...evening, time: 1171 })
+  expect(paint).toHaveBeenCalledTimes(2)
+  Object.assign(ui, { photoMode: true, overlay: 'settings' })
+  evening.inventory.alloy++
+  ui.updateHud({ ...evening, time: 1171 })
+  expect(paint).toHaveBeenCalledTimes(3)
 })

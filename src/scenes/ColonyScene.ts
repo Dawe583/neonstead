@@ -195,6 +195,7 @@ export class ColonyScene extends Phaser.Scene {
   private relayPulseLight?: Light
   private animatedFx: Partial<Record<PixelEffect, Phaser.GameObjects.Sprite>> = {}
   private keys = {} as Record<GameKey, Phaser.Input.Keyboard.Key>
+  private readonly handledPackKeys = new WeakSet<KeyboardEvent>()
   private direction: Direction = 'down'
   private moving = false
   private lastStep = 0
@@ -530,6 +531,10 @@ export class ColonyScene extends Phaser.Scene {
     this.keys.action.on('down', () => this.perform())
     const bindPack = (action: 'food' | 'meal', use: () => void) => {
       this.keys[action].on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+        // Phaser can replay an earlier keydown when another key arrives
+        // before the next frame. Count distinct presses, not queue scans.
+        if (this.handledPackKeys.has(event)) return
+        this.handledPackKeys.add(event)
         // Phaser dispatches the binding before the HUD sees the same confirm.
         if (this.ui.ownsConfirm(event)) return
         this.ui.cancelPointer(action)

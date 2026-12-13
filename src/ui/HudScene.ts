@@ -152,6 +152,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (this.photoMode === open) return
     this.photoMode = open
     this.colony.photo(open)
+    // The world kept running. Cache the field we are about to draw on exit.
+    if (!open && this.state) this.lastHudKey = this.fieldKey(this.state)
     this.paint()
   }
 
@@ -319,13 +321,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     cue.fillStyle(0xaeeed4).fillCircle(x * offset, y * offset, 6 * ratio)
   }
 
+  private fieldKey(s: State) {
+    return hudKey(s) + '|' + (this.location ?? '') + '|' + (this.prompt?.key ?? '')
+  }
+
   updateHud(s: State, location?: string, prompt?: FieldPrompt) {
     this.prompt = prompt
-    const key = hudKey(s) + '|' + (location ?? '') + '|' + (prompt?.key ?? '')
     this.state = s
     this.location = location
     this.syncClockText()
     this.syncPlayerMarker()
+    // Photo's controls do not depend on world state; explicit paints still run.
+    if (this.photoMode && !this.overlay) return
+    const key = this.fieldKey(s)
     if (key === this.lastHudKey) return
     this.lastHudKey = key
     this.paint()

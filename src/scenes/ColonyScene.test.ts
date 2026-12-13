@@ -323,10 +323,44 @@ it.each([
   expect(pointer.up(1, 1, action)).toBe(true)
 
   pointer.down(1, 0, 0, 2, other, false)
-  keys[action].emit('down', keys[action], event)
+  keys[action].emit('down', keys[action], { ...event })
   expect(pointer.up(1, 2, other)).toBe(true)
   expect(state.inventory[item]).toBe(3)
   expect(save).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+  ['food', 'crop', '4'],
+  ['meal', 'emberRoot', '5'],
+] as const)('uses %s once per physical keydown, not once per keyboard queue scan', (action, item, key) => {
+  const { state, keys, pointer, save } = packScene()
+  const first = { key }
+  const press = (event: typeof first) => keys[action].emit('down', keys[action], event)
+  press(first)
+  pointer.down(1, 0, 0, 1, action, false)
+  press(first)
+  expect(state.inventory[item]).toBe(4)
+  expect(save).toHaveBeenCalledOnce()
+  expect(pointer.up(1, 1, action)).toBe(true)
+
+  // A second real press can arrive in the same frame and must still count.
+  const second = { key }
+  press(second)
+  press(first)
+  press(second)
+  expect(state.inventory[item]).toBe(3)
+  expect(save).toHaveBeenCalledTimes(2)
+})
+
+it('does not replay a HUD confirmation as an item after focus changes', () => {
+  const { ui, keys, state, save } = packScene()
+  Object.assign(ui, { focus: 0, controls: [{ run() {} }] })
+  const event = { key: 'Enter', code: 'Enter' }
+  keys.food.emit('down', keys.food, event)
+  ui['focus'] = -1
+  keys.food.emit('down', keys.food, event)
+  expect(state.inventory.crop).toBe(5)
+  expect(save).not.toHaveBeenCalled()
 })
 
 it.each([
