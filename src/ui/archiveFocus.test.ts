@@ -80,3 +80,39 @@ it('falls back to Close, not a write, when the focused backup disappears', () =>
   expect(focused().box).toEqual(close)
   expect(loadSlot(1)?.day).toBe(5)
 })
+
+it.each([
+  [false, 'Enter'],
+  [true, ' '],
+] as const)('retires a held Archive edit after keyboard navigation (reverse: %s)', (reverse, confirm) => {
+  const { ui, press, focused } = archive()
+  saveSlot({ ...newState(), day: 3 }, 1)
+  saveSlot({ ...newState(), day: 5 }, 1)
+  ui.refresh()
+  const held = ui['controls'].findIndex(control => control.key === 'archive:1:save')
+  const pointer = ui['contact']
+  pointer.down(1, 0, 0, held, 'archive:1:save', false)
+  for (let i = 0; i < ui['controls'].length && focused()?.key !== 'archive:2:save'; i++) press('Tab', reverse)
+  expect(focused().key).toBe('archive:2:save')
+  press(confirm)
+  const release = ui['controls'][held]
+  if (pointer.up(1, held, release.key)) release.run()
+  expect(loadSlot(1)?.day).toBe(5)
+  expect(loadSlot(2)?.day).toBe(7)
+  expect(focused().key).toBe('archive:2:save')
+})
+
+it('preserves a held Archive action for unrelated keys but not a focused confirmation', () => {
+  const { ui, press } = archive()
+  ui.refresh()
+  const pointer = ui['contact']
+  const save = ui['controls'].findIndex(control => control.key === 'archive:1:save')
+  pointer.down(1, 0, 0, save, 'archive:1:save', false)
+  press('q')
+  expect(pointer.up(1, save, 'archive:1:save')).toBe(true)
+  pointer.down(1, 0, 0, save, 'archive:1:save', false)
+  ui['focus'] = save
+  press('Enter')
+  expect(pointer.up(1, save, 'archive:1:save')).toBe(false)
+  expect(loadSlot(1)?.day).toBe(7)
+})

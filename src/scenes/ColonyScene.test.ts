@@ -671,6 +671,44 @@ it.each([
   expect(writes).toBe(9)
 })
 
+it.each([
+  { day: 1, night: 'aurora', morning: 'neon-rain' },
+  { day: 5, night: 'aurora', morning: 'ember-dust' },
+  { day: 17, night: 'stormglass', morning: 'neon-rain' },
+  { day: 41, night: 'stormglass', morning: 'ember-dust' },
+  { day: 9, night: 'stormglass', morning: 'clear' },
+])('switches $night bands to $morning at dawn and restores them at dusk', ({ day, night, morning }) => {
+  const { scene, state } = sceneWith()
+  const layer = () => ({
+    visible: false, tilePositionX: 0,
+    setVisible(value: boolean) { this.visible = value; return this },
+    setPosition() { return this }, setTint() { return this }, setAlpha() { return this },
+    setScale() { return this }, setSize() {},
+  })
+  const auroras = [layer(), layer(), layer()]
+  const rainFx = layer(), dustFx = layer(), stormFx = layer()
+  Object.assign(scene, {
+    auroras, rainFx, dustFx, stormFx, motionReduced: () => true, critters() {},
+    rainGlow: layer(), stormGlow: layer(), critterFx: layer(), critterGlow: layer(),
+    rippleRings: Array.from({ length: 8 }, layer),
+  })
+  const view = { left: 100, top: 200, width: 480, height: 270 } as Phaser.Geom.Rectangle
+  const ink = {} as Phaser.GameObjects.Graphics
+  ink.fillStyle = () => ink
+  ink.fillRect = () => ink
+  function frame(time: number) {
+    Object.assign(state, { day, time })
+    scene['weather'](time, view, ink, ink, 1)
+    return [...auroras, rainFx, dustFx, stormFx].map(layer => layer.visible)
+  }
+  const dark = [true, true, true, false, false, night === 'stormglass']
+  const light = [false, false, false, morning === 'neon-rain', morning === 'ember-dust', false]
+  expect(frame(329.9)).toEqual(dark)
+  expect(frame(330)).toEqual(light)
+  expect(frame(1169.9)).toEqual(light)
+  expect(frame(1170)).toEqual(dark)
+})
+
 it('observes daylight, weather, cache windows and day changes at their first frame', () => {
   const { scene, state } = sceneWith()
   for (const day of [3, 4]) for (const time of [329.9, 330, 599.9, 600, 720, 840, 1020, 1170]) {

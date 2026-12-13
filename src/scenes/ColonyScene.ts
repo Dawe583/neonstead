@@ -1293,10 +1293,10 @@ export class ColonyScene extends Phaser.Scene {
     for (const sprite of this.rippleRings) sprite.setVisible(false)
     this.rainFx.setVisible(raining)
     this.rainGlow.setVisible(raining && dark > .25)
-    const storming = report.kind === 'stormglass'
+    const stormglass = report.kind === 'stormglass'
     this.dustFx.setVisible(report.kind === 'ember-dust')
-    this.stormFx.setVisible(storming)
-    this.stormGlow.setVisible(storming && dark > .25)
+    this.stormFx.setVisible(stormglass)
+    this.stormGlow.setVisible(stormglass && dark > .25)
     if (raining) {
       const span = 64
       const cycle = view.height + span
@@ -1349,8 +1349,10 @@ export class ColonyScene extends Phaser.Scene {
       if (report.intensity > .6) {
         g.fillStyle(0xd98a4f, .05 * report.intensity).fillRect(view.left - 2, view.top - 2, view.width + 4, view.height + 4)
       }
-    } else if (report.kind === 'aurora' || report.kind === 'stormglass') {
-      const stormglass = report.kind === 'stormglass'
+    }
+
+    // Rain and dust can follow a luminous night without a clear frame in between.
+    if (report.kind === 'aurora' || stormglass) {
       for (const [band, aurora] of this.auroras.entries()) {
         aurora.setVisible(true)
         aurora.setPosition(view.left, view.top + band * 26 + (still ? 0 : Math.sin(time / 1700 + band * 2) * 5))

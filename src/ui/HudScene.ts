@@ -559,6 +559,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       event.preventDefault()
       return
     }
+    // When the keyboard takes over the Archive, retire the pending press.
+    // Releasing it later could overwrite a second slot or swap a new backup.
+    if (this.overlay === 'saves' && (key === 'Tab' || this.ownsConfirm(event))) this.cancelPointer()
     // Tab can open the field menu, but inside any overlay it navigates.
     // Escape remains available to leave the menu after rebinding.
     const navigating = key === 'Tab' && this.overlay !== undefined
