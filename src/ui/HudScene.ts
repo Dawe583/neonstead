@@ -590,6 +590,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.clearRect(0, 0, w, h)
     this.drawnRegions = []
     this.fieldPanels = []
+    const focusKey = this.controls[this.focus]?.key
     this.controls = []
     if (this.onTitle()) {
       this.opening(this.overlay === 'confirm')
@@ -605,7 +606,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.controls = []
         this.rect({ x: 0, y: 0, w, h }, 'rgba(10, 9, 20, .65)')
         this.embers(w, h)
-        this.modal(this.state, this.overlay)
+        this.modal(this.state, this.overlay, focusKey)
       }
     }
     if (this.focus >= this.controls.length) this.focus = -1
@@ -1378,7 +1379,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     })
   }
 
-  private modal(s: State, overlay: Overlay) {
+  private modal(s: State, overlay: Overlay, focusKey?: string) {
     if (overlay === 'atlas') return this.atlas(s)
     const { w, h } = this.layout
     const dossier = overlay === 'skills' || overlay === 'plans' || overlay === 'journal'
@@ -1423,7 +1424,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     } else if (overlay === 'settings') {
       this.settingsModal(x, y, wide)
     } else if (overlay === 'saves') {
-      this.savesModal(s, x, y, wide)
+      this.savesModal(s, x, y, wide, focusKey)
     } else if (overlay === 'journal') {
       this.journalModal(s, x, y, wide)
     } else {
@@ -1666,10 +1667,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     input.click()
   }
 
-  private savesModal(s: State, x: number, y: number, wide: number) {
+  private savesModal(s: State, x: number, y: number, wide: number, focusKey?: string) {
+    // Collect the row actions first: a save or import can enable controls
+    // earlier in the tab order. Resolve focus before drawing the focus ring.
+    const actions: (Control & { label: string; disabled: boolean })[] = []
+    const button = (key: string, box: Bounds, label: string, run: () => void, disabled = false) => {
+      actions.push({ key, box, label, run, disabled })
+    }
     this.fitText(this.t('saves.kicker'), x + 26, y + 24, wide - 52, 7, gold, 400, 'left', pixelFont)
     this.text(this.t('saves.title'), x + 26, y + 52, 31, ink, 800)
-    this.button({ x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
+    button('archive:close', { x: x + wide - 64, y: y + 24, w: 38, h: 32 }, '×', () => this.show())
     const rowX = x + 26
     const rowW = wide - 52
     const slots = listSlots()
@@ -1685,27 +1692,33 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       } else {
         this.text(this.t('saves.empty', { slot: i + 1 }), rowX + 12, row + 8, 13, muted, 700)
       }
-      this.button({ x: rowX + rowW - 318, y: row + 9, w: 58, h: 30 }, this.t('saves.backup'), () => {
+      button(`archive:${i + 1}:backup`, { x: rowX + rowW - 318, y: row + 9, w: 58, h: 30 }, this.t('saves.backup'), () => {
         const restored = restoreSlotBackup(i + 1)
         if (!restored) return this.archiveFeedback(this.t('saves.backupFailed', { slot: i + 1 }))
         this.show()
         this.colony.startPlay(restored)
         this.message(this.t('saves.backupRestored', { slot: i + 1 }), 'Warden’s journal')
       }, !hasSlotBackup(i + 1))
-      this.button({ x: rowX + rowW - 254, y: row + 9, w: 48, h: 30 }, this.t('saves.save'), () => {
+      button(`archive:${i + 1}:save`, { x: rowX + rowW - 254, y: row + 9, w: 48, h: 30 }, this.t('saves.save'), () => {
         const saved = saveSlot(s, i + 1)
         this.archiveFeedback(this.t(saved ? 'saves.saved' : 'saves.saveFailed', { slot: i + 1 }))
       })
-      this.button({ x: rowX + rowW - 200, y: row + 9, w: 48, h: 30 }, this.t('saves.load'), () => {
+      button(`archive:${i + 1}:load`, { x: rowX + rowW - 200, y: row + 9, w: 48, h: 30 }, this.t('saves.load'), () => {
         const restored = loadSlot(i + 1)
         if (!restored) return
         this.show()
         this.colony.startPlay(restored)
         this.message(this.t('saves.restored', { slot: i + 1 }), 'Warden’s journal')
       }, !info)
-      this.button({ x: rowX + rowW - 146, y: row + 9, w: 68, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
-      this.button({ x: rowX + rowW - 72, y: row + 9, w: 64, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
+      button(`archive:${i + 1}:export`, { x: rowX + rowW - 146, y: row + 9, w: 68, h: 30 }, this.t('saves.export'), () => this.exportPortableSlot(i + 1), !info)
+      button(`archive:${i + 1}:import`, { x: rowX + rowW - 72, y: row + 9, w: 64, h: 30 }, this.t('saves.import'), () => this.importPortableSlot(i + 1))
     })
+    if (focusKey) {
+      // Close is always the first enabled control, and safe if the action vanished.
+      const index = actions.filter(action => !action.disabled).findIndex(action => action.key === focusKey)
+      this.focus = Math.max(0, index)
+    }
+    for (const { key, box, label, run, disabled } of actions) this.button(box, label, run, disabled, false, key)
     this.fitText(this.archiveNotice ?? this.t('saves.footer'), rowX, y + 104 + 3 * 58 + 6, rowW, 11, this.archiveNotice ? ink : muted)
   }
 
