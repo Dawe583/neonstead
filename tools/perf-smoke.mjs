@@ -137,6 +137,51 @@ async function createTarget(port, url) {
   throw new Error('Could not create a browser target')
 }
 
+// Serialized into the WebGL smoke page below. Keep this function self-contained
+// so the test and Chromium run the same measurement window.
+export async function measureHudRepaints(ns, wait) {
+  const { ui } = ns
+  const originalPaint = ui.paint
+  let repaintCount = 0
+  ui.paint = function (...args) {
+    repaintCount++
+    return originalPaint.apply(this, args)
+  }
+  try {
+    // Settle cold structural paints BEFORE the probe. Waiting for quiet after
+    // opening it would discard exactly the per-glyph regression we guard.
+    for (let settle = 0; settle < 20; settle++) {
+      repaintCount = 0
+      await wait(150)
+      if (repaintCount === 0 && settle >= 2) break
+    }
+    const probe = 'Typewriter performance probe: the beacon archive is broadcasting a long routing message for the colony network.'
+    ui.message(probe, 'Probe')
+    const startText = ui.messageText.text
+    repaintCount = 0 // Exclude the initial card layout, not the reveal.
+    await wait(1000)
+    const typewriterRepaints = repaintCount
+    if (!ui.messageText.visible || ui.messageText.text === startText || ui.fieldMessage?.text !== probe) {
+      throw new Error('Typewriter probe did not observe a visible text reveal')
+    }
+
+    // Do not charge the tail of the same reveal to the walking-only budget.
+    for (let i = 0; i < 20 && ui.revealCount < ui.messageTextBox.text.length; i++) await wait(100)
+    if (ui.revealCount < ui.messageTextBox.text.length) throw new Error('Typewriter probe did not finish')
+    repaintCount = 0
+    const right = ns.scene.keys.right
+    right.isDown = true
+    try {
+      await wait(1500)
+    } finally {
+      right.isDown = false
+    }
+    return { typewriterRepaints, walkingRepaints: repaintCount }
+  } finally {
+    ui.paint = originalPaint
+  }
+}
+
 export async function measureProduction(port = 4273) {
   const browser = findBrowser()
   const debugPort = 9300 + Math.floor(Math.random() * 400)
@@ -167,7 +212,7 @@ export async function measureProduction(port = 4273) {
       window.__neonstead.scene.s.y = 45 * 16 + 8
       setTimeout(resolve, 1700)
     }, 100))`)
-    const metrics = await evaluate(cdp, `new Promise(resolve => {
+    const metrics = await evaluate(cdp, `new Promise((resolve, reject) => {
       const ns = window.__neonstead
       const entries = Object.values(ns.game.renderer.pipelines.pipelines.entries)
       const originals = entries.map(pipeline => pipeline.flush)
@@ -204,28 +249,7 @@ export async function measureProduction(port = 4273) {
         ns.game.events.off('postrender', frame)
         entries.forEach((pipeline, index) => { pipeline.flush = originals[index] })
         const median = samples.slice().sort((a, b) => a.frames - b.frames)[1]
-        const originalPaint = ns.ui.paint
-        let repaintCount = 0
-        ns.ui.paint = function (...args) {
-          repaintCount++
-          return originalPaint.apply(this, args)
-        }
-        ns.ui.message('Typewriter performance probe: the beacon archive is broadcasting a long routing message for the colony network.', 'Probe')
-        // settle until a full 150ms window passes with zero repaints (cold-start structural paints are timing-dependent)
-        for (let settle = 0; settle < 20; settle++) {
-          repaintCount = 0
-          await wait(150)
-          if (repaintCount === 0 && settle >= 2) break
-        }
-        repaintCount = 0
-        await wait(1000)
-        const typewriterRepaints = repaintCount
-        repaintCount = 0
-        ns.scene.keys.right.isDown = true
-        await wait(1500)
-        ns.scene.keys.right.isDown = false
-        const walkingRepaints = repaintCount
-        ns.ui.paint = originalPaint
+        const { typewriterRepaints, walkingRepaints } = await (${measureHudRepaints})(ns, wait)
         resolve({
           typewriterRepaints,
           walkingRepaints,
@@ -236,8 +260,8 @@ export async function measureProduction(port = 4273) {
           visibleObjects: samples.map(sample => sample.visibleObjects).sort((a, b) => a - b)[1],
           hudVisibleObjects: countVisible(ns.ui.children.list),
         })
-      })()
-    })`)
+      })().catch(reject)
+    })`, 15000)
     return metrics
   } finally {
     cdp?.close()
