@@ -1,4 +1,4 @@
-import type { hudLayout } from './hudLayout'
+import type { Bounds, hudLayout } from './hudLayout'
 
 /** Geometry is in HUD units; Phaser's text texture is in backing-store pixels. */
 export function fieldLayout(layout: ReturnType<typeof hudLayout>, pixelRatio: number, preset: number, portrait: boolean) {
@@ -59,4 +59,18 @@ export function fieldPage(f: ReturnType<typeof fieldLayout>, rows: string[], lin
   const body = Math.min(capacity, rows.length) * (lineHeight + f.spacing) - f.spacing
   const y = f.bottom - f.header - f.padding - body / f.scale
   return { y, pages, index, text: rows.slice(index * capacity, (index + 1) * capacity).join('\n') }
+}
+
+// The room camera is centered, unrotated and pixel-rounded. During resize
+// its preRender matrix can still belong to the previous viewport.
+export function guideCoversProp(
+  guide: Bounds, scale: number, prop: Bounds,
+  camera: { width: number; height: number; zoom: number; scrollX: number; scrollY: number },
+) {
+  const { width, height, zoom, scrollX, scrollY } = camera
+  const left = Math.round(width / 2) + (prop.x - Math.floor(scrollX) - width / 2) * zoom
+  const top = Math.round(height / 2) + (prop.y - Math.floor(scrollY) - height / 2) * zoom
+  // Include the guide panel's one-unit outline and its offset shadow.
+  return (guide.x - 1) * scale < left + prop.w * zoom && (guide.x + guide.w + 3) * scale > left
+    && (guide.y - 1) * scale < top + prop.h * zoom && (guide.y + guide.h + 4) * scale > top
 }

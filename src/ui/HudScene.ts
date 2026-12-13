@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { CrewId, Item, Structure } from '../data/colony'
+import { INTERIORS } from '../data/interiors'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
 import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
@@ -25,7 +26,7 @@ import { PORTABLE_SAVE_MAX_BYTES, checkAutosave, exportSlot, hasSlotBackup, impo
 import type { FieldPrompt } from '../systems/fieldAction'
 import type { State } from '../systems/state'
 import { FieldPointer } from './fieldPointer'
-import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
+import { fieldLayout, fieldPage, fieldRows, guideCoversProp } from './fieldReadout'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
@@ -475,7 +476,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.hudHidden, this.photoMode,
       this.state?.discovered.length, this.state?.structures.includes('relay'),
       this.fieldMessage ? `${this.fieldMessage.name}|${this.fieldMessage.portrait ?? ''}|${this.fieldMessage.text}` : '',
-      Boolean(this.prompt), this.touch, hint ?? '', this.location ?? '',
+      Boolean(this.prompt), this.touch, hint ?? '', this.location ?? '', this.fieldPanels.length,
     ].join('|')
   }
 
@@ -1093,6 +1094,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const size = (short ? 11 : 12) * unit
     const lines = this.lines(message, w - 56 * unit, size)
     const h = (23 + lines.length * 15) * unit
+    // Defer this tip for the current paint only. The station action stays live.
+    if (id === 'menu' && short && prompt?.key.startsWith('station:greenhouse:')) {
+      const plot = INTERIORS.greenhouse.furnishings.find(p => p.kind === 'plot')
+      if (plot && guideCoversProp({ x, y, w, h }, this.layout.scale, plot, this.colony.cameras.main)) return
+    }
     this.panel({ x, y, w, h }, gold)
     this.fitText(this.t('hint.guide'), x + 10 * unit, y + 5 * unit, w - 56 * unit, 9 * unit, gold, 800)
     lines.forEach((line, i) => this.text(line, x + 10 * unit, y + (16 + i * 15) * unit, size, ink))

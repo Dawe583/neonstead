@@ -4,6 +4,8 @@ import { HEIGHT, WIDTH, isRoad, terrain, zoneAt } from '../data/world'
 import { GameAudio } from '../systems/audio'
 import { newState } from '../systems/state'
 import * as hudKeys from './hudKey'
+import { fieldAction } from '../systems/fieldAction'
+import { fieldLayout } from './fieldReadout'
 import { HudScene } from './HudScene'
 
 vi.mock('phaser', () => ({ default: { Scene: class {}, CANVAS: 1, WEBGL: 2 } }))
@@ -179,4 +181,49 @@ it('keeps dusk and inventory redraws active outside the bare Photo frame', () =>
   evening.inventory.alloy++
   ui.updateHud({ ...evening, time: 1171 })
   expect(paint).toHaveBeenCalledTimes(3)
+})
+
+it.each([true, false])('keeps the nursery action while deferring only the overlapping Menu hint (touch=%s)', touch => {
+  const write = vi.fn()
+  vi.stubGlobal('localStorage', {
+    getItem: () => JSON.stringify({ dismissedHints: ['move', 'decorate', 'interact', 'quickUse', 'fastTravel'] }),
+    setItem: write,
+  })
+  const { ui, resize, mesh } = surface(Phaser.WEBGL)
+  resize(568, 320, 568)
+  const state = newState()
+  state.day = 2
+  state.structures.push('greenhouse')
+  const perform = vi.fn()
+  const main = { width: 568, height: 320, zoom: 1, scrollX: -156, scrollY: -46.81 }
+  const noop = () => {}
+  Object.assign(ui, {
+    state, touch, overlay: undefined, location: 'Glowhouse',
+    colony: { cameras: { main }, perform }, audio: { unlock: noop, play: noop },
+    ctx: { measureText: (s: string) => ({ width: s.length * 5 }), save: noop, restore: noop, clip: noop, fillRect: noop },
+    text: noop, fitText: noop, fillChamfer: noop, strokeChamfer: noop, chamferPath: noop, pattern: noop, rect: noop,
+  })
+  const f = fieldLayout(ui['layout'], 1, 100, false)
+  const draw = (x: number, y: number) => {
+    const prompt = fieldAction(state, { id: 'greenhouse', point: { x, y } })
+    Object.assign(ui, { prompt, fieldPanels: [], drawnRegions: [], controls: [] })
+    ui['drawFieldGuide'](state, f)
+    ui['updateCellVisibility']()
+    return prompt
+  }
+  const nursery = draw(198, 86)!
+  expect(ui['controls']).toHaveLength(1)
+  expect(ui['controls'][0]).toMatchObject({ key: nursery.key, box: f.action })
+  expect(ui['fieldPanels']).toHaveLength(0)
+  ui['controls'][0].run()
+  expect(perform).toHaveBeenCalledWith(nursery.key, undefined)
+  const draws = mesh.addVertices.mock.calls.length
+  draw(128, 160) // exit: still a prompt, same room, but the guide must return
+  expect(ui['controls']).toHaveLength(2)
+  expect(ui['fieldPanels']).toHaveLength(1)
+  expect(mesh.addVertices).toHaveBeenCalledTimes(draws + 1)
+  draw(180, 86)
+  expect(ui['controls']).toHaveLength(1)
+  expect(ui['fieldPanels']).toHaveLength(1)
+  expect(write).not.toHaveBeenCalled()
 })

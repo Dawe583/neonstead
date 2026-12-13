@@ -179,7 +179,8 @@ function furniture(r: Ink, prop: Furnishing, plot: Plot) {
     const wet = kind === 'bedCrop' || plot === 'watered' || plot === 'ripe'
     r(wet ? 0x365356 : 0x72544e, 6, 7, w - 12, h - 16)
     for (let y = 9; y < h - 8; y += 7) {
-      r(wet ? 0x6c9c8b : 0x8c6a5a, 7, y, w - 14, 1)
+      if (kind === 'plot' && plot === 'bare') r(dark, y < h / 2 ? 11 : w - 20, y, 7, 3)
+      else r(wet ? 0x6c9c8b : 0x8c6a5a, 7, y, w - 14, 1)
       if (kind === 'plot' && (plot === 'bare' || plot === 'tilled')) continue
       for (let x = 10; x < w - 9; x += 9) {
         if (kind === 'bedCrop' || plot === 'ripe') leaf(r, x + y % 3, y + 3, color, x + y)

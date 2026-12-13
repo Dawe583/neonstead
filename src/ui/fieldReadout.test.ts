@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SITES } from '../data/expedition'
 import { FIRST_JOURNAL } from '../data/story'
-import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
+import { fieldLayout, fieldPage, fieldRows, guideCoversProp } from './fieldReadout'
 import { hudLayout } from './hudLayout'
 
 describe('field readout', () => {
@@ -72,4 +72,27 @@ it('keeps the action inside the open lane with a 44 CSS px hit height at every H
       expect(action.y + action.h).toBeLessThan(layout.h / 2)
     }
   }
+})
+
+describe('field guide and room art', () => {
+  const prop = { x: 166, y: 52, w: 65, h: 30 }
+  const camera = { width: 568, height: 320, scrollX: -156, scrollY: -46.81, zoom: 1 }
+
+  it.each([80, 100, 120])('detects the covered nursery in landscape at %i%%', preset => {
+    const layout = hudLayout(568, 320, 1, preset)
+    const { action, unit } = fieldLayout(layout, 1, preset, false)
+    const guide = { ...action, y: action.y + action.h + 5 * unit, h: 38 * unit }
+    expect(guideCoversProp(action, layout.scale, prop, camera)).toBe(false)
+    expect(guideCoversProp(guide, layout.scale, prop, camera)).toBe(true)
+  })
+
+  it('leaves room for an unobstructed guide and accounts for zoom and the shadow', () => {
+    const camera2 = { width: 1024, height: 768, scrollX: -384, scrollY: -280.33, zoom: 2 }
+    const guide = { x: 317, y: 96, w: 390, h: 38 }
+    expect(guideCoversProp(guide, 1, prop, camera2)).toBe(false)
+    // Projected plot starts at (588, 282). The edge at 278 clears it; 279 casts a shadow.
+    expect(guideCoversProp({ ...guide, y: 240 }, 1, prop, camera2)).toBe(false)
+    expect(guideCoversProp({ ...guide, y: 241 }, 1, prop, camera2)).toBe(true)
+    expect(guideCoversProp({ ...guide, y: 280, x: 0 }, 1, prop, camera2)).toBe(false)
+  })
 })
