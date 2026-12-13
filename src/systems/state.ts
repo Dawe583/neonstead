@@ -2720,7 +2720,7 @@ function restore(data: unknown): State | null {
     version++
     state.saveVersion = version
   }
-  if (!Object.hasOwn(STORY_CHAPTER, state.story as string)) return null
+  if (typeof state.story !== 'string' || !Object.hasOwn(STORY_CHAPTER, state.story)) return null
   const s = state as State
   s.sites ??= {}
   s.upgrades ??= {}

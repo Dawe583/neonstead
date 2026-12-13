@@ -46,6 +46,21 @@ it('does not acknowledge a parsed import when quota prevents the slot write', ()
   expect(loadSlot(1)?.day).toBe(9)
 })
 
+it('rejects a story array that coerces to a real chapter without rotating either slot generation', () => {
+  const storage = quotaStore()
+  const key = slotKey(1)
+  saveSlot({ ...newState(), day: 3 }, 1)
+  saveSlot({ ...newState(), day: 7 }, 1)
+  const current = storage.getItem(key)
+  const older = storage.getItem(`${key}.backup`)
+  const file = JSON.parse(exportPortableState({ ...newState(), day: 9, story: 'vault' }))
+  file.state.story = ['vault']
+
+  expect(importSlot(JSON.stringify(file), 1)).toBeNull()
+  expect(storage.getItem(key)).toBe(current)
+  expect(storage.getItem(`${key}.backup`)).toBe(older)
+})
+
 it.each(['save', 'import', 'restore'])('keeps both generations after a denied %s and lets the player retry recovery', operation => {
   const storage = quotaStore()
   const key = slotKey(1)
