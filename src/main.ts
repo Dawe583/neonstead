@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { GameAudio } from './systems/audio'
-import { nextRenderResolutionCap } from './systems/renderResolution'
+import { nextRenderResolutionCap, watchRenderSize } from './systems/renderResolution'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import { APP_VERSION } from './version'
@@ -33,8 +33,6 @@ const plugins = import.meta.env.DEV
 // Above 1.25 device pixels the marginal sharpness is small compared with the large
 // framebuffer cost of a full-screen WebGL game, especially for nearest-neighbor pixel art.
 const MAX_RENDER_PIXEL_RATIO = 1.25
-let renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
-const pixelRatio = () => Math.min(renderPixelRatioCap, Math.max(1, window.devicePixelRatio || 1))
 
 // The player-facing render quality setting overrides the adaptive policy:
 // 'fast' pins the backing store to 1.0, 'sharp' pins it to the crisp 1.25 cap
@@ -47,6 +45,8 @@ const qualityCap = async () => {
   }
 }
 const qualityPin = await qualityCap()
+// Honor saved Fast before the first full-window allocation, not one frame later.
+let renderPixelRatioCap = qualityPin() || MAX_RENDER_PIXEL_RATIO
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -68,18 +68,7 @@ const game = new Phaser.Game({
   },
 })
 
-const fitToWindow = () => {
-  const ratio = pixelRatio()
-  const width = window.innerWidth
-  const height = window.innerHeight
-  if (!width || !height) return
-  // Phaser synchronously derives pointer coordinates from CSS bounds in
-  // resize(). Set the new bounds first, not the previous window's dimensions.
-  game.canvas.style.width = `${width}px`
-  game.canvas.style.height = `${height}px`
-  game.scale.resize(Math.round(width * ratio), Math.round(height * ratio))
-}
-window.addEventListener('resize', fitToWindow)
+const fitToWindow = watchRenderSize(game.canvas, () => renderPixelRatioCap, (w, h) => game.scale.resize(w, h))
 
 // HiDPI rendering is the largest full-screen fill-cost multiplier. Keep the
 // sharper 1.25 cap when the machine holds frame production, but make a one-way
@@ -97,22 +86,16 @@ setTimeout(() => {
 let qualityPinned = false
 game.events.on('postrender', () => {
   const pin = qualityPin()
-  if (pin && pin !== renderPixelRatioCap) {
-    renderPixelRatioCap = pin
+  if (pin) {
     qualityPinned = true
-    fitToWindow()
-    return
-  }
-  if (pin) return
-  if (qualityPinned) {
-    // switching back to auto restores the crisp cap; the adaptive fallback can lower it again
+    renderPixelRatioCap = pin
+  } else if (qualityPinned) {
+    // Switching back to Auto restores the crisp cap before adapting again.
     qualityPinned = false
-    if (renderPixelRatioCap !== MAX_RENDER_PIXEL_RATIO) {
-      renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
-      fitToWindow()
-    }
+    renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
   }
-  if (!adaptiveResolutionArmed || renderPixelRatioCap <= 1 || window.devicePixelRatio <= 1) return
+  const ratio = fitToWindow()
+  if (pin || !adaptiveResolutionArmed || ratio <= 1) return
   const now = performance.now()
   const elapsed = now - adaptiveSampleStart
   if (elapsed < 1000) return
@@ -133,16 +116,6 @@ game.events.on('postrender', () => {
   }
 })
 
-// Track displays with a different pixel ratio (moving the window across monitors).
-const watchPixelRatio = () => {
-  const query = window.matchMedia(`(resolution: ${pixelRatio()}dppx)`)
-  query.addEventListener('change', () => {
-    fitToWindow()
-    watchPixelRatio()
-  }, { once: true })
-}
-watchPixelRatio()
-fitToWindow()
 // The canvas is demand-painted. Request its pixel font explicitly before the
 // long terrain bake: fonts.ready alone can resolve before a first canvas draw.
 void document.fonts.load('14px "Press Start 2P"', 'Start expedition')
