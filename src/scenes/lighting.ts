@@ -64,6 +64,7 @@ export class Lighting {
   private daylightLightBuffer: Light[] = []
   private bloomLightBuffer: Light[] = []
   private shadeKey = ''
+  private readonly steadyMask: number[] = []
   private bloomKey = ''
   private shadeDrawLeft = 0
   private shadeDrawTop = 0
@@ -80,6 +81,13 @@ export class Lighting {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false)
     layer.add(this.bloomFx)
+    // A restored WebGL context has a fresh, empty render target even if the
+    // scene, camera and light inputs have not changed.
+    const invalidate = () => { this.shadeKey = '' }
+    scene.game.renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, invalidate)
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, invalidate)
+    })
   }
 
   resize(camera: Phaser.Cameras.Scene2D.Camera) {
@@ -93,6 +101,36 @@ export class Lighting {
       .setScrollFactor(0).setDepth(9000).setScale(LIGHT_UPSCALE)
     this.layer.add(this.shade)
     this.shadeKey = ''
+  }
+
+  // Only compare at a scheduled redraw, never on every display frame. Store
+  // values rather than Light references: player and crew lights move in place.
+  // An empty shadeKey means a new target or a transition out of daylight.
+  private sameSteadyMask(ox: number, oy: number, darkness: number, warmth: number) {
+    const saved = this.steadyMask
+    const dark = darkness > .01 ? darkness : 0
+    const warm = warmth > .02 ? warmth : 0
+    let same = this.shadeKey !== '' && saved[0] === dark && saved[1] === warm
+      && saved.length === 2 + this.visibleLightBuffer.length * 4
+    saved[0] = dark
+    saved[1] = warm
+    let i = 2
+    for (const light of this.visibleLightBuffer) {
+      if (light.flicker || light.pulse !== undefined) {
+        saved.length = 0
+        return false
+      }
+      const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+      const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+      same = same && saved[i] === x && saved[i + 1] === y
+        && saved[i + 2] === light.radius && saved[i + 3] === light.intensity
+      saved[i++] = x
+      saved[i++] = y
+      saved[i++] = light.radius
+      saved[i++] = light.intensity
+    }
+    saved.length = i
+    return same
   }
 
   render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
@@ -142,26 +180,29 @@ export class Lighting {
       const key = [view.width, view.height, darkness.toFixed(2), warmth.toFixed(2), lightingTime, visibleLights.length, lightHash].join('|')
       const recenter = Math.abs(view.left - this.shadeDrawLeft) >= LIGHTING_MARGIN - 1 || Math.abs(view.top - this.shadeDrawTop) >= LIGHTING_MARGIN - 1
       if (key !== this.shadeKey || recenter) {
+        const reuse = this.sameSteadyMask(ox, oy, darkness, warmth)
         this.shadeKey = key
         this.shadeDrawLeft = view.left
         this.shadeDrawTop = view.top
         this.shade.setPosition(camera.width / 2, camera.height / 2)
-        this.shade.clear()
-        if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
-        if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
-        // Keep all light cutouts in one render-target batch. Individual stamp() calls
-        // flush the WebGL pipeline and rebind the framebuffer once per light.
-        this.shade.beginDraw()
-        for (const light of visibleLights) {
-          let strength = light.intensity
-          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
-          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
-          const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
-          const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
-          const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-          this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+        if (!reuse) {
+          this.shade.clear()
+          if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
+          if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
+          // Keep all light cutouts in one render-target batch. Individual stamp() calls
+          // flush the WebGL pipeline and rebind the framebuffer once per light.
+          this.shade.beginDraw()
+          for (const light of visibleLights) {
+            let strength = light.intensity
+            if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+            if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+            const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
+            const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
+            const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
+            this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+          }
+          this.shade.endDraw(true)
         }
-        this.shade.endDraw(true)
       } else {
         // Reuse the previous mask while camera movement stays inside its margin.
         // Counter-translating the screen-space texture keeps the soft light holes
