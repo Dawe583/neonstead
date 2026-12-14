@@ -12,7 +12,7 @@ import type { GameAudio } from '../systems/audio'
 import { weatherAt } from '../systems/weather'
 import { activeHint, hintMessage } from '../systems/hints'
 import type { HintId } from '../systems/hints'
-import { bindingLabel, defaultBindings, inputActions, normalizeKeyEvent, rebindAction } from '../systems/input'
+import { bindingLabel, defaultBindings, inputActions, keyCode, normalizeKeyEvent, rebindAction } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { filterJournalEntries, journalEntries, journalFilterCounts, journalFilters } from '../systems/journal'
 import { translate } from '../systems/i18n'
@@ -594,7 +594,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     } else if (event.code === 'KeyH' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !this.overlay) {
       this.toggleHud()
     } else if (event.code === 'KeyM' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
-      this.toggleMusic()
+      this.toggleMusic(event)
     } else if (key === 'Tab' && this.controls.length) {
       const size = this.controls.length
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
@@ -620,6 +620,59 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.paint()
   }
 
+  // A denied profile is retried synchronously by unlock, before the first sound.
+  // Never replay a saved profile over session edits, or poll storage per frame.
+  private unlockAudio(trigger?: KeyboardEvent) {
+    const before = loadSettings()
+    const ready = this.audio.unlock()
+    const after = loadSettings()
+    if (before === after) return ready
+    if (before.hudScale !== after.hudScale) {
+      // A quality change may already rebuild this layout during the same frame.
+      const layout = this.layout
+      this.afterGesture(Phaser.Core.Events.POST_RENDER, () => {
+        if (this.texture && this.layout === layout) this.resize()
+      })
+    }
+    if (inputActions.some(action => before.bindings[action] !== after.bindings[action])) {
+      const held = trigger && inputActions.some(action => keyCode(after.bindings[action]) === trigger.keyCode)
+      this.restoreBindings(held ? trigger : undefined)
+    }
+    return ready
+  }
+
+  // A scene can restart while a frame is still pending.
+  private afterGesture(phase: string, run: () => void) {
+    const { events } = this.game
+    const cancel = () => { events.off(phase, apply) }
+    const apply = () => { this.events.off(Phaser.Scenes.Events.SHUTDOWN, cancel); run() }
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cancel)
+    events.once(phase, apply)
+  }
+
+  private restoreBindings(held?: KeyboardEvent) {
+    // Phaser replays queued presses until POST_STEP. A held confirm must not
+    // become a field action on repeat if the restored key is Enter or Space.
+    const { events } = this.game
+    const keyboard = this.input.keyboard!
+    const queue = () => this.afterGesture(Phaser.Core.Events.POST_STEP, () => this.colony.rebindInput())
+    if (!held) return queue()
+    const release = (event: KeyboardEvent) => {
+      if (event.keyCode === held.keyCode && event.timeStamp >= held.timeStamp) finish()
+    }
+    const clear = () => {
+      keyboard.off('keyup', release)
+      events.off(Phaser.Core.Events.BLUR, finish)
+      events.off(Phaser.Core.Events.HIDDEN, finish)
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, clear)
+    }
+    const finish = () => { clear(); queue() }
+    keyboard.on('keyup', release)
+    events.once(Phaser.Core.Events.BLUR, finish)
+    events.once(Phaser.Core.Events.HIDDEN, finish)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, clear)
+  }
+
   private begin(resume: boolean) {
     // startPlay immediately autosaves. Never overwrite another tab's newer
     // expedition with a stale title preview or replacement confirmation.
@@ -633,12 +686,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.show()
     this.colony.startPlay(resume && save.current ? save.current : newState(), !resume)
     this.message(resume ? 'Expedition restored.' : FIRST_JOURNAL, 'Warden’s journal')
-    void this.audio.unlock().then(() => this.audio.play('start'))
+    void this.unlockAudio().then(() => this.audio.play('start'))
   }
 
-  private toggleMusic() {
+  private toggleMusic(trigger?: KeyboardEvent) {
     this.audio.toggleMusic()
-    void this.audio.unlock()
+    void this.unlockAudio(trigger)
     this.paint()
   }
 
@@ -938,7 +991,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.controls.push({
       box, key,
       run: confirmation => {
-        void this.audio.unlock()
+        void this.unlockAudio(confirmation)
         this.audio.play('click')
         run(confirmation)
       },
@@ -1680,19 +1733,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   private setVolume(volume: number) {
     this.audio.setVolume(volume)
-    void this.audio.unlock().then(() => this.audio.play('talk'))
+    void this.unlockAudio().then(() => this.audio.play('talk'))
     this.paint()
   }
 
   private setMusicVolume(volume: number) {
     this.audio.setMusicVolume(volume)
-    void this.audio.unlock()
+    void this.unlockAudio()
     this.paint()
   }
 
   private setEffectsVolume(volume: number) {
     this.audio.setEffectsVolume(volume)
-    void this.audio.unlock().then(() => this.audio.play('talk'))
+    void this.unlockAudio().then(() => this.audio.play('talk'))
     this.paint()
   }
 
