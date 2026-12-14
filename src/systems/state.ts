@@ -7,7 +7,7 @@ import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, RELIEF_MINUTES, STORY_CHAPTER, arkProjectOrder } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, RELIEF_MINUTES, STORY_CHAPTER, WARD_DESK, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { APP_VERSION } from '../version'
@@ -20,7 +20,8 @@ import type { Zone } from '../data/world'
 
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
-  | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'activate' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
+  | { type: 'activate'; via?: 'wardDesk' }
+  | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
   | { type: 'maglev'; x?: number; y?: number }
@@ -861,7 +862,7 @@ export function objective(s: State) {
         : text('objective.sampleSupply')
       return text('objective.sampleTill')
     case 'vault': return text('objective.vault')
-    case 'heartbeat': return text('objective.heartbeat')
+    case 'heartbeat': return text(wardDeskReady(s) ? 'objective.heartbeatDesk' : 'objective.heartbeat')
     case 'secondSignal': return text('objective.secondSignal')
     case 'shoreLog': return text('objective.shoreLog')
     case 'rig': return text('objective.rig')
@@ -958,6 +959,29 @@ export function lastLightLead(s: State) {
     hint: `Kael can brace the shutters with these spares. A one-way trolley at the Tunnel B tower runs to camp in ${RELIEF_MINUTES} minutes.`,
   }
   return { name: 'The last bunk', hint: 'Kael can brace the shutters with the station spares when he fits the last bunk.' }
+}
+
+// The west dome uses the existing relay. Let an older expedition resume from
+// its real Fernwake records without treating a visit as a completed broadcast.
+function wardDeskReady(s: State) {
+  return s.story === 'heartbeat' && s.sites.nursery === 'recovered' && built(s, 'relay')
+}
+
+export function carbonCopyLead(s: State) {
+  if (s.story !== 'heartbeat' || !built(s, 'relay')) return
+  const site = SITES.nursery
+  if (!s.sites.nursery) return {
+    name: site.name, point: site.log,
+    hint: 'Nova: “Philippa unpicked her name on the blanket. I want to know what she chose.” Cycle Fernwake Nursery’s airlock south of the recorder.',
+  }
+  if (s.sites.nursery === 'charted') return {
+    name: 'Fernwake planter', point: site.cache,
+    hint: 'Find the carbon copy of Philippa’s ward sheet in the planter southwest of Fernwake Nursery.',
+  }
+  return {
+    name: 'West dome', point: WARD_DESK,
+    hint: 'Philippa wrote “Pip. Call it loud.” Send the roll call from the ward desk at the west dome.',
+  }
 }
 
 function activeFieldTarget(step: StoryStep): (Action & Point) | undefined {
@@ -1253,6 +1277,10 @@ export function actionLabel(s: State, a: Action): string {
     return s.arkProjects.includes(a.id) ? `${project.label} · restored` : `${project.label} · ${formatCost(project.cost)}`
   }
   if (a.type === 'ark') return ARK_STATIONS[a.id].label
+  if (a.type === 'activate' && a.via === 'wardDesk') {
+    if (perk(s, 'jax')) return text('action.sendPip')
+    return text(s.energy ? 'action.sendPipCost' : 'action.deskTired')
+  }
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
@@ -1371,7 +1399,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       return report(reviews[Math.floor(s.day / 7) % reviews.length], 'salvage')
     }
     const reply = a.id === 'station' && s.story === 'shelter' && s.sites.station === 'charted'
-      ? ' Lyra: “Held. Not cancelled. Someone stayed.”' : ''
+      ? ' Lyra: “Held. Not cancelled. Someone stayed.”'
+      : a.id === 'nursery' && s.story === 'heartbeat' && s.sites.nursery === 'charted'
+        ? ' Nova: “Bed twelve. That’s her row. Look inside the planter for the carbon copy.”' : ''
     return report(SITES[a.id].log.text + reply, firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
@@ -1527,6 +1557,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     reward(s, 30)
     let chain = ''
+    if (a.id === 'nursery' && s.story === 'heartbeat') {
+      chain = ' In green pencil under PHILIPPA: “Pip. Call it loud.” Nova: “The ward desk at the west dome can patch us into the relay.”'
+    }
     if (a.id === 'station' && s.story === 'shelter') {
       chain = ' Kael: “Those pins will brace the shutters. There’s a relief trolley at the Tunnel B tower south of the gate.”'
     }
@@ -1895,7 +1928,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'vault' && s.story === 'vault') {
       s.story = 'heartbeat'
       reward(s, 60)
-      return report('The recorder plays the captain’s last order: “I cut the main aerial. The Ark’s recovery protocol was about to seal the Vault passengers out. Forty-seven alive. If you find this, call them by name.”', 'discover')
+      const lead = carbonCopyLead(s)
+      const route = lead ? ` ${lead.hint} Or use the Signal Relay at camp.` : ''
+      return report('Captain: “I cut the main aerial. The Ark was about to seal the Vault passengers out. Forty-seven alive. Call them by name.”' + route, 'discover')
     }
     if (a.id === 'shoreLog' && s.story === 'shoreLog') {
       s.story = 'rig'
@@ -2236,12 +2271,17 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   }
   if (a.type === 'activate') {
     if ((s.story !== 'landing' && s.story !== 'heartbeat') || !built(s, 'relay')) return report('No new signal.')
-    if (!perk(s, 'jax') && !s.energy) return report('Too tired. Rest at the lantern camp.')
+    if (a.via === 'wardDesk') {
+      const stop = currentTarget(s)
+      if (stop?.type !== 'activate' || stop.via !== 'wardDesk') return report('The ward desk is not connected here.')
+    }
+    if (!perk(s, 'jax') && !s.energy) return report(a.via === 'wardDesk'
+      ? 'The ward desk needs 1 energy. ' + objective(s) : 'Too tired. Rest at the lantern camp.')
     if (!perk(s, 'jax')) s.energy--
     const finished = chapter(s)
     s.story = s.story === 'landing' ? 'triangulate' : 'secondSignal'
     reward(s, 100)
-    return report(CHAPTERS[finished].ending, 'signal')
+    return report(a.via === 'wardDesk' ? text('chapter.3.carbonCopy') : CHAPTERS[finished].ending, 'signal')
   }
   if (a.type === 'reflect') {
     if (!arkReflectionUnlocked(s)) return report('The Ark reflection is not ready.')
@@ -2372,6 +2412,7 @@ export function targets(s: State): Array<Action & Point> {
       ? relayTarget()
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
     ...(fieldTarget ? [fieldTarget] : []),
+    ...(wardDeskReady(s) ? [{ type: 'activate' as const, via: 'wardDesk' as const, ...WARD_DESK }] : []),
     ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),

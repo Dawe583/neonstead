@@ -108,7 +108,7 @@ export interface ColonyUI {
   ownsConfirm(event: KeyboardEvent): boolean
   updateHud(s: State, location?: string, prompt?: FieldPrompt): void
   message(text: string, name?: string, portrait?: CrewId): void
-  ending(chapter: Chapter, trigger?: KeyboardEvent): void
+  ending(chapter: Chapter, trigger?: KeyboardEvent, story?: string): void
 }
 
 type Puff = { x: number; y: number; born: number }
@@ -698,7 +698,7 @@ export class ColonyScene extends Phaser.Scene {
       if (awakened && !this.motionReduced()) this.cameras.main.flash(380, 255, 222, 164)
       this.activePlay = false
       this.audio.maskMusic('finale', true)
-      this.ui.ending(before, confirmation)
+      this.ui.ending(before, confirmation, target.type === 'activate' && target.via === 'wardDesk' ? text : undefined)
     } else if (target.type === 'crew') {
       this.ui.message(text, CREW[target.id].name, target.id)
     } else if (target.type === 'settler') {

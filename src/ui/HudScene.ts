@@ -102,6 +102,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private revealStart = 0
   private revealCount = 0
   private endingChapter?: Chapter
+  private endingStory?: string
   private readonly chapterTriggers = new WeakSet<KeyboardEvent>()
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
@@ -415,10 +416,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count % 2 === 0 || count === end) this.syncMessageText()
   }
 
-  ending(chapter: Chapter, trigger?: KeyboardEvent) {
+  ending(chapter: Chapter, trigger?: KeyboardEvent, story?: string) {
     // Phaser sends this same keydown to the HUD after the field has opened the card.
     if (trigger) this.chapterTriggers.add(trigger)
     this.endingChapter = chapter
+    this.endingStory = story
     this.fieldMessage = undefined
     this.show('ending')
   }
@@ -1512,11 +1514,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       label(this.t('ending.chapterComplete', { chapter: milestone.number }))
       title(chapterText(this.endingChapter!, 'title'))
       const lastLight = this.endingChapter === 2 && s.sites.station === 'recovered' && s.securedDay === s.day
-      const afterEnding = copy(lastLight ? this.t('chapter.2.lastLight') : chapterText(this.endingChapter!, 'ending'), 101)
+      const ending = lastLight ? this.t('chapter.2.lastLight') : chapterText(this.endingChapter!, 'ending')
+      const afterEnding = copy(this.endingStory ?? ending, 101)
       this.text(this.t('ending.whatChanged'), x + 26, afterEnding + 8, 11, gold, 800)
       this.wrap(lastLight ? this.t('chapter.2.lastLightReward') : chapterText(this.endingChapter!, 'unlocked'), x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
       button(chapterText(this.endingChapter!, 'next') + '  →', height - 60, () => {
         this.endingChapter = undefined
+        this.endingStory = undefined
         this.show()
         this.colony.resume()
       }, true)

@@ -6,7 +6,7 @@ import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { settlerArkShift } from './schedules'
 import {
-  TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter,
+  TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, carbonCopyLead, careSynergyKind, caravanArrived, chapter as storyChapter,
   constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
   frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, lastLightLead, objective, storyTarget, structureDisplayName,
 } from './state'
@@ -153,6 +153,15 @@ export function journalEntries(s: State): JournalEntry[] {
       id: 'last-light', kind: 'journal', title: `The 04:12 · ${lead.name}`,
       meta: lead.point ? 'Ch. 02 · Optional' : 'Ch. 02 · Return',
       body: `${lead.hint}${bearing} ${objective(s)}`,
+    })
+  }
+
+  const copy = carbonCopyLead(s)
+  if (copy) {
+    const alternative = storyTarget(s)?.type === 'camp' ? objective(s) : 'Or use the Signal Relay at camp.'
+    entries.push({
+      id: 'carbon-copy', kind: 'journal', title: `The Carbon Copy · ${copy.name}`, meta: 'Ch. 03 · Optional',
+      body: `${copy.hint} From here: ${mapBearing(s, copy.point)}. ${alternative}`,
     })
   }
 

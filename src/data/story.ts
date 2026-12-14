@@ -58,6 +58,7 @@ export type StoryStep = keyof typeof STORY_CHAPTER
 export type Chapter = keyof typeof CHAPTERS
 
 export const RELIEF_MINUTES = 20
+export const WARD_DESK = { x: 11, y: 53 } as const
 
 export const ARCHIVES = {
   tunnelB: { x: 9, y: 19, label: `Ride trolley to camp · ${RELIEF_MINUTES} min`, name: 'Tunnel B tower', height: 56 },
