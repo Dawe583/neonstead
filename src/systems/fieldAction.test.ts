@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CREW } from '../data/colony'
+import { CREW, PLOT } from '../data/colony'
 import { INTERIORS, ROOM_EXIT, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import { exteriorDoor } from './interiors'
 import { currentTarget, interact, newState, world } from './state'
@@ -18,6 +18,45 @@ describe('the named action matches the actual interaction', () => {
     expect(recruit.label).toBe('Recruit Kael Vance')
     interact(s, kael)
     expect(fieldAction(s, undefined, kael)?.key).not.toBe(recruit.key)
+  })
+
+  it.each([false, true])('points back to the bed after planting (condenser online: %s)', online => {
+    const s = newState()
+    const build = () => {
+      interact(s, { type: 'crew', id: 'kael' })
+      interact(s, { type: 'salvage', id: 0 })
+      interact(s, { type: 'build', id: 'habitat' })
+      interact(s, { type: 'crew', id: 'nova' })
+      interact(s, { type: 'salvage', id: 1 })
+      interact(s, { type: 'build', id: 'condenser' })
+    }
+    if (online) build()
+    Object.assign(s, world(PLOT))
+    const prompt = () => fieldAction(s, undefined, currentTarget(s))!
+    const bed = currentTarget(s)!
+    expect(bed.type).toBe('crop')
+    const energy = s.energy
+    interact(s, bed)
+    expect(prompt().label).toBe('Plant Glowseed')
+    expect(interact(s, bed)).toBe(online
+      ? 'Glowseed planted. Water this bed.'
+      : 'Planted. Build the Water Condenser, then water here.')
+    expect(s.energy).toBe(energy - 2)
+    expect(s.inventory.seed).toBe(0)
+    if (!online) {
+      const locked = prompt()
+      expect(locked.label).toBe('Needs condenser')
+      const untouched = structuredClone(s)
+      expect(interact(s, bed)).toContain('Build the Water Condenser')
+      expect(s).toEqual(untouched)
+      build()
+      expect(prompt().key).not.toBe(locked.key)
+    }
+    expect(prompt().label).toBe('Water Glowseed')
+    const before = s.energy
+    expect(interact(s, bed)).toContain('Seedling watered')
+    expect(s.plot).toBe('watered')
+    expect(s.energy).toBe(before - 1)
   })
 
   it.each(interiorIds)('resolves %s doors, indoor stations and the exit before any outdoor target', id => {

@@ -1306,6 +1306,7 @@ export function actionLabel(s: State, a: Action): string {
     }
     return text('action.siteCache')
   }
+  if (s.plot === 'planted' && !built(s, 'condenser')) return text('crop.needsCondenser')
   return text('crop.' + s.plot)
 }
 
@@ -2276,7 +2277,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   if (s.plot === 'tilled') {
     s.inventory.seed--
     s.plot = 'planted'
-    return report(text('feedback.cropPlanted'), 'tend')
+    return report(built(s, 'condenser') ? text('feedback.cropPlanted')
+      : text('feedback.cropPlantedDry', { name: structureDisplayName('condenser') }), 'tend')
   }
   if (s.plot === 'planted') {
     s.plotPaired = weatherAt('flats', s.day, s.time).kind === 'neon-rain'
