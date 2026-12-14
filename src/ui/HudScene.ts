@@ -724,15 +724,16 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(value, x, y, fitted, color, weight, align, font)
   }
 
-  private lines(value: string, width: number, size: number) {
+  private lines(value: string, width: number, size: number, firstWeight = 400, bodyWeight = firstWeight) {
     const words = value.split(/\s+/)
     const rows: string[] = []
-    this.ctx.font = `400 ${size}px ${bodyFont}`
+    this.ctx.font = `${firstWeight} ${size}px ${bodyFont}`
     let row = ''
     for (const word of words) {
       const next = row ? row + ' ' + word : word
       if (row && this.ctx.measureText(next).width > width) {
         rows.push(row)
+        if (rows.length === 1 && bodyWeight !== firstWeight) this.ctx.font = `${bodyWeight} ${size}px ${bodyFont}`
         row = word
       } else row = next
     }
@@ -1557,11 +1558,19 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.fitText(entry.title.toUpperCase(), card.x + 29, card.y + 12, card.w - 180, 8, ink, 400, 'left', pixelFont)
       this.fitText(entry.meta.toUpperCase(), card.x + card.w - 150, card.y + 14, 135, 6, accent, 400, 'right', pixelFont)
       this.rect({ x: card.x + 14, y: card.y + 34, w: card.w - 28, h: 1 }, 'rgba(103, 86, 107, .75)')
-      const rows = this.lines(entry.body, card.w - 30, 13)
+      let size = 13
+      let rows = this.lines(entry.body, card.w - 30, size, 650, 500)
+      if (rows.length > 5) {
+        const compact = this.lines(entry.body, card.w - 30, 12, 650, 500)
+        if (compact.length <= 5) {
+          size = 12
+          rows = compact
+        }
+      }
       const truncated = rows.length > 5
       const shown = rows.slice(0, 5)
       if (truncated) shown[4] = shown[4].replace(/\s?\S+$/, '…')
-      shown.forEach((row, rowIndex) => this.text(row, card.x + 15, card.y + 45 + rowIndex * 15, 13, rowIndex === 0 ? ink : muted, rowIndex === 0 ? 650 : 500))
+      shown.forEach((row, rowIndex) => this.text(row, card.x + 15, card.y + 45 + rowIndex * 15, size, rowIndex === 0 ? ink : muted, rowIndex === 0 ? 650 : 500))
     })
 
     const navY = y + 392

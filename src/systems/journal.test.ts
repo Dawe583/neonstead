@@ -396,6 +396,40 @@ describe('expedition journal', () => {
     expect(renewalChecklist?.title).toBe('Six-sign renewal checklist')
   })
 
+  it('shows the remaining care wait instead of a false opening on an alignment morning', () => {
+    const s = newState()
+    s.frontierTriadDay = s.outerTriadDay = 7
+    s.structures.push('observatory')
+    s.sites.solarspur = 'charted'
+    s.day = 32
+    interact(s, { type: 'site-care', id: 'solarspur' })
+    interact(s, { type: 'camp' })
+    interact(s, { type: 'scan' })
+    const checklist = () => journalEntries(s).find(e => e.id === 'clue-grand-checklist')!.body
+    expect(interact(s, { type: 'site-care', id: 'solarspur' })).toContain('ready in 2 days')
+    expect(checklist()).toContain('First light: care in 2 days')
+    s.structures.push('lodge')
+    s.upgrades.lodge = 2
+    expect(checklist()).toContain('First light: care in 1 day;')
+  })
+
+  it('opens rain threads in daylight when the canopy is already wet, then keeps the recorded sign', () => {
+    const s = newState()
+    s.frontierTriadDay = s.outerTriadDay = 7
+    s.structures.push('observatory')
+    s.sites.sporeloom = 'charted'
+    s.day = 33 // Neon rain in the canopy both before and after dark.
+    s.time = 9 * 60
+    interact(s, { type: 'scan' })
+    const checklist = () => journalEntries(s).find(e => e.id === 'clue-grand-checklist')!.body
+    expect(checklist()).toContain('Rain threads: open')
+    expect(checklist()).toContain('Charged lens: pending')
+    expect(interact(s, { type: 'site-care', id: 'sporeloom' })).toContain('+1 bonus crop')
+    expect(checklist()).toContain('Rain threads: recorded')
+    s.time = 12 * 60
+    expect(checklist()).toContain('First light: missed')
+  })
+
   it('tracks same-day grand-pattern progress and completion in the casebook', () => {
     const s = newState()
     s.day = 10

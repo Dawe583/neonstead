@@ -301,17 +301,20 @@ export function journalEntries(s: State): JournalEntry[] {
   }
 
   if (s.frontierTriadDay && s.outerTriadDay && s.scannedDay === s.day && grandPatternNight(s.day)) {
-    const hours = s.time / 60
-    const night = hours < 5.5 || hours >= 19.5
-    const recorded = (id: (typeof frontierSynergySiteIds)[number]) => s.frontierSynergy[id] === s.day
-    const nightState = (id: (typeof frontierSynergySiteIds)[number]) => recorded(id) ? 'recorded' : night ? 'open' : 'pending'
+    const signState = (id: (typeof frontierSynergySiteIds)[number]) => {
+      if (s.frontierSynergy[id] === s.day) return 'recorded'
+      const days = frontierCareReadyIn(s, id)
+      if (days) return `care in ${days} day${days === 1 ? '' : 's'}`
+      if (careSynergyKind(s, id)) return 'open'
+      return id === 'solarspur' && s.time >= 12 * 60 ? 'missed' : 'pending'
+    }
     const states = [
-      ['First light', recorded('solarspur') ? 'recorded' : hours < 5.5 ? 'pending' : hours < 12 ? 'open' : 'missed'],
-      ['Relay phase', recorded('signalhive') ? 'recorded' : s.calibratedDay === s.day ? 'open' : 'pending'],
-      ['Irrigation memory', recorded('rootvault') ? 'recorded' : s.sites.rootvault === 'recovered' ? 'open' : 'pending'],
-      ['Rain threads', nightState('sporeloom')],
-      ['Charged lens', nightState('tidewell')],
-      ['Green flashes', nightState('reefpost')],
+      ['First light', signState('solarspur')],
+      ['Relay phase', signState('signalhive')],
+      ['Irrigation memory', signState('rootvault')],
+      ['Rain threads', signState('sporeloom')],
+      ['Charged lens', signState('tidewell')],
+      ['Green flashes', signState('reefpost')],
     ]
     entries.push({
       id: 'clue-grand-checklist',
