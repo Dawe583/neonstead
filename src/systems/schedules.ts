@@ -18,16 +18,32 @@ function blend(a: SchedulePoint, b: SchedulePoint, t: number): SchedulePoint {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
 }
 
+function commutePhase(time: number, day: number) {
+  if (weatherAt('flats', day, time).kind === 'neon-rain') return 'rest'
+  if (time < MORNING_COMMUTE_START || time >= EVENING_COMMUTE_END) return 'rest'
+  if (time < WORKDAY_START) return 'outbound'
+  if (time < WORKDAY_END) return 'work'
+  return 'returning'
+}
+
 function commute(rest: SchedulePoint, work: SchedulePoint, time: number, day: number): SchedulePoint {
-  if (weatherAt('flats', day, time).kind === 'neon-rain') return rest
-  if (time < MORNING_COMMUTE_START || time >= EVENING_COMMUTE_END) return rest
-  if (time < WORKDAY_START) return blend(rest, work, (time - MORNING_COMMUTE_START) / COMMUTE_MINUTES)
-  if (time < WORKDAY_END) return work
+  const phase = commutePhase(time, day)
+  if (phase === 'rest') return rest
+  if (phase === 'outbound') return blend(rest, work, (time - MORNING_COMMUTE_START) / COMMUTE_MINUTES)
+  if (phase === 'work') return work
   return blend(work, rest, (time - WORKDAY_END) / COMMUTE_MINUTES)
 }
 
+function tendsHydroponics(id: SettlerId, arkProjects: readonly ArkProjectId[]) {
+  return id === 'ila' && arkProjects.includes('hydroponics')
+}
+
+export function settlerArkShift(id: SettlerId, time: number, day: number, arkProjects: readonly ArkProjectId[]) {
+  return tendsHydroponics(id, arkProjects) ? commutePhase(time, day) : undefined
+}
+
 function settlerWork(id: SettlerId, arkProjects: readonly ArkProjectId[]): SchedulePoint {
-  if (id === 'ila' && arkProjects.includes('hydroponics')) return { x: ARK_PROJECTS.hydroponics.x, y: ARK_PROJECTS.hydroponics.y }
+  if (tendsHydroponics(id, arkProjects)) return { x: ARK_PROJECTS.hydroponics.x, y: ARK_PROJECTS.hydroponics.y }
   return CARAVAN_SETTLERS[id].work
 }
 

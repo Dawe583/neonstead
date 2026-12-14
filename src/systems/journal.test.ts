@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { caravanOrder } from '../data/caravan'
 import { frontierCareSiteIds, siteIds } from '../data/expedition'
-import { arkProjectOrder } from '../data/story'
+import { ARK_PROJECTS, arkProjectOrder } from '../data/story'
 import { epilogueNextStop, filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
-import { grandPatternNight, interact, newState } from './state'
+import { currentTarget, grandPatternNight, interact, newState, world } from './state'
 
 describe('expedition journal', () => {
   it('always opens with the Warden’s first entry and the starting sector', () => {
@@ -18,6 +18,39 @@ describe('expedition journal', () => {
     s.discovered = ['flats', 'strand', 'coast', 'ruins']
     const sectorIds = journalEntries(s).filter(entry => entry.kind === 'sector').map(entry => entry.id)
     expect(sectorIds).toEqual(['sector-flats', 'sector-ruins', 'sector-coast', 'sector-strand'])
+  })
+
+  it('sends the last caravan request to Ila’s actual Ark shift until delivery', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = [...arkProjectOrder]
+    s.caravan.requests = { mira: 'done', tobin: 'done' }
+    // Day 4: clear in Ember Flats, rain on Ion Coast. The caravan follows Flats weather.
+    Object.assign(s, world(ARK_PROJECTS.hydroponics), { day: 4, time: 12 * 60 })
+    const target = currentTarget(s)!
+    expect(target).toMatchObject({ type: 'settler', id: 'ila' })
+    const entry = () => journalEntries(s).find(e => e.id === 'epilogue-next-stop')!
+    expect(entry().meta).toContain('Ion Coast')
+    expect(entry().body).toContain('Ark hydroponics')
+    expect(entry().body).not.toContain('Ember Flats')
+    interact(s, target)
+    expect(entry().body).toContain('one Lumenleaf')
+    s.inventory.crop = 1
+    interact(s, target)
+    expect(s.caravan.requests.ila).toBe('done')
+    expect(epilogueNextStop(s)?.category).not.toBe('caravan')
+  })
+
+  it('tracks both directions of Ila’s commute, night watch and rain shelter', () => {
+    const s = newState()
+    s.story = 'epilogue'
+    s.arkProjects = [...arkProjectOrder]
+    s.caravan.requests = { mira: 'done', tobin: 'done', ila: 'accepted' }
+    const at = (time: number, day = 4) => epilogueNextStop({ ...s, time, day })!.body
+    expect(at(7 * 60 + 45)).toMatch(/heading to Ark hydroponics/)
+    expect(at(18 * 60 + 15)).toMatch(/returning to .*Ember Flats/)
+    expect(at(23 * 60)).toContain('Ember Flats')
+    expect(at(12 * 60, 2)).toContain('Ember Flats')
   })
 
   it('covers every zone defined in ZONES without dropping Saltstrand Flats', () => {

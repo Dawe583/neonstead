@@ -4,6 +4,7 @@ import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expe
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
+import { settlerArkShift } from './schedules'
 import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, frontierSynergySiteIds, frontierTriadSiteIds, grandPatternNight } from './state'
 import type { State } from './state'
 
@@ -46,11 +47,18 @@ export function epilogueNextStop(s: State): EpilogueNextStop | null {
     const nextSettler = caravanOrder.find(id => s.caravan.requests[id] !== 'done')
     if (nextSettler) {
       const settler = CARAVAN_SETTLERS[nextSettler]
+      const shift = settlerArkShift(nextSettler, s.time, s.day, s.arkProjects)
+      const location = shift === 'outbound' ? 'heading to Ark hydroponics on Ion Coast'
+        : shift === 'work' ? 'at Ark hydroponics on Ion Coast'
+        : shift === 'returning' ? 'returning to camp in Ember Flats'
+        : undefined
       return {
         category: 'caravan',
         title: `Next stop · ${settler.name}`,
-        meta: 'Epilogue · Caravan camp',
-        body: `${settler.name} (${settler.role}) is waiting in Ember Flats for ${settler.request.label}.`,
+        meta: shift === 'outbound' || shift === 'work' ? 'Epilogue · Ion Coast' : 'Epilogue · Caravan camp',
+        body: location
+          ? `${settler.name} is ${location}. Bring ${settler.request.label}.`
+          : `${settler.name} (${settler.role}) is waiting in Ember Flats for ${settler.request.label}.`,
       }
     }
   }
