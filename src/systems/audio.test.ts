@@ -59,6 +59,53 @@ it('remembers music preferences without muting interaction cues', async () => {
   expect(new GameAudio().musicEnabled).toBe(true)
 })
 
+function blockedProfile(savedMusic: 'on' | 'off') {
+  const { notes } = setup()
+  let denied = true
+  const getItem = vi.fn((key: string) => {
+    if (denied) throw new DOMException('Denied', 'SecurityError')
+    return key === 'neonstead.music.v1' ? savedMusic : JSON.stringify({ volume: 60, musicVolume: 30, effectsVolume: 90 })
+  })
+  const setItem = vi.fn(() => { throw new DOMException('Denied', 'SecurityError') })
+  vi.stubGlobal('localStorage', { getItem, setItem })
+  const audio = new GameAudio()
+  return { audio, notes, getItem, setItem, recover() { denied = false } }
+}
+
+it('recovers a blocked music opt-out before ambient notes without muting effects', async () => {
+  const { audio, notes, getItem, setItem, recover } = blockedProfile('off')
+  recover()
+  await audio.unlock()
+  audio.update()
+  expect(notes).not.toHaveBeenCalled()
+  expect(audio).toMatchObject({ musicEnabled: false, volume: 60, musicVolume: 30, effectsVolume: 90 })
+  audio.play('click')
+  expect(notes).toHaveBeenCalled()
+  expect(getItem.mock.calls.filter(([key]) => key === 'neonstead.music.v1')).toHaveLength(2)
+  expect(setItem).not.toHaveBeenCalled()
+})
+
+it('keeps an explicit pre-unlock mute when the write failed and an older On becomes readable', async () => {
+  const { audio, notes, setItem, recover } = blockedProfile('on')
+  expect(audio.toggleMusic()).toBe(false)
+  expect(setItem).toHaveBeenCalledWith('neonstead.music.v1', 'off')
+  recover()
+  await audio.unlock()
+  audio.update()
+  expect(audio.musicEnabled).toBe(false)
+  expect(notes).not.toHaveBeenCalled()
+})
+
+it('keeps music on without retrying a readable, missing preference', async () => {
+  const { notes } = setup()
+  const getItem = vi.spyOn(localStorage, 'getItem')
+  const audio = new GameAudio()
+  await audio.unlock()
+  audio.update()
+  expect(notes).toHaveBeenCalled()
+  expect(getItem.mock.calls.filter(([key]) => key === 'neonstead.music.v1')).toHaveLength(1)
+})
+
 it('stores independent music and effects mixing levels', () => {
   setup()
   const audio = new GameAudio()

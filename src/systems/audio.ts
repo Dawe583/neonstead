@@ -35,11 +35,11 @@ const chords = [
 const phrase = 3.6
 
 function readMusic() {
-  try { return localStorage.getItem(MUSIC_KEY) !== 'off' } catch { return true }
+  try { return localStorage.getItem(MUSIC_KEY) !== 'off' } catch { return undefined }
 }
 
 export class GameAudio {
-  musicEnabled = readMusic()
+  private musicChoice = readMusic()
   volume = loadSettings().volume
   musicVolume = loadSettings().musicVolume
   effectsVolume = loadSettings().effectsVolume
@@ -51,10 +51,16 @@ export class GameAudio {
   private chord = 0
   private masks = new Set<string>()
 
+  get musicEnabled() {
+    return this.musicChoice ?? true
+  }
+
   async unlock() {
     try {
       if (!this.context) {
         const settings = retrySettingsRead()
+        // Retry only a blocked read. A missing key or a live toggle already has a value.
+        this.musicChoice ??= readMusic()
         this.volume = settings.volume
         this.musicVolume = settings.musicVolume
         this.effectsVolume = settings.effectsVolume
@@ -107,7 +113,7 @@ export class GameAudio {
   }
 
   toggleMusic() {
-    this.musicEnabled = !this.musicEnabled
+    this.musicChoice = !this.musicEnabled
     try { localStorage.setItem(MUSIC_KEY, this.musicEnabled ? 'on' : 'off') } catch { /* storage unavailable */ }
     this.applyMusicGain()
     return this.musicEnabled
