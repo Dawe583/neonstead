@@ -13,6 +13,7 @@ import { newState } from '../systems/state'
 import { HudScene } from '../ui/HudScene'
 import { ColonyScene } from './ColonyScene'
 import * as expeditionLights from './expeditionLights'
+import * as pixels from './pixels'
 
 // Keep Phaser’s real frame generation and playback, without loading the DOM renderer.
 const require = createRequire(import.meta.url)
@@ -669,6 +670,46 @@ it.each([
   frame(1080)
   expect(bands.map(b => b.offset)).toEqual([0, 31, 62])
   expect(writes).toBe(9)
+})
+
+it.each([
+  { day: 2, kind: 'neon-rain', size: 90 },
+  { day: 9, kind: 'stormglass', size: 55 },
+])('keeps $kind glows on every third particle without resampling the motion seeds', ({ day, kind, size }) => {
+  const { scene, state } = sceneWith()
+  Object.assign(state, { day, time: 1320 })
+  const Bob = require('phaser/src/gameobjects/blitter/Bob')
+  const pool = (count: number): Phaser.GameObjects.Bob[] => Array.from({ length: count }, () => new Bob({}, 0, 0, null, false))
+  const cores = pool(size), glows = pool(Math.ceil(size / 3))
+  const rain = kind === 'neon-rain'
+  const layer = {
+    setVisible() { return this }, setPosition() { return this }, setTint() { return this },
+    setAlpha() { return this }, setScale() { return this },
+  }
+  Object.assign(scene, {
+    ...(rain ? { rainDrops: cores, rainGlowDrops: glows } : { stormBits: cores, stormGlowBits: glows }),
+    rainFx: layer, rainGlow: layer, dustFx: layer, stormFx: layer, stormGlow: layer,
+    rippleRings: Array(8).fill(layer), critterFx: layer, critterGlow: layer, critters() {},
+  })
+  const hash = vi.spyOn(pixels, 'hash')
+  onTestFinished(() => { hash.mockRestore() })
+  const ink = {} as Phaser.GameObjects.Graphics
+  for (const [width, height, dark, still] of [[1920, 1080, .8, false], [96, 72, .25, true], [640, 357, .7, true]] as const) {
+    hash.mockClear()
+    Object.assign(scene, { motionReduced: () => still })
+    const view = { left: -width / 3, top: height / 7, width, height } as Phaser.Geom.Rectangle
+    scene['weather'](1200 + width, view, ink, ink, dark)
+    const active = cores.filter(b => b.visible).length
+    expect(active).toBeGreaterThan(0)
+    for (const [i, glow] of glows.entries()) {
+      expect(glow.visible).toBe((rain || dark > .25) && i * 3 < active)
+      if (!glow.visible) continue
+      expect([glow.x, glow.y]).toEqual([cores[i * 3].x, cores[i * 3].y])
+      if (!rain) expect(glow.alpha).toBe(.18 * dark)
+    }
+    const seeds = hash.mock.calls.map(args => args.join(':'))
+    expect(new Set(seeds).size).toBe(seeds.length)
+  }
 })
 
 it.each([

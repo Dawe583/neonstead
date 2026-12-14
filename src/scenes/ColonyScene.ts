@@ -1316,12 +1316,9 @@ export class ColonyScene extends Phaser.Scene {
       for (const [i, bob] of this.rainGlowDrops.entries()) {
         bob.setVisible(i < glowCount)
         if (i >= glowCount) continue
-        const source = i * 3
-        const speed = 340 + hash(source, 2, 302) * 130
-        const drift = speed * .34
-        const fall = still ? hash(source, 3, 303) * cycle : (time / 1000 * speed + hash(source, 3, 303) * cycle) % cycle
-        const x = view.left - 40 + ((hash(source, 4, 304) * (view.width + 120) + (still ? 0 : time / 1000 * drift)) % (view.width + 120))
-        bob.setPosition(Math.round(x), Math.round(view.top - span + fall))
+        // Each glow follows a particle already positioned in this frame.
+        const source = this.rainDrops[i * 3]
+        bob.setPosition(source.x, source.y)
       }
       let rippleIndex = 0
       for (let i = 0; i < 8; i++) {
@@ -1378,13 +1375,9 @@ export class ColonyScene extends Phaser.Scene {
           const source = i * 3
           bob.setVisible(dark > .25 && source < count)
           if (dark <= .25 || source >= count) continue
-          const speed = 8 + hash(source, 1, 331) * 18
-          const sway = still ? 0 : Math.sin(time / 700 + source) * 4
-          const wx = (hash(source, 2, 332) * (view.width + 80) + (still ? hash(source, 7, 337) * 160 : time / 1000 * speed)) % (view.width + 80)
-          const x = Math.round(view.left - 40 + wx + sway)
-          const y = Math.round(view.top + hash(source, 3, 333) * view.height + (still ? 0 : Math.sin(time / 1100 + source * 2) * 4))
+          const core = this.stormBits[source]
           bob.alpha = .18 * dark
-          bob.setPosition(x, y)
+          bob.setPosition(core.x, core.y)
         }
       }
     } else for (const aurora of this.auroras) aurora.setVisible(false)
