@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { actionLabel, chapterText, crewRole, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
+import { activeHint } from './hints'
+import { actionLabel, chapterText, crewRole, eatCrop, formatCost, interact, itemDisplayName, newState, objective, structureDisplayName } from './state'
 
 function czechStorage() {
   vi.stubGlobal('localStorage', {
@@ -22,6 +23,24 @@ it('keeps gameplay text English even when an old save stored Czech', () => {
   expect(objective(s)).toBe('Find Kael Vance by the west road.')
   expect(chapterText(1, 'name')).toBe('A Light in the Dust')
   expect(crewRole('kael')).toBe('Field engineer')
+})
+
+it.each([
+  ['sample', 0, true],
+  ['sample', 1, false],
+  ['landing', 0, false],
+] as const)('guides the harvest in %s with %i Lumenleaf already packed', (story, carried, onlySample) => {
+  const s = newState()
+  s.story = story
+  s.plot = 'ripe'
+  s.inventory.crop = carried
+  const report = interact(s, { type: 'crop' })
+  const next = onlySample ? objective(s) : 'Eat: Field pack → Lumenleaf (keyboard: 4).'
+  expect(report).toBe(`Harvested 1 Lumenleaf and 1 Glowseed. +40 XP. ${next}`)
+  if (onlySample) expect(next).toContain('Nova 7')
+  expect(activeHint(s, ['move', 'interact']) === 'quickUse').toBe(!onlySample)
+  expect(eatCrop(s)).toBe('Lumenleaf eaten. 1 energy restored.')
+  expect(s.inventory.crop).toBe(carried)
 })
 
 it.each([

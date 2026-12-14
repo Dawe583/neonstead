@@ -837,6 +837,8 @@ function salvageTarget(s: State, cost: Cost): (Action & Point) | undefined {
   return nearest
 }
 
+export const onlyVaultSample = (s: State) => s.story === 'sample' && s.inventory.crop === 1
+
 export function objective(s: State) {
   if (needsRest(s, chapterTarget(s))) {
     return s.inventory.crop ? text('objective.lowEnergyCrop', { food: packShortcut('food') }) : text('objective.lowEnergy')
@@ -2300,7 +2302,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   reward(s, 40)
   practice(s, 'nova', 15)
   const pairing = paired ? ' Rain-paired leaves stayed bright after watering.' : ''
-  return report(`${text('feedback.cropHarvested', { crop, seed, food: packShortcut('food') })}${pairing}`, 'harvest')
+  const next = onlyVaultSample(s) ? text('objective.sampleBring') : text('feedback.cropEat', { food: packShortcut('food') })
+  return report(`${text('feedback.cropHarvested', { crop, seed, next })}${pairing}`, 'harvest')
 }
 
 export function eatCrop(s: State) {

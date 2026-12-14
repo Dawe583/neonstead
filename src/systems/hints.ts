@@ -3,7 +3,7 @@ import { translate } from './i18n'
 import type { Language } from './i18n'
 import { bindingLabel } from './input'
 import type { InputBindings } from './input'
-import { canFastTravel, currentTarget, maxEnergy, world } from './state'
+import { canFastTravel, currentTarget, maxEnergy, onlyVaultSample, world } from './state'
 import type { State } from './state'
 
 export const hintIds = ['move', 'interact', 'quickUse', 'menu', 'fastTravel', 'decorate'] as const
@@ -19,7 +19,8 @@ export function activeHint(s: State, dismissedHints: readonly string[]): HintId 
   const target = currentTarget(s)
   if (!dismissedHints.includes('decorate') && target?.type === 'decorate' && !s.decorations.includes(target.id)) return 'decorate'
   if (!dismissedHints.includes('interact') && target) return 'interact'
-  if (!dismissedHints.includes('quickUse') && s.energy < maxEnergy(s) && (s.inventory.crop > 0 || s.inventory.emberRoot > 0)) return 'quickUse'
+  if (!dismissedHints.includes('quickUse') && s.energy < maxEnergy(s)
+    && !onlyVaultSample(s) && (s.inventory.crop > 0 || s.inventory.emberRoot > 0)) return 'quickUse'
   if (!dismissedHints.includes('menu') && movementComplete(s)) return 'menu'
   if (!dismissedHints.includes('fastTravel') && canFastTravel(s)) return 'fastTravel'
   return undefined
