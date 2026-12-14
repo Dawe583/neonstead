@@ -597,8 +597,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.toggleMusic()
     } else if (key === 'Tab' && this.controls.length) {
       // Keyboard navigation takes over a held press: releasing it later
-      // must not spend travel time or skip another journal page.
-      if (this.overlay === 'atlas' || this.overlay === 'journal') this.cancelPointer()
+      // must not replace a save, spend travel time or skip a journal page.
+      if (this.onTitle() || this.overlay === 'atlas' || this.overlay === 'journal') this.cancelPointer()
       const size = this.controls.length
       this.focus = this.focus < 0 ? (event.shiftKey ? size - 1 : 0) : (this.focus + size + (event.shiftKey ? -1 : 1)) % size
       this.paint()

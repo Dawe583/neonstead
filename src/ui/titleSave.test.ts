@@ -74,3 +74,26 @@ it('does not resurrect a removed autosave when Continue is stale', () => {
   expect(ui['saved']).toBeNull()
   expect(ui['overlay']).toBe('title')
 })
+
+it.each(['title', 'confirm'] as const)('Tab takes over a held second action on %s', overlay => {
+  const { ui, startPlay } = title()
+  ui['show'](overlay)
+  const primary = vi.fn()
+  const secondary = () => overlay === 'confirm' ? ui['begin'](false) : ui['show']('confirm')
+  Object.assign(ui, { controls: [{ run: primary }, { run: secondary }] })
+  const press = (key: string) => ui['key']({ key, code: key, preventDefault() {} } as KeyboardEvent)
+  const pointer = ui['contact']
+  pointer.down(1, 0, 0, 1, undefined, false)
+  press('Tab')
+  expect(ui['focus']).toBe(0)
+  if (pointer.up(1, 1)) secondary()
+  expect(startPlay).not.toHaveBeenCalled()
+  expect(ui['overlay']).toBe(overlay)
+  expect(primary).not.toHaveBeenCalled()
+  press('Enter')
+  expect(primary).toHaveBeenCalledOnce()
+
+  pointer.down(1, 0, 0, 1, undefined, false)
+  press('q')
+  expect(pointer.up(1, 1)).toBe(true)
+})
