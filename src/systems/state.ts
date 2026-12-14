@@ -1291,6 +1291,8 @@ export function actionLabel(s: State, a: Action): string {
       if (a.id === 'tidewell') return 'Tidewell cache · charged lens'
       if (a.id === 'heliograph') return 'Heliograph cache · dusty first light'
       if (a.id === 'bloomvault') return 'Bloomvault cache · paired crops'
+      // The label also keys a held field action. An inspection must not become a recovery.
+      return text('action.lockedCache')
     }
     return text('action.siteCache')
   }

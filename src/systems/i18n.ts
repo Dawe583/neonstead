@@ -267,6 +267,7 @@ const en = {
   'nursery.watered': 'Inspect Emberroot',
   'nursery.ripe': 'Harvest Emberroot',
   'action.siteCache': 'Recover hidden cache',
+  'action.lockedCache': 'Inspect locked cache',
   'weather.clear': 'clear skies',
   'weather.neon-rain': 'neon rain',
   'weather.ember-dust': 'ember dust',
