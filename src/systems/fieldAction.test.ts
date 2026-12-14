@@ -59,6 +59,45 @@ describe('the named action matches the actual interaction', () => {
     expect(s.energy).toBe(before - 1)
   })
 
+  it('does not turn a held conversation into a handoff when the Scrap Foundry ships Alloy', () => {
+    const s = newState()
+    s.story = 'shelter'
+    s.crew.kael = 0
+    s.structures.push('refinery')
+    Object.assign(s, world(CREW.kael.rest), { time: 1439 })
+    const prompt = () => fieldAction(s, undefined, currentTarget(s))!
+    const talk = prompt()
+    expect(talk.label).toBe('Talk to Kael Vance')
+    expect(interact(s, currentTarget(s)!)).toContain('One strip of alloy')
+    tick(s, .2)
+    expect(s.inventory.alloy).toBe(1)
+    const give = prompt()
+    expect(give.key).not.toBe(talk.key)
+    expect(give.label).toBe('Give 1 Alloy')
+    expect(interact(s, currentTarget(s)!)).toContain('make room')
+    expect(s.caravan.arrived).toBe(true)
+    expect(s.inventory.alloy).toBe(0)
+    expect(s.story).toBe('sample')
+    expect(prompt()).toEqual(talk)
+  })
+
+  it('only offers Alloy for the caravan and spends one even with a spare', () => {
+    const s = newState()
+    const kael = { type: 'crew', id: 'kael', ...CREW.kael.work } as const
+    const prompt = () => fieldAction(s, undefined, kael)!.label
+    s.inventory.alloy = 2
+    expect(prompt()).toBe('Recruit Kael Vance')
+    interact(s, kael)
+    expect(prompt()).toBe('Talk to Kael Vance')
+    s.story = 'shelter'
+    expect(prompt()).toBe('Give 1 Alloy')
+    interact(s, kael)
+    expect(s.inventory.alloy).toBe(1)
+    expect(prompt()).toBe('Talk to Kael Vance')
+    interact(s, kael)
+    expect(s.inventory.alloy).toBe(1)
+  })
+
   it('does not turn a held conversation into a handoff when the rain shutters yield a sample', () => {
     const s = newState()
     s.story = 'sample'

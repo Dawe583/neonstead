@@ -1189,7 +1189,10 @@ function maglevPairs(s: State) {
 
 
 export function actionLabel(s: State, a: Action): string {
-  // A held conversation must not spend a Lumenleaf that arrived at midnight.
+  // A held conversation must not spend supplies that arrived at midnight.
+  if (a.type === 'crew' && a.id === 'kael' && hasCrew(s, a.id) && s.story === 'shelter' && canAfford(s.inventory, shelterCost)) {
+    return text('action.give', { cost: formatCost(shelterCost) })
+  }
   if (a.type === 'crew' && a.id === 'nova' && hasCrew(s, a.id) && s.story === 'sample' && s.inventory.crop) {
     return text('action.give', { cost: formatCost(sampleCost) })
   }
