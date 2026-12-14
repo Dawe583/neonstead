@@ -11,9 +11,10 @@ vi.mock('phaser', () => ({ default: { Scene: class {}, Input: { Events: {
 afterEach(() => vi.unstubAllGlobals())
 
 // Actual title buttons, input listeners and concurrent-save check. Stub only the platform and scene launch.
-function title(touch = true) {
+function title(touch = true, action?: string) {
   const saved = { ...newState(), day: 7 }
   const db = new Map([[SAVE_KEY, JSON.stringify(saved)]])
+  if (action) db.set('neonstead.settings.v1', JSON.stringify({ bindings: { action } }))
   vi.stubGlobal('localStorage', { getItem: (key: string) => db.get(key) ?? null })
   vi.stubGlobal('window', { innerWidth: 390, matchMedia: () => ({ matches: touch }) })
   const ui = new HudScene(saved, Object.assign(new GameAudio(), { unlock: async () => {}, play() {} }))
@@ -114,4 +115,14 @@ it('rechecks the saved expedition after the hold, not at press time', () => {
   expect(start).not.toHaveBeenCalled()
   expect(ui['overlay']).toBe('title')
   expect(ui['saved']?.day).toBe(8)
+})
+
+it.each([false, true])('shows the saved Interact key only on keyboard footers (touch: %s)', touch => {
+  const { ui, labels } = title(touch, 'SPACE')
+  const drag = 'Drag to walk     ·     Tap the action to interact'
+  expect(labels).toContainEqual(touch ? drag : expect.stringContaining('Space · interact'))
+  labels.length = 0
+  Object.assign(ui, { panel() {}, rect() {}, button() {} })
+  ui['modal'](newState(), 'pause')
+  expect(labels).toContainEqual(touch ? drag : expect.stringContaining('Space interact'))
 })

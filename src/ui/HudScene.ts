@@ -1440,7 +1440,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.fire.setPosition((art.x + 430 * pixel) * unit, (art.y + 284 * pixel) * unit)
       .setScale(pixel * unit * 1.3).setVisible(ready)
 
-    const menuKey = loadSettings().bindings.menu
+    const { menu: menuKey, action } = loadSettings().bindings
     paintMasthead(this.ctx, layout, this.t(confirm ? 'confirm.kicker' : 'title.kicker'), pixelFont)
     this.ctx.save()
     this.ctx.translate(menu.x, menu.y)
@@ -1465,7 +1465,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     }
     const tip = confirm ? (this.focus < 0 ? 'confirm.release' : 'confirm.escape')
       : this.titleNotice ?? (this.touch ? 'touch.controls' : 'title.controls')
-    this.fitText(this.t(tip), 0, menu.h / scale - 24, 473, 14, muted, 500)
+    this.fitText(this.t(tip, { action: bindingLabel(action) }), 0, menu.h / scale - 24, 473, 14, muted, 500)
     this.ctx.restore()
     buttons.forEach(([key, run], index) => {
       const box = actions[index]
@@ -1503,7 +1503,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
         this.colony.saveProgress()
         window.neonstead!.quit()
       })
-      this.text(this.t(this.touch ? 'touch.controls' : 'pause.controls'), x + wide / 2, y + height - 26, 11, muted, 500, 'center')
+      const controls = this.touch ? this.t('touch.controls')
+        : this.t('pause.controls', { action: bindingLabel(loadSettings().bindings.action) })
+      this.text(controls, x + wide / 2, y + height - 26, 11, muted, 500, 'center')
       this.text('v' + APP_VERSION, x + wide - 26, y + height - 26, 11, muted, 600, 'right')
     } else if (overlay === 'ending') {
       const milestone = CHAPTERS[this.endingChapter!]
