@@ -108,7 +108,7 @@ export interface ColonyUI {
   ownsConfirm(event: KeyboardEvent): boolean
   updateHud(s: State, location?: string, prompt?: FieldPrompt): void
   message(text: string, name?: string, portrait?: CrewId): void
-  ending(chapter: Chapter): void
+  ending(chapter: Chapter, trigger?: KeyboardEvent): void
 }
 
 type Puff = { x: number; y: number; born: number }
@@ -528,7 +528,7 @@ export class ColonyScene extends Phaser.Scene {
       keyboard.removeKey(key, true, false)
     }
     this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
-    const bindField = (action: 'action' | 'food' | 'meal', use: () => void) => {
+    const bindField = (action: 'action' | 'food' | 'meal', use: (event: KeyboardEvent) => void) => {
       this.keys[action].on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
         // Phaser can replay an earlier keydown when another key arrives
         // before the next frame. Count distinct presses, not queue scans.
@@ -537,10 +537,10 @@ export class ColonyScene extends Phaser.Scene {
         // Phaser dispatches the binding before the HUD sees the same confirm.
         if (this.ui.ownsConfirm(event)) return
         if (action !== 'action') this.ui.cancelPointer(action)
-        use()
+        use(event)
       })
     }
-    bindField('action', () => this.perform())
+    bindField('action', event => this.perform(undefined, event))
     bindField('food', () => this.eat())
     bindField('meal', () => this.shareMeal())
   }
@@ -698,7 +698,7 @@ export class ColonyScene extends Phaser.Scene {
       if (awakened && !this.motionReduced()) this.cameras.main.flash(380, 255, 222, 164)
       this.activePlay = false
       this.audio.maskMusic('finale', true)
-      this.ui.ending(before)
+      this.ui.ending(before, confirmation)
     } else if (target.type === 'crew') {
       this.ui.message(text, CREW[target.id].name, target.id)
     } else if (target.type === 'settler') {

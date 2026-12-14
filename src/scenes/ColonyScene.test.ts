@@ -19,7 +19,9 @@ const require = createRequire(import.meta.url)
 const AnimationManager = require('phaser/src/animations/AnimationManager')
 const AnimationState = require('phaser/src/animations/AnimationState')
 vi.mock('phaser', () => ({ default: {
-  Scene: class {}, Input: { Keyboard: { KeyCodes: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 } } },
+  Scene: class {}, Input: { Events: {
+    POINTER_DOWN: 'down', POINTER_UP: 'up', POINTER_UP_OUTSIDE: 'outside', POINTER_MOVE: 'move', GAME_OUT: 'out',
+  }, Keyboard: { KeyCodes: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 } } },
   Scenes: { Events: { CREATE: 'create', PRE_RENDER: 'prerender', RENDER: 'render', SHUTDOWN: 'shutdown' } },
   Loader: { Events: { FILE_COMPLETE: 'filecomplete', COMPLETE: 'complete' } },
 } }))
@@ -406,6 +408,37 @@ it.each([['Enter', 'Enter'], [' ', 'Space']])('confirms the focused HUD only whe
   keys.action.emit('down', keys.action, { ...event })
   expect(save).toHaveBeenCalledOnce()
   expect(state).toMatchObject({ plot: 'planted', energy: 0, inventory: { seed: 1 } })
+})
+
+it.each([['Enter', 'Enter'], ['Space', ' '], ['KeyE', 'e'], ['KeyQ', 'q']])('keeps the chapter card open until a fresh confirmation after %s', (code, key) => {
+  const { scene, ui, keys, state, save } = packScene()
+  Object.assign(state, { story: 'shelter', x: 664, y: 488, time: 1439 })
+  state.crew.kael = 0
+  state.inventory.alloy = 1
+  const proceed = vi.fn()
+  const input = Object.assign(new EventEmitter(), { keyboard: new EventEmitter() })
+  Object.assign(ui, { colony: scene, input, controls: [{ run: proceed }] })
+  Object.assign(scene, {
+    game: { loop: { frame: 1 } }, time: { delayedCall() {} },
+    input: { keyboard: { resetKeys() {} } },
+  })
+  ui['bindInput']()
+  const dispatch = (event: KeyboardEvent) => {
+    keys.action.emit('down', keys.action, event)
+    input.keyboard.emit('keydown', event)
+  }
+  const first = { key, code, preventDefault() {} } as KeyboardEvent
+  dispatch(first)
+  dispatch(first) // Phaser may scan the same event again before the next frame.
+  expect(state).toMatchObject({ story: 'sample', inventory: { alloy: 0 }, caravan: { arrived: true } })
+  expect(save).toHaveBeenCalledOnce()
+  expect(ui['overlay']).toBe('ending')
+  input.keyboard.emit('keydown', { ...first, repeat: true })
+  expect(proceed).not.toHaveBeenCalled()
+  if (code === 'Enter' || code === 'Space') dispatch({ ...first })
+  else input.keyboard.emit('keydown', { ...first, key: 'Enter', code: 'Enter' })
+  expect(proceed).toHaveBeenCalledOnce()
+  expect(save).toHaveBeenCalledOnce()
 })
 
 it('only lets the same keyboard confirmation activate a field prompt while Interact is held', () => {

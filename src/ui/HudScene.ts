@@ -102,6 +102,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private revealStart = 0
   private revealCount = 0
   private endingChapter?: Chapter
+  private readonly chapterTriggers = new WeakSet<KeyboardEvent>()
   private selectedCrew: CrewId = 'kael'
   private selectedFacility: Structure = 'habitat'
   private journalPage = 0
@@ -414,7 +415,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     if (count % 2 === 0 || count === end) this.syncMessageText()
   }
 
-  ending(chapter: Chapter) {
+  ending(chapter: Chapter, trigger?: KeyboardEvent) {
+    // Phaser sends this same keydown to the HUD after the field has opened the card.
+    if (trigger) this.chapterTriggers.add(trigger)
     this.endingChapter = chapter
     this.fieldMessage = undefined
     this.show('ending')
@@ -557,6 +560,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   ownsConfirm(event: KeyboardEvent) {
+    if (this.overlay === 'ending' && this.chapterTriggers.has(event)) return false
     const target = this.focus < 0 && this.overlay ? 0 : this.focus
     return (event.key === 'Enter' || event.key === ' ') && !event.repeat && !event.altKey && Boolean(this.controls[target])
   }
