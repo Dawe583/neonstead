@@ -1,4 +1,4 @@
-import { loadSettings, storeSettings } from './settings'
+import { loadSettings, retrySettingsRead, storeSettings } from './settings'
 const MUSIC_KEY = 'neonstead.music.v1'
 type Note = [pitch: number, offset: number, duration: number, volume: number, wave?: OscillatorType]
 
@@ -54,6 +54,10 @@ export class GameAudio {
   async unlock() {
     try {
       if (!this.context) {
+        const settings = retrySettingsRead()
+        this.volume = settings.volume
+        this.musicVolume = settings.musicVolume
+        this.effectsVolume = settings.effectsVolume
         const context = new AudioContext()
         const master = context.createGain()
         master.gain.value = .52 * this.volume / 100

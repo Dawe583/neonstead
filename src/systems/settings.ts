@@ -26,12 +26,13 @@ export type Settings = {
 
 const defaults: Settings = { volume: 80, musicVolume: 80, effectsVolume: 90, hudScale: 100, motion: 'auto', quality: 'auto', language: 'en', bindings: defaultBindings, dismissedHints: [] }
 
-let cachedStorage: unknown
+let cachedStorage: Storage | undefined
 let cachedSettings: Settings | undefined
+let cacheSource: 'stored' | 'unreadable' | 'session' = 'stored'
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', event => {
-    if (event.key === SETTINGS_KEY) cachedSettings = undefined
+    if (event.key === SETTINGS_KEY && cacheSource !== 'session') cachedSettings = undefined
   })
 }
 
@@ -61,26 +62,42 @@ function parseSettings(raw: string | null | undefined): Settings {
 export function loadSettings(): Settings {
   let storage: Storage | undefined
   try {
-    storage = localStorage
+    storage = globalThis.localStorage
+    if (!storage) return { ...defaults } // no storage API, not a denied browser getter
   } catch {
     storage = undefined
   }
-  if (!storage) return { ...defaults }
-  if (cachedSettings && storage === cachedStorage) return cachedSettings
-  let raw: string | null
-  try {
-    raw = storage.getItem(SETTINGS_KEY)
-  } catch {
-    raw = null
+  // The accessor itself can be blocked. Keep the current session until a
+  // deliberate retry, even if a storage handle becomes available meanwhile.
+  if (cachedSettings && (!storage || !cachedStorage || storage === cachedStorage)) return cachedSettings
+  let raw: string | null = null
+  cacheSource = 'unreadable'
+  if (storage) {
+    try {
+      raw = storage.getItem(SETTINGS_KEY)
+      cacheSource = 'stored'
+    } catch { /* use temporary defaults, not a confirmed empty profile */ }
   }
   cachedStorage = storage
   cachedSettings = parseSettings(raw)
   return cachedSettings
 }
 
+// Retry on the first player gesture, not in the render loop. Never discard
+// adjustments made in memory while the saved record was inaccessible.
+export function retrySettingsRead() {
+  if (cacheSource === 'unreadable') cachedSettings = undefined
+  return loadSettings()
+}
+
 export function storeSettings(settings: Settings) {
   const serialized = JSON.stringify(settings)
   cachedSettings = parseSettings(serialized)
+  if (cacheSource !== 'stored') {
+    // A blocked read is not an empty profile. Do not write defaults over it.
+    cacheSource = 'session'
+    return
+  }
   try {
     localStorage.setItem(SETTINGS_KEY, serialized)
     cachedStorage = localStorage
