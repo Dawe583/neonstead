@@ -1511,9 +1511,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const milestone = CHAPTERS[this.endingChapter!]
       label(this.t('ending.chapterComplete', { chapter: milestone.number }))
       title(chapterText(this.endingChapter!, 'title'))
-      const afterEnding = copy(chapterText(this.endingChapter!, 'ending'), 101)
+      const lastLight = this.endingChapter === 2 && s.sites.station === 'recovered' && s.securedDay === s.day
+      const afterEnding = copy(lastLight ? this.t('chapter.2.lastLight') : chapterText(this.endingChapter!, 'ending'), 101)
       this.text(this.t('ending.whatChanged'), x + 26, afterEnding + 8, 11, gold, 800)
-      this.wrap(chapterText(this.endingChapter!, 'unlocked'), x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
+      this.wrap(lastLight ? this.t('chapter.2.lastLightReward') : chapterText(this.endingChapter!, 'unlocked'), x + 26, afterEnding + 26, wide - 52, 14, mint, 19)
       button(chapterText(this.endingChapter!, 'next') + '  →', height - 60, () => {
         this.endingChapter = undefined
         this.show()

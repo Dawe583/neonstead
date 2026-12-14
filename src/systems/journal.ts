@@ -8,9 +8,9 @@ import { settlerArkShift } from './schedules'
 import {
   TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter,
   constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
-  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, objective, storyTarget, structureDisplayName,
+  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, lastLightLead, objective, storyTarget, structureDisplayName,
 } from './state'
-import type { State } from './state'
+import type { Point, State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
 export const journalFilters = ['all', 'journal', 'chapter', 'sector', 'site', 'colony', 'clue'] as const
@@ -100,6 +100,17 @@ export function epilogueNextStop(s: State): EpilogueNextStop | null {
   }
 }
 
+function mapBearing(s: State, goal: Point) {
+  // This is a bearing to the map marker, not a path through obstacles or a door.
+  const dx = goal.x - Math.floor(s.x / TILE)
+  const dy = goal.y - Math.floor(s.y / TILE)
+  const tiles = (n: number) => Math.abs(n) === 1 ? '1 tile' : Math.abs(n) + ' tiles'
+  return [
+    dx && tiles(dx) + (dx > 0 ? ' east' : ' west'),
+    dy && tiles(dy) + (dy > 0 ? ' south' : ' north'),
+  ].filter(Boolean).join(', ') || 'on your tile'
+}
+
 function firstSignalStop(s: State): JournalEntry | undefined {
   if (s.story !== 'landing' || s.crew.kael === undefined) return
   const goal = storyTarget(s)
@@ -109,14 +120,6 @@ function firstSignalStop(s: State): JournalEntry | undefined {
     : goal.type === 'salvage' ? 'Salvage wreck'
     : goal.type === 'camp' ? 'Lantern camp'
     : structureDisplayName(goal.type === 'build' ? goal.id : 'relay')
-  // This is a bearing to the map marker, not a path through obstacles or a door.
-  const dx = goal.x - Math.floor(s.x / TILE)
-  const dy = goal.y - Math.floor(s.y / TILE)
-  const tiles = (n: number) => Math.abs(n) === 1 ? '1 tile' : Math.abs(n) + ' tiles'
-  const bearing = [
-    dx && tiles(dx) + (dx > 0 ? ' east' : ' west'),
-    dy && tiles(dy) + (dy > 0 ? ' south' : ' north'),
-  ].filter(Boolean).join(', ') || 'on your tile'
   const detail = goal.type === 'build' ? ` Cost: ${formatCost(buildCost(s, goal.id))} and ${constructionEnergy(s)} energy.`
     : goal.type === 'activate' ? ` Stand outside on the west side and choose “${actionLabel(s, goal)}”.`
     : ''
@@ -127,7 +130,7 @@ function firstSignalStop(s: State): JournalEntry | undefined {
     kind: 'journal',
     title: `Next stop · ${name}`,
     meta: `Crew ${crew}/${crewOrder.length} · Built ${built}/${structureOrder.length}`,
-    body: `${objective(s)}${detail} Gold marker: ${bearing}.`,
+    body: `${objective(s)}${detail} Gold marker: ${mapBearing(s, goal)}.`,
   }
 }
 
@@ -142,6 +145,16 @@ export function journalEntries(s: State): JournalEntry[] {
 
   const firstSignal = firstSignalStop(s)
   if (firstSignal) entries.push(firstSignal)
+
+  const lead = lastLightLead(s)
+  if (lead) {
+    const bearing = lead.point ? ` From here: ${mapBearing(s, lead.point)}.` : ''
+    entries.push({
+      id: 'last-light', kind: 'journal', title: `The 04:12 · ${lead.name}`,
+      meta: lead.point ? 'Ch. 02 · Optional' : 'Ch. 02 · Return',
+      body: `${lead.hint}${bearing} ${objective(s)}`,
+    })
+  }
 
   const completedThrough = s.story === 'epilogue' ? storyChapter(s) : storyChapter(s) - 1
   for (const id of [1, 2, 3, 4, 5].filter(id => id <= completedThrough) as Array<keyof typeof CHAPTERS>) {

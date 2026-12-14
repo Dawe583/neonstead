@@ -292,6 +292,8 @@ const en = {
   'chapter.2.title': 'Leave the porch light on.',
   'chapter.2.ending': 'At dusk the caravan rolls in on silent wheels. A child hands Kael an Ark blanket stitched with forty-seven names. On its tag, where a destination should be, someone has written: VERDANT VAULT.',
   'chapter.2.unlocked': 'Unlocked: the caravan camp in Ember Flats, where Mira, Tobin and Ila now wait.',
+  'chapter.2.lastLight': 'Lyra taps three times on the cold car. A child taps back. “You heard us.” Kael unfolds the child’s blanket: forty-seven names, one destination. VERDANT VAULT.',
+  'chapter.2.lastLightReward': 'Mira, Tobin and Ila are at camp. The Last Light spares secure the shelters until morning.',
   'chapter.2.next': 'Continue to Chapter 03',
   'chapter.3.name': 'The Vault That Grew Back',
   'chapter.3.title': 'One light for every name.',

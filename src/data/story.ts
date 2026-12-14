@@ -57,7 +57,10 @@ export const STORY_CHAPTER = {
 export type StoryStep = keyof typeof STORY_CHAPTER
 export type Chapter = keyof typeof CHAPTERS
 
+export const RELIEF_MINUTES = 20
+
 export const ARCHIVES = {
+  tunnelB: { x: 9, y: 19, label: `Ride trolley to camp · ${RELIEF_MINUTES} min`, name: 'Tunnel B tower', height: 56 },
   glassline: { x: 23, y: 15, label: 'Read the Glassline dispatch', name: 'Glassline dispatch', height: 56 },
   vault: { x: 20, y: 40, label: 'Read the Vault recorder', name: 'Vault recorder', height: 35 },
   shoreLog: { x: 76, y: 37, label: 'Decode the shore beacon', name: 'Ion Coast beacon', height: 47 },

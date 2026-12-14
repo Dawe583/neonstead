@@ -7,7 +7,7 @@ import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, STORY_CHAPTER, arkProjectOrder } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, RELIEF_MINUTES, STORY_CHAPTER, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { APP_VERSION } from '../version'
@@ -935,6 +935,31 @@ export function storyTarget(s: State): (Action & Point) | undefined {
   return needsRest(s, target) ? { type: 'camp', ...CAMP } : target
 }
 
+// The optional 04:12 route follows existing permanent station records. Neither a
+// new save flag nor a detour is required to bring the caravan home.
+function trolleyAvailable(s: State) {
+  return s.story === 'shelter' && s.sites.station === 'recovered'
+    && zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE)) === 'ruins'
+}
+
+export function lastLightLead(s: State) {
+  if (s.story !== 'shelter') return
+  const station = SITES.station
+  if (!s.sites.station) return {
+    name: station.name, point: station.log,
+    hint: 'Power the departure board at Last Light Station, northwest of the dispatch tower in Glassline Ruins.',
+  }
+  if (s.sites.station === 'charted') return {
+    name: 'Fallen ticket gate', point: station.cache,
+    hint: 'The conductor held the 04:12 for families from Tunnel B. Check the spares behind the fallen ticket gate.',
+  }
+  if (trolleyAvailable(s)) return {
+    name: ARCHIVES.tunnelB.name, point: ARCHIVES.tunnelB,
+    hint: `Kael can brace the shutters with these spares. A one-way trolley at the Tunnel B tower runs to camp in ${RELIEF_MINUTES} minutes.`,
+  }
+  return { name: 'The last bunk', hint: 'Kael can brace the shutters with the station spares when he fits the last bunk.' }
+}
+
 function activeFieldTarget(step: StoryStep): (Action & Point) | undefined {
   switch (step) {
     case 'glassline': case 'vault': case 'shoreLog': case 'sunspoke': return archiveTarget(step)
@@ -1345,7 +1370,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       ]
       return report(reviews[Math.floor(s.day / 7) % reviews.length], 'salvage')
     }
-    return report(SITES[a.id].log.text, firstVisit ? 'discover' : 'talk')
+    const reply = a.id === 'station' && s.story === 'shelter' && s.sites.station === 'charted'
+      ? ' Lyra: “Held. Not cancelled. Someone stayed.”' : ''
+    return report(SITES[a.id].log.text + reply, firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
@@ -1500,6 +1527,9 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     }
     reward(s, 30)
     let chain = ''
+    if (a.id === 'station' && s.story === 'shelter') {
+      chain = ' Kael: “Those pins will brace the shutters. There’s a relief trolley at the Tunnel B tower south of the gate.”'
+    }
     if (a.id === 'tithehouse') chain = ' The tollkeepers\' platform coupling hums back to life—the siding is a maglev stop again, west end for the colony, east end for the halt.'
     if (a.id === 'dredgerfloat' && !s.sites.sumplight) {
       s.sites.sumplight = 'charted'
@@ -1754,13 +1784,14 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (hasCrew(s, a.id)) {
       if (s.story === 'triangulate' && a.id === 'lyra') {
         s.story = 'glassline'
-        return report('I put the static between two notes and listened for the gap. Three breaths. It’s the old Glassline maglev call sign. Find the dispatch tower; the gold marker is on your map.', 'discover')
+        return report('Three breaths. The old Glassline maglev call sign. Hear the knocks after it? My maps end at that platform. I need to know who’s still there. Find the dispatch tower.', 'discover')
       }
       if (s.story === 'shelter' && a.id === 'kael') {
         if (!canAfford(s.inventory, shelterCost)) return report('One strip of alloy and I can brace the last bunk. Tell them we’ll leave the porch light on.')
         transfer(s.inventory, shelterCost, -1)
         s.story = 'sample'
         s.caravan.arrived = true
+        if (s.sites.station === 'recovered' && built(s, 'habitat')) s.securedDay = s.day
         reward(s, 100)
         return report('I can make room. Might have to move my tools. Don’t tell anyone I said that.', 'build')
       }
@@ -1848,10 +1879,18 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     return report(`${c.intro} ${c.perk}.`, 'recruit')
   }
   if (a.type === 'archive') {
+    if (a.id === 'tunnelB') {
+      const stop = currentTarget(s)
+      if (stop?.type !== 'archive' || stop.id !== 'tunnelB') return report('The relief trolley is not boarding here.')
+      advanceMinutes(s, RELIEF_MINUTES)
+      Object.assign(s, world(TRAVEL_STOPS.flats))
+      return report(`The trolley coasts into Ember Flats after ${RELIEF_MINUTES} minutes. Three knocks come over the radio. Kael answers with his hammer. “Tell them we heard.”`, 'signal')
+    }
     if (a.id === 'glassline' && s.story === 'glassline') {
       s.story = 'shelter'
       reward(s, 40)
-      return report('The dispatch ticker stutters to life: “Caravan seven, carrying Ark evacuees. Cold car. No berth. We saw your light.” Below it, someone has scratched: DON’T MAKE US KNOCK TWICE.', 'discover')
+      const lead = lastLightLead(s)!
+      return report(`“Caravan seven, Ark evacuees. Cold car. No berth.” Three knocks. Lyra: “04:12. I know that train.” ${lead.hint} Or take 1 Alloy straight to Kael.`, 'discover')
     }
     if (a.id === 'vault' && s.story === 'vault') {
       s.story = 'heartbeat'
@@ -2324,7 +2363,7 @@ export function eatCrop(s: State) {
 }
 
 export function targets(s: State): Array<Action & Point> {
-  const fieldTarget = activeFieldTarget(s.story)
+  const fieldTarget = trolleyAvailable(s) ? archiveTarget('tunnelB') : activeFieldTarget(s.story)
   return [
     ...crewOrder.map(id => crewTarget(s, id)),
     ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day, s.arkProjects) })) : []),
