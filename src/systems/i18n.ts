@@ -21,6 +21,8 @@ const en = {
   'confirm.copy': 'Starting a new expedition replaces your existing local save.',
   'confirm.keep': 'Keep my save',
   'confirm.replace': 'Replace save and start',
+  'confirm.hold': 'Hold 1 second to replace',
+  'confirm.release': 'Release to start over. Choose Keep my save to go back.',
   'pause.title': 'NEONSTEAD',
   'pause.dayChapter': 'FIELD MENU · DAY {day} · CHAPTER {chapter} / 05',
   'pause.resume': 'Resume expedition · Esc',

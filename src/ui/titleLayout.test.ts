@@ -110,7 +110,7 @@ describe('title keyboard cues and compact action labels', () => {
 
   it('paints complete commands at 12 CSS px or larger without squeezing the labels', () => {
     const menus = [
-      ['title.start'], ['title.continue', 'title.new'], ['confirm.keep', 'confirm.replace'],
+      ['title.start'], ['title.continue', 'title.new'], ['confirm.keep', 'confirm.replace'], ['confirm.keep', 'confirm.hold'],
       ['title.continue', 'title.new', 'title.quit'],
     ]
     for (const [width, height] of viewports) {

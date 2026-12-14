@@ -250,15 +250,24 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.mesh = undefined
       this.canvasHud = undefined
     })
+    this.bindInput()
+  }
+
+  private bindInput() {
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
       const hit = this.hit(pointer)
       const key = this.controls[hit]?.key
+      // A missed release must not let a new press inherit the same pointer's hold.
+      if (this.overlay === 'confirm') this.contact.reset('confirm.replace', pointer.id)
+      if (key === 'confirm.replace' && (!pointer.primaryDown || (!pointer.wasTouch && pointer.buttons !== 1))) return
       // Reject overlap at press time, even if the binding is released first.
       if ((key === 'food' || key === 'meal') && this.colony.packKeyDown(key)) return
       const { scale } = this.layout
       const canWalk = pointer.wasTouch && this.colony.acceptsMovement &&
         !this.fieldPanels.some(box => contains(box, pointer.x / scale, pointer.y / scale))
-      this.contact.down(pointer.id, pointer.x, pointer.y, hit, key, canWalk)
+      // New and Replace share a box. Use this event, not Phaser's cached downTime.
+      const holdUntil = key === 'confirm.replace' ? pointer.event.timeStamp + 1000 : undefined
+      this.contact.down(pointer.id, pointer.x, pointer.y, hit, key, canWalk, holdUntil)
       if (this.focus >= 0 || this.touch !== pointer.wasTouch) {
         this.touch = pointer.wasTouch
         this.focus = -1
@@ -268,14 +277,20 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
       const hit = pointer.wasCanceled ? -1 : this.hit(pointer)
       const control = this.controls[hit]
-      if (this.contact.up(pointer.id, hit, control?.key)) control.run()
+      if (this.contact.up(pointer.id, hit, control?.key, pointer.event.timeStamp)) {
+        if (control.key !== 'confirm.replace' || !pointer.isDown) control.run()
+      }
       if (!this.contact.origin) this.steeringCue?.setVisible(false)
     })
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (pointer: Phaser.Input.Pointer) => {
       this.contact.up(pointer.id, -1)
       if (!this.contact.origin) this.steeringCue?.setVisible(false)
     })
+    this.input.on(Phaser.Input.Events.GAME_OUT, () => this.contact.reset('confirm.replace'))
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
+      if (this.overlay === 'confirm' && this.controls[this.hit(pointer)]?.key !== 'confirm.replace') {
+        this.contact.reset('confirm.replace', pointer.id)
+      }
       if (!pointer.wasTouch) {
         this.game.canvas.style.cursor = this.hit(pointer) >= 0 ? 'pointer' : 'default'
         return
@@ -560,9 +575,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       event.preventDefault()
       return
     }
-    // When the keyboard takes over the Archive, retire the pending press.
-    // Releasing it later could overwrite a second slot or swap a new backup.
-    if (this.overlay === 'saves' && (key === 'Tab' || this.ownsConfirm(event))) this.cancelPointer()
+    // A held title or archive press must not overwrite progress after keyboard takeover.
+    if ((this.overlay === 'saves' || this.onTitle()) && (key === 'Tab' || this.ownsConfirm(event))) this.cancelPointer()
     // Tab can open the field menu, but inside any overlay it navigates.
     // Escape remains available to leave the menu after rebinding.
     const navigating = key === 'Tab' && this.overlay !== undefined
@@ -1445,13 +1459,15 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.text(this.t('title.hearSignal'), this.ctx.measureText(first).width + 8, 128, 25, mint, 750)
       this.wrap(this.t('title.intro'), 0, 171, 445, 17, '#e4dbe2', 23)
     }
-    const tip = confirm ? 'confirm.escape' : this.titleNotice ?? (this.touch ? 'touch.controls' : 'title.controls')
+    const tip = confirm ? (this.focus < 0 ? 'confirm.release' : 'confirm.escape')
+      : this.titleNotice ?? (this.touch ? 'touch.controls' : 'title.controls')
     this.fitText(this.t(tip), 0, menu.h / scale - 24, 473, 14, muted, 500)
     this.ctx.restore()
     buttons.forEach(([key, run], index) => {
       const box = actions[index]
-      paintTitleAction(this.ctx, box, this.t(key), index === 0, this.focus === index, key === 'confirm.replace', pixelFont, menuKey)
-      this.registerButton(box, run)
+      const label = key === 'confirm.replace' && this.focus !== index ? 'confirm.hold' : key
+      paintTitleAction(this.ctx, box, this.t(label), index === 0, this.focus === index, key === 'confirm.replace', pixelFont, menuKey)
+      this.registerButton(box, run, key)
     })
   }
 
