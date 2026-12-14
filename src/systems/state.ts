@@ -12,6 +12,7 @@ import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { APP_VERSION } from '../version'
 import { translate } from './i18n'
+import { bindingLabel } from './input'
 import { crewPosition, settlerPosition } from './schedules'
 import { loadSettings } from './settings'
 import { weatherAt } from './weather'
@@ -235,6 +236,15 @@ export function buildCost(s: State, id: Structure): Cost {
 
 function text(key: string, values: Record<string, string | number> = {}) {
   return translate(loadSettings().language, key, values)
+}
+
+function packShortcut(action: 'food' | 'meal') {
+  const { language, bindings } = loadSettings()
+  return translate(language, 'feedback.packShortcut', {
+    pack: translate(language, 'hud.fieldPack'),
+    item: translate(language, action === 'food' ? 'item.crop' : 'item.emberRoot'),
+    key: bindingLabel(bindings[action]),
+  })
 }
 
 export function itemDisplayName(id: keyof Inventory) {
@@ -829,7 +839,7 @@ function salvageTarget(s: State, cost: Cost): (Action & Point) | undefined {
 
 export function objective(s: State) {
   if (needsRest(s, chapterTarget(s))) {
-    return text(s.inventory.crop ? 'objective.lowEnergyCrop' : 'objective.lowEnergy')
+    return s.inventory.crop ? text('objective.lowEnergyCrop', { food: packShortcut('food') }) : text('objective.lowEnergy')
   }
   switch (s.story) {
     case 'triangulate': return text('objective.triangulate')
@@ -2250,7 +2260,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     reward(s, 40)
     practice(s, 'nova', 15)
     const pairing = paired ? ' Dust-paired roots thickened under the warmed glass.' : ''
-    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed.${pairing} +40 XP. Press 5 to share a meal.`, 'harvest')
+    return report(`Harvested ${root} Emberroot and ${seeds} Emberseed.${pairing} +40 XP. Share a meal: ${packShortcut('meal')}.`, 'harvest')
   }
   if (s.plot === 'watered') return report('The seedling will be ready after you rest at camp.', 'talk')
   if (s.plot === 'tilled' && !s.inventory.seed) return report('No Glowseed. Check the supply crate southeast of the camp.')
@@ -2288,7 +2298,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   reward(s, 40)
   practice(s, 'nova', 15)
   const pairing = paired ? ' Rain-paired leaves stayed bright after watering.' : ''
-  return report(`${text('feedback.cropHarvested', { crop, seed })}${pairing}`, 'harvest')
+  return report(`${text('feedback.cropHarvested', { crop, seed, food: packShortcut('food') })}${pairing}`, 'harvest')
 }
 
 export function eatCrop(s: State) {
