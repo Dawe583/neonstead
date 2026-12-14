@@ -238,6 +238,7 @@ const en = {
   'crew.lyra.role': 'Signal cartographer',
   'crew.jax.role': 'Rigger and pilot',
   'action.talk': 'Talk to {name}',
+  'action.give': 'Give {cost}',
   'action.recruit': 'Recruit {name}',
   'action.acceptRequest': 'Accept request · {request}',
   'action.acceptSupply': 'Accept supply · {request}',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CREW, PLOT } from '../data/colony'
 import { INTERIORS, ROOM_EXIT, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import { exteriorDoor } from './interiors'
-import { currentTarget, interact, newState, world } from './state'
+import { currentTarget, eatCrop, interact, newState, tick, world } from './state'
 import { fieldAction } from './fieldAction'
 
 describe('the named action matches the actual interaction', () => {
@@ -57,6 +57,45 @@ describe('the named action matches the actual interaction', () => {
     expect(interact(s, bed)).toContain('Seedling watered')
     expect(s.plot).toBe('watered')
     expect(s.energy).toBe(before - 1)
+  })
+
+  it('does not turn a held conversation into a handoff when the rain shutters yield a sample', () => {
+    const s = newState()
+    s.story = 'sample'
+    s.crew.nova = 0
+    s.structures.push('habitat')
+    s.inventory.alloy = 1
+    interact(s, { type: 'secure' })
+    Object.assign(s, world(CREW.nova.rest), { time: 1439 })
+    const prompt = () => fieldAction(s, undefined, currentTarget(s))!
+    const talk = prompt()
+    expect(talk.label).toBe('Talk to Nova 7')
+    tick(s, .2)
+    expect(s.inventory.crop).toBe(1)
+    const give = prompt()
+    expect(give.key).not.toBe(talk.key)
+    expect(give.label).toBe('Give 1 Lumenleaf')
+    expect(interact(s, currentTarget(s)!)).toContain('calibration')
+    expect(s.story).toBe('vault')
+    expect(s.inventory.crop).toBe(0)
+    expect(prompt()).toEqual(talk)
+  })
+
+  it('keeps Nova’s handoff available until the last Lumenleaf is eaten', () => {
+    const s = newState()
+    s.story = 'sample'
+    s.crew.nova = 0
+    s.inventory.crop = 2
+    s.energy = 1
+    const nova = { type: 'crew', id: 'nova', ...CREW.nova.rest } as const
+    const give = fieldAction(s, undefined, nova)!
+    expect(give.label).toBe('Give 1 Lumenleaf')
+    eatCrop(s)
+    expect(fieldAction(s, undefined, nova)).toEqual(give)
+    eatCrop(s)
+    expect(fieldAction(s, undefined, nova)?.label).toBe('Talk to Nova 7')
+    expect(interact(s, nova)).toContain('prescribe gardening')
+    expect(s.story).toBe('sample')
   })
 
   it.each(interiorIds)('resolves %s doors, indoor stations and the exit before any outdoor target', id => {

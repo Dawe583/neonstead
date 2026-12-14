@@ -815,6 +815,7 @@ const crewTarget = (s: State, id: CrewId): Action & Point => ({ type: 'crew', id
 const archiveTarget = (id: keyof typeof ARCHIVES): Action & Point => ({ type: 'archive', id, ...ARCHIVES[id] })
 const relayTarget = (): Action & Point => ({ type: 'activate', ...STRUCTURES.relay })
 const shelterCost = { alloy: 1 }
+const sampleCost = { crop: 1 }
 
 export function reservesShelterAlloy(s: State, id: Structure, cost: Cost) {
   return chapter(s) === 2 && id !== 'refinery' && !built(s, 'refinery')
@@ -1188,6 +1189,10 @@ function maglevPairs(s: State) {
 
 
 export function actionLabel(s: State, a: Action): string {
+  // A held conversation must not spend a Lumenleaf that arrived at midnight.
+  if (a.type === 'crew' && a.id === 'nova' && hasCrew(s, a.id) && s.story === 'sample' && s.inventory.crop) {
+    return text('action.give', { cost: formatCost(sampleCost) })
+  }
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
   if (a.type === 'settler') {
     const settler = CARAVAN_SETTLERS[a.id]
@@ -1758,7 +1763,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       }
       if (s.story === 'sample' && a.id === 'nova') {
         if (!s.inventory.crop) return report('The blanket has living green fibers. A fresh Lumenleaf will let me calibrate the Vault’s old recorder. I prescribe gardening.')
-        transfer(s.inventory, { crop: 1 }, -1)
+        transfer(s.inventory, sampleCost, -1)
         s.story = 'vault'
         return report('The Lumenleaf matches the fibers on the blanket. I’ve loaded the calibration into your beacon. Try it at the research dome. And Warden? Don’t let the recorder tell you who counts as a patient.', 'discover')
       }
