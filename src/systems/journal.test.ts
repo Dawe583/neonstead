@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { caravanOrder } from '../data/caravan'
 import { frontierCareSiteIds, siteIds } from '../data/expedition'
 import { ARK_PROJECTS, arkProjectOrder } from '../data/story'
+import { fieldAction } from './fieldAction'
 import { epilogueNextStop, filterJournalEntries, journalEntries, journalFilterCounts } from './journal'
-import { currentTarget, grandPatternNight, interact, newState, world } from './state'
+import { canOccupy, currentTarget, grandPatternNight, interact, newState, world } from './state'
 
 describe('expedition journal', () => {
   it('always opens with the Warden’s first entry and the starting sector', () => {
@@ -11,6 +12,68 @@ describe('expedition journal', () => {
     expect(entries[0]).toMatchObject({ id: 'opening', title: 'Warden’s journal' })
     expect(entries[0].body).toContain('Kael Vance')
     expect(entries[1]).toMatchObject({ id: 'sector-flats', title: 'Ember Flats', meta: 'Sector discovered' })
+  })
+
+  it('updates the first-page route from Kael to the relay without changing the saved expedition', () => {
+    const s = newState()
+    const route = () => {
+      const before = JSON.stringify(s)
+      const entries = journalEntries(s)
+      expect(JSON.stringify(s)).toBe(before)
+      expect(entries[1]).toMatchObject({ kind: 'journal', id: 'first-signal-next-stop' })
+      expect(filterJournalEntries(entries, 'journal')).toEqual(entries.slice(0, 2))
+      expect(journalFilterCounts(entries).journal).toBe(2)
+      return entries[1]
+    }
+    const at = (x: number, y: number) => {
+      Object.assign(s, world({ x, y }))
+      expect(canOccupy(s, s.x, s.y)).toBe(true)
+      return fieldAction(s, undefined, currentTarget(s))
+    }
+    const use = (x: number, y: number, type: string) => {
+      const field = at(x, y)
+      if (field?.kind !== 'outside') throw new Error('Expected outside action at ' + [x, y])
+      expect(field.target.type).toBe(type)
+      interact(s, field.target)
+    }
+
+    use(40, 30, 'crew')
+    expect(route()).toMatchObject({ title: 'Next stop · Salvage wreck', meta: 'Crew 1/4 · Built 0/3' })
+    expect(route().body).toContain('3 Alloy + 1 Circuit. Salvage wrecks. Gold marker: 2 tiles east, 4 tiles south.')
+    use(42, 33, 'salvage')
+    expect(route().title).toBe('Next stop · Field Habitat')
+    expect(route().body).toContain('Cost: 3 Alloy + 1 Circuit and 2 energy. Gold marker: 8 tiles north.')
+    use(42, 26, 'build')
+    expect(route().title).toBe('Next stop · Nova 7')
+    use(45, 25, 'crew')
+    expect(route().body).toContain('Water Condenser: 3 Alloy + 1 Circuit')
+    use(38, 26, 'salvage')
+    expect(route().title).toBe('Next stop · Water Condenser')
+    use(50, 25, 'build')
+    expect(route().title).toBe('Next stop · Lyra Voss')
+    use(55, 26, 'crew')
+    expect(route().title).toBe('Next stop · Jax Calder')
+    use(56, 35, 'crew')
+    expect(route().body).toContain('Signal Relay: 3 Alloy + 2 Circuits')
+    use(57, 30, 'salvage')
+    expect(route().body).toContain('Cost: 4 Alloy + 2 Circuits and 2 energy.')
+
+    // A side trip leaves enough materials but not enough energy to build.
+    use(38, 35, 'salvage')
+    for (let i = 0; i < 3; i++) use(48, 33, 'crop')
+    expect(s.energy).toBe(1)
+    expect(route().title).toBe('Next stop · Lantern camp')
+    expect(route().body).toContain('Rest at the lantern camp to continue. Gold marker: 3 tiles west, 2 tiles north.')
+    use(46, 31, 'camp')
+    expect(route().body).toContain('Build the Signal Relay')
+    use(55, 31, 'build')
+    expect(at(55, 31)?.label).toBe('Enter Signal Relay')
+    expect(route().meta).toBe('Crew 4/4 · Built 3/3')
+    expect(route().body).toContain('Stand outside on the west side and choose “Answer the signal”.')
+    expect(at(54, 30)?.label).toBe('Answer the signal')
+    use(54, 30, 'activate')
+    expect(s.story).toBe('triangulate')
+    expect(journalEntries(s).slice(0, 3).map(e => e.id)).toEqual(['opening', 'chapter-1', 'sector-flats'])
   })
 
   it('adds only discovered sectors in travel order', () => {

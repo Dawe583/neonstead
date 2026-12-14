@@ -1,11 +1,15 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
-import { DECORATIONS, decorationOrder } from '../data/colony'
+import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
 import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { settlerArkShift } from './schedules'
-import { arkReflectionUnlocked, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, fullNetworkResonance, frontierSynergySiteIds, frontierTriadSiteIds, grandPatternNight } from './state'
+import {
+  TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, careSynergyKind, caravanArrived, chapter as storyChapter,
+  constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
+  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, objective, storyTarget, structureDisplayName,
+} from './state'
 import type { State } from './state'
 
 export type JournalKind = 'journal' | 'chapter' | 'sector' | 'site' | 'colony' | 'clue'
@@ -96,6 +100,37 @@ export function epilogueNextStop(s: State): EpilogueNextStop | null {
   }
 }
 
+function firstSignalStop(s: State): JournalEntry | undefined {
+  if (s.story !== 'landing' || s.crew.kael === undefined) return
+  const goal = storyTarget(s)
+  if (!goal) return
+
+  const name = goal.type === 'crew' ? CREW[goal.id].name
+    : goal.type === 'salvage' ? 'Salvage wreck'
+    : goal.type === 'camp' ? 'Lantern camp'
+    : structureDisplayName(goal.type === 'build' ? goal.id : 'relay')
+  // This is a bearing to the map marker, not a path through obstacles or a door.
+  const dx = goal.x - Math.floor(s.x / TILE)
+  const dy = goal.y - Math.floor(s.y / TILE)
+  const tiles = (n: number) => Math.abs(n) === 1 ? '1 tile' : Math.abs(n) + ' tiles'
+  const bearing = [
+    dx && tiles(dx) + (dx > 0 ? ' east' : ' west'),
+    dy && tiles(dy) + (dy > 0 ? ' south' : ' north'),
+  ].filter(Boolean).join(', ') || 'on your tile'
+  const detail = goal.type === 'build' ? ` Cost: ${formatCost(buildCost(s, goal.id))} and ${constructionEnergy(s)} energy.`
+    : goal.type === 'activate' ? ` Stand outside on the west side and choose “${actionLabel(s, goal)}”.`
+    : ''
+  const crew = crewOrder.filter(id => s.crew[id] !== undefined).length
+  const built = structureOrder.filter(id => s.structures.includes(id)).length
+  return {
+    id: 'first-signal-next-stop',
+    kind: 'journal',
+    title: `Next stop · ${name}`,
+    meta: `Crew ${crew}/${crewOrder.length} · Built ${built}/${structureOrder.length}`,
+    body: `${objective(s)}${detail} Gold marker: ${bearing}.`,
+  }
+}
+
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
     id: 'opening',
@@ -104,6 +139,9 @@ export function journalEntries(s: State): JournalEntry[] {
     meta: 'Day 1 · Ember Flats',
     body: FIRST_JOURNAL,
   }]
+
+  const firstSignal = firstSignalStop(s)
+  if (firstSignal) entries.push(firstSignal)
 
   const completedThrough = s.story === 'epilogue' ? storyChapter(s) : storyChapter(s) - 1
   for (const id of [1, 2, 3, 4, 5].filter(id => id <= completedThrough) as Array<keyof typeof CHAPTERS>) {
