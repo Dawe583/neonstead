@@ -139,7 +139,8 @@ describe('the named action matches the actual interaction', () => {
 
   it.each(interiorIds)('resolves %s doors, indoor stations and the exit before any outdoor target', id => {
     const s = newState()
-    if (id !== 'lantern') s.structures.push(id)
+    if (id === 'galley') s.story = 'arkManifest'
+    else if (id !== 'lantern') s.structures.push(id)
     Object.assign(s, exteriorDoor(id))
     const target = currentTarget(s)
     expect(fieldAction(s, undefined, target)).toMatchObject({ kind: 'enter', id, label: 'Enter ' + INTERIORS[id].name })

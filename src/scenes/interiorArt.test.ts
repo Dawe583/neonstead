@@ -3,6 +3,34 @@ import { expect, it } from 'vitest'
 import { interiorIds, ROOM_SIZE, type InteriorId } from '../data/interiors'
 import { InteriorArt } from './interiorArt'
 
+it('seats Tobin and Nova once per bell visit and clears them with the galley', () => {
+  const guests: string[] = []
+  const gone: string[] = []
+  const scene = {
+    textures: { exists: () => true },
+    add: {
+      image(_x: number, _y: number, key: string) {
+        const guest = /^(nova|tobin)-/.test(key)
+        if (guest) guests.push(key)
+        return {
+          setOrigin() { return this }, setDepth() { return this }, setScale() { return this },
+          destroy() { if (guest) gone.push(key) },
+        }
+      },
+      graphics: () => ({ setDepth() { return this }, destroy() {} }),
+    },
+  } as unknown as Phaser.Scene
+  for (let visit = 0; visit < 2; visit++) {
+    const room = new InteriorArt(scene, 'galley')
+    expect(guests).toHaveLength(2 * visit)
+    room.ringForSupper(scene)
+    room.ringForSupper(scene)
+    expect(guests.slice(2 * visit)).toEqual(['tobin-right-0', 'nova-left-0'])
+    room.destroy()
+    expect(gone).toEqual(guests)
+  }
+})
+
 const glowCenters: Partial<Record<InteriorId, [number, number]>> = {
   habitat: [186, 69], refinery: [61, 78], greenhouse: [195, 70], lantern: [126, 65],
 }

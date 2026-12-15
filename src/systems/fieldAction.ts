@@ -21,6 +21,12 @@ export function fieldAction(s: State, room?: { id: InteriorId; point: Point }, t
     }
     const station = interiorTarget(id, point)
     if (!station) return
+    // A check of an empty charger must not become a purchase on release.
+    if (station.action.type === 'galley' && station.action.id === 'box' && s.caravan.requests.tobin === 'accepted' && s.inventory.circuit) {
+      const action = { type: 'galley' as const, id: 'fit' as const, x: s.x, y: s.y, day: s.day }
+      const label = actionLabel(s, action)
+      return { kind: 'station', id, action, label, key: `station:${id}:${station.x},${station.y}:${label}:${s.day}` }
+    }
     const sharesTune = station.action.type === 'tune' && nightLineOpen(s)
     const label = sharesTune ? actionLabel(s, station.action) : station.label ?? actionLabel(s, station.action)
     const key = `station:${id}:${station.x},${station.y}:${label}`

@@ -14,7 +14,7 @@ import type { Zone } from '../data/world'
 import { ACTOR_SCALE, IDLE_FRAME, WALK_FRAMES, makeActors } from '../entities/sprites'
 import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
-import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
+import { canOccupyInterior, enteringInterior, exteriorDoor, interiorOpen, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { crewPosition, settlerPosition } from '../systems/schedules'
 import { fieldAction, type FieldPrompt } from '../systems/fieldAction'
 import { inputActions, keyCode } from '../systems/input'
@@ -683,6 +683,9 @@ export class ColonyScene extends Phaser.Scene {
     if (command.kind === 'enter') return this.changeRoom(command.id)
     if (command.kind === 'station') {
       this.ui.message(interact(this.s, command.action, cue => this.audio.play(cue)), INTERIORS[command.id].name)
+      if (command.action.type === 'galley' && command.action.id === 'bell' && this.s.caravan.requests.tobin === 'done') {
+        this.room?.art.ringForSupper(this)
+      }
       this.refresh()
       this.saveProgress()
       return
@@ -834,7 +837,7 @@ export class ColonyScene extends Phaser.Scene {
     drawArk(this.ark, this.s)
     this.bakeArk()
     this.drawDoors()
-    this.room?.art.sync(this.s.nursery, this.s.nurseryPaired)
+    this.room?.art.sync(this.s.nursery, this.s.nurseryPaired, this.s.caravan.requests.tobin === 'done')
     this.syncTarget()
     this.updateHud()
   }
@@ -1002,9 +1005,14 @@ export class ColonyScene extends Phaser.Scene {
   private drawDoors() {
     const g = this.doors.clear()
     for (const id of interiorIds) {
-      if (id !== 'lantern' && !structureTier(this.s, id)) continue
+      if (!interiorOpen(this.s, id)) continue
       const { x, y } = exteriorDoor(id)
       const color = INTERIORS[id].palette.accent
+      if (id === 'galley') {
+        g.fillStyle(0x753e43).fillRect(x - 10, y + 1, 21, 12)
+        for (const offset of [-9, 8]) g.fillStyle(color).fillRect(x + offset, y + 1, 2, 12)
+        g.fillStyle(color).fillRect(x - 2, y + 5, 5, 4).fillRect(x - 4, y + 9, 9, 1).fillRect(x, y + 10, 1, 2)
+      }
       g.fillStyle(0x2b1d31, .78).fillRect(x - 7, y - 1, 15, 4)
       g.fillStyle(color).fillRect(x - 5, y, 11, 1)
       g.fillStyle(0xffdfab).fillRect(x - 1, y, 3, 1).fillRect(x, y + 4, 1, 1)

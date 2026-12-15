@@ -13,7 +13,8 @@ describe('building interiors', () => {
     expect(canOccupy(s, door.x, door.y)).toBe(true)
     if (id !== 'lantern') {
       expect(enteringInterior(s, before)).toBeUndefined()
-      s.structures.push(id)
+      if (id === 'galley') s.story = 'arkManifest'
+      else s.structures.push(id)
     }
     expect(canOccupy(s, door.x, door.y)).toBe(true)
     expect(enteringInterior(s, before)).toBe(id)

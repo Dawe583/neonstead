@@ -1,6 +1,7 @@
 import type Phaser from 'phaser'
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE } from '../data/interiors'
 import type { Furnishing, InteriorId } from '../data/interiors'
+import { ACTOR_SCALE } from '../entities/sprites'
 import type { Plot } from '../systems/state'
 import { bayer, disk, hash, paint, shade } from './pixels'
 import type { Ink } from './pixels'
@@ -262,6 +263,41 @@ function furniture(r: Ink, prop: Furnishing, plot: Plot) {
     r(brass, 18, 28, 3, h - 30)
     r(brass, w - 21, 28, 3, h - 30)
     r(cyan, (w >> 1) - 3, 32, 6, 3)
+  } else if (kind === 'coldBox') {
+    face(r, 0, 0, w, h, 0x52757b, 6)
+    face(r, 3, 10, 29, 21, 0x799c9d, 2)
+    r(0xcbe5cd, 7, 15, 14, 2)
+    for (let y = 16; y < 28; y += 3) r(dark, 36, y, 10, 1)
+    r(dark, 36, 9, 10, 5)
+    r(0xc86f4b, 38, 10, 5, 3)
+    r(ivory, 13, 23, 11, 1)
+    for (let k = -3; k <= 3; k++) {
+      r(ivory, 18 + k, 23 - k, 1, 1)
+      r(ivory, 18 + k, 23 + k, 1, 1)
+    }
+  } else if (kind === 'messTable') {
+    for (const x of [3, w - 7]) face(r, x, 12, 4, h - 12, wood, 2)
+    face(r, 0, 0, w, 17, wood, 10)
+    r(0xd67a60, 2, 1, w - 4, 10)
+    for (const x of [4, w - 7]) r(ivory, x, 1, 3, 10)
+    for (const x of [12, 40]) {
+      disk(r, 0x7f4943, x, 7, 6, 3)
+      r(ivory, x + 7, 4, 1, 5)
+    }
+    lamp(r, 26, 4, 0xfbbf5d)
+  } else if (kind === 'bell') {
+    face(r, 0, 27, w, h - 27, wood, 3)
+    for (const x of [4, w - 10]) face(r, x, 0, 6, 30, wood, 3)
+    face(r, 1, 0, w - 2, 6, wood, 2)
+    const mid = w / 2
+    r(dark, mid - 1, 5, 3, 20)
+    disk(r, brass, mid, 14, 8, 7)
+    r(brass, mid - 8, 14, 16, 5)
+    r(0xf4bc70, mid - 10, 19, 20, 2)
+    r(ivory, mid - 5, 10, 2, 7)
+    r(0x71443b, mid - 10, 21, 20, 1)
+    disk(r, ivory, mid, 23, 2, 2)
+    r(0xdf7564, mid + 10, 7, 2, 11)
   } else if (kind === 'chalkboard') {
     face(r, 0, 0, w, h, wood, 2)
     r(0x334746, 4, 4, w - 8, h - 9)
@@ -324,6 +360,8 @@ export class InteriorArt {
   private objects: Phaser.GameObjects.Image[] = []
   private plot?: Phaser.GameObjects.Image
   private paired = false
+  private coldBoxOn = false
+  private seated = false
   private shimmer: Phaser.GameObjects.Graphics
 
   constructor(scene: Phaser.Scene, private id: InteriorId) {
@@ -354,7 +392,17 @@ export class InteriorArt {
     this.shimmer = scene.add.graphics().setDepth(501)
   }
 
-  sync(plot: Plot, paired = false) {
+  // This is a visit, not a second NPC schedule. Leaving clears both guests.
+  ringForSupper(scene: Phaser.Scene) {
+    if (this.id !== 'galley' || this.seated) return
+    this.seated = true
+    for (const [x, key] of [[176, 'tobin-right-0'], [204, 'nova-left-0']] as const) {
+      this.objects.push(scene.add.image(x, 130, key).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(129))
+    }
+  }
+
+  sync(plot: Plot, paired = false, coldBoxOn = false) {
+    this.coldBoxOn = coldBoxOn
     this.paired = paired
     this.plot?.setTexture(`room-plot-${plot}`)
   }
@@ -369,6 +417,14 @@ export class InteriorArt {
       g.fillStyle(ivory).fillRect(station.x - 2, y - 2, 5, 1).fillRect(station.x - 1, y - 1, 3, 1).fillRect(station.x, y, 1, 1)
     }
     const r: Ink = (hue, x, y, w, h, alpha = 1) => { g.fillStyle(hue, alpha).fillRect(Math.round(x), Math.round(y), w, h) }
+    if (this.id === 'galley' && this.coldBoxOn) {
+      r(cyan, 69, 58, 5, 3)
+      r(ivory, 70, 58, 2, 2)
+      for (const x of [176, 204]) {
+        disk(r, ivory, x, 126, 5, 2)
+        disk(r, 0xb96147, x, 125, 4, 1)
+      }
+    }
     if (this.id === 'greenhouse' && this.paired) {
       for (const x of [169, 183, 198, 213, 227]) {
         r(0xf0a15f, x, 53, 2, 1, .72)

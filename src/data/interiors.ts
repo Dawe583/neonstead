@@ -1,5 +1,6 @@
 import { STRUCTURES } from './colony'
 import { SITES } from './expedition'
+import { GALLEY } from './story'
 import type { Action, Point } from '../systems/state'
 
 export const ROOM_SIZE = { width: 256, height: 176 }
@@ -7,7 +8,7 @@ export const ROOM_SPAWN = { x: 128, y: 146 }
 export const ROOM_EXIT = { x: 128, y: 169 }
 
 export type Furnishing = {
-  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope'
+  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope' | 'coldBox' | 'bell' | 'messTable'
   x: number; y: number; w: number; h: number; color?: number
 }
 export type Station = Point & { action: Action; label?: string }
@@ -147,6 +148,24 @@ export const INTERIORS = {
     ],
     stations: [
       { x: 167, y: 128, action: { type: 'camp' }, label: 'Sleep until morning' },
+    ],
+  },
+  galley: {
+    name: 'Tobin’s Galley', exterior: GALLEY, doorX: 3,
+    palette: { wall: 0x455b67, floor: 0x80544a, trim: 0xbe8758, accent: 0xffc475 },
+    furnishings: [
+      { kind: 'coldBox', x: 31, y: 48, w: 50, h: 36 },
+      { kind: 'console', x: 105, y: 49, w: 46, h: 35 },
+      { kind: 'bell', x: 177, y: 47, w: 46, h: 37 },
+      { kind: 'stove', x: 24, y: 118, w: 26, h: 24 },
+      { kind: 'shelf', x: 62, y: 121, w: 34, h: 22 },
+      { kind: 'messTable', x: 164, y: 120, w: 52, h: 24 },
+      { kind: 'plant', x: 219, y: 130, w: 12, h: 16 },
+    ],
+    stations: [
+      { x: 128, y: 94, action: { type: 'galley', id: 'radio' } },
+      { x: 56, y: 94, action: { type: 'galley', id: 'box' } },
+      { x: 200, y: 94, action: { type: 'galley', id: 'bell' } },
     ],
   },
   lantern: {

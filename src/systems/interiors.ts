@@ -1,6 +1,6 @@
 import { INTERIORS, ROOM_EXIT, ROOM_SIZE, interiorIds } from '../data/interiors'
 import type { InteriorId, Station } from '../data/interiors'
-import { structureTier, world } from './state'
+import { galleyOpen, structureTier, world } from './state'
 import type { Point, State } from './state'
 
 export function exteriorDoor(id: InteriorId) {
@@ -17,10 +17,12 @@ export function nearbyInterior(s: State) {
   return findDoor(s, door => s.y >= door.y && s.y <= door.y + 14 && Math.abs(s.x - door.x) <= 8)
 }
 
+export function interiorOpen(s: State, id: InteriorId) {
+  return id === 'galley' ? galleyOpen(s) : id === 'lantern' || structureTier(s, id) > 0
+}
+
 function findDoor(s: State, match: (door: Point) => boolean) {
-  return interiorIds.find(id => {
-    return (id === 'lantern' || structureTier(s, id) > 0) && match(exteriorDoor(id))
-  })
+  return interiorIds.find(id => interiorOpen(s, id) && match(exteriorDoor(id)))
 }
 
 export function leavingInterior(point: Point) {

@@ -1,14 +1,14 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
-import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, NIGHT_LINE, arkProjectOrder } from '../data/story'
+import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, GALLEY, NIGHT_LINE, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { settlerArkShift } from './schedules'
 import {
   TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, carbonCopyLead, careSynergyKind, caravanArrived, chapter as storyChapter,
   constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
-  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, lastLightLead, nightLineChoice, nightLineOpen, objective, storyTarget, structureDisplayName,
+  frontierTriadSiteIds, fullNetworkResonance, galleyOpen, grandPatternNight, lastLightLead, nightLineChoice, nightLineOpen, objective, storyTarget, structureDisplayName,
 } from './state'
 import type { Point, State } from './state'
 
@@ -134,6 +134,18 @@ function firstSignalStop(s: State): JournalEntry | undefined {
   }
 }
 
+function galleyEntry(s: State): JournalEntry {
+  const status = s.caravan.requests.tobin
+  const hint = status === 'done' ? 'The cold box is running. Ring the dinner bell on the right for Nova.'
+    : (status ? '' : 'Accept the job on the middle radio. ') + 'Fit 1 Circuit on the left. ' +
+      (s.inventory.circuit ? 'You have one.' : s.sites.tide === 'recovered' ? 'Bring one from camp.'
+        : s.sites.tide ? 'Check Tidemark’s locker southeast of the post.' : 'Try the tide recorder at Tidemark, south of the Ark.')
+  return {
+    id: 'galley', kind: 'journal', title: 'The Ringer Eats First · Tobin Vale', meta: 'Ch. 05 · Optional',
+    body: `Tobin saved Nova a seat in his Ion Coast galley. Door: ${mapBearing(s, { x: GALLEY.x, y: GALLEY.y + 1 })}. ${hint}`,
+  }
+}
+
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
     id: 'opening',
@@ -173,6 +185,8 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
+  if (galleyOpen(s) && s.story !== 'epilogue') entries.push(galleyEntry(s))
+
   const completedThrough = s.story === 'epilogue' ? storyChapter(s) : storyChapter(s) - 1
   for (const id of [1, 2, 3, 4, 5].filter(id => id <= completedThrough) as Array<keyof typeof CHAPTERS>) {
     const chapter = CHAPTERS[id]
@@ -195,6 +209,8 @@ export function journalEntries(s: State): JournalEntry[] {
       body: nextStop.body,
     })
   }
+
+  if (nextStop) entries.push(galleyEntry(s))
 
   for (const zone of sectorOrder.filter(zone => s.discovered.includes(zone))) {
     entries.push({

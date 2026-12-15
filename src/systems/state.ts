@@ -22,6 +22,8 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'activate'; via?: 'wardDesk' }
   | { type: 'night-line'; id: keyof typeof NIGHT_LINE; day: number }
+  | { type: 'galley'; id: 'radio' | 'box' | 'bell' }
+  | { type: 'galley'; id: 'fit'; x: number; y: number; day: number }
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
@@ -985,6 +987,8 @@ export function carbonCopyLead(s: State) {
   }
 }
 
+export const galleyOpen = (s: State) => s.story === 'arkManifest' || s.story === 'arkOpen' || s.story === 'epilogue'
+
 // The shore link borrows the same daily dial as the indoor relay, only
 // between decoding the map and handing it to Jax. No second cooldown.
 export const nightLineOpen = (s: State) => s.story === 'rig' && built(s, 'relay')
@@ -1256,6 +1260,13 @@ export function actionLabel(s: State, a: Action): string {
     return text('action.give', { cost: formatCost(sampleCost) })
   }
   if (a.type === 'crew') return text(crewReady(s, a.id) && !hasCrew(s, a.id) ? 'action.recruit' : 'action.talk', { name: CREW[a.id].name })
+  if (a.type === 'galley') {
+    const status = s.caravan.requests.tobin
+    if (a.id === 'radio') return status ? 'Call Tobin' : 'Accept Tobin’s job'
+    if (a.id === 'bell') return status === 'done' ? 'Ring for Nova' : 'Check dinner bell'
+    if (a.id === 'fit') return 'Fit 1 Circuit · +40 XP'
+    return status === 'done' ? 'Check cold box' : status ? 'Find 1 Circuit' : 'Inspect cold box'
+  }
   if (a.type === 'settler') {
     const settler = CARAVAN_SETTLERS[a.id]
     const status = s.caravan.requests[a.id]
@@ -1707,6 +1718,29 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       completion += ' Every cache on the frontier has answered you—depot to sump light, first winter to this dawn. The map is complete, and it is yours. +100 XP.'
     }
     return report(text + ' Recovered ' + formatCost(loot) + '. +30 XP.' + toll + chain + bonus + completion, 'salvage')
+  }
+  if (a.type === 'galley') {
+    if (!galleyOpen(s)) return report('The galley needs shore power.')
+    const status = s.caravan.requests.tobin
+    if (status === 'done') {
+      if (a.id === 'bell') return report('Three knocks. Tobin hands Nova the bell. “House rule. Ringer eats first.” “I don’t eat.” “Then what do we do first?” Nova puts the bell down. “Five minutes. Sit with me.”', 'signal')
+      return report('The cold box hums. Two bowls wait by the lamp. Tobin: “Ring the bell on the right. Tell Nova it’s her turn.”', 'talk')
+    }
+    if (!status) {
+      if (a.id !== 'radio') return report('A note in axle grease: “Call Tobin on the middle radio first.”', 'talk')
+      interact(s, { type: 'settler', id: 'tobin' })
+      return report('Tobin: “Nova set forty-seven places, then went back on duty. Help me set one for her.” Job accepted. Fit 1 Circuit to the cold box on the left.', 'talk')
+    }
+    if (a.id === 'fit' && s.inventory.circuit && a.x === s.x && a.y === s.y && a.day === s.day) {
+      if (s.day + 3 > 100000 || s.xp + 40 > 1000000 || crewOrder.some(id => (s.crew[id] ?? 0) + 40 > 1000000)) {
+        return report('Job would exceed save limits. You keep the Circuit.')
+      }
+      return interact(s, { type: 'settler', id: 'tobin' }, feedback) + ' Ring the bell on the right for Nova.'
+    }
+    if (s.inventory.circuit) return report('Tobin: “Fit 1 Circuit to the cold box on the left. Then we can call Nova in.”', 'talk')
+    return report(s.sites.tide === 'recovered'
+      ? 'Tobin: “Locker’s empty. Bring 1 Circuit from camp for the cold box.”'
+      : 'Tobin: “Tidemark’s locker has two Circuits. Play the tide recorder southwest of here, then look southeast of the post.”', 'talk')
   }
   if (a.type === 'settler') {
     if (!caravanArrived(s)) return report('The caravan has not reached Neonstead yet.')
@@ -2330,7 +2364,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (s.story !== a.id) return report('That station isn’t ready.')
     if (a.id === 'arkPower') {
       s.story = 'arkManifest'
-      return report(ARK_STATIONS.arkPower.response, 'signal')
+      return report(ARK_STATIONS.arkPower.response + ' Tobin: “You just lit my galley east of Tidemark. When you have a minute, call me from inside.”', 'signal')
     }
     if (a.id === 'arkManifest') {
       s.story = 'arkOpen'
