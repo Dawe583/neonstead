@@ -307,6 +307,66 @@ function packScene() {
   return { scene, ui, keys, state, pointer, save }
 }
 
+it('requires a new watch press, keeps a missed cue recoverable and clears Pell on departure', () => {
+  const { scene, state, ui, keys, pointer, save } = packScene()
+  state.story = 'epilogue'
+  state.day = 3
+  state.time = 480
+  state.sites = { waystationnine: 'charted', burnedwaystation: 'charted' }
+  state.logDays = { waystationnine: 2, burnedwaystation: 3 }
+  const point = { x: 128, y: 94 }
+  const art = { admitCourier: vi.fn(), destroy: vi.fn() }
+  const room = { id: 'watchroom' as const, point, art, player: { destroy() {} } }
+  const loop = { frame: 1 }
+  const message = vi.fn()
+  Object.assign(ui, { message, updateHud() {} })
+  Object.assign(scene, { game: { loop }, room, audio: { play() {} } })
+  const prompt = () => fieldAction(state, room)!
+  const start = structuredClone(state)
+  const first = prompt().key
+  const press = { code: 'KeyE' }
+  keys.action.emit('down', keys.action, press)
+  const wait = prompt().key
+  expect(first).not.toBe(wait)
+  scene.perform(wait) // still the same frame
+  loop.frame++
+  keys.action.emit('down', keys.action, press)
+  keys.action.emit('down', keys.action, { ...press, repeat: true })
+  scene.perform(first)
+  pointer.down(7, 0, 0, 1, wait, true)
+  point.x = 50
+  expect(pointer.up(7, 1, prompt().key)).toBe(false)
+  scene.perform(wait)
+  expect(state).toEqual(start)
+  expect(save).not.toHaveBeenCalled()
+  point.x = 128
+  keys.action.isDown = true
+  scene.perform(wait)
+  expect(state).toEqual(start)
+  keys.action.isDown = false
+  scene.perform(wait)
+  expect(state).toEqual({ ...start, time: 1170 })
+  expect(save).toHaveBeenCalledOnce()
+  loop.frame++
+  point.x = 206
+  scene.perform(prompt().key)
+  expect(message.mock.calls.at(-1)?.[0]).toContain('pipe')
+  expect(art.admitCourier).not.toHaveBeenCalled()
+  point.x = 50
+  loop.frame++
+  const signal = prompt().key
+  scene.perform(signal)
+  loop.frame++
+  scene.perform(signal)
+  expect(art.admitCourier).toHaveBeenCalledOnce()
+  expect(state).toEqual({ ...start, time: 1170 })
+  expect(save).toHaveBeenCalledOnce()
+  scene['clearRoom']()
+  expect(art.destroy).toHaveBeenCalledOnce()
+  expect(scene['room']).toBeUndefined()
+  expect(fieldAction(state, { id: 'watchroom', point })?.key).not.toBe(signal)
+})
+
 it('keeps Nova’s invitation in the room and waits for a fresh answer at the table', () => {
   const { scene, state, ui, save } = packScene()
   state.story = 'epilogue'

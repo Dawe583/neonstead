@@ -139,7 +139,11 @@ describe('the named action matches the actual interaction', () => {
 
   it.each(interiorIds)('resolves %s doors, indoor stations and the exit before any outdoor target', id => {
     const s = newState()
-    if (id === 'galley') s.story = 'arkManifest'
+    if (id === 'watchroom') {
+      s.story = 'epilogue'
+      s.sites = { waystationnine: 'charted', burnedwaystation: 'charted' }
+      s.logDays = { waystationnine: 1, burnedwaystation: 1 }
+    } else if (id === 'galley') s.story = 'arkManifest'
     else if (id !== 'lantern') s.structures.push(id)
     Object.assign(s, exteriorDoor(id))
     const target = currentTarget(s)
@@ -148,7 +152,8 @@ describe('the named action matches the actual interaction', () => {
     expect(fieldAction(s, { id, point: ROOM_EXIT }, target)).toMatchObject({ kind: 'exit' })
     for (const station of INTERIORS[id].stations) {
       const current = fieldAction(s, { id, point: station }, target)
-      expect(current).toMatchObject({ kind: 'station', action: station.action })
+      if (station.action.type === 'watch') expect(current?.kind).toBe('watch')
+      else expect(current).toMatchObject({ kind: 'station', action: station.action })
       expect(current?.label).toBeTruthy()
     }
   })

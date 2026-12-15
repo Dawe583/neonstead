@@ -263,6 +263,15 @@ function furniture(r: Ink, prop: Furnishing, plot: Plot) {
     r(brass, 18, 28, 3, h - 30)
     r(brass, w - 21, 28, 3, h - 30)
     r(cyan, (w >> 1) - 3, 32, 6, 3)
+  } else if (kind === 'shutter') {
+    face(r, 0, 0, w, h, wood, 3)
+    r(0x29354a, 5, 6, w - 10, h - 13)
+    for (const x of [2, w - 10]) {
+      r(0x476650, x, 5, 8, h - 11)
+      for (let y = 8; y < h - 6; y += 4) r(0x799580, x, y, 8, 1)
+    }
+    r(brass, 8, h - 7, w - 16, 2)
+    lamp(r, w >> 1, h - 13, 0xffab48)
   } else if (kind === 'coldBox') {
     face(r, 0, 0, w, h, 0x52757b, 6)
     face(r, 3, 10, 29, 21, 0x799c9d, 2)
@@ -399,6 +408,26 @@ export class InteriorArt {
     for (const [x, key] of [[176, 'tobin-right-0'], [204, 'nova-left-0']] as const) {
       this.objects.push(scene.add.image(x, 130, key).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(129))
     }
+  }
+
+  // One courier for this shift. The mail satchel hangs over the bench.
+  admitCourier(scene: Phaser.Scene) {
+    if (this.id !== 'watchroom' || this.seated) return
+    this.seated = true
+    const key = paint(scene, 'room-pell', 20, 26, 0, 0, r => {
+      for (const x of [6, 11]) r(dark, x, 19, 3, 5)
+      face(r, 4, 10, 12, 12, 0x357b80, 2)
+      disk(r, 0xb9775a, 10, 7, 4, 4)
+      for (const x of [8, 12]) r(dark, x, 7, 1, 2)
+      disk(r, 0xd97a45, 10, 4, 5, 2)
+      r(ivory, 4, 5, 12, 1)
+      r(0xfaa954, 5, 10, 10, 2)
+      r(0xca6953, 12, 12, 2, 5)
+      for (let i = 0; i < 7; i++) r(brass, 6 + i, 12 + i, 2, 1)
+      face(r, 11, 16, 8, 8, 0x99533c, 2)
+      r(ivory, 13, 16, 4, 2)
+    })
+    this.objects.push(scene.add.image(87, 77, key).setOrigin(.5, 1).setDepth(79))
   }
 
   sync(plot: Plot, paired = false, coldBoxOn = false) {

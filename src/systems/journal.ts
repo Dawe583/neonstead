@@ -153,6 +153,16 @@ function galleyEntry(s: State): JournalEntry {
   }
 }
 
+function watchroomEntry(s: State): JournalEntry {
+  const nine = SITES.waystationnine
+  const body = !s.logDays.burnedwaystation
+    ? `Mira: “What did the third keeper charge for a night under her roof?” Read the scorched tally in the Copper Expanse: ${mapBearing(s, SITES.burnedwaystation.log)}.`
+    : !s.logDays.waystationnine
+      ? `Mira: “She burned the roof for them.” Read the clock card outside Waystation Nine: ${mapBearing(s, nine.log)}. No need to open the locker.`
+      : `Waystation Nine’s south door: ${mapBearing(s, { x: nine.x, y: nine.y + 1 })}. Enter and use the middle radio to guide Pell. Night watch: 19:30 to 05:30. You can wait inside.`
+  return { id: 'keep-door', kind: 'journal', title: 'Keep the Door · Mira Sen', meta: 'Optional', body }
+}
+
 function rowedEntry(s: State): JournalEntry {
   const recorded = sledsOpen(s) && rowedRecorded(s)
   let body: string
@@ -235,6 +245,9 @@ export function journalEntries(s: State): JournalEntry[] {
   }
 
   if (nextStop) entries.push(galleyEntry(s), rowedEntry(s))
+  if (nextStop && (s.sites.burnedwaystation || s.sites.waystationnine || (sledsOpen(s) && rowedRecorded(s)))) {
+    entries.push(watchroomEntry(s))
+  }
 
   for (const zone of sectorOrder.filter(zone => s.discovered.includes(zone))) {
     entries.push({

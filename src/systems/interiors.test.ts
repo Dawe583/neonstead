@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { INTERIORS, ROOM_EXIT, ROOM_SPAWN, interiorIds } from '../data/interiors'
-import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior } from './interiors'
+import { canOccupyInterior, enteringInterior, exteriorDoor, interiorTarget, leavingInterior, nearbyInterior } from './interiors'
 import { canOccupy, interact, newState } from './state'
 
 describe('building interiors', () => {
@@ -11,6 +11,15 @@ describe('building interiors', () => {
     Object.assign(s, door)
     expect(canOccupy(s, before.x, before.y)).toBe(true)
     expect(canOccupy(s, door.x, door.y)).toBe(true)
+    if (id === 'watchroom') {
+      expect(nearbyInterior(s)).toBeUndefined()
+      s.story = 'epilogue'
+      s.sites = { waystationnine: 'charted', burnedwaystation: 'charted' }
+      s.logDays = { waystationnine: 1, burnedwaystation: 1 }
+      expect(nearbyInterior(s)).toBe(id)
+      expect(enteringInterior(s, before)).toBeUndefined()
+      return
+    }
     if (id !== 'lantern') {
       expect(enteringInterior(s, before)).toBeUndefined()
       if (id === 'galley') s.story = 'arkManifest'

@@ -678,9 +678,23 @@ export class ColonyScene extends Phaser.Scene {
     const command = fieldAction(this.s, this.room, this.target)
     if (expectedKey && command?.key !== expectedKey) return
     if (!command) return this.audio.play('denied')
+    if (confirmation?.repeat && (this.room?.id === 'watchroom' || (command.kind === 'enter' && command.id === 'watchroom'))) return
     this.actionFrame = this.game.loop.frame
     if (command.kind === 'exit') return this.changeRoom()
     if (command.kind === 'enter') return this.changeRoom(command.id)
+    if (command.kind === 'watch') {
+      if (this.room?.id !== 'watchroom') return
+      if (command.next?.step === 'inside' && this.room.watch?.step !== 'inside') this.room.art.admitCourier(this)
+      this.room.watch = command.next
+      if (command.wait !== undefined) {
+        this.s.time = command.wait
+        this.saveProgress()
+      }
+      this.audio.play('talk')
+      this.ui.message(command.line, 'Keep the Door')
+      this.updateHud()
+      return
+    }
     if (command.kind === 'supper') {
       if (!this.room) return
       this.room.supper = command.next

@@ -1,15 +1,17 @@
 import { INTERIORS, ROOM_EXIT, type InteriorId } from '../data/interiors'
 import { interiorTarget, nearbyInterior } from './interiors'
 import { actionLabel, galleyOpen, nightLineOpen, rowedRecorded, sledsOpen, type Action, type Point, type State } from './state'
+import { watchAction, type Watch, type WatchAction } from './watchroom'
 
-// Like the two guests, the empty place belongs to this visit, not the save.
-export type RoomVisit = { id: InteriorId; point: Point; supper?: 'join' | 'six' }
+// Both the supper invitation and the courier shift belong to this visit, not the save.
+export type RoomVisit = { id: InteriorId; point: Point; supper?: 'join' | 'six'; watch?: Watch }
 export const SUPPER_SEAT = { x: 190, y: 154 }
 
 export type FieldPrompt = { key: string; label: string }
 type FieldAction = FieldPrompt & (
   | { kind: 'enter'; id: InteriorId }
   | { kind: 'exit' }
+  | WatchAction
   | { kind: 'supper'; line: string; next?: 'six' }
   | { kind: 'station'; id: InteriorId; action: Action }
   | { kind: 'outside'; target: Action & Point }
@@ -47,6 +49,7 @@ export function fieldAction(s: State, room?: RoomVisit, target?: Action & Point)
     }
     const station = interiorTarget(id, point)
     if (!station) return supperAction(s, room)
+    if (station.action.type === 'watch') return watchAction(s, station.action.id, room.watch)
     // A check of an empty charger must not become a purchase on release.
     if (station.action.type === 'galley' && station.action.id === 'box' && s.caravan.requests.tobin === 'accepted' && s.inventory.circuit) {
       const action = { type: 'galley' as const, id: 'fit' as const, x: s.x, y: s.y, day: s.day }

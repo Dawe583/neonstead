@@ -3,6 +3,33 @@ import { expect, it } from 'vitest'
 import { interiorIds, ROOM_SIZE, type InteriorId } from '../data/interiors'
 import { InteriorArt } from './interiorArt'
 
+it('admits one courier in a watchroom, not the galley, and removes Pell on exit', () => {
+  let guests = 0
+  const scene = {
+    textures: { exists: () => true },
+    add: {
+      image(_x: number, _y: number, key: string) {
+        const courier = key === 'room-pell'
+        if (courier) guests++
+        return {
+          setOrigin() { return this }, setDepth() { return this },
+          destroy() { if (courier) guests-- },
+        }
+      },
+      graphics: () => ({ setDepth() { return this }, destroy() {} }),
+    },
+  } as unknown as Phaser.Scene
+  for (const id of ['galley', 'watchroom', 'watchroom'] as const) {
+    const room = new InteriorArt(scene, id)
+    expect(guests).toBe(0)
+    room.admitCourier(scene)
+    room.admitCourier(scene)
+    expect(guests).toBe(id === 'watchroom' ? 1 : 0)
+    room.destroy()
+    expect(guests).toBe(0)
+  }
+})
+
 it('seats Tobin and Nova once per bell visit and clears them with the galley', () => {
   const guests: string[] = []
   const gone: string[] = []

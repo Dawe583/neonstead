@@ -2,16 +2,17 @@ import { STRUCTURES } from './colony'
 import { SITES } from './expedition'
 import { GALLEY } from './story'
 import type { Action, Point } from '../systems/state'
+import type { WatchPost } from '../systems/watchroom'
 
 export const ROOM_SIZE = { width: 256, height: 176 }
 export const ROOM_SPAWN = { x: 128, y: 146 }
 export const ROOM_EXIT = { x: 128, y: 169 }
 
 export type Furnishing = {
-  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope' | 'coldBox' | 'bell' | 'messTable'
+  kind: 'bed' | 'shelf' | 'stove' | 'plant' | 'table' | 'crate' | 'forge' | 'bench' | 'barrel' | 'anvil' | 'bedCrop' | 'plot' | 'chalkboard' | 'counter' | 'tank' | 'console' | 'scope' | 'coldBox' | 'bell' | 'messTable' | 'shutter'
   x: number; y: number; w: number; h: number; color?: number
 }
-export type Station = Point & { action: Action; label?: string }
+export type Station = Point & { action: Action | { type: 'watch'; id: WatchPost }; label?: string }
 type Interior = {
   name: string
   exterior: Point
@@ -166,6 +167,24 @@ export const INTERIORS = {
       { x: 128, y: 94, action: { type: 'galley', id: 'radio' } },
       { x: 56, y: 94, action: { type: 'galley', id: 'box' } },
       { x: 200, y: 94, action: { type: 'galley', id: 'bell' } },
+    ],
+  },
+  watchroom: {
+    name: 'Nine’s Watchroom', exterior: SITES.waystationnine, doorX: 0,
+    palette: { wall: 0x585160, floor: 0x805642, trim: 0xae845b, accent: 0xffc867 },
+    furnishings: [
+      { kind: 'stove', x: 32, y: 48, w: 36, h: 36 },
+      { kind: 'bench', x: 73, y: 60, w: 29, h: 18 },
+      { kind: 'console', x: 105, y: 49, w: 46, h: 35 },
+      { kind: 'shutter', x: 185, y: 47, w: 42, h: 37 },
+      { kind: 'bed', x: 23, y: 111, w: 35, h: 39, color: 0x4f948b },
+      { kind: 'barrel', x: 174, y: 120, w: 20, h: 24 },
+      { kind: 'crate', x: 199, y: 116, w: 29, h: 22 },
+    ],
+    stations: [
+      { x: 128, y: 94, action: { type: 'watch', id: 'radio' } },
+      { x: 50, y: 94, action: { type: 'watch', id: 'pipe' } },
+      { x: 206, y: 94, action: { type: 'watch', id: 'lamp' } },
     ],
   },
   lantern: {

@@ -2,6 +2,7 @@ import { INTERIORS, ROOM_EXIT, ROOM_SIZE, interiorIds } from '../data/interiors'
 import type { InteriorId, Station } from '../data/interiors'
 import { galleyOpen, structureTier, world } from './state'
 import type { Point, State } from './state'
+import { watchroomOpen } from './watchroom'
 
 export function exteriorDoor(id: InteriorId) {
   const { exterior, doorX } = INTERIORS[id]
@@ -10,19 +11,24 @@ export function exteriorDoor(id: InteriorId) {
 }
 
 export function enteringInterior(s: State, before: Point) {
-  return findDoor(s, door => before.y > door.y && s.y <= door.y && Math.abs(s.x - door.x) <= 5)
+  // Nine is on the crossing road. Enter only by explicit action.
+  return findDoor(s, (door, id) => id !== 'watchroom' && before.y > door.y && s.y <= door.y && Math.abs(s.x - door.x) <= 5)
 }
 
 export function nearbyInterior(s: State) {
-  return findDoor(s, door => s.y >= door.y && s.y <= door.y + 14 && Math.abs(s.x - door.x) <= 8)
+  // Include the wall at -1, but not the storm locker’s 27-pixel radius.
+  return findDoor(s, (door, id) => (id === 'watchroom'
+    ? s.y >= door.y - 1 && s.y <= door.y + 11
+    : s.y >= door.y && s.y <= door.y + 14) && Math.abs(s.x - door.x) <= 8)
 }
 
 export function interiorOpen(s: State, id: InteriorId) {
+  if (id === 'watchroom') return watchroomOpen(s)
   return id === 'galley' ? galleyOpen(s) : id === 'lantern' || structureTier(s, id) > 0
 }
 
-function findDoor(s: State, match: (door: Point) => boolean) {
-  return interiorIds.find(id => interiorOpen(s, id) && match(exteriorDoor(id)))
+function findDoor(s: State, match: (door: Point, id: InteriorId) => boolean) {
+  return interiorIds.find(id => interiorOpen(s, id) && match(exteriorDoor(id), id))
 }
 
 export function leavingInterior(point: Point) {
