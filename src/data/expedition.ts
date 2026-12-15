@@ -593,7 +593,7 @@ export const CACHE_LOCKS: Partial<Record<SiteId, { closed: string; hint: string 
   },
   scalehouse: {
     closed: 'The great scale holds its beam level and shut. It wants weight carried by hands that know machines, and its due: one alloy, exact.',
-    hint: 'Hint: the ledger names the terms; come with Kael in the crew and two alloy in the pack—the beam keeps one.',
+    hint: 'Hint: the ledger names the terms. With Kael in your crew, bring one alloy weight. The beam keeps it.',
   },
   stormwatch: {
     closed: 'The redoubt gate reads you and stays shut. Three proofs, or no proof at all: the drum day, the dusk turning, living seed for the wall.',

@@ -2191,6 +2191,25 @@ describe('Campfire story evenings', () => {
     expect(s.sites.duneanchor).toBe('recovered')
   })
 
+  it.each([false, true])('points to the exact Scalehouse payment when the hint appears (lodge: %s)', lodge => {
+    const s = newState()
+    s.crew.kael = 0
+    if (lodge) s.structures.push('lodge')
+    interact(s, { type: 'site-log', id: 'scalehouse' })
+    const open = () => interact(s, { type: 'site-cache', id: 'scalehouse' })
+    const first = open()
+    if (!lodge) expect(first).not.toContain('Hint:')
+    const guided = lodge ? first : open()
+    expect(guided).toMatch(/Hint:.*Kael.*one alloy/i)
+    expect(guided).not.toMatch(/two alloy/i)
+    expect(s.sites.scalehouse).toBe('charted')
+
+    s.inventory.alloy = 1
+    expect(open()).toContain('great scale keeps one alloy weight')
+    expect(s.sites.scalehouse).toBe('recovered')
+    expect(s.inventory.alloy).toBe(3)
+  })
+
   it('opens the scalehouse cache only for a keeper of machines and keeps one alloy', () => {
     const s = newState()
     s.sites.scalehouse = 'charted'
