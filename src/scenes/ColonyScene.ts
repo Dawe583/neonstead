@@ -16,7 +16,7 @@ import type { Direction } from '../entities/sprites'
 import type { Cue, GameAudio } from '../systems/audio'
 import { canOccupyInterior, enteringInterior, exteriorDoor, interiorOpen, interiorTarget, leavingInterior, nearbyInterior } from '../systems/interiors'
 import { crewPosition, settlerPosition } from '../systems/schedules'
-import { fieldAction, type FieldPrompt } from '../systems/fieldAction'
+import { fieldAction, SUPPER_SEAT, type FieldPrompt, type RoomVisit } from '../systems/fieldAction'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
@@ -117,7 +117,7 @@ export class ColonyScene extends Phaser.Scene {
   private exterior!: Phaser.GameObjects.Layer
   private doors!: Phaser.GameObjects.Graphics
   private player!: Phaser.GameObjects.Image
-  private room?: { id: InteriorId; point: Point; player: Phaser.GameObjects.Image; art: InteriorArt }
+  private room?: RoomVisit & { player: Phaser.GameObjects.Image; art: InteriorArt }
   private transitioning = false
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
@@ -681,10 +681,20 @@ export class ColonyScene extends Phaser.Scene {
     this.actionFrame = this.game.loop.frame
     if (command.kind === 'exit') return this.changeRoom()
     if (command.kind === 'enter') return this.changeRoom(command.id)
+    if (command.kind === 'supper') {
+      if (!this.room) return
+      this.room.supper = command.next
+      this.direction = 'up'
+      this.audio.play('talk')
+      this.ui.message(command.line, INTERIORS.galley.name)
+      this.updateHud()
+      return
+    }
     if (command.kind === 'station') {
       this.ui.message(interact(this.s, command.action, cue => this.audio.play(cue)), INTERIORS[command.id].name)
-      if (command.action.type === 'galley' && command.action.id === 'bell' && this.s.caravan.requests.tobin === 'done') {
-        this.room?.art.ringForSupper(this)
+      if (this.room && command.action.type === 'galley' && command.action.id === 'bell' && this.s.caravan.requests.tobin === 'done') {
+        this.room.art.ringForSupper(this)
+        this.room.supper = 'join'
       }
       this.refresh()
       this.saveProgress()
@@ -1174,7 +1184,9 @@ export class ColonyScene extends Phaser.Scene {
     this.animateActors(time)
     this.audio.update()
     if (this.room) {
-      const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning ? interiorTarget(this.room.id, this.room.point) : undefined
+      const station = !playerInputBlocked(this.panelOpen, this.photoMode) && !this.transitioning
+        ? interiorTarget(this.room.id, this.room.point) ?? (this.room.supper ? SUPPER_SEAT : undefined)
+        : undefined
       this.room.art.update(time, station, this.motionReduced())
     } else {
       // Phaser normally updates worldView after update(). Resolve the final

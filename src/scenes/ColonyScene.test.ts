@@ -307,6 +307,47 @@ function packScene() {
   return { scene, ui, keys, state, pointer, save }
 }
 
+it('keeps Nova’s invitation in the room and waits for a fresh answer at the table', () => {
+  const { scene, state, ui, save } = packScene()
+  state.story = 'epilogue'
+  state.caravan.requests.tobin = 'done'
+  state.sites = { tide: 'recovered', fogwhistle: 'charted', longboat: 'charted', fleetanchorage: 'charted', mirrorbell: 'recovered' }
+  state.logDays = { fogwhistle: 1, longboat: 1, fleetanchorage: 1 }
+  const seat = { x: 190, y: 154 }
+  const point = { ...seat }
+  const art = { ringForSupper: vi.fn(), destroy: vi.fn() }
+  const room = { id: 'galley' as const, point, art, player: { destroy() {} } }
+  const loop = { frame: 1 }
+  const message = vi.fn()
+  Object.assign(ui, { message, updateHud() {} })
+  Object.assign(scene, { game: { loop }, room, audio: { play() {} } })
+  const prompt = () => fieldAction(state, room)
+  const snapshot = structuredClone(state)
+  expect(prompt()).toBeUndefined()
+  Object.assign(point, { x: 200, y: 94 })
+  scene.perform(prompt()!.key)
+  expect(art.ringForSupper).toHaveBeenCalledOnce()
+  Object.assign(point, seat)
+  expect(prompt()?.label).toBe('Join Nova')
+  const join = prompt()!.key
+  loop.frame++
+  scene.perform(join)
+  expect(prompt()?.label).toContain('Six')
+  scene.perform(prompt()!.key)
+  loop.frame++
+  scene.perform(join)
+  expect(message).toHaveBeenCalledTimes(2)
+  scene.perform(prompt()!.key)
+  expect(message).toHaveBeenCalledTimes(3)
+  expect(prompt()).toBeUndefined()
+  expect(save).toHaveBeenCalledOnce()
+  expect(state).toEqual(snapshot)
+  scene['clearRoom']()
+  expect(art.destroy).toHaveBeenCalledOnce()
+  expect(scene['room']).toBeUndefined()
+  expect(fieldAction(state, { id: 'galley', point: seat })).toBeUndefined()
+})
+
 it.each([
   ['food', 'crop', 'meal'],
   ['meal', 'emberRoot', 'food'],
