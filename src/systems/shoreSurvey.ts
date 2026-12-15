@@ -67,7 +67,8 @@ export function shoreTargets(s: State, tile: Point): ShoreAction[] {
       ]
       return shoreMarks.filter(mark => !(progress.marks & mark.bit)).map(mark => action(mark.id, SHORE_STATION[mark.id], mark.label))
     case 'aligned': return [action('open', SHORE_STATION.keeper, 'Open Public Footway')]
-    case 'open': return [action('sign', SHORE_STATION.sign, 'Plant the through sign')]
+    case 'open': return isFootwayTile(tile.x, tile.y)
+      ? [action('sign', SHORE_STATION.sign, 'Plant the through sign')] : []
     case 'signed': return tile.x === SHORE_STATION.south.x && tile.y === SHORE_STATION.south.y
       ? [action('finish', SHORE_STATION.south, 'Sign off at the south landing')] : []
     default: return []

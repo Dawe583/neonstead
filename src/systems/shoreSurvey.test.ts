@@ -98,6 +98,41 @@ describe('An Honest Marker · actions and persisted route', () => {
     expect(dry(s, proof)).toBe(true)
     expectNoReward(before,s)
   })
+
+  it.each([
+    { x: 4576, y: 1663 }, // north dry lip at the edge of the three-tile notch
+    { x: 4576, y: 1680 }, // south dry lip by the return stone
+  ])('does not present a board-side action from dry shore at $x,$y', position => {
+    const s = launch()
+    expect(canOccupy({ ...s, shoreSurvey: undefined }, position.x, position.y)).toBe(true)
+    Object.assign(s, position)
+    const field = fieldAction(s, undefined, currentTarget(s))
+    expect(field?.label).not.toBe('Plant the through sign')
+    expect(s.shoreSurvey).toEqual({ v: 1, stage: 'open', marks: 7 })
+  })
+  it('refuses a previously advertised sign action after returning to dry shore', () => {
+    const s = launch()
+    const sign = near(s, proof)!
+    expect(actionLabel(s, sign)).toBe('Plant the through sign')
+    Object.assign(s, { x: 4576, y: 1680 })
+    interact(s, sign)
+    expect(s.shoreSurvey).toEqual({ v: 1, stage: 'open', marks: 7 })
+  })
+  it('lets a walker sign from the south boards, backtrack, reload and still finish', () => {
+    const s = at(launch(), W)
+    expect(prompt(s, W)).toBeUndefined()
+    const southernBoard = { x: 285, y: 105 }
+    expect(dry(s, southernBoard)).toBe(true)
+    doAt(s, southernBoard, 'Plant the through sign')
+    // Walk back north before returning to the dry south landing. Existing signed
+    // v42 saves need no extra heading, timer, or visit token to complete.
+    at(s, { x: 286, y: 100 })
+    const restored = importPortableState(exportPortableState(s))!
+    expect(restored).toEqual(s)
+    doAt(restored, W, 'Sign off at the south landing')
+    expect(restored.shoreSurvey).toEqual({ v: 1, stage: 'done', marks: 7 })
+  })
+
   it('round-trips optional state, restores committed deck coordinates, and safely relocates corrupt or disabled branches', () => {
     const old = at(open(), W)
     const fromOld = importPortableState(exportPortableState(old))!
