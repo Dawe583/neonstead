@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder } from '../data/colony'
 import type { DecorationId, DecorationVariantId, Structure, Tier } from '../data/colony'
 import { siteGround } from '../data/expedition'
+import { NIGHT_LINE } from '../data/story'
 import { HEIGHT, WIDTH, blockAt, blocks, decoration, landmarks, noise, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { caravanCampVariant } from '../systems/camp'
@@ -931,6 +932,7 @@ export function clutterSpots() {
     if (terrain(x, y) !== 'ground' || decoration(x, y) || siteGround(x, y) || blockAt(x, y)) continue
     if (keep.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1)) continue
     if (lamps.some(p => p.x === x && p.y === y)) continue
+    if (x === NIGHT_LINE.horn.x && y === NIGHT_LINE.horn.y) continue
     let chance = .05
     let builtUp = false
     for (const l of landmarks) {
@@ -957,6 +959,43 @@ export function clutterSpots() {
     spots.push({ x, y, kind: pool[Math.floor(hash(x, y, 102) * pool.length)] })
   }
   return spots
+}
+
+// The west reel and speaking horn share a cable, not a walkable bridge.
+// Bake each end once so the shore uses the normal scenery culler and depth.
+function lineSprite(scene: Phaser.Scene, end: keyof typeof NIGHT_LINE) {
+  const reel = end === 'reel'
+  const span = (reel ? NIGHT_LINE.horn.x - NIGHT_LINE.reel.x : NIGHT_LINE.horn.y - NIGHT_LINE.reel.y) * TILE
+  const w = reel ? span + 16 : 28, h = reel ? 32 : span + 8
+  const key = paint(scene, 'night-line-' + end, w, h, 14, h - 6, r => {
+    const iron = 0x3c3547, copper = 0xec9361, rim = 0xffd49b
+    if (reel) r(0xb4755a, 0, 0, span, 1)
+    else r(0xb4755a, 0, -span, 1, span)
+    for (let i = 13; i < span; i += 15) {
+      r(rim, reel ? i : -1, reel ? -1 : -i, 3, 3)
+    }
+    r(iron, -10, -2, 20, 5)
+    r(0x80707b, -10, -2, 20, 1)
+    r(0xb69b87, -7, -13, 3, 12)
+    if (reel) {
+      r(0xb69b87, -8, -23, 1, 21)
+      r(0x9ff6dc, -7, -23, 9, 5)
+      disk(r, iron, 0, -8, 8)
+      disk(r, copper, 0, -8, 6)
+      disk(r, iron, 0, -8, 4)
+      disk(r, rim, 0, -8, 2)
+      r(rim, -4, -13, 6, 1)
+      r(iron, 1, -8, 10, 2)
+      r(copper, 9, -9, 3, 4)
+    } else {
+      r(iron, -8, -14, 8, 10)
+      for (let i = 0; i < 10; i++) r(copper, i - 3, -13 - (i >> 1), 1, 5 + (i >> 1) * 2)
+      disk(r, rim, 7, -11, 4, 8)
+      disk(r, iron, 8, -11, 3, 6)
+      r(0x9ff6dc, -6, -8, 5, 2)
+    }
+  })
+  return { key, ox: 14 / w, oy: (h - 6) / h }
 }
 
 export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
@@ -1002,6 +1041,11 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     const sprite = blockSprite(scene, b)
     add(px, py, sprite.key).setOrigin(sprite.originX, sprite.originY).setDepth(py - 2)
     lights.push(...blockLights(b, px, py, sprite.height))
+  }
+  for (const end of ['reel', 'horn'] as const) {
+    const p = world(NIGHT_LINE[end])
+    const sprite = lineSprite(scene, end)
+    add(p.x, p.y, sprite.key).setOrigin(sprite.ox, sprite.oy).setDepth(p.y - 2)
   }
   for (const [i, point] of landmarks.entries()) {
     if (point.type === 'ark') continue

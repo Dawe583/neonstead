@@ -3,7 +3,7 @@ import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structur
 import type { CrewId, Item, Structure } from '../data/colony'
 import { SITES, siteIds } from '../data/expedition'
 import { SKILLS, skillBranches } from '../data/skills'
-import { CHAPTERS, FIRST_JOURNAL } from '../data/story'
+import { CHAPTERS, FIRST_JOURNAL, NIGHT_LINE } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, isRoad, terrain, zoneAt, type Zone } from '../data/world'
 import { PORTRAIT_SIZE, drawPortrait } from '../entities/portraits'
@@ -20,7 +20,7 @@ import type { TranslationKey } from '../systems/i18n'
 import { portableSaveFilename } from '../systems/saveFiles'
 import { loadSettings, reducedMotionActive, storeSettings } from '../systems/settings'
 import type { MotionSetting } from '../systems/settings'
-import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
+import { TILE, canAfford, chapter, colonyUnlocked, colonyVitals, constructionEnergy, crewLevel, crewSkillPoints, crewSkillStatus, formatCost, itemDisplayName, chapterText, crewRole, maxEnergy, newState, nextTier, nightLineOpen, objective, playerLevel, projectCost, reservesShelterAlloy, skillLevel, skillPoints, storyTarget, structureDisplayName, structureTier, travelDestinations, travelRoutePreview, travelTimeMinutes } from '../systems/state'
 import { PORTABLE_SAVE_MAX_BYTES, checkAutosave, exportSlot, hasSlotBackup, importSlot, listSlots, loadSlot, restoreSlotBackup, saveSlot } from '../systems/state'
 import type { FieldPrompt } from '../systems/fieldAction'
 import type { State } from '../systems/state'
@@ -1347,6 +1347,13 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.fitText(forecast, x, y + u, box.w - 12 * u, (unit ? 12 : 11) * u, mint, 600, 'center')
   }
 
+  private lineFlag(x: number, y: number, u: number) {
+    this.rect({ x: x - u, y: y - 10 * u, w: 3 * u, h: 11 * u }, '#171421')
+    this.rect({ x, y: y - 10 * u, w: 9 * u, h: 7 * u }, '#171421')
+    this.rect({ x, y: y - 9 * u, w: u, h: 9 * u }, ink)
+    this.rect({ x: x + u, y: y - 9 * u, w: 7 * u, h: 5 * u }, mint)
+  }
+
   private atlas(s: State) {
     const ratio = this.scale.gameSize.width / window.innerWidth
     const destinations = this.location ? [] : travelDestinations(s)
@@ -1354,7 +1361,12 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const here = zoneAt(Math.floor(s.x / TILE), Math.floor(s.y / TILE))
     this.panel(frame, gold)
     this.fitText('SECTOR ATLAS', frame.x + 15 * u, frame.y + 14 * u, frame.w - 80 * u, 13 * u, gold, 400, 'left', pixelFont)
-    this.fitText(`${ZONES[here].name}  ·  ${sectorProgress(s.discovered)}`, frame.x + 15 * u, frame.y + 33 * u, frame.w - 80 * u, 14 * u, ink, 650)
+    const line = nightLineOpen(s) && s.tunedDay !== s.day
+    this.fitText(`${ZONES[here].name}  ·  ${sectorProgress(s.discovered)}`, frame.x + 15 * u, frame.y + 33 * u, frame.w - (line ? 164 : 80) * u, 14 * u, ink, 650)
+    if (line) {
+      this.lineFlag(close.x - 86 * u, frame.y + 46 * u, u)
+      this.fitText('Night Line', close.x - 72 * u, frame.y + 33 * u, 65 * u, 12 * u, mint, 700)
+    }
     // Keep close first so Enter never spends time on a trip by accident.
     this.fieldButton(close, '×', u, () => this.show())
     this.drawMap(s, terrain, legend, u)
@@ -1401,6 +1413,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const goal = storyTarget(s)
     if (goal) box(goal.x, goal.y, 3, gold, '#503e56')
     if (atlasUnit) {
+      if (nightLineOpen(s) && s.tunedDay !== s.day) {
+        const { reel } = NIGHT_LINE
+        this.lineFlag(x + (reel.x + .5) * scale, y + (reel.y + .5) * scale, u)
+      }
       const px = x + s.x / TILE * scale, py = y + s.y / TILE * scale
       this.accentDiamond(px, py, '#171421', 1.4 * u)
       this.accentDiamond(px, py, '#dffef3', .9 * u)

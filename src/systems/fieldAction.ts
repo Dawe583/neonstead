@@ -1,6 +1,6 @@
 import { INTERIORS, ROOM_EXIT, type InteriorId } from '../data/interiors'
 import { interiorTarget, nearbyInterior } from './interiors'
-import { actionLabel, type Action, type Point, type State } from './state'
+import { actionLabel, nightLineOpen, type Action, type Point, type State } from './state'
 
 export type FieldPrompt = { key: string; label: string }
 type FieldAction = FieldPrompt & (
@@ -21,12 +21,15 @@ export function fieldAction(s: State, room?: { id: InteriorId; point: Point }, t
     }
     const station = interiorTarget(id, point)
     if (!station) return
-    const label = station.label ?? actionLabel(s, station.action)
-    return { kind: 'station', id, action: station.action, label, key: `station:${id}:${station.x},${station.y}:${label}` }
+    const sharesTune = station.action.type === 'tune' && nightLineOpen(s)
+    const label = sharesTune ? actionLabel(s, station.action) : station.label ?? actionLabel(s, station.action)
+    const key = `station:${id}:${station.x},${station.y}:${label}`
+    return { kind: 'station', id, action: station.action, label, key: sharesTune ? key + ':' + s.day : key }
   }
   const id = nearbyInterior(s)
   if (id) return { kind: 'enter', id, key: 'enter:' + id, label: 'Enter ' + INTERIORS[id].name }
   if (!target) return
   const label = actionLabel(s, target)
-  return { kind: 'outside', target, label, key: `${target.type}:${target.x},${target.y}:${label}` }
+  const key = `${target.type}:${target.x},${target.y}:${label}`
+  return { kind: 'outside', target, label, key: target.type === 'night-line' ? key + ':' + target.day : key }
 }

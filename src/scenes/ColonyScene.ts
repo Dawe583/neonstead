@@ -703,6 +703,8 @@ export class ColonyScene extends Phaser.Scene {
       this.ui.message(text, CREW[target.id].name, target.id)
     } else if (target.type === 'settler') {
       this.ui.message(text, CARAVAN_SETTLERS[target.id].name)
+    } else if (target.type === 'night-line') {
+      this.ui.message(text, 'The Night Line')
     } else if (target.type === 'site-log' || target.type === 'site-cache' || target.type === 'site-care') {
       this.ui.message(text, SITES[target.id].name)
     } else {

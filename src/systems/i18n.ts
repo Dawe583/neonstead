@@ -258,6 +258,8 @@ const en = {
   'action.condenseReady': 'Fill canteen · +{energy} energy',
   'action.condenseCooldown': 'Condenser reservoir recharging',
   'action.tuneReady': 'Tune relay · +1 circuit',
+  'action.tuneCircuit': 'Daily tune · +1 Circuit',
+  'action.tuneListen': 'Daily tune · Listen +30 XP',
   'action.tuneCooldown': 'Relay already tuned today',
   'action.scanReady': 'Scan sky currents · +{reward}',
   'action.scanCooldown': 'Sky scan mapped · {forecast} tomorrow',

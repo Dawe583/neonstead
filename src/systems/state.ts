@@ -7,7 +7,7 @@ import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, RELIEF_MINUTES, STORY_CHAPTER, WARD_DESK, arkProjectOrder } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, NIGHT_LINE, RELIEF_MINUTES, STORY_CHAPTER, WARD_DESK, arkProjectOrder } from '../data/story'
 import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { APP_VERSION } from '../version'
@@ -21,6 +21,7 @@ import type { Zone } from '../data/world'
 export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: SettlerId } | { type: 'build'; id: Structure }
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'activate'; via?: 'wardDesk' }
+  | { type: 'night-line'; id: keyof typeof NIGHT_LINE; day: number }
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
   | { type: 'decorate'; id: DecorationId }
   | { type: 'travel'; zone?: Zone }
@@ -984,6 +985,15 @@ export function carbonCopyLead(s: State) {
   }
 }
 
+// The shore link borrows the same daily dial as the indoor relay, only
+// between decoding the map and handing it to Jax. No second cooldown.
+export const nightLineOpen = (s: State) => s.story === 'rig' && built(s, 'relay')
+
+export function nightLineChoice(s: State) {
+  if (s.tunedDay === s.day) return 'Relay tuned today. Try tomorrow before Jax rewires it, or take the map straight to him.'
+  return 'One daily tune, shared with camp: reel for 1 Circuit and 10 XP, or listen at the horn for 30 XP instead.'
+}
+
 function activeFieldTarget(step: StoryStep): (Action & Point) | undefined {
   switch (step) {
     case 'glassline': case 'vault': case 'shoreLog': case 'sunspoke': return archiveTarget(step)
@@ -1283,6 +1293,10 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'activate') return text(s.story === 'heartbeat' ? 'action.activateRollCall' : 'action.activateAnswer')
   if (a.type === 'condense') return s.condensedDay === s.day ? text('action.condenseCooldown') : text('action.condenseReady', { energy: condenseEnergy(s) })
+  if (a.type === 'night-line' || (a.type === 'tune' && nightLineOpen(s))) {
+    if (s.tunedDay === s.day) return text('action.tuneCooldown')
+    return text(a.type === 'night-line' && a.id === 'horn' ? 'action.tuneListen' : 'action.tuneCircuit')
+  }
   if (a.type === 'tune') return text(s.tunedDay === s.day ? 'action.tuneCooldown' : 'action.tuneReady')
   if (a.type === 'scan') {
     if (s.scannedDay === s.day) {
@@ -1935,7 +1949,8 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'shoreLog' && s.story === 'shoreLog') {
       s.story = 'rig'
       reward(s, 40)
-      return report('A hand-set repeater sends the captain’s last instruction: “I grounded the ship behind the beacons. It won’t answer on the main channel. Use the shore link.” A wiring map follows. Jax will know what it needs.', 'discover')
+      const line = nightLineOpen(s) ? ' Ila: “That’s Mum counting! Can we try the drowned beacon south of here before Jax rewires it?” ' + nightLineChoice(s) : ''
+      return report('Captain: “I grounded the ship behind the beacons. It won’t answer on the main channel. Use the shore link.” Take her wiring map to Jax.' + line, 'discover')
     }
     if (a.id === 'sunspoke' && s.story === 'sunspoke') {
       s.story = 'shoreLink'
@@ -2015,13 +2030,25 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       ? `Neon rain beads across the condenser plates. +${amount} energy. +10 XP.`
       : `You fill a canteen with cold distilled water. +${amount} energy. +10 XP.`, 'water')
   }
-  if (a.type === 'tune') {
+  if (a.type === 'night-line' || a.type === 'tune') {
     if (!built(s, 'relay')) return report('The Signal Relay is not online.')
+    if (a.type === 'night-line') {
+      const stop = currentTarget(s)
+      if (stop?.type !== 'night-line' || stop.id !== a.id || a.day !== s.day) return report('Check the line again from shore.')
+    }
     if (s.tunedDay === s.day) return report('The relay is already tuned for today.', 'signal')
+    const listen = a.type === 'night-line' && a.id === 'horn'
+    const xp = listen ? 30 : 10
+    if (!listen && s.inventory.circuit >= 9999) return report('No room for another Circuit. Today’s tune is still yours.')
+    if (s.xp + xp > 1000000 || crewOrder.some(id => (s.crew[id] ?? 0) + xp + (id === 'lyra' ? 5 : 0) > 1000000)) {
+      return report('XP limit reached. Today’s tune is still yours.')
+    }
     s.tunedDay = s.day
-    s.inventory.circuit++
-    reward(s, 10)
+    if (!listen) s.inventory.circuit++
+    reward(s, xp)
     practice(s, 'lyra', 5)
+    if (listen) return report('“One, two, three, four, five…” A child on the recording shouts “Six!” Ila laughs. “That’s me. She always left a gap so I’d have a part.” +30 XP. Relay tuned for today.', 'signal')
+    if (a.type === 'night-line') return report('Ila winds the reel to her mother’s count. On the silent sixth beat you slip a clean loop free. “She taught us to do that with mittens on.” +1 Circuit. +10 XP. Relay tuned for today.', 'signal')
     return report('You narrow the relay band until the static clicks into phase. +1 circuit. +10 XP.', 'signal')
   }
   if (a.type === 'sweep') {
@@ -2413,6 +2440,10 @@ export function targets(s: State): Array<Action & Point> {
       : { type: 'build' as const, id, ...STRUCTURES[id] }),
     ...(fieldTarget ? [fieldTarget] : []),
     ...(wardDeskReady(s) ? [{ type: 'activate' as const, via: 'wardDesk' as const, ...WARD_DESK }] : []),
+    ...(nightLineOpen(s) ? [
+      { type: 'night-line' as const, id: 'reel' as const, ...NIGHT_LINE.reel, day: s.day },
+      { type: 'night-line' as const, id: 'horn' as const, ...NIGHT_LINE.horn, day: s.day },
+    ] : []),
     ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),

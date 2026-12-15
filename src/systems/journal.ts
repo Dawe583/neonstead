@@ -1,14 +1,14 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
-import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, arkProjectOrder } from '../data/story'
+import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, NIGHT_LINE, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { settlerArkShift } from './schedules'
 import {
   TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, carbonCopyLead, careSynergyKind, caravanArrived, chapter as storyChapter,
   constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
-  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, lastLightLead, objective, storyTarget, structureDisplayName,
+  frontierTriadSiteIds, fullNetworkResonance, grandPatternNight, lastLightLead, nightLineChoice, nightLineOpen, objective, storyTarget, structureDisplayName,
 } from './state'
 import type { Point, State } from './state'
 
@@ -162,6 +162,14 @@ export function journalEntries(s: State): JournalEntry[] {
     entries.push({
       id: 'carbon-copy', kind: 'journal', title: `The Carbon Copy · ${copy.name}`, meta: 'Ch. 03 · Optional',
       body: `${copy.hint} From here: ${mapBearing(s, copy.point)}. ${alternative}`,
+    })
+  }
+
+  if (nightLineOpen(s)) {
+    const route = s.tunedDay === s.day ? '' : ` Atlas flag: west reel, ${mapBearing(s, NIGHT_LINE.reel)}. From there walk 4 south, then 4 east to the horn. Or go straight to Jax.`
+    entries.push({
+      id: 'night-line', kind: 'journal', title: 'The Night Line · Ila Ren', meta: 'Ch. 04 · Optional',
+      body: `Ila hears her mother counting. ${nightLineChoice(s)}${route}`,
     })
   }
 
