@@ -1,14 +1,14 @@
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
-import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, GALLEY, NIGHT_LINE, arkProjectOrder } from '../data/story'
+import { ARK_PROJECTS, CHAPTERS, FIRST_JOURNAL, GALLEY, NIGHT_LINE, SLEDS, arkProjectOrder } from '../data/story'
 import { ZONES } from '../data/world'
 import type { Zone } from '../data/world'
 import { settlerArkShift } from './schedules'
 import {
   TILE, actionLabel, arkReflectionUnlocked, buildCost, cacheLockOpen, carbonCopyLead, careSynergyKind, caravanArrived, chapter as storyChapter,
-  constructionEnergy, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
-  frontierTriadSiteIds, fullNetworkResonance, galleyOpen, grandPatternNight, lastLightLead, nightLineChoice, nightLineOpen, objective, storyTarget, structureDisplayName,
+  constructionEnergy, rowedRecorded, formatCost, frontierCareReadyIn, frontierNetworkActive, frontierNetworkResonance, frontierSynergySiteIds,
+  frontierTriadSiteIds, fullNetworkResonance, galleyOpen, grandPatternNight, lastLightLead, nightLineChoice, nightLineOpen, objective, sledsOpen, storyTarget, structureDisplayName,
 } from './state'
 import type { Point, State } from './state'
 
@@ -146,6 +146,23 @@ function galleyEntry(s: State): JournalEntry {
   }
 }
 
+function rowedEntry(s: State): JournalEntry {
+  const recorded = sledsOpen(s) && rowedRecorded(s)
+  let body: string
+  if (!s.sites.tide) body = `Three knocks on Mira’s radio. Play the tide recorder at Tidemark, south of the Ark: ${mapBearing(s, SITES.tide.log)}.`
+  else if (s.sites.tide !== 'recovered') body = `Find the crew list under the tide tables in Tidemark’s mooring locker: ${mapBearing(s, SITES.tide.cache)}.`
+  else if (!sledsOpen(s)) body = `Nine names struck from the roll. Read the Fogwhistle tuning card: ${mapBearing(s, SITES.fogwhistle.log)}. The valve can stay locked.`
+  else if (recorded) body = 'Mira has crossed out DESERTERS. Beside each of the nine names: “Tell them we rowed.” The land sleds still run south of the Fogwhistle.'
+  else {
+    const berth = SITES.fleetanchorage.log, oar = SITES.longboat.log
+    const clue = s.logDays.fleetanchorage ? `Find the Longboat record: ${mapBearing(s, oar)}.`
+      : s.logDays.longboat ? `Find the berth board: ${mapBearing(s, berth)}.`
+        : `Find both records. Anchorage: ${mapBearing(s, berth)}. Longboat: ${mapBearing(s, oar)}.`
+    body = `${clue} One-way sleds: lamp (${mapBearing(s, SLEDS.fleetanchorage)}) to Anchorage, ${SLEDS.fleetanchorage.minutes} min. Oar 4 east of lamp to Longboat, ${SLEDS.longboat.minutes} min. Arrive before midnight.`
+  }
+  return { id: 'rowed', kind: 'journal', title: 'Tell Them We Rowed · Mira Sen', meta: recorded ? 'Recorded' : 'Optional', body }
+}
+
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
     id: 'opening',
@@ -210,7 +227,7 @@ export function journalEntries(s: State): JournalEntry[] {
     })
   }
 
-  if (nextStop) entries.push(galleyEntry(s))
+  if (nextStop) entries.push(galleyEntry(s), rowedEntry(s))
 
   for (const zone of sectorOrder.filter(zone => s.discovered.includes(zone))) {
     entries.push({

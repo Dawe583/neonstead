@@ -7,7 +7,7 @@ import { SITES, siteIds } from '../data/expedition'
 import { INTERIORS, ROOM_SIZE, ROOM_SPAWN, interiorIds } from '../data/interiors'
 import type { InteriorId } from '../data/interiors'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK } from '../data/story'
+import { ARCHIVES, ARK, SLEDS } from '../data/story'
 import type { Chapter } from '../data/story'
 import { HEIGHT, WIDTH, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
@@ -23,7 +23,7 @@ import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive 
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
 import { capsulePose } from '../systems/maglev'
-import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
+import { TILE, cacheLockOpen, canOccupy, caravanArrived, chapter, currentTarget, discover, eatCrop, interact, save, sledsOpen, spendSkill, storyTarget, structureTier, tick, trainCrew, crewTrainingText, world } from '../systems/state'
 import type { Action, Point, State } from '../systems/state'
 import { crittersFor, decorationLightScale, weatherAt, weatherParticleCount } from '../systems/weather'
 import { hudLayout, objectiveIndicator } from '../ui/hudLayout'
@@ -706,6 +706,9 @@ export class ColonyScene extends Phaser.Scene {
       this.ui.message(text, CREW[target.id].name, target.id)
     } else if (target.type === 'settler') {
       this.ui.message(text, CARAVAN_SETTLERS[target.id].name)
+    } else if (target.type === 'sled') {
+      this.cameras.main.centerOn(this.s.x, this.s.y)
+      this.ui.message(text, 'Tell Them We Rowed')
     } else if (target.type === 'night-line') {
       this.ui.message(text, 'The Night Line')
     } else if (target.type === 'site-log' || target.type === 'site-cache' || target.type === 'site-care') {
@@ -722,7 +725,9 @@ export class ColonyScene extends Phaser.Scene {
     this.activePlay = true
     this.input.keyboard!.resetKeys()
     this.audio.maskMusic('finale', false)
-    if (this.s.story === 'epilogue') this.ui.message('The Ark’s lights stay on. Neonstead is yours to grow.', 'Epilogue')
+    if (this.s.story === 'epilogue') {
+      this.ui.message('The Ark’s lights stay on. Neonstead is yours to grow. Mira: “Three knocks from Tidemark. I left you a page in the journal.”', 'Epilogue')
+    }
     this.refresh()
   }
 
@@ -1017,6 +1022,25 @@ export class ColonyScene extends Phaser.Scene {
       g.fillStyle(color).fillRect(x - 5, y, 11, 1)
       g.fillStyle(0xffdfab).fillRect(x - 1, y, 3, 1).fillRect(x, y + 4, 1, 1)
     }
+    if (!sledsOpen(this.s)) return
+    // A hanging lamp and a slanting oar distinguish the two runners without color.
+    const lamp = world(SLEDS.fleetanchorage), oar = world(SLEDS.longboat)
+    for (const { x, y } of [lamp, oar]) {
+      g.fillStyle(0x392b3a).fillRect(x - 10, y - 3, 21, 7)
+      g.fillStyle(0xbc7554).fillRect(x - 9, y - 2, 19, 3)
+      g.fillStyle(0xf2bc76).fillRect(x - 9, y + 2, 19, 1)
+    }
+    g.fillStyle(0x412d3c).fillRect(lamp.x - 7, lamp.y - 17, 3, 15).fillRect(lamp.x - 6, lamp.y - 17, 12, 3)
+    g.fillStyle(0x412d3c).fillRect(lamp.x - 1, lamp.y - 14, 8, 10)
+    g.fillStyle(0xffbf5f).fillRect(lamp.x, lamp.y - 12, 6, 6)
+    g.fillStyle(0xfff0b2).fillRect(lamp.x + 2, lamp.y - 11, 2, 4)
+    for (let i = 0; i < 13; i++) {
+      g.fillStyle(0x373041).fillRect(oar.x - 7 + i, oar.y - 3 - i, 4, 3)
+      g.fillStyle(0xc9f0e2).fillRect(oar.x - 6 + i, oar.y - 3 - i, 2, 2)
+    }
+    g.fillStyle(0x373041).fillRect(oar.x + 2, oar.y - 19, 8, 8)
+    g.fillStyle(0x79d4c6).fillRect(oar.x + 3, oar.y - 18, 6, 6)
+    g.fillStyle(0xd3fff0).fillRect(oar.x + 6, oar.y - 18, 3, 3)
   }
 
   private clearRoom() {

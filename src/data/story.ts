@@ -61,6 +61,14 @@ export const RELIEF_MINUTES = 20
 export const WARD_DESK = { x: 11, y: 53 } as const
 // The existing three-tile shore building faces the road north of Tidemark’s locker.
 export const GALLEY = { x: 82, y: 65 } as const
+
+// One-way land sleds beside the Fogwhistle. Both stop two tiles south of a record.
+export const SLEDS = {
+  fleetanchorage: { x: 81, y: 88, name: 'Anchorage', minutes: 30 },
+  longboat: { x: 85, y: 88, name: 'Longboat', minutes: 60 },
+} as const
+export type SledId = keyof typeof SLEDS
+
 // The beacon itself is out in the water. Both ends of its line are on land.
 export const NIGHT_LINE = { reel: { x: 78, y: 50 }, horn: { x: 82, y: 54 } } as const
 

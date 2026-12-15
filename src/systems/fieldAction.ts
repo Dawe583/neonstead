@@ -37,5 +37,5 @@ export function fieldAction(s: State, room?: { id: InteriorId; point: Point }, t
   if (!target) return
   const label = actionLabel(s, target)
   const key = `${target.type}:${target.x},${target.y}:${label}`
-  return { kind: 'outside', target, label, key: target.type === 'night-line' ? key + ':' + target.day : key }
+  return { kind: 'outside', target, label, key: target.type === 'night-line' || target.type === 'sled' ? key + ':' + target.day : key }
 }

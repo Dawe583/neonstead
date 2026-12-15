@@ -7,8 +7,8 @@ import type { FrontierCareSiteId, SiteId } from '../data/expedition'
 import type { CalibrationPhase } from '../data/puzzles'
 import { SKILLS, skillBranches } from '../data/skills'
 import type { SkillId } from '../data/skills'
-import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, NIGHT_LINE, RELIEF_MINUTES, STORY_CHAPTER, WARD_DESK, arkProjectOrder } from '../data/story'
-import type { ArkProjectId, ArkStation, Chapter, StoryStep } from '../data/story'
+import { ARCHIVES, ARK_PROJECTS, ARK_STATIONS, CHAPTERS, NIGHT_LINE, RELIEF_MINUTES, SLEDS, STORY_CHAPTER, WARD_DESK, arkProjectOrder } from '../data/story'
+import type { ArkProjectId, ArkStation, Chapter, SledId, StoryStep } from '../data/story'
 import { HEIGHT, WIDTH, ZONES, walkable, zoneAt } from '../data/world'
 import { APP_VERSION } from '../version'
 import { translate } from './i18n'
@@ -22,6 +22,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'salvage'; id: number } | { type: 'archive'; id: keyof typeof ARCHIVES }
   | { type: 'activate'; via?: 'wardDesk' }
   | { type: 'night-line'; id: keyof typeof NIGHT_LINE; day: number }
+  | { type: 'sled'; id: SledId; day: number }
   | { type: 'galley'; id: 'radio' | 'box' | 'bell' }
   | { type: 'galley'; id: 'fit'; x: number; y: number; day: number }
   | { type: 'crop' | 'camp' | 'campfire' | 'supply' | 'condense' | 'tune' | 'scan' | 'forecast' | 'nursery' | 'meal' | 'smelt' | 'secure' }
@@ -989,6 +990,25 @@ export function carbonCopyLead(s: State) {
 
 export const galleyOpen = (s: State) => s.story === 'arkManifest' || s.story === 'arkOpen' || s.story === 'epilogue'
 
+// A chart can mark an entire fleet. Only a personal reading stamps the record.
+export const sledsOpen = (s: State) => s.story === 'epilogue' && s.sites.tide === 'recovered' && !!s.sites.fogwhistle && !!s.logDays?.fogwhistle
+export const rowedRecorded = (s: State) => !!s.logDays?.fleetanchorage && !!s.logDays.longboat
+const sledClosed = (s: State, id: SledId) => s.time + SLEDS[id].minutes >= 1440
+
+function fleetReply(s: State, id: SiteId) {
+  if (s.story !== 'epilogue' || (id !== 'tide' && id !== 'fogwhistle' && id !== 'fleetanchorage' && id !== 'longboat')) return ''
+  if (id === 'tide' && s.sites.tide !== 'recovered') return ' Mira: “That’s no echo. Check the names under the tide tables in that locker.”'
+  if (id === 'tide' && !sledsOpen(s)) return ' Mira: “Nine names, all marked DESERTERS. The tables point to the Fogwhistle southeast. Read the tuning card. Leave the valve alone.”'
+  if (!sledsOpen(s)) return ''
+  if (rowedRecorded(s)) return ' Mira rubs out DESERTERS. “What do I put instead?” Jax reads from the oar. “Tell them we rowed.” She writes it nine times.'
+  if (id === 'fleetanchorage' || id === 'longboat') {
+    return id === 'fleetanchorage'
+      ? ' Mira: “Nine hooks for coats. A berth kept for every one of them. Find the Longboat.”'
+      : ' Mira: “They carried her for six days. Did anyone keep their places? Try the Fleet Anchorage.”'
+  }
+  return ` Mira: “Two land sleds below the tuning card. Four tiles south: lamp to the Anchorage for shelter, ${SLEDS.fleetanchorage.minutes} min. Four more east: oar to the Longboat to trace the fleet, ${SLEDS.longboat.minutes} min. One way. Finish before midnight.”`
+}
+
 // The shore link borrows the same daily dial as the indoor relay, only
 // between decoding the map and handing it to Jax. No second cooldown.
 export const nightLineOpen = (s: State) => s.story === 'rig' && built(s, 'relay')
@@ -1366,6 +1386,10 @@ export function actionLabel(s: State, a: Action): string {
   }
   if (a.type === 'smelt') return s.smeltedDay === s.day ? text('action.smeltCooldown') : text('action.smeltReady', { circuits: smeltCircuits(s) })
   if (a.type === 'nursery') return text('nursery.' + s.nursery)
+  if (a.type === 'sled') {
+    const run = SLEDS[a.id]
+    return sledClosed(s, a.id) ? run.name + ' · closed' : `Ride: ${run.name} · ${run.minutes} min`
+  }
   if (a.type === 'site-log') return SITES[a.id].log.name
   if (a.type === 'site-cache') {
     if (a.id === 'tithehouse' && s.sites[a.id] === 'recovered') return s.tithedDay === s.day ? 'Tithe chest · paid today' : 'Offer a tithe · 1 Glowseed + 1 Lumenleaf'
@@ -1403,6 +1427,19 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     feedback?.(effect)
     return text
   }
+  if (a.type === 'sled') {
+    const here = currentTarget(s)
+    if (here?.type !== 'sled' || here.id !== a.id || a.day !== s.day) return report('No sled waiting here.')
+    const run = SLEDS[a.id]
+    if (sledClosed(s, a.id)) return report(`The ${run.name} run takes ${run.minutes} min. Too late to finish before midnight. Try again after 00:00.`)
+    const log = SITES[a.id].log
+    const arrival = world({ x: log.x, y: log.y + 2 })
+    if (!canOccupy(s, arrival.x, arrival.y)) return report('The landing is blocked.')
+    advanceMinutes(s, run.minutes)
+    Object.assign(s, arrival)
+    const clue = a.id === 'fleetanchorage' ? 'Read the berth board' : 'Read the rowing master’s entry'
+    return report(`The sled skims dry salt for ${run.minutes} min. ${clue} 2 tiles north. Return on foot.`, 'signal')
+  }
   if (a.type === 'site-log') {
     const firstVisit = !s.sites[a.id]
     if (firstVisit) s.sites[a.id] = 'charted'
@@ -1427,7 +1464,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
       ? ' Lyra: “Held. Not cancelled. Someone stayed.”'
       : a.id === 'nursery' && s.story === 'heartbeat' && s.sites.nursery === 'charted'
         ? ' Nova: “Bed twelve. That’s her row. Look inside the planter for the carbon copy.”' : ''
-    return report(SITES[a.id].log.text + reply, firstVisit ? 'discover' : 'talk')
+    return report(SITES[a.id].log.text + reply + fleetReply(s, a.id), firstVisit ? 'discover' : 'talk')
   }
   if (a.type === 'site-cache') {
     if (!s.sites[a.id]) return report('No cache located. Check the landmark’s field record.')
@@ -1585,6 +1622,7 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
     if (a.id === 'nursery' && s.story === 'heartbeat') {
       chain = ' In green pencil under PHILIPPA: “Pip. Call it loud.” Nova: “The ward desk at the west dome can patch us into the relay.”'
     }
+    if (a.id === 'tide') chain = fleetReply(s, a.id)
     if (a.id === 'station' && s.story === 'shelter') {
       chain = ' Kael: “Those pins will brace the shutters. There’s a relief trolley at the Tunnel B tower south of the gate.”'
     }
@@ -2478,6 +2516,9 @@ export function targets(s: State): Array<Action & Point> {
       { type: 'night-line' as const, id: 'reel' as const, ...NIGHT_LINE.reel, day: s.day },
       { type: 'night-line' as const, id: 'horn' as const, ...NIGHT_LINE.horn, day: s.day },
     ] : []),
+    ...(sledsOpen(s) ? (['fleetanchorage', 'longboat'] as const).map(id => ({
+      type: 'sled' as const, id, day: s.day, x: SLEDS[id].x, y: SLEDS[id].y,
+    })) : []),
     ...(s.story === 'epilogue' ? arkProjectOrder.filter(id => !s.arkProjects.includes(id)).map(id => ({ type: 'restore' as const, id, ...ARK_PROJECTS[id] })) : []),
     ...(arkReflectionUnlocked(s) ? [{ type: 'reflect' as const, x: 73, y: 53 }] : []),
     ...WRECKS.flatMap((p, id) => s.wrecks.includes(id) ? [] : [{ type: 'salvage' as const, id, x: p.x, y: p.y }]),
