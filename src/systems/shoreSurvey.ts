@@ -15,7 +15,7 @@ const ALL_MARKS = 7
 const phases = ['aligned', 'open', 'signed', 'done'] as const
 type Phase = typeof phases[number]
 type ShoreProgress = { v: 1; stage: 'survey'; marks: number } | { v: 1; stage: Phase; marks: 7 }
-type ShoreId = 'offer' | 'datum' | 'witness' | 'gauge' | 'turn' | 'check' | 'open' | 'sign' | 'finish'
+type ShoreId = 'offer' | 'datum' | 'witness' | 'gauge' | 'turn' | 'check' | 'open' | 'sign' | 'finish' | WallCopyId
 export type ShoreAction = { type: 'shore-survey'; id: ShoreId; stamp: string; label: string } & Point
 
 const notches = ['Lower', 'Middle', 'Upper'] as const
@@ -51,6 +51,119 @@ export function shoreNotch(s: State) {
   return progress && progress.stage !== 'survey' ? 2 : adjustments.get(s)?.notch ?? 0
 }
 
+export const WALL_COPY_STATION = {
+  standard: { x: 301, y: 107 },
+  east: { x: 305, y: 108 },
+} as const
+
+const copyActions = {
+  'copy-offer': [SHORE_STATION.keeper, 'Ask about the blank'],
+  'copy-standard': [WALL_COPY_STATION.standard, 'Read the green standard'],
+  'copy-growth': [WALL_COPY_STATION.east, 'Inspect the east edge'],
+  'copy-draft-survey': [WALL_COPY_STATION.standard, 'Draft Survey Copy'],
+  'copy-draft-keeper': [WALL_COPY_STATION.east, 'Draft Keeper’s Note'],
+  'copy-preview-survey': [SHORE_STATION.keeper, 'Preview Survey Copy'],
+  'copy-preview-keeper': [SHORE_STATION.keeper, 'Preview Keeper’s Note'],
+  'copy-file-survey': [SHORE_STATION.keeper, 'File Survey Copy'],
+  'copy-file-keeper': [SHORE_STATION.keeper, 'File Keeper’s Note'],
+  'copy-reply': [SHORE_STATION.keeper, 'Ask Renn about the filed copy'],
+  'copy-recheck': [WALL_COPY_STATION.standard, 'Recheck the survey line'],
+  'copy-margin': [WALL_COPY_STATION.east, 'Read the keeper’s margin'],
+} as const
+type WallCopyId = keyof typeof copyActions
+
+const copySteps = {
+  unstarted: ['copy-offer'],
+  invited: ['copy-standard', 'copy-growth'],
+  'standard-read': ['copy-growth'],
+  'growth-read': ['copy-standard'],
+  compared: ['copy-draft-survey', 'copy-draft-keeper'],
+  'survey-draft': ['copy-preview-survey', 'copy-draft-keeper'],
+  'keeper-draft': ['copy-preview-keeper', 'copy-draft-survey'],
+  'survey-preview': ['copy-file-survey', 'copy-draft-keeper'],
+  'keeper-preview': ['copy-file-keeper', 'copy-draft-survey'],
+  'survey-filed': ['copy-reply', 'copy-recheck'],
+  'keeper-filed': ['copy-reply', 'copy-margin'],
+} as const satisfies Record<string, readonly WallCopyId[]>
+type WallCopyProgress = keyof typeof copySteps
+type SavedWallCopy = Exclude<WallCopyProgress, 'unstarted'>
+
+export function wallCopyProgress(s: State): WallCopyProgress | undefined {
+  if (s.story !== 'epilogue' || shoreProgress(s)?.stage !== 'done') return
+  const survey = s.shoreSurvey as Record<string, unknown>
+  if (!Object.hasOwn(survey, 'wallCopy')) return 'unstarted'
+  const copy = survey.wallCopy
+  // A bad add-on doesn't invalidate the completed survey or the deck.
+  if (typeof copy === 'string' && copy !== 'unstarted' && Object.hasOwn(copySteps, copy)) return copy as SavedWallCopy
+}
+
+function wallCopyTargets(s: State): ShoreAction[] {
+  const progress = wallCopyProgress(s)
+  if (!progress) return []
+  return copySteps[progress].map(id => {
+    const [point, label] = copyActions[id]
+    return { type: 'shore-survey', id, ...point, stamp: `wall-copy:${progress}`, label }
+  })
+}
+
+const surveyCopy = 'The standard marks the last planted row. From the north side, repeat the count. Living growth continues east.'
+const keeperNote = 'Living growth beyond the survey. Leave the edge clear. No stakes in the young shoots.'
+const bothReads = ' You can now write two drafts. Survey Copy fixes a point other crews can find. Keeper’s Note leaves the growing edge unmarked. Neither is filed here.'
+
+function applyWallCopy(s: State, id: WallCopyId) {
+  const p = wallCopyProgress(s)
+  if (!p || !(copySteps[p] as readonly WallCopyId[]).includes(id)) return 'The field copy has changed. Check the current marker.'
+  const advance = (wallCopy: SavedWallCopy) => {
+    s.shoreSurvey = { ...(s.shoreSurvey as Record<string, unknown>), wallCopy }
+  }
+  switch (id) {
+    case 'copy-offer':
+      advance('invited')
+      return 'Renn: “I marked the far side blank. In the old seed list, blank meant ‘not counted’, not ‘nothing grows’. Take the north side of the Wall. Read the green standard and look past the east end.”'
+    case 'copy-standard': {
+      const compared = p === 'growth-read'
+      advance(compared ? 'compared' : 'standard-read')
+      const voice = s.crew.nova !== undefined ? ' Nova pencilled a line below her grandmother’s list: “This is where she stopped planting. It isn’t where the roots stopped.”' : ''
+      return 'The list ends at the green standard, the last planted row.' + voice
+        + (compared ? bothReads : ' Walk along the north side to inspect the east edge.')
+    }
+    case 'copy-growth': {
+      const compared = p === 'standard-read'
+      advance(compared ? 'compared' : 'growth-read')
+      return 'Green threads have crept past the last numbered row. No stakes, no tags. From the dry lip you can see them without treading on the roots.'
+        + (compared ? bothReads : ' Follow the north side back to read the green standard.')
+    }
+    case 'copy-draft-survey':
+      advance('survey-draft')
+      return `Survey Copy draft: “${surveyCopy}” Not filed. An exact place makes a second count possible, but draws boots to the edge. Change drafts at the east tip or go back to Renn’s bench.`
+    case 'copy-draft-keeper':
+      advance('keeper-draft')
+      return `Keeper’s Note draft: “${keeperNote}” Not filed. It keeps the shoots off the public map, but leaves the next keeper to find them without a reference point. Change drafts at the green standard or go back to Renn’s bench.`
+    case 'copy-preview-survey':
+      advance('survey-preview')
+      return `Renn lays out the public sheet. “${surveyCopy}” File this copy to make it final, or change the draft at the east tip.`
+    case 'copy-preview-keeper':
+      advance('keeper-preview')
+      return `Renn lays out the public sheet. “${keeperNote}” File this copy to make it final, or change the draft at the green standard.`
+    case 'copy-file-survey':
+      advance('survey-filed')
+      return 'Filed: Survey Copy. Renn rules a line under the reference point, not under the plants. “They may get another count. At least they’ll know they stood in the same place.” You can recheck it at the green standard.'
+    case 'copy-file-keeper':
+      advance('keeper-filed')
+      return 'Filed: Keeper’s Note. Renn starts to draw a cross and puts his pencil down. “The people who come to keep it can ask me. Everyone else can leave the shoots be.” Read the keeper’s margin at the east tip.'
+    case 'copy-reply':
+      return p === 'survey-filed'
+        ? 'Renn: “If two crews disagree now, it’ll be about what grew, not where they stood. That’s a good argument to have.”'
+        : 'Renn: “I took the coordinates off the public sheet. It still says there’s life over the edge. That blank isn’t an invitation to clear it.”'
+    case 'copy-recheck':
+      return 'From the north side you align the pennant with the resin gate. The public copy gives you a fixed point, not a finished count. Everything you cannot see from here stays unchecked.'
+    case 'copy-margin': {
+      const note = s.crew.nova !== undefined ? 'Nova’s margin' : 'The keeper’s margin'
+      return `${note}: “Keep the passage clear and leave the pale tips upright. Don’t plant to make an empty column look full. Let the next keeper see what grows.”`
+    }
+  }
+}
+
 export function shoreTargets(s: State, tile: Point): ShoreAction[] {
   if (!shoreAvailable(s)) return []
   const progress = shoreProgress(s)
@@ -71,7 +184,7 @@ export function shoreTargets(s: State, tile: Point): ShoreAction[] {
       ? [action('sign', SHORE_STATION.sign, 'Plant the through sign')] : []
     case 'signed': return tile.x === SHORE_STATION.south.x && tile.y === SHORE_STATION.south.y
       ? [action('finish', SHORE_STATION.south, 'Sign off at the south landing')] : []
-    default: return []
+    case 'done': return wallCopyTargets(s)
   }
 }
 
@@ -115,5 +228,6 @@ export function applyShoreAction(s: State, a: ShoreAction) {
     case 'finish':
       advance('done')
       return 'Renn initials the corrected slate. “I used to take the long way around carrying nothing. Tomorrow I’ll do it carrying a message.” The Public Footway stays open in both directions.'
+    default: return applyWallCopy(s, a.id)
   }
 }

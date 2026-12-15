@@ -1,4 +1,4 @@
-import { shoreProgress } from './shoreSurvey'
+import { SHORE_STATION, WALL_COPY_STATION, shoreProgress, wallCopyProgress } from './shoreSurvey'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
@@ -181,6 +181,29 @@ function rowedEntry(s: State): JournalEntry {
   return { id: 'rowed', kind: 'journal', title: 'Tell Them We Rowed · Mira Sen', meta: recorded ? 'Recorded' : 'Optional', body }
 }
 
+function wallCopyEntry(s: State): JournalEntry | undefined {
+  const progress = wallCopyProgress(s)
+  if (!progress) return
+  const isSurvey = progress.startsWith('survey-')
+  const name = isSurvey ? 'Survey Copy' : 'Keeper’s Note'
+  const recorded = progress === 'survey-filed' || progress === 'keeper-filed'
+  let body: string
+  if (progress === 'unstarted') body = `Renn’s bench: ${mapBearing(s, SHORE_STATION.keeper)}. Ask what the survey left blank.`
+  else if (progress === 'invited') body = 'Walk along the north side of the Wall. Read the green standard and inspect the east tip.'
+  else if (progress === 'standard-read') body = `Follow the north side to the east tip: ${mapBearing(s, WALL_COPY_STATION.east)}.`
+  else if (progress === 'growth-read') body = `Find the green standard on the north side: ${mapBearing(s, WALL_COPY_STATION.standard)}.`
+  else if (progress === 'compared') body = 'Draft a Survey Copy at the green standard or a Keeper’s Note at the east tip. Neither is filed there.'
+  else if (recorded) body = isSurvey
+    ? 'Filed: Survey Copy. The public sheet fixes a reference point. Recheck it from the north side of the green standard.'
+    : 'Filed: Keeper’s Note. The public sheet leaves the shoots unmarked. The keeper’s margin is at the east tip.'
+  else {
+    const bench = mapBearing(s, SHORE_STATION.keeper)
+    const action = progress.endsWith('-preview') ? 'File' : 'Preview'
+    body = `Unfiled: ${name}. ${action} at Renn’s bench (${bench}), or change drafts at the ${isSurvey ? 'east tip' : 'green standard'}.`
+  }
+  return { id: 'wall-copy', kind: 'journal', title: 'The Other Side of the Line', meta: recorded ? 'Recorded · Ion Coast' : 'Optional · Ion Coast', body }
+}
+
 export function journalEntries(s: State): JournalEntry[] {
   const entries: JournalEntry[] = [{
     id: 'opening',
@@ -202,6 +225,9 @@ export function journalEntries(s: State): JournalEntry[] {
       : 'The slate is corrected. The Ion Coast Public Footway around Smith’s Lean is open in both directions.'
     entries.push({ id: 'honest-marker', kind: 'journal', title: 'An Honest Marker · Renn Marr', meta: survey.stage === 'done' ? 'Recorded · Ion Coast' : 'Optional · Ion Coast', body })
   }
+
+  const wallCopy = wallCopyEntry(s)
+  if (wallCopy) entries.push(wallCopy)
 
   const firstSignal = firstSignalStop(s)
   if (firstSignal) entries.push(firstSignal)
