@@ -1,3 +1,4 @@
+import { applyShoreAction, footwayOpen, isFootwayTile, shoreTargets, type ShoreAction } from './shoreSurvey'
 import { CAMP, CREW, DECORATIONS, DECORATION_VARIANTS, ITEMS, PLOT, START, STRUCTURES, SUPPLY, WRECKS, crewOrder, decorationOrder, decorationVariantOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { Cost, CrewId, DecorationId, DecorationVariantId, Inventory, Structure, Tier } from '../data/colony'
 import { CARAVAN_SETTLERS, CAMPFIRE_STORIES, caravanOrder, type CaravanState } from '../data/caravan'
@@ -34,6 +35,7 @@ export type Action = { type: 'crew'; id: CrewId } | { type: 'settler'; id: Settl
   | { type: 'site-log' | 'site-cache'; id: SiteId }
   | { type: 'site-care'; id: FrontierCareSiteId }
   | { type: 'calibrate'; id: CalibrationPhase }
+  | ShoreAction
 export type InteractionEffect = 'talk' | 'recruit' | 'rest' | 'salvage' | 'build' | 'signal'
   | 'tend' | 'water' | 'harvest' | 'denied' | 'discover' | 'decorate'
 export type Plot = 'bare' | 'tilled' | 'planted' | 'watered' | 'ripe'
@@ -86,6 +88,7 @@ export type State = {
   decorationVariants: Partial<Record<DecorationId, DecorationVariantId>>
   arkReflection: boolean
   saveVersion: number
+  shoreSurvey?: unknown // Optional v42 extension; validate before authorizing any action or deck tile.
 }
 export type FrontierTriadSiteId = 'signalhive' | 'sporeloom' | 'tidewell'
 export type OuterTriadSiteId = 'solarspur' | 'rootvault' | 'reefpost'
@@ -114,7 +117,8 @@ export function canOccupy(s: State, px: number, py: number) {
   if (!Number.isFinite(px) || !Number.isFinite(py)) return false
   const x = Math.floor(px / TILE)
   const y = Math.floor(py / TILE)
-  return walkable(x, y) && !s.structures.some(id => STRUCTURES[id].x === x && STRUCTURES[id].y === y)
+  return (walkable(x, y) || (isFootwayTile(x, y) && footwayOpen(s)))
+    && !s.structures.some(id => STRUCTURES[id].x === x && STRUCTURES[id].y === y)
 }
 
 function relocateIfBlocked(s: State) {
@@ -1272,6 +1276,7 @@ function maglevPairs(s: State) {
 
 
 export function actionLabel(s: State, a: Action): string {
+  if (a.type === 'shore-survey') return a.label
   // A held conversation must not spend supplies that arrived at midnight.
   if (a.type === 'crew' && a.id === 'kael' && hasCrew(s, a.id) && s.story === 'shelter' && canAfford(s.inventory, shelterCost)) {
     return text('action.give', { cost: formatCost(shelterCost) })
@@ -1426,6 +1431,11 @@ export function interact(s: State, a: Action, feedback?: (effect: InteractionEff
   const report = (text: string, effect: InteractionEffect = 'denied') => {
     feedback?.(effect)
     return text
+  }
+  if (a.type === 'shore-survey') {
+    const target = currentTarget(s)
+    if (target?.type !== 'shore-survey' || target.id !== a.id || target.stamp !== a.stamp) return report('The survey action has changed. Check the current marker.')
+    return report(applyShoreAction(s, target), 'talk')
   }
   if (a.type === 'sled') {
     const here = currentTarget(s)
@@ -2505,6 +2515,7 @@ export function targets(s: State): Array<Action & Point> {
   const fieldTarget = trolleyAvailable(s) ? archiveTarget('tunnelB') : activeFieldTarget(s.story)
   return [
     ...crewOrder.map(id => crewTarget(s, id)),
+    ...shoreTargets(s, { x: Math.floor(s.x / TILE), y: Math.floor(s.y / TILE) }),
     ...(caravanArrived(s) ? caravanOrder.map(id => ({ type: 'settler' as const, id, ...settlerPosition(id, s.time, s.day, s.arkProjects) })) : []),
     ...(caravanArrived(s) ? decorationOrder.map(id => ({ type: 'decorate' as const, id, x: DECORATIONS[id].x, y: DECORATIONS[id].y })) : []),
     ...(colonyUnlocked(s) ? facilityOrder : structureOrder).map(id => id === 'relay' && built(s, id) && (s.story === 'landing' || s.story === 'heartbeat')

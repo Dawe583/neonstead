@@ -1,3 +1,4 @@
+import { footwayOpen, isFootwayTile } from '../systems/shoreSurvey'
 import Phaser from 'phaser'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import type { SettlerId } from '../data/caravan'
@@ -40,6 +41,7 @@ import { cloudVisible, WaterSparkleWindow } from './effectsMath'
 import { LIGHTING_TICK } from './lightingMath'
 import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
 import { hash, paint } from './pixels'
+import { drawShoreSurvey } from './shoreSurveyArt'
 import { badgeKinds, drawBearingDial, drawObjectiveBadge, objectivePose } from './wayfinding'
 
 export const VIEW = { width: 1024, height: 648 }
@@ -678,7 +680,8 @@ export class ColonyScene extends Phaser.Scene {
     const command = fieldAction(this.s, this.room, this.target)
     if (expectedKey && command?.key !== expectedKey) return
     if (!command) return this.audio.play('denied')
-    if (confirmation?.repeat && (this.room?.id === 'watchroom' || (command.kind === 'enter' && command.id === 'watchroom'))) return
+    if (confirmation?.repeat && (this.room?.id === 'watchroom' || (command.kind === 'enter' && command.id === 'watchroom')
+      || (command.kind === 'outside' && command.target.type === 'shore-survey'))) return
     this.actionFrame = this.game.loop.frame
     if (command.kind === 'exit') return this.changeRoom()
     if (command.kind === 'enter') return this.changeRoom(command.id)
@@ -733,6 +736,8 @@ export class ColonyScene extends Phaser.Scene {
     } else if (target.type === 'sled') {
       this.cameras.main.centerOn(this.s.x, this.s.y)
       this.ui.message(text, 'Tell Them We Rowed')
+    } else if (target.type === 'shore-survey') {
+      this.ui.message(text, 'An Honest Marker · Renn Marr')
     } else if (target.type === 'night-line') {
       this.ui.message(text, 'The Night Line')
     } else if (target.type === 'site-log' || target.type === 'site-cache' || target.type === 'site-care') {
@@ -1033,6 +1038,9 @@ export class ColonyScene extends Phaser.Scene {
 
   private drawDoors() {
     const g = this.doors.clear()
+    // These are live fixtures. The separate hidden records canvas only reaches
+    // the world through old cache-keyed site bakes, not survey state changes.
+    drawShoreSurvey((color, x, y, w, h, alpha = 1) => g.fillStyle(color, alpha).fillRect(x, y, w, h), this.s)
     for (const id of interiorIds) {
       if (!interiorOpen(this.s, id)) continue
       const { x, y } = exteriorDoor(id)
@@ -1643,10 +1651,12 @@ export class ColonyScene extends Phaser.Scene {
     this.weather(time, view, g, add, dark)
 
     const candidates = this.waterWindow.update(view)
+    const footway = view.right >= 283 * TILE && view.left < 286 * TILE && view.bottom >= 100 * TILE && view.top < 108 * TILE && footwayOpen(this.s)
     let waterSparkleCount = 0
     let waterGlowCount = 0
     for (let i = 0; i < candidates; i++) {
       const { tx, ty, slot, offset } = this.waterWindow.points[i]
+      if (footway && isFootwayTile(tx, ty)) continue
       const phase = (time / 1400 + offset) % 1
       if (phase > .18) continue
       // Only resolve positions for live sparkles. A changing view must not
@@ -1685,7 +1695,7 @@ export class ColonyScene extends Phaser.Scene {
           if (shoreSparkleCount >= this.shoreSparkles.length) break shoreline
           if (!visible(p.x, p.y, 4)) continue
           const wave = Math.sin(time / 650 + p.x * .045 + p.y * .03)
-          if (wave < .2) continue
+          if (wave < .2 || (footway && isFootwayTile(Math.floor(p.x / TILE), Math.floor((p.y + Math.round(wave)) / TILE)))) continue
           const shore = this.shoreSparkles[shoreSparkleCount]
           shoreSparkleCount++
           shore.setPosition(p.x, p.y + Math.round(wave))

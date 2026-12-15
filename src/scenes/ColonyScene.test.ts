@@ -902,3 +902,23 @@ it('redraws changed records but ignores insertion order and repeated refreshes',
   expect(bake({ yard: 'recovered', station: 'charted' })).toBe(0)
   expect(bake({ yard: 'recovered', station: 'charted' })).toBe(0)
 })
+
+it('draws the commissioned footway on the live world fixtures, not the cache-only bake', () => {
+  const state = newState()
+  state.sites.verdantwall = 'recovered'
+  state.shoreSurvey = { v: 1, stage: 'open', marks: 7 }
+  const rects: number[][] = []
+  const graphics = {
+    clear() { rects.length = 0; return this },
+    fillStyle() { return this },
+    fillRect(...p: number[]) { rects.push(p); return this },
+  }
+  const scene = Object.create(ColonyScene.prototype) as ColonyScene
+  Object.assign(scene, { s: state, doors: graphics })
+  scene['drawDoors']()
+  const deck = rects.filter(([x, y, w, h])=>w===16&&h===16&&x>=283*16&&x<286*16&&y>=100*16&&y<108*16)
+  expect(deck).toHaveLength(21)
+  state.shoreSurvey = { v: 1, stage: 'aligned', marks: 7 }
+  scene['drawDoors']()
+  expect(rects.some(([x, y, w, h])=>w===16&&h===16&&x>=283*16&&x<286*16&&y>=100*16&&y<108*16)).toBe(false)
+})

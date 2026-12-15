@@ -1,3 +1,4 @@
+import { footwayOpen, footwayTiles } from '../systems/shoreSurvey'
 import Phaser from 'phaser'
 import { CREW, FACILITIES, ITEMS, STRUCTURES, crewOrder, facilityOrder, structureOrder, tierLabel } from '../data/colony'
 import type { CrewId, Item, Structure } from '../data/colony'
@@ -1392,6 +1393,9 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     ctx.imageSmoothingEnabled = false
     this.rect({ x: x - 2 * u, y: y - 2 * u, w: w + 4 * u, h: h + 4 * u }, '#14101d')
     ctx.drawImage(this.map, x, y, w, h)
+    if (footwayOpen(s)) for (const p of footwayTiles) {
+      this.rect({ x: x + p.x * scale, y: y + p.y * scale, w: scale, h: scale }, '#efcbaa')
+    }
     const box = (tx: number, ty: number, radius: number, color: string, stroke?: string) => {
       const size = radius * u
       const left = x + tx * scale - size, top = y + ty * scale - size

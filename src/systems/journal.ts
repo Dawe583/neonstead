@@ -1,3 +1,4 @@
+import { shoreProgress } from './shoreSurvey'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
 import { FRONTIER_CARE, SITES, frontierCareSiteIds, siteIds } from '../data/expedition'
@@ -188,6 +189,19 @@ export function journalEntries(s: State): JournalEntry[] {
     meta: 'Day 1 · Ember Flats',
     body: FIRST_JOURNAL,
   }]
+
+  const survey = shoreProgress(s)
+  if (survey) {
+    const found = [1, 2, 4].filter(bit => survey.marks & bit).length
+    const body = survey.stage === 'survey'
+      ? found === 3 ? 'All three marks agree about the slipped bracket. Use the turn handle west of Renn’s bench, then check the line at the bench.'
+        : `${found} of 3 marks. Sight the stone cut north of the lean, the witness nail south of it, and the bolted gauge down the shore.`
+      : survey.stage === 'aligned' ? 'The sight is true. Ask Renn to open the Public Footway around Smith’s Lean; the old route stays open.'
+      : survey.stage === 'open' ? 'Plant the through sign halfway along the Public Footway. Enter from its north end: the old path is still there.'
+      : survey.stage === 'signed' ? 'The through sign is fixed. Step onto dry shore and sign off at the south landing.'
+      : 'The slate is corrected. The Ion Coast Public Footway around Smith’s Lean is open in both directions.'
+    entries.push({ id: 'honest-marker', kind: 'journal', title: 'An Honest Marker · Renn Marr', meta: survey.stage === 'done' ? 'Recorded · Ion Coast' : 'Optional · Ion Coast', body })
+  }
 
   const firstSignal = firstSignalStop(s)
   if (firstSignal) entries.push(firstSignal)
