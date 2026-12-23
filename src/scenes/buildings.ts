@@ -178,9 +178,45 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
       const y = top + Math.floor(hash(seed, i, 56) * (H - 8))
       r(0x241f33, x, y, 1, 3); r(0x241f33, x + 1, y + 3, 1, 2)
     }
+    // 2.75D recessed steel balcony ledges casting dark underside shadow
+    if (W >= 32 && H >= 46) {
+      const by = top + Math.floor(H * 0.42)
+      r(0x1b1826, 3, by + 2, W - 6, 2, .65)
+      r(0x3a3552, 3, by, W - 6, 2)
+      r(0x7d7798, 3, by - 1, W - 6, 1)
+      for (let bx = 4; bx < W - 4; bx += 5) r(0x524c70, bx, by - 4, 1, 3)
+      r(0x8a83a8, 3, by - 4, W - 6, 1)
+    }
+  }
+  if (b.zone === 'flats') {
+    // Rust weathering streaks beneath roof lip + warm porch sconce next to door
+    for (let i = 0; i < Math.max(2, Math.floor(W / 18)); i++) {
+      const rx = 4 + Math.floor(hash(seed, i, 61) * (W - 8))
+      const rh = 4 + Math.floor(hash(seed, i, 62) * 9)
+      r(0x4b2a2c, rx, top + 2, 1, rh, .55)
+    }
+    const lx = dx - 4
+    if (lx >= 2) {
+      r(0x1d1826, lx, top + H - 10, 3, 3)
+      r(0xffd38a, lx + 1, top + H - 9, 1, 1)
+      r(0xffa96b, lx, top + H - 8, 3, 2, .28)
+    }
+  }
+  if (b.zone === 'dunes') {
+    // Wind-piled sand drifts softening the west/east plinth corners
+    r(0xd4a878, 1, top + H - 3, Math.min(8, Math.floor(W / 3)), 2)
+    r(0xe0b787, 1, top + H - 4, Math.min(5, Math.floor(W / 4)), 1)
+    r(0x9c7550, W - Math.min(7, Math.floor(W / 3)), top + H - 2, Math.min(6, Math.floor(W / 3)), 1)
+  }
+  if (b.zone === 'strand') {
+    // Salt-crust waterline band + weathered timber bracing
+    r(0xe8dcc0, 1, top + H - 3, W - 2, 1, .55)
+    for (let tx = 4; tx < W - 4; tx += 14) r(0x52463d, tx, top + H - 8, 2, 7)
   }
   if (b.zone === 'coast') {
     for (let x = 3; x < W - 2; x += 10) { r(0x2a2230, x, top + H - 1, 2, 3); r(0x5d4a52, x, top + H - 1, 1, 3) }
+    // Subtle maritime hazard stripe bar above bulkhead door
+    for (let hx = dx; hx < dx + 8; hx += 2) r(0xf2c14e, hx, top + H - 14, 1, 1, .85)
     r(0xff8f6a, W - 9, top + H - 13, 5, 5); r(0xffffff, W - 8, top + H - 12, 3, 3); r(0xff8f6a, W - 7, top + H - 11, 1, 1)
   }
   r(st.trim, 0, top + H - 1, W, 1)
