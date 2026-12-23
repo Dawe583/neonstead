@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyRelief, reliefLight, shoreEdge } from './depth'
+import { applyRelief, facadeOverhangDepth, reliefLight, shoreEdge, sunShadowOffset, wallElevationShade } from './depth'
 import { directionalShadow } from './pixels'
 
 describe('frontier depth shading', () => {
@@ -43,5 +43,20 @@ describe('frontier depth shading', () => {
     expect(shoreEdge(100 * 16, 1600)).toBeLessThan(115)
     expect(shoreEdge(130 * 16, 1600)).toBeGreaterThan(shoreEdge(100 * 16, 1600) + 30)
     expect(shoreEdge(130 * 16, 1600)).toBe(shoreEdge(130 * 16, 1600))
+  })
+
+  it('computes sun-driven 2.5D shadows across dawn, noon, dusk, and night', () => {
+    const dawn = sunShadowOffset(330)
+    const noon = sunShadowOffset(750)
+    const dusk = sunShadowOffset(1169)
+    const night = sunShadowOffset(60)
+    expect(dawn.dx).toBeLessThan(-3)
+    expect(Math.abs(noon.dx)).toBeLessThan(0.5)
+    expect(dusk.dx).toBeGreaterThan(3)
+    expect(night.alpha).toBeLessThan(noon.alpha)
+    expect(dawn.scaleX).toBeGreaterThan(noon.scaleX)
+    expect(wallElevationShade(0, 40)).toBe(1)
+    expect(wallElevationShade(40, 40)).toBeLessThan(0.8)
+    expect(facadeOverhangDepth(32)).toBeGreaterThanOrEqual(2)
   })
 })

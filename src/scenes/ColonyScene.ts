@@ -21,6 +21,7 @@ import { fieldAction, SUPPER_SEAT, type FieldPrompt, type RoomVisit } from '../s
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
 import { createJumpState, jumpShadow, requestJump, resetJumpState, stepJump } from '../systems/jump'
+import { sunShadowOffset } from './depth'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
@@ -126,7 +127,9 @@ export class ColonyScene extends Phaser.Scene {
   private transitioning = false
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
+  private crewShadows = {} as Record<CrewId, Phaser.GameObjects.Ellipse>
   private settlers = {} as Record<SettlerId, Phaser.GameObjects.Image>
+  private settlerShadows = {} as Record<SettlerId, Phaser.GameObjects.Ellipse>
   private objects!: ObjectLayer
   private expedition!: Phaser.GameObjects.Graphics
   private expeditionBaked: Phaser.GameObjects.RenderTexture[] = []
@@ -297,10 +300,12 @@ export class ColonyScene extends Phaser.Scene {
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
+      this.crewShadows[id] = this.add.ellipse(point.x, point.y + 4, 11, 4.5, 0x140e1e, .32).setDepth(point.y + 3.5)
       this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4)
     }
     for (const id of caravanOrder) {
       const point = world(CARAVAN_SETTLERS[id])
+      this.settlerShadows[id] = this.add.ellipse(point.x, point.y + 4, 11, 4.5, 0x140e1e, .32).setDepth(point.y + 3.5).setVisible(false)
       this.settlers[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4).setVisible(false)
     }
     this.playerShadow = this.add.ellipse(this.s.x, this.s.y + 4, 12, 5, 0x140e1e, .36).setDepth(this.s.y + 3)
@@ -888,7 +893,10 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncCaravan() {
     const visible = caravanArrived(this.s)
-    for (const id of caravanOrder) this.settlers[id].setVisible(visible)
+    for (const id of caravanOrder) {
+      this.settlers[id].setVisible(visible)
+      this.settlerShadows[id]?.setVisible(visible)
+    }
   }
 
   private trackProgress() {
@@ -990,7 +998,8 @@ export class ColonyScene extends Phaser.Scene {
     const shadow = this.room?.shadow ?? this.playerShadow
     const z = Math.round(this.jumpState.z)
     const s = jumpShadow(this.jumpState.z)
-    shadow.setPosition(rx, ry).setScale(s.scaleX, s.scaleY).setAlpha(s.alpha)
+    const sun = this.room ? { dx: 0, dy: 0.5, scaleX: 1, alpha: 0.36 } : sunShadowOffset(this.s.time)
+    shadow.setPosition(rx + sun.dx * (1 + z * 0.02), ry + sun.dy).setScale(s.scaleX * sun.scaleX, s.scaleY).setAlpha(Math.min(s.alpha, sun.alpha))
     syncDepth(shadow, ry - .5)
     player.setPosition(rx, ry - z).setScale(ACTOR_SCALE * this.jumpState.squashX, ACTOR_SCALE * this.jumpState.squashY)
     syncDepth(player, ry)
@@ -1274,13 +1283,19 @@ export class ColonyScene extends Phaser.Scene {
     const player = this.room?.player ?? this.player
     this.setActorTexture(player, `warden-${this.direction}-${frame}`)
     if (this.room) return
+    const sun = sunShadowOffset(this.s.time)
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
+      const shadow = this.crewShadows[id]
       const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined, this.s.arkProjects))
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
+      if (shadow) {
+        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, 1).setAlpha(sun.alpha * 0.9)
+        syncDepth(shadow, image.y - .5)
+      }
       const dx = this.s.x - image.x
       const dy = this.s.y + 4 - image.y
       const near = dx * dx + dy * dy < 60 * 60
@@ -1294,12 +1309,17 @@ export class ColonyScene extends Phaser.Scene {
     }
     for (const [i, id] of caravanOrder.entries()) {
       const image = this.settlers[id]
+      const shadow = this.settlerShadows[id]
       if (!image.visible) continue
       const point = world(settlerPosition(id, this.s.time, this.s.day, this.s.arkProjects))
       const walkingX = point.x - image.x
       const walkingY = point.y + 4 - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
+      if (shadow) {
+        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, 1).setAlpha(sun.alpha * 0.9)
+        syncDepth(shadow, image.y - .5)
+      }
       const playerX = this.s.x - image.x
       const playerY = this.s.y + 4 - image.y
       const near = playerX * playerX + playerY * playerY < 60 * 60

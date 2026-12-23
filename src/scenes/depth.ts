@@ -35,3 +35,21 @@ export function wallElevationShade(yFromTop: number, wallHeight: number) {
 export function facadeOverhangDepth(wallHeight: number) {
   return Math.max(2, Math.min(6, Math.round(wallHeight * 0.08)))
 }
+
+/** Sun-driven 2.5D ground contact shadow offset & density for a game minute (0..1439). */
+export function sunShadowOffset(minutes: number) {
+  const m = ((minutes % 1440) + 1440) % 1440
+  // Daylight window matches ColonyScene: 330 (05:30) .. 1170 (19:30)
+  if (m < 330 || m >= 1170) {
+    return { dx: 0.5, dy: 0.5, scaleX: 0.96, alpha: 0.22 }
+  }
+  const progress = (m - 330) / (1170 - 330) // 0 = dawn, 0.5 = noon, 1 = dusk
+  const angle = (progress - 0.5) * 2 // -1 .. +1
+  const lowSun = Math.abs(angle)
+  return {
+    dx: Math.round(angle * 4.5 * 10) / 10,
+    dy: Math.round((0.5 + lowSun * 1.4) * 10) / 10,
+    scaleX: 1 + lowSun * 0.32,
+    alpha: 0.36 - lowSun * 0.08,
+  }
+}
