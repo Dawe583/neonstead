@@ -593,14 +593,31 @@ export function renderActorSprite(id: ActorId, direction: Direction, frame: numb
     drawHeadSide(buf, id, pal, direction, pose.bob, pose.breathe)
   }
 
+  // 2.75D directional top-left rim highlight on upper silhouette pixels
+  for (let y = 1; y < SPRITE_HEIGHT - 12; y++) {
+    for (let x = 1; x < SPRITE_WIDTH - 1; x++) {
+      const c = buf.get(x, y)
+      if (c[3] < 200) continue
+      const above = buf.get(x, y - 1)
+      const left = buf.get(x - 1, y)
+      if (above[3] === 0 || (left[3] === 0 && y < 28)) {
+        buf.px(x, y, [
+          Math.min(255, c[0] + 22),
+          Math.min(255, c[1] + 18),
+          Math.min(255, c[2] + 12),
+          c[3],
+        ])
+      }
+    }
+  }
+
   // Selective colored outline around the character silhouette
   buf.applySelectiveOutline(0.7, 45)
 
-  // Soft translucent ground contact shadow under boots (un-outlined)
+  // Minimal boot occlusion so grounded dynamic 2.5D shadows handle jump separation cleanly
   const shadow = new PixelCanvas(SPRITE_WIDTH, SPRITE_HEIGHT)
-  shadow.ellipse(15.5, 44.5, 8.2, 2.4, '#1b1526', 110)
-  shadow.ellipse(15.5, 44.5, 5.5, 1.5, '#1b1526', 155)
-  // Composite character on top of shadow
+  shadow.ellipse(15.5, 44.5, 6.2, 1.8, '#1b1526', 48)
+  // Composite character on top
   for (let y = 0; y < SPRITE_HEIGHT; y++) {
     for (let x = 0; x < SPRITE_WIDTH; x++) {
       const c = buf.get(x, y)
