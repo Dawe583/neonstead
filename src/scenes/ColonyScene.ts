@@ -1204,8 +1204,13 @@ export class ColonyScene extends Phaser.Scene {
       } else if (jumpResult.landed) {
         this.audio.play('stepLow')
         if (!this.room && !isWaterPixel(this.s.x, this.s.y + 6)) {
-          this.puffs.push({ x: this.s.x - 3, y: this.s.y + 4, born: time })
-          this.puffs.push({ x: this.s.x + 3, y: this.s.y + 4, born: time })
+          this.puffs.push({ x: this.s.x - 4, y: this.s.y + 4, born: time })
+          this.puffs.push({ x: this.s.x + 4, y: this.s.y + 4, born: time })
+          this.puffs.push({ x: this.s.x - 2, y: this.s.y + 6, born: time })
+          this.puffs.push({ x: this.s.x + 2, y: this.s.y + 6, born: time })
+        }
+        if (!this.room && !this.photoMode && !this.motionReduced() && jumpResult.impactSpeed > 180) {
+          this.cameras.main.shake(55, 0.0018)
         }
       }
       if (!this.jumpState.grounded || jumpResult.landed || this.jumpState.squashX !== 1) this.syncPlayerPosition()
