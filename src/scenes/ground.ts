@@ -89,7 +89,7 @@ function details(r: Ink, tx: number, ty: number, z: Zone) {
     const roll = hash(tx, ty, 70 + k)
     if (z === 'flats') {
       if (roll < .45) tuft(r, x, y, [p.detail[1], p.detail[0]], 3 + (roll * 10 | 0) % 2, 3)
-      else if (roll < .7) { r(p.detail[3], x, y, 2, 1); r(p.light, x, y - 1, 1, 1, .7) }
+      else if (roll < .7) { r(0x140e1e, x + 1, y + 1, 2, 1, .28); r(p.detail[3], x, y, 2, 1); r(p.light, x, y - 1, 1, 1, .75) }
       else if (roll < .82 && free) { r(0x3f8a62, x, y - 1, 1, 2); r(p.detail[2], x - 1, y - 2, 3, 1); r(0xffd3a4, x, y - 2, 1, 1) }
       else { r(p.dark, x, y, 3, 1, .7); r(p.dark, x + 3, y + 1, 2, 1, .6) }
     } else if (z === 'ruins') {
@@ -262,6 +262,10 @@ export function drawGround(scene: Phaser.Scene) {
       if ((left || right) && (lx === (left ? 0 : 15)) && py % 48 < 2) color = 0x7fe6d0
       if (lane === 'h' && (ly === 7 || ly === 8) && px % 16 < 8) color = mix(color, 0xe5ad62, ly === 7 ? .85 : .55)
       if (lane === 'v' && (lx === 7 || lx === 8) && py % 16 < 8) color = mix(color, 0xe5ad62, lx === 7 ? .85 : .55)
+      // 2.75D recessed wheel-track ruts & soft curb contact shadow
+      if (lane === 'h' && (ly === 4 || ly === 11)) color = mix(color, 0x1b1524, .18)
+      if (lane === 'v' && (lx === 4 || lx === 11)) color = mix(color, 0x1b1524, .18)
+      if ((up && ly === 2) || (left && lx === 2)) color = mix(color, 0x140e1e, .22)
       if (lane === 'cross' && (lx + ly) % 4 === 0 && lx > 2 && lx < 13 && ly > 2 && ly < 13) color = mix(color, 0xe5ad62, .35)
       if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, base[2], .7)
     } else {
@@ -292,6 +296,8 @@ export function drawGround(scene: Phaser.Scene) {
         const s = Math.max(0, Math.min(3, Math.floor((shore / 22) * 4 + dither - .5)))
         color = shore < 5 ? mix(SAND[0], 0x5e6b72, .35) : SAND[3 - s]
         if (shore > 15 && dither > .5) color = mix(color, p.base[2], .5)
+        // Wet-sand 2.75D sheen highlights near the waterline
+        if (shore >= 2 && shore < 10 && valueNoise(px / 7, py / 7, 29) > .82) color = mix(color, 0xb6e8ec, .35)
       }
     }
     const li = (ly * part.cw + lx) * 4
