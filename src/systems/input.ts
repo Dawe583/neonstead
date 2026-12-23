@@ -1,8 +1,8 @@
-export const inputActions = ['up', 'left', 'down', 'right', 'action', 'food', 'meal', 'menu'] as const
+export const inputActions = ['up', 'left', 'down', 'right', 'jump', 'action', 'food', 'meal', 'menu'] as const
 export type InputAction = typeof inputActions[number]
 export type InputBindings = Record<InputAction, string>
 
-export const defaultBindings: InputBindings = { up: 'W', left: 'A', down: 'S', right: 'D', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }
+export const defaultBindings: InputBindings = { up: 'W', left: 'A', down: 'S', right: 'D', jump: 'SPACE', action: 'E', food: '4', meal: '5', menu: 'ESCAPE' }
 
 const KEYCODES: Record<string, number> = {
   SPACE: 32, ENTER: 13, TAB: 9, SHIFT: 16, CONTROL: 17, ALT: 18, ESCAPE: 27,

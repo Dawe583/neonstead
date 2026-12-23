@@ -20,6 +20,7 @@ import { crewPosition, settlerPosition } from '../systems/schedules'
 import { fieldAction, SUPPER_SEAT, type FieldPrompt, type RoomVisit } from '../systems/fieldAction'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
+import { createJumpState, jumpShadow, requestJump, resetJumpState, stepJump } from '../systems/jump'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
@@ -119,7 +120,9 @@ export class ColonyScene extends Phaser.Scene {
   private exterior!: Phaser.GameObjects.Layer
   private doors!: Phaser.GameObjects.Graphics
   private player!: Phaser.GameObjects.Image
-  private room?: RoomVisit & { player: Phaser.GameObjects.Image; art: InteriorArt }
+  private playerShadow!: Phaser.GameObjects.Ellipse
+  private jumpState = createJumpState()
+  private room?: RoomVisit & { player: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; art: InteriorArt }
   private transitioning = false
   private cancelRoomFade?: () => void
   private crew = {} as Record<CrewId, Phaser.GameObjects.Image>
@@ -300,6 +303,7 @@ export class ColonyScene extends Phaser.Scene {
       const point = world(CARAVAN_SETTLERS[id])
       this.settlers[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4).setVisible(false)
     }
+    this.playerShadow = this.add.ellipse(this.s.x, this.s.y + 4, 12, 5, 0x140e1e, .36).setDepth(this.s.y + 3)
     this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
     this.fx = this.add.graphics().setDepth(8500)
     const cloud = paint(this, 'cloud', 96, 48, 48, 24, (r) => {
@@ -530,7 +534,7 @@ export class ColonyScene extends Phaser.Scene {
       keyboard.removeKey(key, true, false)
     }
     this.keys = keyboard.addKeys(gameKeys()) as Record<GameKey, Phaser.Input.Keyboard.Key>
-    const bindField = (action: 'action' | 'food' | 'meal', use: (event: KeyboardEvent) => void) => {
+    const bindField = (action: 'jump' | 'action' | 'food' | 'meal', use: (event: KeyboardEvent) => void) => {
       this.keys[action].on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
         // Phaser can replay an earlier keydown when another key arrives
         // before the next frame. Count distinct presses, not queue scans.
@@ -538,13 +542,19 @@ export class ColonyScene extends Phaser.Scene {
         this.handledFieldKeys.add(event)
         // Phaser dispatches the binding before the HUD sees the same confirm.
         if (this.ui.ownsConfirm(event)) return
-        if (action !== 'action') this.ui.cancelPointer(action)
+        if (action !== 'action' && action !== 'jump') this.ui.cancelPointer(action)
         use(event)
       })
     }
+    bindField('jump', () => this.jump())
     bindField('action', event => this.perform(undefined, event))
     bindField('food', () => this.eat())
     bindField('meal', () => this.shareMeal())
+  }
+
+  private jump() {
+    if (!this.activePlay || playerInputBlocked(this.panelOpen, this.photoMode) || this.transitioning) return
+    requestJump(this.jumpState)
   }
 
   packKeyDown(key: 'food' | 'meal') {
@@ -974,8 +984,16 @@ export class ColonyScene extends Phaser.Scene {
 
   private syncPlayerPosition() {
     const { x, y } = this.room?.point ?? this.s
+    const rx = Math.round(x)
+    const ry = Math.round(y) + 4
     const player = this.room?.player ?? this.player
-    placeActor(player, Math.round(x), Math.round(y) + 4)
+    const shadow = this.room?.shadow ?? this.playerShadow
+    const z = Math.round(this.jumpState.z)
+    const s = jumpShadow(this.jumpState.z)
+    shadow.setPosition(rx, ry).setScale(s.scaleX, s.scaleY).setAlpha(s.alpha)
+    syncDepth(shadow, ry - .5)
+    player.setPosition(rx, ry - z).setScale(ACTOR_SCALE * this.jumpState.squashX, ACTOR_SCALE * this.jumpState.squashY)
+    syncDepth(player, ry)
   }
 
   private walk(dx: number, dy: number) {
@@ -1077,6 +1095,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private clearRoom() {
     this.room?.art.destroy()
+    this.room?.shadow.destroy()
     this.room?.player.destroy()
     this.room = undefined
   }
@@ -1086,13 +1105,17 @@ export class ColonyScene extends Phaser.Scene {
     this.transitioning = true
     this.syncTarget()
     this.moving = false
+    resetJumpState(this.jumpState)
     const camera = this.cameras.main
     const swap = () => {
       if (id) {
         const art = new InteriorArt(this, id)
+        const shadow = this.add.ellipse(0, 0, 12, 5, 0x140e1e, .36)
         const player = this.add.image(0, 0, 'warden-up-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
-        this.room = { id, point: { ...ROOM_SPAWN }, art, player }
+        this.room = { id, point: { ...ROOM_SPAWN }, art, shadow, player }
       } else this.clearRoom()
+      this.playerShadow.setVisible(!this.room)
+      this.player.setVisible(!this.room)
       this.direction = id ? 'up' : 'down'
       this.input.keyboard!.resetKeys()
       this.exterior.setVisible(!this.room)
@@ -1162,8 +1185,23 @@ export class ColonyScene extends Phaser.Scene {
           }
         }
       }
+      const jumpResult = stepJump(this.jumpState, dt, this.motionReduced())
+      if (jumpResult.jumped) {
+        this.audio.play('stepHigh')
+        if (!this.room && !isWaterPixel(this.s.x, this.s.y + 6)) {
+          this.puffs.push({ x: this.s.x - 2, y: this.s.y + 4, born: time })
+          this.puffs.push({ x: this.s.x + 2, y: this.s.y + 4, born: time })
+        }
+      } else if (jumpResult.landed) {
+        this.audio.play('stepLow')
+        if (!this.room && !isWaterPixel(this.s.x, this.s.y + 6)) {
+          this.puffs.push({ x: this.s.x - 3, y: this.s.y + 4, born: time })
+          this.puffs.push({ x: this.s.x + 3, y: this.s.y + 4, born: time })
+        }
+      }
+      if (!this.jumpState.grounded || jumpResult.landed || this.jumpState.squashX !== 1) this.syncPlayerPosition()
       this.moving = moving
-      if (!this.room && this.moving && time - this.lastStep > 170) {
+      if (!this.room && this.moving && this.jumpState.grounded && time - this.lastStep > 170) {
         this.lastStep = time
         this.stepFlip = !this.stepFlip
         this.audio.play(this.stepFlip ? 'stepLow' : 'stepHigh')

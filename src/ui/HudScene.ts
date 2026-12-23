@@ -1696,17 +1696,17 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     inputRow += 22
     const labels: Record<InputAction, string> = {
       up: this.t('input.up'), left: this.t('input.left'), down: this.t('input.down'), right: this.t('input.right'),
-      action: this.t('input.action'), food: this.t('input.food'), meal: this.t('input.meal'), menu: this.t('input.menu'),
+      jump: this.t('input.jump'), action: this.t('input.action'), food: this.t('input.food'), meal: this.t('input.meal'), menu: this.t('input.menu'),
     }
     for (const action of inputActions) {
       const capturing = this.capturingBinding === action
-      this.button({ x: inputX, y: inputRow, w: inputW, h: 27 },
+      this.button({ x: inputX, y: inputRow, w: inputW, h: 25 },
         capturing ? `${labels[action]} · press a key…` : `${labels[action]} · ${bindingLabel(settings.bindings[action])}`,
         () => {
           this.capturingBinding = capturing ? undefined : action
           this.paint()
         }, false, capturing)
-      inputRow += 33
+      inputRow += 30
     }
     this.button({ x: inputX, y: inputRow + 3, w: inputW, h: 27 }, this.t('settings.resetBindings'), () => {
       storeSettings({ ...loadSettings(), bindings: { ...defaultBindings } })

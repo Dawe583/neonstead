@@ -78,6 +78,7 @@ const en = {
   'input.left': 'Move left',
   'input.down': 'Move down',
   'input.right': 'Move right',
+  'input.jump': 'Jump',
   'input.action': 'Interact',
   'input.food': 'Eat Lumenleaf',
   'input.meal': 'Share meal',

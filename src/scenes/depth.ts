@@ -23,3 +23,15 @@ export function shoreEdge(px: number, py: number) {
   const shelf = tileX >= 112 ? 92 : 0
   return shore + shelf + .6 + valueNoise(px / 9, py / 9, 12) * .35
 }
+
+/** Vertical wall ambient-occlusion factor (0 = grounded base, 1 = sunlit roof lip). */
+export function wallElevationShade(yFromTop: number, wallHeight: number) {
+  const h = Math.max(1, wallHeight)
+  const t = Math.max(0, Math.min(1, yFromTop / h))
+  return 1 - t * t * 0.28
+}
+
+/** Subtle 2.75D directional overhang shadow depth in pixels for a given facade height. */
+export function facadeOverhangDepth(wallHeight: number) {
+  return Math.max(2, Math.min(6, Math.round(wallHeight * 0.08)))
+}

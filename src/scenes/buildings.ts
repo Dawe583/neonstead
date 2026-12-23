@@ -32,10 +32,18 @@ function roof(r: Ink, b: Block, st: Style, W: number, top: number, depth: number
   const [base, light, dark] = st.roof
   r(dark, 0, top, W, depth)
   r(base, 1, top + 1, W - 2, depth - 2)
+  // 2.75D beveled parapet wall: sunlit north lip, shaded east/west coping, south cornice
   r(light, 1, top + 1, W - 2, 1)
-  r(shade(base, -.12), 1, top + depth - 3, W - 2, 2)
+  r(mix(light, 0xffffff, .22), 2, top + 1, Math.max(1, W - 6), 1)
+  r(shade(base, -.22), 1, top + depth - 3, W - 2, 2)
+  r(st.trim, 1, top + depth - 1, W - 2, 1)
   r(mix(base, light, .35), 1, top + 2, 2, depth - 4)
   r(mix(base, dark, .55), W - 4, top + 1, 3, depth - 2)
+  // Fine rooftop gravel/panel seam micro-detail for close inspection
+  if (depth >= 12) {
+    for (let px = 6; px < W - 6; px += 12) r(shade(base, -.08), px, top + 2, 1, depth - 5)
+    for (let py = top + 5; py < top + depth - 3; py += 7) r(shade(base, -.06), 2, py, W - 5, 1)
+  }
   const seed = b.x * 7 + b.y
   if (b.zone === 'dunes') {
     for (let x = 4; x + 10 < W - 3; x += 13) for (let y = top + 3; y + 6 < top + depth - 3; y += 8) {
@@ -83,10 +91,16 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
   const seed = b.x * 13 + b.y * 3
   r(dark, 0, top, W, H)
   r(base, 1, top, W - 2, H - 1)
+  // 2.75D roof-overhang ambient occlusion band + sunlit cornice lip
+  const ao = Math.max(2, Math.min(5, Math.round(H * 0.08)))
+  r(shade(base, -.34), 1, top, W - 2, ao, .65)
   r(light, 1, top, W - 2, 1)
   r(mix(base, light, .28), 1, top + 1, 2, H - 2)
   r(mix(base, dark, .48), W - 4, top + 1, 3, H - 1)
-  r(shade(base, -.18), 1, top + H - 4, W - 2, 3)
+  // Grounded stone/steel plinth base and contact shadow
+  r(shade(base, -.24), 1, top + H - 5, W - 2, 4)
+  r(shade(base, -.38), 1, top + H - 2, W - 2, 1)
+  for (let rx = 4; rx < W - 4; rx += 8) r(mix(base, light, .2), rx, top + H - 4, 1, 1)
   if (b.zone === 'flats' || b.zone === 'coast') {
     for (let x = 3; x < W - 2; x += 3) r(shade(base, b.zone === 'coast' ? -.08 : .06), x, top + 1, 1, H - 5)
   } else {
@@ -105,13 +119,18 @@ function wall(r: Ink, b: Block, st: Style, W: number, top: number, H: number) {
     if (lit) {
       const c = st.glass[(row + col) % st.glass.length]
       r(c, x + 1, y + 1, wide - 1, 4)
-      r(mix(c, 0xffffff, .5), x + 1, y + 1, 1, 1)
-      r(shade(c, -.3), x + 1, y + 4, wide - 1, 1)
+      r(mix(c, 0xffffff, .55), x + 1, y + 1, 1, 1)
+      r(shade(c, -.32), x + 1, y + 4, wide - 1, 1)
+      // Recessed vertical mullion + subtle sill bounce light
+      if (wide >= 5) r(0x1b1826, x + 3, y + 1, 1, 4, .45)
+      r(c, x + 1, y + 6, wide - 1, 1, .35)
     } else {
       r(0x2c2a3c, x + 1, y + 1, wide - 1, 4)
       r(0x4a4862, x + 1, y + 1, 1, 1)
+      r(0x1e1b2c, x + 1, y + 4, wide - 1, 1)
     }
     r(light, x, y + 6, wide + 1, 1)
+    r(shade(base, -.35), x, y + 7, wide + 1, 1, .55)
   }
   const dx = 4 + door * Math.floor((W - 6) / cols) - 1
   r(0x1b1826, dx, top + H - 12, 8, 11)

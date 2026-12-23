@@ -171,6 +171,7 @@ function actor() {
   return {
     x: 0, y: 0, depth: 0, writes: 0, visible: true, alpha: 1, angle: 0,
     setPosition(x: number, y: number) { this.x = x; this.y = y; return this },
+    setScale() { return this },
     setDepth(depth: number) { this.depth = depth; this.writes++; return this },
     setVisible(value: boolean) { this.visible = value; return this },
     setAngle(angle: number) { this.angle = angle; return this },
@@ -182,7 +183,8 @@ function actor() {
 it('moves the Warden horizontally without sorting the exterior and updates depth at the next pixel', () => {
   const { scene, state } = sceneWith()
   const player = actor()
-  Object.assign(scene, { player })
+  const playerShadow = actor()
+  Object.assign(scene, { player, playerShadow })
   state.x = 100
   state.y = 504
   scene['syncPlayerPosition']()
@@ -194,7 +196,7 @@ it('moves the Warden horizontally without sorting the exterior and updates depth
   scene['syncPlayerPosition']()
   expect(player).toMatchObject({ y: 509, depth: 509, writes: 2 })
   const indoors = actor()
-  Object.assign(scene, { room: { point: { x: 128, y: 146 }, player: indoors } })
+  Object.assign(scene, { room: { point: { x: 128, y: 146 }, player: indoors, shadow: actor() } })
   scene['syncPlayerPosition']()
   scene['syncPlayerPosition']()
   expect(indoors).toMatchObject({ y: 150, depth: 150, writes: 1 })
@@ -294,7 +296,7 @@ function packScene() {
   const ui = new HudScene(null, new GameAudio())
   const pointer = ui['contact']
   const key = () => Object.assign(new EventEmitter(), { isDown: false })
-  const keys = { action: key(), food: key(), meal: key() }
+  const keys = { jump: key(), action: key(), food: key(), meal: key() }
   const save = vi.fn()
   Object.assign(ui, { overlay: undefined, message() {} })
   Object.assign(scene, {
@@ -316,7 +318,7 @@ it('requires a new watch press, keeps a missed cue recoverable and clears Pell o
   state.logDays = { waystationnine: 2, burnedwaystation: 3 }
   const point = { x: 128, y: 94 }
   const art = { admitCourier: vi.fn(), destroy: vi.fn() }
-  const room = { id: 'watchroom' as const, point, art, player: { destroy() {} } }
+  const room = { id: 'watchroom' as const, point, art, shadow: { destroy() {} }, player: { destroy() {} } }
   const loop = { frame: 1 }
   const message = vi.fn()
   Object.assign(ui, { message, updateHud() {} })
@@ -376,7 +378,7 @@ it('keeps Nova’s invitation in the room and waits for a fresh answer at the ta
   const seat = { x: 190, y: 154 }
   const point = { ...seat }
   const art = { ringForSupper: vi.fn(), destroy: vi.fn() }
-  const room = { id: 'galley' as const, point, art, player: { destroy() {} } }
+  const room = { id: 'galley' as const, point, art, shadow: { destroy() {} }, player: { destroy() {} } }
   const loop = { frame: 1 }
   const message = vi.fn()
   Object.assign(ui, { message, updateHud() {} })
@@ -861,7 +863,7 @@ it('rechecks same-minute field actions and keeps identical light objects on an u
   const { scene, state } = sceneWith()
   const ink = { clear() {}, fillStyle() { return this }, fillRect() {} }
   Object.assign(scene, {
-    player: actor(), objects: { sync() {} }, records: ink, ark: ink,
+    player: actor(), playerShadow: actor(), objects: { sync() {} }, records: ink, ark: ink,
     syncCaravan() {}, bakeExpeditionArt() {}, bakeArk() {}, drawDoors() {}, syncTarget() {}, updateHud() {},
   })
   const before = scene['dynamicLights'](0)
