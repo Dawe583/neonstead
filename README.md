@@ -20,6 +20,7 @@ To play the browser build, run `npm run dev` and open the local Vite URL. Browse
 | Default control | Action |
 | --- | --- |
 | **WASD** or **arrow keys** | Walk |
+| **Space** | Jump |
 | **Touch and drag on open ground** | Walk in that direction; release to stop |
 | **Tap or click the named action** | Use the nearby person, item, doorway or station |
 | **E** | Use the closest point of interest |
