@@ -158,12 +158,15 @@ function solar(r: Ink) {
 }
 
 function lamp(r: Ink, v: number) {
+  const glow = v ? 0x9ff6dc : 0xffd9a0
+  disk(r, 0x140e1e, 1, 0, 5, 2, .32)
+  disk(r, glow, 5, 0, 7, 3, .14)
   r(0x2a2433, -1, -26, 3, 27)
   r(0x5d5163, 0, -26, 1, 26)
   r(0x2a2433, -3, -1, 7, 2)
   r(0x2a2433, -1, -27, 7, 2)
   r(0x3d3548, 3, -26, 4, 3)
-  r(v ? 0x9ff6dc : 0xffd9a0, 3, -24, 4, 1)
+  r(glow, 3, -24, 4, 1)
   r(0x3d3548, -2, -14, 2, 3)
   r(v ? 0x7fe6d0 : 0xe5ad62, -2, -13, 1, 1)
 }
@@ -183,6 +186,7 @@ function flowers(r: Ink, v: number, z: Zone) {
 
 function barrel(r: Ink, v: number) {
   const body = v === 0 ? [0x7a3f3a, 0xa8584a, 0xd27a5e] : v === 1 ? [0x2f5a62, 0x3f8088, 0x6fb3b0] : [0x5a5040, 0x80704e, 0xa89470]
+  disk(r, 0x140e1e, 1, 0, 6, 2, .3)
   r(body[0], -4, -11, 9, 11)
   r(body[1], -3, -11, 6, 11)
   r(body[2], -3, -11, 2, 10)
@@ -197,11 +201,14 @@ function barrel(r: Ink, v: number) {
 
 function crate(r: Ink, v: number) {
   const wood = v ? [0x4a4060, 0x625a80, 0x8a82a8] : [0x6a4a3e, 0x8f6a50, 0xb48a64]
+  r(0x140e1e, -7, 0, 16, 2, .3)
   r(wood[0], -7, -10, 14, 10)
   r(wood[1], -6, -9, 12, 8)
   r(wood[2], -6, -9, 12, 1)
   r(wood[0], -6, -6, 12, 1)
   r(wood[0], -1, -9, 2, 8)
+  r(wood[2], -5, -8, 1, 1, .6)
+  r(wood[2], 4, -8, 1, 1, .6)
   r(v ? 0x7fe6d0 : 0xe5ad62, -5, -4, 3, 1)
   if (v !== 1) {
     r(wood[0], -4, -15, 9, 5)
@@ -212,6 +219,8 @@ function crate(r: Ink, v: number) {
 
 function sign(r: Ink, v: number) {
   const neon = [0xff8fc7, 0x7fe6d0, 0xffd38a][v]
+  disk(r, 0x140e1e, 1, 0, 6, 2, .28)
+  disk(r, neon, 0, 0, 8, 2, .12)
   r(0x2a2433, -1, -8, 2, 8)
   r(0x1d1a2a, -8, -20, 16, 12)
   r(0x433b52, -7, -19, 14, 10)
