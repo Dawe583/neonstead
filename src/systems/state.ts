@@ -753,6 +753,10 @@ const CREW_CAMPFIRE_STORIES: [CrewId, string][] = [
   ['nova', 'Nova tells how her grandmother numbered the nursery rows after vault combinations, so that anyone who knew the family trade would always know where the strongest seedlings slept.'],
   ['kael', 'Kael tells how he stripped his first relay cabinet at twelve and put it back with three screws left over, and how his mentor made him carry those screws in his pocket for a year as a lesson in attention.'],
   ['jax', 'Jax tells how a rigging crew in the old port could read a storm in the sound of taut rope, and how the best winch hands never looked at the load—they listened to it.'],
+  ['kael', 'Kael admits he spent his first quiet night after the Ark opened checking every roof seam twice—not because anything leaked, he says, but because his hands didn’t yet know how to rest in a finished house.'],
+  ['nova', 'Nova reads aloud the forty-eighth line she added to her clinic log this morning: “Atmosphere: holding. Outlook: worth planting twice.” She shuts the file before anyone can tease her about poetry.'],
+  ['lyra', 'Lyra traces a new contour line in the ash beside the fire. “Old maps ended at the cliff edge,” she says. “Ours starts where people decided to climb down and build a lamp anyway.”'],
+  ['jax', 'Jax laughs about jumping the low cable conduit on the way back from Ion Coast. “Gravity’s still rude out here,” he says, “but at least the dust catches you softly.”'],
 ]
 
 const FRONTIER_CAMPFIRE_STORIES: [SiteId, string][] = [
