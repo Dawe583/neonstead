@@ -38,6 +38,8 @@ function tree(r: Ink, v: number) {
   r(0x5c4246, -1, -13, 2, 13)
   r(0x33262e, -5, -1, 3, 2)
   r(0x33262e, 3, -1, 3, 2)
+  // 2.75D grounded root ambient occlusion
+  disk(r, 0x140e1e, 0, 0, 8, 2, .26)
   r(0x7a5a5a, 0, -9, 1, 3)
   disk(r, d, 0, -22, 13, 10)
   disk(r, d, -8, -17, 7, 6)
@@ -67,6 +69,7 @@ function scrub(r: Ink, v: number, z: Zone) {
   disk(r, c[0], 0, -4, 7, 4)
   disk(r, c[1], -1, -5, 5, 3)
   disk(r, c[2], -2, -6, 3, 2)
+  r(0x140e1e, -7, 0, 14, 1, .28)
   r(c[0], -6, -1, 12, 1)
   if (v % 2) {
     r(c[3], -4, -6, 2, 2)
@@ -85,6 +88,8 @@ const CRYSTAL = [
 ]
 function crystal(r: Ink, v: number) {
   const c = CRYSTAL[v]
+  // Soft emissive bounce halo on rock base
+  disk(r, c[2], 0, 0, 8, 2, .22)
   r(0x3a4552, -7, -2, 14, 3)
   r(0x55606b, -6, -3, 12, 1)
   shard(r, -3, -2, 9, 4, c)
@@ -95,6 +100,7 @@ function crystal(r: Ink, v: number) {
 function rock(r: Ink, v: number, z: Zone) {
   const base = z === 'coast' ? [0x3e4a58, 0x5a6876, 0x8394a0] : z === 'dunes'
     ? [0x5a3a36, 0x82574a, 0xab7a62] : z === 'canopy' ? [0x2e3c3c, 0x4a5c58, 0x6f8580] : [0x4c3a48, 0x6e5664, 0x97797e]
+  disk(r, 0x140e1e, 1, 0, 8, 2, .28)
   disk(r, base[0], 0, -3, 7, 4)
   disk(r, base[1], -1, -4, 5, 3)
   r(base[2], -4, -6, 4, 1)
@@ -107,6 +113,7 @@ function rock(r: Ink, v: number, z: Zone) {
 }
 
 function rubble(r: Ink, v: number) {
+  r(0x140e1e, -9, 1, 18, 1, .3)
   r(0x3a3548, -8, -5, 15, 6)
   r(0x5d5672, -7, -6, 12, 4)
   r(0x7f77a0, -7, -6, 10, 1)
