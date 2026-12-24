@@ -117,6 +117,11 @@ export const CAMPFIRE_STORIES = [
   'Mira tells how the cold-car lantern went out twice and still reached the flats because nobody would let the last wick stay dark.',
   'Tobin tells how a cracked wheel rim carried forty-seven people through the salt wind after every spare bolt had already been spent.',
   'Ila tells how the blanket first answered the Vault names, one green thread at a time, until the road itself seemed to remember them.',
+  'A courier from the ridge once swore the Ember Flats road hums at midnight—not with static, but with the footsteps of everyone who walked west before the lamps were strung.',
+  'Mira remembers an old trade rule from the basin: you never price the first kettle of tea after a dust storm, and you never turn away a traveler holding a cracked compass.',
+  'Tobin describes the first time he saw the Ark doors lit from the inside again. “Not like a ship waking up,” he says. “More like a town remembering where it left the porch key.”',
+  'Ila keeps a small scrap of blue thread beside the fire ring. She says it belongs to the first child born after the Ark woke—someone who will only ever know the lights as home.',
+  'Kael chalks a tiny crescent beside the hearthstone and says every colony has two maps: the one on paper for distances, and the one around the fire for reasons to stay.',
 ] as const
 
 export type SettlerId = keyof typeof CARAVAN_SETTLERS
