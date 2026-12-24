@@ -44,8 +44,8 @@ declare global {
   }
 }
 
-const bodyFont = 'system-ui, sans-serif'
-const pixelFont = '"Press Start 2P", "Courier New", monospace'
+const bodyFont = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+const pixelFont = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const ink = '#f5e9dd'
 const muted = '#c5bac9'
 const mint = '#aeeed4'
@@ -175,7 +175,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
 
   create() {
     this.texture = this.textures.createCanvas('hud-overlay', 1, 1)!
-    this.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
     this.addOverlay(this.texture)
     this.messageText = this.add.text(0, 0, '', {
       fontFamily: bodyFont,
@@ -190,7 +190,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       color: ink,
     }).setOrigin(0, 0).setVisible(false)
     const markerTexture = this.textures.createCanvas('hud-player-marker', 18, 16)!
-    markerTexture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    markerTexture.setFilter(Phaser.Textures.FilterMode.LINEAR)
     const markerCtx = markerTexture.getContext()
     const markerDiamond = (color: string, size: number) => {
       markerCtx.fillStyle = color
@@ -869,22 +869,33 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   }
 
   private pixelChevron(x: number, y: number, down: boolean, color = muted) {
-    this.markRegion({ x, y, w: 10, h: 10 })
-    this.ctx.fillStyle = color
-    if (down) for (const [width, row] of [[10, 0], [6, 1], [2, 2]] as const) {
-      this.ctx.fillRect(x + (10 - width) / 2, y + row * 3, width, 2)
-    } else for (const [width, row] of [[2, 0], [4, 1], [6, 2], [4, 3], [2, 4]] as const) {
-      this.ctx.fillRect(x, y + row * 2, width, 2)
+    this.markRegion({ x, y, w: 12, h: 12 })
+    this.ctx.save()
+    this.ctx.strokeStyle = color
+    this.ctx.lineWidth = 1.75
+    this.ctx.lineCap = 'round'
+    this.ctx.lineJoin = 'round'
+    this.ctx.beginPath()
+    if (down) {
+      this.ctx.moveTo(x + 1, y + 3)
+      this.ctx.lineTo(x + 5, y + 7)
+      this.ctx.lineTo(x + 9, y + 3)
+    } else {
+      this.ctx.moveTo(x + 3, y + 1)
+      this.ctx.lineTo(x + 7, y + 5)
+      this.ctx.lineTo(x + 3, y + 9)
     }
+    this.ctx.stroke()
+    this.ctx.restore()
   }
 
   private heading(box: Bounds, title: string, meta: string) {
     const { x, y, w } = box
     this.accentDiamond(x + 16, y + 20)
-    this.ctx.font = '700 10px system-ui, sans-serif'
+    this.ctx.font = '700 10px system-ui, -apple-system, sans-serif'
     const metaWidth = this.ctx.measureText(meta).width
-    this.fitText(title.toUpperCase(), x + 27, y + 13, w - 27 - 42 - metaWidth, 10, ink, 400, 'left', pixelFont)
-    this.text(meta, x + w - 34, y + 16, 10, mint, 700, 'right')
+    this.fitText(title.toUpperCase(), x + 27, y + 13, w - 27 - 42 - metaWidth, 11, ink, 700, 'left', bodyFont)
+    this.text(meta, x + w - 34, y + 15, 10, mint, 700, 'right')
     this.rect({ x: x + 14, y: y + 33, w: w - 28, h: 1 }, 'rgba(197, 186, 201, .16)')
   }
 
@@ -916,30 +927,33 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     const { x, y, w, h } = box
     this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
-    const cut = Math.min(6, h / 3, w / 5)
-    this.fillChamfer({ x: x + 2, y: y + 3, w, h }, cut, 'rgba(3, 2, 7, .48)')
-    this.fillChamfer(box, cut, disabled ? '#17141f' : '#0c0a14')
+    const cut = Math.min(7, h / 3, w / 5)
+    this.fillChamfer({ x: x + 1, y: y + 2, w, h }, cut, 'rgba(3, 2, 7, .38)')
+    this.fillChamfer(box, cut, disabled ? '#1c1824' : '#0f0c18')
     const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
-    this.fillChamfer(inner, Math.max(1, cut - 1), disabled ? '#282431' : primary ? '#386e61' : '#443b50')
     this.ctx.save()
     this.chamferPath(inner, Math.max(1, cut - 1))
     this.ctx.clip()
-    this.ctx.fillStyle = disabled ? '#302b3a' : primary ? '#4b8a78' : '#51465e'
-    this.ctx.fillRect(x + 1, y + 1, w - 2, Math.floor(h * .42))
-    this.ctx.fillStyle = disabled ? '#292532' : primary ? '#35685c' : '#3c3448'
-    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .42), w - 2, Math.floor(h * .34))
-    this.ctx.fillStyle = disabled ? '#222029' : primary ? '#254b43' : '#2c2736'
-    this.ctx.fillRect(x + 1, y + 1 + Math.floor(h * .76), w - 2, h)
-    this.ctx.fillStyle = this.pattern(disabled ? 'rgba(255,255,255,.018)' : 'rgba(255,240,218,.055)')
-    this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
-    this.ctx.fillStyle = this.pattern('rgba(0,0,0,.14)', true)
+    if (typeof this.ctx.createLinearGradient === 'function') {
+      const grad = this.ctx.createLinearGradient(x, y, x, y + h)
+      if (disabled) {
+        grad.addColorStop(0, '#2e2938')
+        grad.addColorStop(1, '#221e2b')
+      } else if (primary) {
+        grad.addColorStop(0, '#509482')
+        grad.addColorStop(1, '#285249')
+      } else {
+        grad.addColorStop(0, '#4f445c')
+        grad.addColorStop(1, '#2f293a')
+      }
+      this.ctx.fillStyle = grad
+    } else {
+      this.ctx.fillStyle = disabled ? '#282431' : primary ? '#3a7263' : '#3e354a'
+    }
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
     this.ctx.restore()
-    this.strokeChamfer(box, cut, '#05040a', 2)
-    this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), focused ? gold : primary ? '#8cd3b7' : 'rgba(142, 119, 150, .72)', focused ? 2 : 1)
-    if (primary) for (let i = 0; i < 3; i++) this.rect({ x: x + 5, y: y + 5 + i * 7, w: 2, h: 4 }, mint)
-    const displayFont = label.length <= 28 ? pixelFont : bodyFont
-    this.fitText(label, x + w / 2, y + (h - 10) / 2, w - 18, displayFont === pixelFont ? 9 : 12, disabled ? '#a59aac' : ink, displayFont === pixelFont ? 400 : 650, 'center', displayFont)
+    this.strokeChamfer(box, cut, focused ? gold : primary ? 'rgba(140, 211, 183, .9)' : 'rgba(164, 142, 174, .48)', focused ? 2 : 1)
+    this.fitText(label, x + w / 2, y + (h - 13) / 2, w - 20, 12, disabled ? '#a59aac' : ink, 650, 'center', bodyFont)
     if (disabled) {
       this.ctx.save()
       this.chamferPath(box, cut)

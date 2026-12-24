@@ -4,6 +4,7 @@ html, body, #app {
   margin: 0;
   overflow: hidden;
   background: #171923;
+  -webkit-font-smoothing: antialiased;
 }
 
 canvas {
@@ -29,7 +30,7 @@ canvas {
   height: 100%;
   object-fit: cover;
   object-position: 72% 45%;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 #arrival span {
