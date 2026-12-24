@@ -1,3 +1,4 @@
+import { activeSideQuest, unlockedChronicles } from '../data/chronicles'
 import { SHORE_STATION, WALL_COPY_STATION, shoreProgress, wallCopyProgress } from './shoreSurvey'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
 import { CREW, DECORATIONS, crewOrder, decorationOrder, structureOrder } from '../data/colony'
@@ -705,4 +706,23 @@ export function journalFilterCounts(entries: readonly JournalEntry[]) {
   const counts = { all: entries.length, journal: 0, chapter: 0, sector: 0, site: 0, colony: 0, clue: 0 } as Record<JournalFilter, number>
   for (const entry of entries) counts[entry.kind]++
   return counts
+}
+
+/** Returns unlocked Frontier Chronicle entries formatted for the journal panel. */
+export function chronicleJournalEntries(s: State): JournalEntry[] {
+  return unlockedChronicles(s).map(entry => ({
+    id: `chronicle-${entry.id}`,
+    kind: 'clue',
+    title: entry.title,
+    meta: `Chronicle · ${ZONES[entry.zone].name}`,
+    body: entry.summary,
+  }))
+}
+
+/** Returns a concise status line for the next unfinished side-quest arc. */
+export function activeSideQuestLine(s: State): string | null {
+  const quest = activeSideQuest(s)
+  if (!quest) return 'All side quests completed — the frontier remembers Neonstead.'
+  const { current, total } = quest.progress(s)
+  return `${quest.title} (${current}/${total}) · ${quest.giver}: ${quest.objective}`
 }
