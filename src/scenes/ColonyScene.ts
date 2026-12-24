@@ -1284,7 +1284,9 @@ export class ColonyScene extends Phaser.Scene {
 
   private animateActors(time: number) {
     const still = this.motionReduced()
-    const frame = this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
+    const frame = !this.jumpState.grounded
+      ? (this.jumpState.vz >= 0 ? 1 : 3)
+      : this.moving ? Math.floor(time / 110) % WALK_FRAMES : !still && Math.floor(time / 650) % 2 ? IDLE_FRAME : 0
     const player = this.room?.player ?? this.player
     this.setActorTexture(player, `warden-${this.direction}-${frame}`)
     if (this.room) return
