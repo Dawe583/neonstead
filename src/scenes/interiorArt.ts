@@ -14,9 +14,12 @@ const moss = 0x476650
 const wood = 0x925f50
 
 function face(r: Ink, x: number, y: number, w: number, h: number, color: number, top = 5) {
+  // Grounded 2.75D contact drop shadow beneath furniture/stations
+  r(dark, x + 1, y + h, w, 2, .34)
   r(dark, x, y, w, h)
   r(color, x + 1, y + 1, w - 2, h - 3)
   r(shade(color, .27), x + 1, y + 1, w - 2, top)
+  r(shade(color, .38), x + 2, y + 1, Math.max(1, w - 4), 1)
   r(shade(color, -.2), x + 1, y + top + 1, w - 2, 1)
   r(shade(color, -.15), x + 1, y + h - 4, w - 2, 2)
   r(shade(color, .12), x + 1, y + top + 2, 1, h - top - 5)
@@ -103,8 +106,24 @@ function room(r: Ink, id: InteriorId) {
   for (const x of [20, 103, 187]) {
     const glass = id === 'greenhouse' ? 0x75ab91 : id === 'condenser' || id === 'relay' || id === 'observatory' ? 0x78aeb6 : id === 'refinery' ? 0x977282 : 0xbd8b81
     windowArt(r, x, 13, 48, glass, id !== 'refinery')
+    // 2.75D projected daylight pool slanted across the interior floor
+    for (let row = 0; row < 24; row += 2) {
+      const shift = Math.round(row * 0.25)
+      const alpha = Math.max(0.03, 0.14 - row * 0.0045)
+      r(glass, x + 2 + shift, 45 + row, 44, 2, alpha)
+    }
   }
-  for (const x of [82, 172]) lamp(r, x, 25, accent)
+  // 2.75D wall-to-floor ambient occlusion bands (north & side walls)
+  r(dark, 12, 45, w - 24, 3, .36)
+  r(dark, 12, 48, w - 24, 3, .18)
+  r(dark, 14, 45, 3, h - 53, .22)
+  r(dark, w - 17, 45, 3, h - 53, .22)
+  for (const x of [82, 172]) {
+    lamp(r, x, 25, accent)
+    // Subtle warm sconce pool on wall & upper floor
+    r(accent, x - 9, 34, 19, 10, .09)
+    r(accent, x - 12, 45, 25, 6, .06)
+  }
   if (id === 'habitat') {
     rug(r, 69, 97, 88, 45, 0x93545f, 0xd89a80)
     rug(r, 168, 102, 51, 36, 0x675e74, 0xc0a594)
