@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { newState } from '../systems/state'
 import { weatherAt } from '../systems/weather'
-import { expeditionSignalKey, expeditionSignalLights } from './expeditionLights'
+import { sunRimDirection, sunShadowOffset } from './depth'
+import { MAX_HALO_RX, MAX_HALO_RY, MAX_BOUNCE_ALPHA } from './d275/rim'
+import {
+  expeditionLightBounce, expeditionSignalKey, expeditionSignalLights,
+  EXPEDITION_LIGHT_SUN_MINUTES, MAX_EXPEDITION_INTENSITY, MAX_EXPEDITION_RADIUS,
+  withExpeditionLightDepth,
+} from './expeditionLights'
 
 describe('expedition signal lights', () => {
   it('marks only maintained or strong expedition signals as readable daylight glows', () => {
@@ -313,4 +319,53 @@ describe('expedition signal lights', () => {
     expect(expeditionSignalLights(s).tidewell.intensity).toBeLessThan(.35)
   })
 
+})
+
+describe('2.75D expedition light depth', () => {
+  it('stamps sun-coherent, bounded bounce and shadow cues on every signal light', () => {
+    const s = newState()
+    s.day = 10
+    s.time = 8 * 60
+    s.frontierTriadDay = 9
+    s.frontierSynergy.signalhive = 10
+    s.frontierSynergy.sporeloom = 10
+    s.frontierSynergy.tidewell = 10
+    const sun = sunShadowOffset(EXPEDITION_LIGHT_SUN_MINUTES)
+    const rim = sunRimDirection(EXPEDITION_LIGHT_SUN_MINUTES)
+    const lights = expeditionSignalLights(s)
+    expect(Object.keys(lights).length).toBeGreaterThan(40)
+    for (const light of Object.values(lights)) {
+      expect(light.intensity).toBeLessThanOrEqual(MAX_EXPEDITION_INTENSITY)
+      expect(light.radius).toBeLessThanOrEqual(MAX_EXPEDITION_RADIUS)
+      expect(light.groundDx).toBeCloseTo(sun.dx, 2)
+      expect(light.groundDy).toBeCloseTo(sun.dy, 2)
+      expect(light.rimStrength).toBeCloseTo(rim.strength, 3)
+      expect(light.bounceAlpha).toBeGreaterThanOrEqual(0)
+      expect(light.bounceAlpha).toBeLessThanOrEqual(MAX_BOUNCE_ALPHA)
+      expect(light.bounceRx).toBeLessThanOrEqual(MAX_HALO_RX)
+      expect(light.bounceRy).toBeLessThanOrEqual(MAX_HALO_RY)
+      const bounce = expeditionLightBounce(light)
+      expect(bounce.alpha).toBeLessThanOrEqual(MAX_BOUNCE_ALPHA)
+      expect(bounce.shadowDx).toBe(light.groundDx)
+      expect(bounce.shadowDy).toBe(light.groundDy)
+      expect(bounce.rimStrength).toBe(light.rimStrength)
+      expect(Number.isFinite(bounce.x)).toBe(true)
+      expect(Number.isFinite(bounce.y)).toBe(true)
+    }
+    expect(expeditionSignalLights(s)).toEqual(lights)
+  })
+
+  it('clamps non-finite and oversized light values without unbounded glow', () => {
+    const clamped = withExpeditionLightDepth({ x: 0, y: 0, radius: 9999, color: 0x91c8ef, intensity: 999 })
+    expect(clamped.intensity).toBe(MAX_EXPEDITION_INTENSITY)
+    expect(clamped.radius).toBe(MAX_EXPEDITION_RADIUS)
+    expect(clamped.bounceAlpha).toBeLessThanOrEqual(MAX_BOUNCE_ALPHA)
+    expect(clamped.bounceRx).toBeLessThanOrEqual(MAX_HALO_RX)
+    expect(clamped.bounceRy).toBeLessThanOrEqual(MAX_HALO_RY)
+
+    const invalid = withExpeditionLightDepth({ x: 0, y: 0, radius: Number.NaN, color: 0x91c8ef, intensity: Number.NaN })
+    expect(invalid.intensity).toBe(0)
+    expect(invalid.radius).toBe(0)
+    expect(invalid.bounceAlpha).toBe(0)
+  })
 })

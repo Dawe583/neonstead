@@ -1,5 +1,5 @@
 import type { CrewId } from '../data/colony'
-import { CHARACTER_PALETTES, PixelCanvas, hexToRgba, mixRgba } from './pixelArt'
+import { BAKED_SHADOW_OFFSET, CHARACTER_PALETTES, PixelCanvas, hexToRgba, mixRgba } from './pixelArt'
 import type { CharacterPalette } from './pixelArt'
 
 export const PORTRAIT_SIZE = 48
@@ -17,6 +17,19 @@ function drawBackground(buf: PixelCanvas, pal: CharacterPalette) {
       const dy = (y - 22) / 24
       const v = Math.min(1, (dx * dx + dy * dy) * 0.42)
       buf.px(x, y, mixRgba(row, top, v))
+    }
+  }
+  // Bounded emissive bounce halo behind the bust, offset opposite the sun vector
+  // so the lit side of the face reads as volumetric rather than flat.
+  const halo = hexToRgba(pal.accent.light)
+  const hx = 24 + BAKED_SHADOW_OFFSET.dx * 3
+  const hy = 30 + BAKED_SHADOW_OFFSET.dy * 3
+  for (let y = 3; y < PORTRAIT_SIZE - 4; y++) {
+    for (let x = 3; x < PORTRAIT_SIZE - 3; x++) {
+      const d = Math.hypot((x - hx) / 22, (y - hy) / 24)
+      const weight = Math.max(0, 1 - d)
+      if (weight <= 0) continue
+      buf.px(x, y, halo, Math.round(weight * weight * 36))
     }
   }
   // Subtle frontier dust/glow motes in background
@@ -52,9 +65,10 @@ function drawBust(buf: PixelCanvas, id: CrewId, pal: CharacterPalette) {
 
   // Neck & collarbone
   buf.shadedRect(19, 31, 10, 9, pal.skin)
-  // Cast shadow from chin onto neck
-  buf.rect(19, 31, 10, 3, pal.skin.dark)
-  buf.rect(20, 34, 8, 1, pal.skin.shadow)
+  // Cast shadow from chin onto neck, shifted along the canonical sun vector
+  const chinDx = Math.round(BAKED_SHADOW_OFFSET.dx)
+  buf.rect(19 + chinDx, 31, 10, 3, pal.skin.dark)
+  buf.rect(20 + chinDx, 34, 8, 1, pal.skin.shadow)
 
   if (id === 'kael') {
     // Open rust work jacket over charcoal thermal shirt
@@ -316,6 +330,7 @@ export function renderPortraitBuffer(id: CrewId): PixelCanvas {
   const fg = new PixelCanvas(PORTRAIT_SIZE, PORTRAIT_SIZE)
   drawBust(fg, id, pal)
   drawHeadAndFace(fg, id, pal)
+  fg.applyDirectionalRim({ rimStrength: 0.14, aoStrength: 0.18, skipBelowY: PORTRAIT_SIZE - 1, maxPixels: 256 })
   fg.applySelectiveOutline(0.72, PORTRAIT_SIZE - 1)
 
   // Composite character onto atmospheric background
@@ -326,6 +341,9 @@ export function renderPortraitBuffer(id: CrewId): PixelCanvas {
     }
   }
 
+  // Grounded contact AO under the bust, offset along the canonical sun vector.
+  // Painted after compositing so it grounds both the bust and the backdrop.
+  bg.contactShadow(24, 46, 16, 2.4, '#140e1e', 0.28, BAKED_SHADOW_OFFSET)
   drawFrame(bg, pal)
   return bg
 }

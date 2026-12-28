@@ -3,10 +3,69 @@ import { cacheLockOpen, frontierNetworkActive, frontierNetworkResonance, frontie
 import type { State } from '../systems/state'
 import { weatherAt } from '../systems/weather'
 import type { Light } from './art'
+import { sunRimDirection, sunShadowOffset } from './depth'
+import { MAX_BOUNCE_ALPHA, MAX_HALO_RX, MAX_HALO_RY } from './d275/rim'
 
-function siteLight(id: keyof typeof SITES, dx: number, dy: number, radius: number, color: number, intensity: number, pulse?: number): Light {
+/** Canonical bake-time sun for expedition bounce pools (matches expeditionArt). */
+export const EXPEDITION_LIGHT_SUN_MINUTES = 900
+export const MAX_EXPEDITION_INTENSITY = .96
+export const MAX_EXPEDITION_RADIUS = 64
+
+export type ExpeditionLight = Light & {
+  /** Sun-directional ground contact shadow offset (px). */
+  groundDx: number
+  groundDy: number
+  /** Shared sun-facing rim strength (0..1). */
+  rimStrength: number
+  /** Bounded emissive bounce alpha (0..MAX_BOUNCE_ALPHA). */
+  bounceAlpha: number
+  /** Bounded elliptical bounce radii. */
+  bounceRx: number
+  bounceRy: number
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+const round = (v: number, places: number) => {
+  const k = 10 ** places
+  return Math.round(v * k) / k
+}
+const SUN = sunShadowOffset(EXPEDITION_LIGHT_SUN_MINUTES)
+const RIM = sunRimDirection(EXPEDITION_LIGHT_SUN_MINUTES)
+
+/** Clamps intensity/radius and stamps sun-coherent, bounded bounce/shadow cues. */
+export function withExpeditionLightDepth<T extends Light>(light: T): T & ExpeditionLight {
+  const intensity = clamp(Number.isFinite(light.intensity) ? light.intensity : 0, 0, MAX_EXPEDITION_INTENSITY)
+  const radius = clamp(Number.isFinite(light.radius) ? light.radius : 0, 0, MAX_EXPEDITION_RADIUS)
+  light.intensity = intensity
+  light.radius = radius
+  return Object.assign(light, {
+    groundDx: round(SUN.dx, 2),
+    groundDy: round(SUN.dy, 2),
+    rimStrength: RIM.strength,
+    bounceAlpha: round(clamp(intensity * MAX_BOUNCE_ALPHA, 0, MAX_BOUNCE_ALPHA), 3),
+    bounceRx: round(clamp(radius * .42, 1, MAX_HALO_RX), 2),
+    bounceRy: round(clamp(radius * .12, 1, MAX_HALO_RY), 2),
+  })
+}
+
+/** Bounded ground bounce + contact-shadow pose for an expedition signal light. */
+export function expeditionLightBounce(light: ExpeditionLight) {
+  return {
+    x: round(light.x + light.groundDx * .25, 2),
+    y: round(light.y + light.groundDy * .25, 2),
+    rx: Math.min(MAX_HALO_RX, light.bounceRx),
+    ry: Math.min(MAX_HALO_RY, light.bounceRy),
+    color: light.color & 0xffffff,
+    alpha: clamp(light.bounceAlpha, 0, MAX_BOUNCE_ALPHA),
+    shadowDx: light.groundDx,
+    shadowDy: light.groundDy,
+    rimStrength: light.rimStrength,
+  }
+}
+
+function siteLight(id: keyof typeof SITES, dx: number, dy: number, radius: number, color: number, intensity: number, pulse?: number): ExpeditionLight {
   const point = world(SITES[id])
-  return { x: point.x + dx, y: point.y + dy, radius, color, intensity, pulse, daytime: intensity >= .45 }
+  return withExpeditionLightDepth({ x: point.x + dx, y: point.y + dy, radius, color, intensity, pulse, daytime: intensity >= .45 })
 }
 
 export function expeditionSignalKey(s: State) {
@@ -189,8 +248,9 @@ export function expeditionSignalLights(s: State) {
       const light = lights[id]
       if (light.intensity < .45) continue
       light.radius += 3
-      light.intensity = Math.min(.96, light.intensity + .04)
+      light.intensity = Math.min(MAX_EXPEDITION_INTENSITY, light.intensity + .04)
       light.pulse = 7
+      withExpeditionLightDepth(light)
     }
   }
   return lights

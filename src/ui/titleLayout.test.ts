@@ -69,10 +69,14 @@ describe('title keyboard cues and compact action labels', () => {
   // drawing calls so canvas maxWidth cannot silently squeeze a label to fit.
   function recorder() {
     const rows: { text: string; size: number; width: number; max: number }[] = []
+    const fills: { x: number; y: number; w: number; h: number; color: string }[] = []
     let scale = 1
     const ctx = {
-      font: '',
-      save() {}, restore() {}, translate() {}, fillRect() {},
+      font: '', fillStyle: '',
+      save() {}, restore() {}, translate() {},
+      fillRect(x: number, y: number, w: number, h: number) {
+        fills.push({ x, y, w, h, color: String(this.fillStyle) })
+      },
       scale(value: number) { scale = value },
       measureText(text: string) {
         const em = Number(this.font.match(/([\d.]+)px/)![1])
@@ -83,7 +87,7 @@ describe('title keyboard cues and compact action labels', () => {
         rows.push({ text, size, width: this.measureText(text).width * scale, max: max * scale })
       },
     }
-    return { ctx: ctx as unknown as CanvasRenderingContext2D, rows }
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, rows, fills }
   }
 
   it('shows Tab navigation only when the title has a choice', () => {
@@ -135,6 +139,35 @@ describe('title keyboard cues and compact action labels', () => {
           })
         }
       }
+    }
+  })
+
+  it('bakes deterministic bounded depth on title actions without moving labels or keycaps', () => {
+    const layout = titleLayout(1280, 720, 3, 1)
+    for (const [index, box] of layout.actions.entries()) {
+      const first = recorder(), second = recorder()
+      const args = ['New expedition', index === 0, index === 1, false, 'pixel', 'ESCAPE'] as const
+      paintTitleAction(first.ctx, box, ...args)
+      paintTitleAction(second.ctx, box, ...args)
+      expect(first.fills).toEqual(second.fills)
+      expect(first.rows).toEqual(second.rows)
+      const localW = box.w / (box.h / 60)
+      let depthBands = 0
+      for (const fill of first.fills) {
+        expect(fill.w).toBeGreaterThan(0)
+        expect(fill.h).toBeGreaterThan(0)
+        if (fill.color.startsWith('rgba(')) {
+          const alpha = Number(fill.color.match(/,\s*([\d.]+)\)$/)![1])
+          expect(alpha).toBeGreaterThan(0)
+          expect(alpha).toBeLessThanOrEqual(.85)
+          if (fill.color.startsWith('rgba(20,15,30') || fill.color.startsWith('rgba(255,244,224')) depthBands++
+        }
+        expect(fill.x).toBeGreaterThanOrEqual(-4)
+        expect(fill.x + fill.w).toBeLessThanOrEqual(localW + 4)
+        expect(fill.y).toBeGreaterThanOrEqual(-4)
+        expect(fill.y + fill.h).toBeLessThanOrEqual(64)
+      }
+      expect(depthBands).toBeGreaterThanOrEqual(5)
     }
   })
 })

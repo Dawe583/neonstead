@@ -72,9 +72,11 @@ function addOutline(ctx: CanvasRenderingContext2D, w: number, h: number, color: 
 
 
 export function directionalShadow(r: Ink, x: number, y: number, rx: number, ry: number) {
-  disk(r, 0x140e1e, x, y, rx, ry, .18)
-  disk(r, 0x140e1e, x + 2, y + 1, Math.max(1, rx - 3), Math.max(1, ry - 1), .22)
-  disk(r, 0x140e1e, x + 5, y + 2, Math.max(1, rx - 6), Math.max(1, ry - 2), .12)
+  // Snap to whole pixels so sprites with odd widths keep a crisp, unblurred shadow.
+  const cx = Math.round(x), cy = Math.round(y)
+  disk(r, 0x140e1e, cx, cy, rx, ry, .18)
+  disk(r, 0x140e1e, cx + 2, cy + 1, Math.max(1, rx - 3), Math.max(1, ry - 1), .22)
+  disk(r, 0x140e1e, cx + 5, cy + 2, Math.max(1, rx - 6), Math.max(1, ry - 2), .12)
 }
 
 export type SpriteOptions = { outline?: boolean; shadow?: [number, number, number, number] }
@@ -95,4 +97,127 @@ export function paint(scene: Phaser.Scene, key: string, w: number, h: number, ax
   }
   texture.refresh()
   return key
+}
+
+/** Bounded alpha for rgba(); non-finite values collapse to 0. */
+export function clampAlpha(a: number) {
+  return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 0
+}
+
+function intRect(x: number, y: number, w: number, h: number): [number, number, number, number] {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return [0, 0, 0, 0]
+  const x0 = Math.round(x)
+  const y0 = Math.round(y)
+  return [x0, y0, Math.round(x + w) - x0, Math.round(y + h) - y0]
+}
+
+/** Integer, clamped-alpha rect; skips subpixel, non-positive, and fully transparent rects. */
+export function pixelRect(r: Ink, color: number, x: number, y: number, w: number, h: number, alpha = 1) {
+  const [x0, y0, w0, h0] = intRect(x, y, w, h)
+  const a = clampAlpha(alpha)
+  if (w0 <= 0 || h0 <= 0 || a <= 0) return
+  r(color, x0, y0, w0, h0, a)
+}
+
+/** Scanline ellipse with optional discrete radial alpha bands (bands = 1 is solid). */
+export function ellipseInk(r: Ink, color: number, cx: number, cy: number, rx: number, ry: number,
+  alpha = 1, bands = 1) {
+  const ax = Math.floor(rx + .5)
+  const ay = Math.floor(ry + .5)
+  const a = clampAlpha(alpha)
+  const n = Math.max(1, Math.floor(Number.isFinite(bands) ? bands : 1))
+  if (ax <= 0 || ay <= 0 || a <= 0 || !Number.isFinite(rx) || !Number.isFinite(ry)
+    || !Number.isFinite(cx) || !Number.isFinite(cy)) return
+  const x0 = Math.round(cx)
+  const y0 = Math.round(cy)
+  for (let dy = -ay; dy <= ay; dy++) {
+    const ny = dy / (ay + .5)
+    const y2 = ny * ny
+    if (y2 >= 1) continue
+    const half = Math.floor((ax + .5) * Math.sqrt(1 - y2))
+    let runStart = -half
+    let runAlpha = -1
+    const flush = (end: number) => {
+      if (runStart <= end && runAlpha > 0) pixelRect(r, color, x0 + runStart, y0 + dy, end - runStart + 1, 1, runAlpha)
+    }
+    for (let dx = -half; dx <= half; dx++) {
+      const q = Math.sqrt((dx / (ax + .5)) ** 2 + y2)
+      const band = Math.min(n - 1, Math.floor((1 - q) * n))
+      const bandAlpha = a * (band + 1) / n
+      if (bandAlpha !== runAlpha) {
+        flush(dx - 1)
+        runStart = dx
+        runAlpha = bandAlpha
+      }
+    }
+    flush(half)
+  }
+}
+
+/** Ordered 4x4 Bayer dither inside an ellipse; seed shifts the pattern phase deterministically. */
+export function ditheredEllipse(r: Ink, color: number, cx: number, cy: number, rx: number, ry: number,
+  density = .5, seed = 0) {
+  const ax = Math.floor(rx + .5)
+  const ay = Math.floor(ry + .5)
+  const d = clampAlpha(density)
+  if (ax <= 0 || ay <= 0 || d <= 0 || !Number.isFinite(rx) || !Number.isFinite(ry)
+    || !Number.isFinite(cx) || !Number.isFinite(cy)) return
+  const x0 = Math.round(cx)
+  const y0 = Math.round(cy)
+  const ox = Math.imul(seed | 0, 3)
+  const oy = Math.imul(seed | 0, 5)
+  for (let dy = -ay; dy <= ay; dy++) {
+    const ny = dy / (ay + .5)
+    const y2 = ny * ny
+    if (y2 >= 1) continue
+    const half = Math.floor((ax + .5) * Math.sqrt(1 - y2))
+    for (let dx = -half; dx <= half; dx++) {
+      if (bayer(dx + ox, dy + oy) >= d) continue
+      pixelRect(r, color, x0 + dx, y0 + dy, 1, 1, 1)
+    }
+  }
+}
+
+/** Non-overlapping 1px rectangular border. */
+export function rectOutline(r: Ink, color: number, x: number, y: number, w: number, h: number, alpha = 1) {
+  const [x0, y0, w0, h0] = intRect(x, y, w, h)
+  if (w0 <= 0 || h0 <= 0) return
+  if (w0 === 1 || h0 === 1) {
+    pixelRect(r, color, x0, y0, w0, h0, alpha)
+    return
+  }
+  pixelRect(r, color, x0, y0, w0, 1, alpha)
+  pixelRect(r, color, x0, y0 + h0 - 1, w0, 1, alpha)
+  pixelRect(r, color, x0, y0 + 1, 1, h0 - 2, alpha)
+  pixelRect(r, color, x0 + w0 - 1, y0 + 1, 1, h0 - 2, alpha)
+}
+
+/** Crisp 1px pixel bevel: light top/left, dark bottom/right, base interior; no overlapping draws. */
+export function bevelBox(r: Ink, x: number, y: number, w: number, h: number,
+  base: number, light: number, dark: number, alpha = 1) {
+  const [x0, y0, w0, h0] = intRect(x, y, w, h)
+  if (w0 <= 0 || h0 <= 0) return
+  if (w0 === 1 || h0 === 1) {
+    pixelRect(r, base, x0, y0, w0, h0, alpha)
+    return
+  }
+  pixelRect(r, base, x0 + 1, y0 + 1, w0 - 2, h0 - 2, alpha)
+  pixelRect(r, light, x0, y0, w0, 1, alpha)
+  pixelRect(r, light, x0, y0 + 1, 1, h0 - 2, alpha)
+  pixelRect(r, dark, x0, y0 + h0 - 1, w0, 1, alpha)
+  pixelRect(r, dark, x0 + w0 - 1, y0 + 1, 1, h0 - 2, alpha)
+}
+
+/** Grounded rectangular shadow: banded rows taper inward and fade away from the caster. */
+export function capShadowRect(r: Ink, x: number, y: number, w: number, h: number, alpha = .18, color = 0x140e1e) {
+  const [x0, y0, w0, h0] = intRect(x, y, w, h)
+  const a = clampAlpha(alpha)
+  if (w0 <= 0 || h0 <= 0 || a <= 0) return
+  for (let i = 0; i < h0; i++) {
+    const t = (i + 1) / h0
+    const inset = Math.floor(t * Math.min(w0 / 2, h0))
+    const rw = w0 - inset * 2
+    if (rw <= 0) continue
+    pixelRect(r, color, x0 + inset, y0 + i, rw, 1, a * (1 - t * .75))
+  }
 }

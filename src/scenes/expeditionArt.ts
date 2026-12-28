@@ -4,6 +4,13 @@ import type { SiteId } from '../data/expedition'
 import { ARK, ARK_PROJECTS, ARK_STATIONS, arkProjectOrder } from '../data/story'
 import { arkReflectionUnlocked, world } from '../systems/state'
 import type { State } from '../systems/state'
+import { mix, OUTLINE, shade } from './pixels'
+import { AO_COLOR, contactAO } from './d275/ao'
+import { bevelRect, parapet, plinth } from './d275/bevel'
+import { landmarkGlowPool, landmarkRelief } from './d275/landmarkBases'
+import { bounceHalo, rimEdge, rimPixels } from './d275/rim'
+import { castShadow, facadeCastShadow, SHADOW_COLOR } from './d275/shadow'
+import { sunShadowOffset } from './depth'
 
 type Ink = (c: number, x: number, y: number, w: number, h: number, alpha?: number) => void
 const ink = (g: Phaser.GameObjects.Graphics, { x, y }: { x: number; y: number }): Ink =>
@@ -16,20 +23,345 @@ const accents: Record<SiteId, number> = {
   solarspur: 0xf2cf7a, rootvault: 0x8ed0a2, sporeloom: 0xa9dfa5, reefpost: 0x7fd6dc, tidewell: 0x91c8ef, heliograph: 0xe9a66f, bloomvault: 0xa9dfa5, terminus: 0xb9a6ff, viaduct: 0xc9a06a, eastreach: 0xffd88a, tidepools: 0x8ad8c8, mirrorcrag: 0xf2e4b8, tithehouse: 0xd8c29a, switchtower: 0xb8d8a8, keepermark: 0xf2d8b8, milepost: 0xd8a88a, wainwright: 0xa8c8d8, tollgate: 0x7ab893, shrine: 0xf2b88a, bargereserve: 0x6ab8a8, dredgerfloat: 0xd8b87a, sumplight: 0x7ad8e8, tidesap: 0xe8a858, overlook: 0xd8b8f2, lanternshoal: 0xf2d87a, sunkengalley: 0x8aa8b8, duewaterbell: 0xd8b8e8, canopylattice: 0xa8e8c8, riggersroost: 0xd8a878, stormglassspine: 0x9ae8b8, gloamlamp: 0xf2c87a, beachedbuoy: 0xe86a5a, drainagepans: 0xe8d8a8, sunkendome: 0x8ae8c8, auroralmirror: 0xa8e8f2, caravanrest: 0xe8b87a, countinghouse: 0xd8c89a, pumphouse: 0x9ac8d8, verdantwall: 0x7ae8a8, seedstock: 0xd8a86a, strandwarden: 0xe8d8a8, lightstair: 0xffe8a8, prismshelf: 0xa8e8f2, tunersrest: 0xffc888, dawnlighter: 0xffd898, lamptender: 0xd8a86a, glasswright: 0xff9a58, wardsmith: 0xff8a4a, smithslean: 0xc89868, stormcount: 0xe8a86a, countersrest: 0xc8a878, emberward: 0xff8a4a, wardkeepershollow: 0xa89878, pilgrimcache: 0xd8c8a8, pilgrimrest: 0xb8a888, glassmirage: 0x8ac8c8, waystationnine: 0xc8a868, brinebarge: 0xd8e8e8, mirrormere: 0xaee8e8, burnedwaystation: 0x8a5a3a, longboat: 0x8a6a4a, fleetanchorage: 0xf4c87a, fogwhistle: 0xb88a4a, saltwrightbarge: 0xe8f4f4, commodorebarge: 0xd8e8e8, mirrorbell: 0x6a9a7a, mourninglight: 0x9ad8e8, wrecklight: 0xe88a6a, stormwatch: 0xe8c898, bondhouse: 0x9ab8d8, scalehouse: 0xd8c898, duneanchor: 0xe8a86a, raincatch: 0x6ac8e8, wardenswharf: 0x8ab8c8, eelgrasslamp: 0x6ae8c8, tidemill: 0xa8926a, gristkeeper: 0xc8b088,
 }
 
+// ---------------------------------------------------------------------------
+// 2.75D expedition depth kit.
+// Single canonical sun vector: north-west lit, south-east shaded
+// (sunShadowOffset(900) -> dx/dy > 0). Every site, cache, record and the Ark
+// gets ambient occlusion + contact shadow before its main silhouette, a
+// beveled plinth/parapet with seams and rivets, sun-facing rim light / rim
+// highlight pixels, and bounded bounce halo / emissive bounce pools for lit
+// lamps (quiet when a state-gated structure is unpowered or inactive).
+// All emitted geometry is clipped to its cached atlas cell/integer pixels.
+// ---------------------------------------------------------------------------
+const SUN_MINUTES = 900
+const SUN = sunShadowOffset(SUN_MINUTES)
+const CELL = { left: -100, top: -70, right: 100, bottom: 100 } as const
+const CACHE_CELL = { left: -34, top: -34, right: 34, bottom: 20 } as const
+const LOG_CELL = { left: -28, top: -32, right: 28, bottom: 24 } as const
+const CACHE_RECORD_CELL = { left: -26, top: -28, right: 26, bottom: 22 } as const
+const ARK_BOX = { left: -112, top: -104, right: 112, bottom: 46 } as const
+type Call = { color: number; x: number; y: number; w: number; h: number; alpha: number }
+type DepthBox = { left: number; top: number; right: number; bottom: number }
+type LitHint = { color: number; strength: number; x?: number; y?: number; rx?: number; ry?: number; pool?: 'glow' | 'halo' }
+type DepthOpts = {
+  box?: DepthBox
+  accent: number
+  cx?: number
+  groundY?: number
+  width?: number
+  facade?: boolean
+  glow?: boolean
+  lit?: LitHint
+  detail?: boolean
+  rim?: number
+}
+
+const finiteNum = (v: number) => typeof v === 'number' && Number.isFinite(v)
+const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)))
+
+/** Clips an Ink to a pixel-aligned box with integer coordinates and alpha in [0, 1]. */
+function boundedInk(r: Ink, box: DepthBox): Ink {
+  return (color, x, y, w, h, alpha = 1) => {
+    if (!finiteNum(x) || !finiteNum(y) || !finiteNum(w) || !finiteNum(h) || w <= 0 || h <= 0) return
+    const x0 = Math.max(Math.round(x), box.left)
+    const y0 = Math.max(Math.round(y), box.top)
+    const x1 = Math.min(Math.round(x + w), box.right)
+    const y1 = Math.min(Math.round(y + h), box.bottom)
+    if (x1 <= x0 || y1 <= y0) return
+    const a = finiteNum(alpha) ? Math.max(0, Math.min(1, alpha)) : 1
+    if (a <= 0) return
+    const c = finiteNum(color) ? Math.trunc(color) & 0xffffff : 0xffffff
+    r(c, x0, y0, x1 - x0, y1 - y0, a)
+  }
+}
+
+/** Runs a painter into a recording Ink so shadows/bevels can precede its silhouette. */
+function captureCalls(draw: (r: Ink) => void): Call[] {
+  const calls: Call[] = []
+  draw((color, x, y, w, h, alpha = 1) => {
+    if (!finiteNum(color) || !finiteNum(x) || !finiteNum(y) || !finiteNum(w) || !finiteNum(h) || !finiteNum(alpha)) return
+    if (w <= 0 || h <= 0 || alpha <= 0) return
+    calls.push({ color, x, y, w, h, alpha })
+  })
+  return calls
+}
+
+function normalizeCalls(calls: Call[], box: DepthBox): Call[] {
+  const out: Call[] = []
+  for (const c of calls) {
+    let x0 = Math.round(c.x)
+    let y0 = Math.round(c.y)
+    let x1 = Math.round(c.x + c.w)
+    let y1 = Math.round(c.y + c.h)
+    x0 = Math.max(x0, box.left)
+    y0 = Math.max(y0, box.top)
+    x1 = Math.min(x1, box.right)
+    y1 = Math.min(y1, box.bottom)
+    if (x1 <= x0 || y1 <= y0) continue
+    const alpha = Math.max(0, Math.min(1, c.alpha))
+    if (alpha <= 0) continue
+    out.push({ color: Math.trunc(c.color) & 0xffffff, x: x0, y: y0, w: x1 - x0, h: y1 - y0, alpha })
+  }
+  return out
+}
+
+function weightedQuantile(items: Array<{ value: number; weight: number }>, q: number): number {
+  if (!items.length) return 0
+  const sorted = items.slice().sort((a, b) => a.value - b.value)
+  const total = sorted.reduce((sum, item) => sum + Math.max(0, item.weight), 0)
+  if (total <= 0) return sorted[Math.round((sorted.length - 1) * q)].value
+  let acc = 0
+  for (const item of sorted) {
+    acc += Math.max(0, item.weight)
+    if (acc >= total * q) return item.value
+  }
+  return sorted[sorted.length - 1].value
+}
+
+/** Conservative footprint (ground line, center, width, height) from captured solid calls. */
+function siteFootprint(calls: Call[]) {
+  const solid = calls.filter(c => c.alpha >= .5)
+  if (!solid.length) return { cx: 0, groundY: 8, width: 48, top: -20, height: 28 }
+  const inBand = solid
+    .filter(c => c.y + c.h >= -18 && c.y + c.h <= 32)
+    .map(c => ({ value: c.y + c.h, weight: Math.max(1, c.w * c.h) }))
+  const source = inBand.length ? inBand : solid.map(c => ({ value: c.y + c.h, weight: Math.max(1, c.w * c.h) }))
+  const groundY = clampInt(weightedQuantile(source, .68), -8, 34)
+  const near = solid.filter(c => c.y + c.h >= groundY - 30 && c.y <= groundY + 12)
+  const pick = near.length ? near : solid
+  const left = weightedQuantile(pick.map(c => ({ value: c.x, weight: Math.max(1, c.w * c.h) })), .12)
+  const right = weightedQuantile(pick.map(c => ({ value: c.x + c.w, weight: Math.max(1, c.w * c.h) })), .88)
+  const centers = solid
+    .filter(c => Math.abs(c.y + c.h - groundY) <= 22)
+    .map(c => ({ value: c.x + c.w / 2, weight: Math.max(1, c.w * c.h) }))
+  const cx = clampInt(centers.length ? weightedQuantile(centers, .5) : 0, -26, 26)
+  const width = clampInt(right - left, 26, 164)
+  const top = Math.min(...solid.map(c => c.y))
+  return { cx, groundY, width, top, height: Math.max(12, groundY - top + 14) }
+}
+
+/** Rasterizes solid calls into coarse rows for rimPixels (bounded by the cell). */
+function silhouetteRows(calls: Call[], box: DepthBox): string[] {
+  const w = box.right - box.left
+  const h = box.bottom - box.top
+  const grid = new Uint8Array(w * h)
+  for (const c of calls) {
+    if (c.alpha < .5) continue
+    const x0 = Math.max(0, c.x - box.left)
+    const x1 = Math.min(w, c.x + c.w - box.left)
+    const y0 = Math.max(0, c.y - box.top)
+    const y1 = Math.min(h, c.y + c.h - box.top)
+    if (x1 <= x0 || y1 <= y0) continue
+    for (let y = y0; y < y1; y++) grid.fill(1, y * w + x0, y * w + x1)
+  }
+  const rows: string[] = []
+  for (let y = 0; y < h; y++) {
+    const row = new Array<string>(w)
+    for (let x = 0; x < w; x++) row[x] = grid[y * w + x] ? '#' : '.'
+    rows.push(row.join(''))
+  }
+  return rows
+}
+
+/** Finds the strongest warm/cool lamp cluster so the emissive bounce pool is bounded and plausible. */
+function detectEmissive(calls: Call[], box: DepthBox, groundY: number, width: number) {
+  let total = 0
+  let weightedX = 0
+  let best = 0
+  let color = 0
+  for (const c of calls) {
+    if (c.alpha < .55 || c.w < 2 || c.h < 2 || c.w * c.h > 360) continue
+    const red = c.color >> 16 & 255
+    const green = c.color >> 8 & 255
+    const blue = c.color & 255
+    const max = Math.max(red, green, blue)
+    const min = Math.min(red, green, blue)
+    const lum = .299 * red + .587 * green + .114 * blue
+    if (lum < 170 || max < 195 || max - min < 36) continue
+    const area = c.w * c.h * c.alpha
+    total += area
+    weightedX += (c.x + c.w / 2) * area
+    if (area > best) { best = area; color = c.color }
+  }
+  if (total <= 0) return null
+  const rx = clampInt(width * .26, 10, 24)
+  const ry = 5
+  return {
+    x: clampInt(weightedX / total, box.left + rx, box.right - rx),
+    y: clampInt(groundY + 1, box.top + ry, box.bottom - ry),
+    rx,
+    ry,
+    color,
+    strength: Math.min(.34, .12 + total / 260),
+  }
+}
+
+/** Grounded ambient occlusion + sun-driven contact shadow (directionalShadow family). */
+function groundDepth(r: Ink, cx: number, groundY: number, width: number, height: number, facade: boolean) {
+  contactAO(r, cx, groundY + 1, clampInt(width * .47, 5, 62), 4, AO_COLOR, .28)
+  castShadow(r, cx, groundY + 1, clampInt(width * .44, 5, 58), 4.2, SUN_MINUTES, 0,
+    { color: SHADOW_COLOR, alpha: .55 })
+  if (facade) {
+    facadeCastShadow(r, cx, groundY + 1, clampInt(width, 16, 150), clampInt(height, 12, 76),
+      SUN_MINUTES, Math.min(.24, SUN.alpha * .72))
+  }
+}
+
+/** Beveled 3/4 plinth: sunlit lip, shaded front/east face, joints, rivets and accent inlay. */
+function beveledPlinth(r: Ink, cx: number, groundY: number, width: number, accent: number, box: DepthBox) {
+  const w = clampInt(width, 18, Math.min(196, box.right - box.left - 4))
+  const left = clampInt(cx - w / 2, box.left + 1, box.right - w - 1)
+  const y = clampInt(groundY - 2, box.top + 4, box.bottom - 8)
+  const stone = mix(0x595269, accent, .16)
+  // The plinth is a grounding base, not the structure silhouette: keep it just
+  // under full opacity so AO + contact shadow remain the only opaque-free layer
+  // before the first solid silhouette stroke.
+  const base: Ink = (c, x, px, pw, ph, a = 1) => r(c, x, px, pw, ph, a * .96)
+  plinth(base, left, y, w, {
+    base: stone,
+    light: shade(stone, .42),
+    dark: shade(stone, -.5),
+    trim: mix(stone, accent, .55),
+  }, 6)
+  // Top lip, front skirt separation, east side face, seams and rivets.
+  base(shade(stone, .58), left + 2, y, Math.max(1, w - 4), 1, .8)
+  base(shade(stone, -.34), left + 1, y + 4, Math.max(1, w - 2), 2, .75)
+  base(shade(stone, -.6), left + w - 2, y + 1, 2, 5, .85)
+  for (let x = left + 7; x < left + w - 5; x += 10) {
+    base(shade(stone, -.55), x, y + 2, 1, 4, .55)
+    base(shade(accent, .32), x + 1, y + 2, 1, 1, .7)
+  }
+  if (w >= 32) base(shade(accent, .2), left + Math.round(w / 2), y + 1, 1, 4, .5)
+}
+
+/**
+ * Adds restrained raised-frame bevel, seam and rivet micro-detail to the two
+ * largest solid body faces so consoles, pylons, domes, arches, gates and
+ * machinery keep readable planes at expedition zoom.
+ */
+function autoRelief(r: Ink, calls: Call[], groundY: number, accent: number) {
+  const candidates = calls
+    .filter(c => c.alpha >= .78 && c.w >= 20 && c.h >= 12
+      && c.y + c.h <= groundY + 4 && c.color !== dark && c.color !== SHADOW_COLOR && c.color !== AO_COLOR)
+    .sort((a, b) => b.w * b.h - a.w * a.h)
+  const picked: Call[] = []
+  for (const c of candidates) {
+    if (picked.some(p => Math.abs(p.x - c.x) < 4 && Math.abs(p.y - c.y) < 4
+      && Math.abs(p.w - c.w) < 4 && Math.abs(p.h - c.h) < 4)) continue
+    picked.push(c)
+    if (picked.length >= 2) break
+  }
+  for (const c of picked) raisedFrame(r, c.x + 1, c.y + 1, c.w - 2, c.h - 2, c.color, accent)
+}
+
+/**
+ * Shared 2.75D structure pass: directional ground AO + contact shadow ->
+ * beveled plinth -> bounded glow/bounce pool -> silhouette relief -> rim highlight.
+ */
+function drawWithDepth(r: Ink, draw: (r: Ink) => void, opts: DepthOpts) {
+  const box = opts.box ?? CELL
+  const boxed = boundedInk(r, box)
+  const calls = normalizeCalls(captureCalls(draw), box)
+  const fp = siteFootprint(calls)
+  const cx = opts.cx ?? fp.cx
+  const groundY = opts.groundY ?? fp.groundY
+  const width = opts.width ?? fp.width
+  const top = calls.length ? Math.min(...calls.map(c => c.y)) : groundY - 20
+  const height = Math.max(12, groundY - top + 14)
+
+  // Grounding layer stays below every silhouette pixel.
+  groundDepth(boxed, cx, groundY, width, height, opts.facade !== false)
+  beveledPlinth(boxed, cx, groundY, width + 8, opts.accent, box)
+
+  // Bounded emissive pool / bounce halo: explicit state hints win; otherwise
+  // detect a lit lamp or accent glint in the captured structure.
+  let lit = opts.lit
+  if (!lit && opts.glow !== false) {
+    const detected = detectEmissive(calls, box, groundY, width)
+    if (detected) lit = { ...detected, pool: 'glow' }
+  }
+  if (lit && lit.strength > 0) {
+    const maxRx = Math.max(4, Math.floor((box.right - box.left) / 2) - 2)
+    const maxRy = Math.max(2, Math.floor((box.bottom - box.top) / 2) - 2)
+    const rx = Math.min(maxRx, clampInt(lit.rx ?? Math.min(28, Math.max(8, width * .3)), 4, 38))
+    const ry = Math.min(maxRy, clampInt(lit.ry ?? 5, 2, 10))
+    const gx = clampInt(lit.x ?? cx, box.left + rx, box.right - rx)
+    const gy = clampInt(lit.y ?? groundY + 1, box.top + ry, box.bottom - ry)
+    if (lit.pool === 'halo') bounceHalo(boxed, gx, gy, rx, ry, lit.color, lit.strength)
+    else landmarkGlowPool(boxed, gx, gy, rx, ry, lit.color, lit.strength)
+  }
+
+  for (const c of calls) boxed(c.color, c.x, c.y, c.w, c.h, c.alpha)
+  if (opts.detail !== false) autoRelief(boxed, calls, groundY, opts.accent)
+
+  const rows = silhouetteRows(calls, box)
+  const shiftedRim: Ink = (c, x, y, w, h, a = 1) => boxed(c, x + box.left, y + box.top, w, h, a)
+  rimPixels(shiftedRim, rows, opts.accent, opts.rim ?? .55, SUN_MINUTES)
+}
+
+/** Raised frame overlay with sunlit lip, shaded south/east edges, seam and rivets. */
+function raisedFrame(r: Ink, x: number, y: number, w: number, h: number, base: number, accent: number) {
+  if (w < 4 || h < 4) return
+  const light = shade(base, .4)
+  const dark = shade(base, -.45)
+  r(light, x, y, w, 1, .85)
+  r(shade(base, .22), x, y + 1, 1, h - 2, .75)
+  r(dark, x + 1, y + h - 1, w - 1, 1, .8)
+  r(dark, x + w - 1, y + 1, 1, h - 2, .75)
+  if (w >= 12 && h >= 8) {
+    const seam = y + Math.round(h / 2)
+    r(shade(base, -.3), x + 2, seam, w - 4, 1, .45)
+    for (let rx = x + 4; rx < x + w - 3; rx += 8) {
+      r(OUTLINE, rx, y + 2, 1, 1, .7)
+      r(shade(accent, .35), rx + 1, y + 2, 1, 1, .65)
+    }
+  }
+}
+
+/** Re-anchors an Ink inside one recorded coordinate space (e.g. Ark stations/projects). */
+function offsetInk(r: Ink, origin: { x: number; y: number }, target: { x: number; y: number }): Ink {
+  const dx = target.x - origin.x
+  const dy = target.y - origin.y
+  return (c, x, y, w, h, a = 1) => r(c, x + dx, y + dy, w, h, a)
+}
+
 function crates(r: Ink, x: number, y: number, hue: number) {
-  r(dark, x - 2, y + 9, 24, 4, .55)
+  castShadow(r, x + 10, y + 10, 12, 3.6, SUN_MINUTES, 0, { alpha: .55 })
   r(dark, x, y, 21, 11)
-  r(0x64535c, x + 1, y + 1, 19, 8)
-  r(hue, x + 2, y + 1, 17, 2)
-  for (const i of [4, 15]) r(0xa18a82, x + i, y + 2, 2, 7)
+  bevelRect(r, x + 1, y + 1, 19, 8, {
+    base: 0x6c5a62,
+    light: shade(hue, .34),
+    dark: shade(0x64535c, -.34),
+    trim: hue,
+  }, { trim: true })
+  r(hue, x + 2, y + 1, 17, 2, .8)
+  for (const i of [4, 15]) {
+    r(0xa18a82, x + i, y + 2, 2, 7)
+    r(shade(0x64535c, -.4), x + i + 2, y + 3, 1, 5, .55)
+    r(OUTLINE, x + i, y + 6, 1, 1, .7)
+  }
+  r(shade(0x64535c, -.4), x + 2, y + 5, 17, 1, .4)
   r(ivory, x + 8, y + 5, 4, 2)
+  rimEdge(r, x, y, 21, 11, hue, .55)
 }
 
 function lamps(r: Ink, x: number, y: number, hue: number) {
+  // Bounded bounce halo behind the post/head (no rectangular flat halo).
+  landmarkGlowPool(r, x + 1, y - 13, 9, 6, hue, .45)
+  castShadow(r, x + 3, y + 1, 6, 3, SUN_MINUTES, 0, { alpha: .5 })
+  bounceHalo(r, x + 1, y + 1, 8, 3, hue, .35)
   r(dark, x, y - 12, 2, 14)
-  r(hue, x - 2, y - 13, 6, 4)
-  r(hue, x - 6, y - 15, 14, 10, .12)
-  r(ivory, x - 1, y - 12, 3, 1)
+  r(shade(hue, -.45), x, y - 12, 1, 12, .9)
+  r(shade(0x595269, -.15), x + 1, y - 10, 1, 11, .8)
+  bevelRect(r, x - 2, y - 13, 6, 4, {
+    base: hue,
+    light: shade(hue, .42),
+    dark: shade(hue, -.42),
+    trim: shade(hue, -.2),
+  }, { trim: true })
+  r(OUTLINE, x + 2, y - 12, 1, 2, .65)
+  r(ivory, x - 1, y - 12, 3, 1, .9)
+  rimEdge(r, x - 2, y - 13, 6, 4, hue, .75)
 }
 
 function depot(r: Ink) {
@@ -2580,47 +2912,104 @@ const paint: Record<SiteId, (r: Ink) => void> = {
   solarspur: salvageYard, rootvault: nursery, sporeloom: sporeloom, reefpost: listeningPost, tidewell: tidewell, heliograph, bloomvault, terminus, viaduct, eastreach, tidepools, mirrorcrag, tithehouse, switchtower, keepermark, milepost, wainwright, tollgate, shrine, bargereserve, dredgerfloat, sumplight, tidesap, overlook, lanternshoal, sunkengalley, duewaterbell, canopylattice, riggersroost, stormglassspine, gloamlamp, beachedbuoy, drainagepans, sunkendome, auroralmirror, caravanrest, countinghouse, pumphouse, verdantwall, seedstock, strandwarden, lightstair, raincatch, duneanchor, scalehouse, bondhouse, prismshelf, tunersrest, dawnlighter, lamptender, glasswright, wardsmith, smithslean, stormcount, countersrest, emberward, wardkeepershollow, pilgrimcache, pilgrimrest, glassmirage, waystationnine, brinebarge, mirrormere, burnedwaystation, longboat, fleetanchorage, fogwhistle, saltwrightbarge, commodorebarge, mirrorbell, stormwatch, wrecklight, mourninglight, wardenswharf, eelgrasslamp, tidemill, gristkeeper,
 }
 
-function hidingPlace(r: Ink, id: SiteId) {
+function hidingPlaceBody(r: Ink, id: SiteId) {
+  const accent = accents[id]
   if (id === 'lantern') {
-    r(dark, -11, -12, 3, 14)
-    r(0x9e746c, -10, -11, 1, 10)
-    r(dark, -14, -15, 9, 4)
-    r(0xbd8b78, -13, -14, 6, 1)
+    // Beveled cache post and lamp cap; original lantern-stash silhouette kept.
+    bevelRect(r, -11, -12, 3, 14, {
+      base: 0x9e746c,
+      light: 0xbd8b78,
+      dark: 0x5c4548,
+      trim: accent,
+    }, { trim: true })
+    r(0xbd8b78, -10, -11, 1, 10, .85)
+    r(OUTLINE, -10, -10, 1, 1, .65)
+    r(shade(0x9e746c, -.25), -10, -6, 1, 1, .7)
+    bevelRect(r, -14, -15, 9, 4, {
+      base: 0x9e746c,
+      light: 0xbd8b78,
+      dark: 0x5c4548,
+      trim: accent,
+    })
+    r(ivory, -12, -14, 4, 1, .75)
     r(0x9e746c, -6, -5, 2, 3)
   } else if (id === 'station' || id === 'signalhive' || id === 'terminus' || id === 'viaduct') {
+    // Raised ticket/cache platform with beveled console box and riveted post.
     r(dark, -15, -10, 30, 6)
-    r(0xad86a7, -14, -11, 23, 2)
-    r(dark, -15, -16, 4, 12)
-    r(0x675972, -14, -15, 2, 9)
+    landmarkRelief(r, -14, -10, 28, 5, 0x6c5d75, accent, SUN_MINUTES)
+    r(0xad86a7, -13, -11, 22, 2)
+    r(shade(0x675972, .35), -13, -11, 18, 1, .8)
+    bevelRect(r, -15, -16, 4, 12, {
+      base: 0x675972,
+      light: shade(0x675972, .35),
+      dark: shade(0x675972, -.4),
+      trim: accent,
+    })
+    for (const x of [-14, -7, 0, 7]) r(OUTLINE, x, -8, 1, 1, .65)
+    r(shade(accent, .3), 8, -9, 3, 2, .8)
   } else if (id === 'yard' || id === 'solarspur' || id === 'heliograph') {
+    // Riveted parts crate / service pallet.
     r(dark, -12, -9, 24, 9)
-    r(0xa47661, -11, -8, 22, 6)
-    for (const x of [-8, -2, 4]) r(0xe8ad63, x, -7, 3, 2)
+    landmarkRelief(r, -11, -8, 22, 6, 0x8a6253, accent, SUN_MINUTES)
+    for (const x of [-8, -2, 4]) {
+      r(0x8a6253, x, -6, 3, 2)
+      r(shade(accent, .25), x, -7, 3, 1, .8)
+    }
+    r(shade(0x5c4440, -.1), -10, -3, 20, 1, .6)
   } else if (id === 'nursery' || id === 'rootvault' || id === 'sporeloom' || id === 'bloomvault') {
+    // Soil trough / moss cache with beveled planter lip and sprout rivets.
     r(dark, -13, -9, 26, 10)
-    r(0x756961, -12, -8, 23, 6)
+    bevelRect(r, -12, -8, 24, 8, {
+      base: 0x756961,
+      light: 0x9a8a78,
+      dark: 0x463e46,
+      trim: accent,
+    }, { trim: true })
+    r(0x547f68, -11, -6, 22, 4)
+    r(shade(0x547f68, .25), -10, -5, 20, 1, .65)
     for (const x of [-10, -4, 3, 8]) {
       r(0x547f68, x, -13, 2, 7)
-      r(0xa8d690, x - 1, -12, 4, 2)
+      r(shade(accent, .25), x - 1, -12, 4, 2)
     }
+    for (const x of [-9, 9]) r(OUTLINE, x, -2, 1, 1, .7)
   } else {
+    // Beveled lockbox with raised lid panel, seam and latch.
     r(dark, -11, -13, 22, 14)
-    r(0x6c8792, -10, -12, 20, 10)
+    landmarkRelief(r, -10, -12, 20, 10, 0x6c8792, accent, SUN_MINUTES)
     r(0x8db1b3, -8, -11, 16, 2)
+    r(shade(0x6c8792, -.35), -8, -5, 16, 1, .55)
     r(0xc6a68b, -9, -7, 3, 4)
+    r(OUTLINE, -9, -3, 1, 1, .7)
+    r(OUTLINE, 8, -3, 1, 1, .7)
+    r(shade(accent, .3), -4, -10, 2, 2, .7)
   }
+}
+
+function hidingPlace(r: Ink, id: SiteId) {
+  drawWithDepth(r, cr => hidingPlaceBody(cr, id), {
+    box: CACHE_CELL,
+    accent: accents[id],
+    cx: 0,
+    groundY: 2,
+    width: 32,
+    facade: false,
+    rim: .58,
+  })
 }
 
 export function drawExpedition(g: Phaser.GameObjects.Graphics) {
   for (const id of siteIds) {
-    const r = ink(g, world(SITES[id]))
-    r(dark, -58, -15, 116, 24, .38)
-    r(dark, -52, 9, 104, 4, .25)
-    paint[id](r)
+    const site = SITES[id]
+    const r = ink(g, world(site))
+    drawWithDepth(r, paint[id], { box: CELL, accent: accents[id] })
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 5; i++) r(accents[id], side * (18 + i * 6) - 2, 18, 4, 1, .52)
+      for (let i = 0; i < 5; i++) {
+        const x = side * (18 + i * 6) - 2
+        r(shade(accents[id], -.55), x, 19, 4, 1, .35)
+        r(accents[id], x, 18, 4, 1, .52)
+      }
     }
-    hidingPlace(ink(g, world(SITES[id].cache)), id)
+    hidingPlace(ink(g, world(site.cache)), id)
   }
 }
 
@@ -2628,21 +3017,90 @@ export function drawFieldRecords(g: Phaser.GameObjects.Graphics, s: State) {
   g.clear()
   for (const id of siteIds) {
     const site = SITES[id]
-    const r = ink(g, world(site.log))
-    r(dark, -9, -13, 18, 17)
-    r(0x85717c, -8, -14, 16, 3)
-    r(0x544b60, -7, -10, 14, 12)
-    r(accents[id], -6, -9, 12, 5)
-    r(s.sites[id] ? teal : ivory, -4, -8, 8, 1)
-    r(0x363747, -4, -6, 5, 1)
-    r(0x9e8586, -5, -2, 10, 1)
+    const accent = accents[id]
+    const status = s.sites[id]
+    const log = ink(g, world(site.log))
+    // Field journal lectern: grounded shadow -> beveled plinth/frame -> screen ->
+    // state-gated emissive pool (discovered) -> directional rim highlight.
+    drawWithDepth(log, r => {
+      r(dark, -9, -13, 18, 17)
+      bevelRect(r, -8, -14, 16, 4, {
+        base: 0x85717c,
+        light: shade(0x85717c, .35),
+        dark: shade(0x85717c, -.4),
+        trim: status ? accent : 0x6f627a,
+      }, { trim: true })
+      bevelRect(r, -7, -10, 14, 12, {
+        base: 0x544b60,
+        light: shade(0x544b60, .32),
+        dark: 0x363747,
+        trim: accent,
+      }, { trim: true })
+      bevelRect(r, -6, -9, 12, 5, {
+        base: mix(accent, 0x544b60, status ? 0 : .12),
+        light: shade(accent, .35),
+        dark: shade(accent, -.35),
+      })
+      r(status ? teal : ivory, -4, -8, 8, 1)
+      r(0x363747, -4, -6, 5, 1)
+      for (const x of [-6, 5]) r(OUTLINE, x, -2, 1, 1, .65)
+      r(0x9e8586, -5, -2, 10, 1)
+    }, {
+      box: LOG_CELL,
+      accent,
+      cx: 0,
+      groundY: 4,
+      width: 20,
+      facade: false,
+      glow: false,
+      lit: status ? { color: teal, strength: .22, x: 0, y: 3, rx: 11, ry: 4 } : undefined,
+      rim: .52,
+    })
+
     const cache = ink(g, world(site.cache))
-    cache(dark, -8, 1, 17, 4, .55)
-    cache(0x4a444f, -7, -4, 15, 8)
-    cache(0x766367, -6, -5, 13, 4)
-    if (s.sites[id]) cache(0x957e7a, -4, -4, 8, 1)
-    if (s.sites[id] === 'charted') cache(accents[id], -1, -1, 3, 2)
-    if (s.sites[id] === 'recovered') cache(dark, -5, -3, 11, 4)
+    // Cache marker: quiet when unseen, accent bounce pool when charted/recovered.
+    drawWithDepth(cache, r => {
+      r(dark, -8, -5, 17, 10)
+      bevelRect(r, -7, -4, 15, 8, {
+        base: 0x4a444f,
+        light: shade(0x766367, .28),
+        dark: shade(0x4a444f, -.35),
+        trim: 0x766367,
+      }, { trim: true })
+      bevelRect(r, -6, -5, 13, 4, {
+        base: 0x766367,
+        light: shade(0x766367, .35),
+        dark: shade(0x4a444f, -.2),
+      })
+      if (status) r(0x957e7a, -4, -4, 8, 1)
+      if (status === 'charted') {
+        r(accent, -1, -1, 3, 2)
+        r(ivory, -1, -1, 1, 1, .8)
+      }
+      if (status === 'recovered') {
+        r(dark, -5, -3, 11, 4)
+        r(shade(0x766367, .25), -4, -3, 8, 1, .55)
+      }
+      for (const x of [-6, 6]) r(OUTLINE, x, 2, 1, 1, .65)
+      r(shade(0x4a444f, -.2), -5, 3, 10, 1, .6)
+    }, {
+      box: CACHE_RECORD_CELL,
+      accent,
+      cx: 0,
+      groundY: 4,
+      width: 18,
+      facade: false,
+      glow: false,
+      lit: status ? {
+        color: accent,
+        strength: status === 'recovered' ? .18 : .26,
+        x: 0,
+        y: 3,
+        rx: 11,
+        ry: 4,
+      } : undefined,
+      rim: .52,
+    })
   }
 }
 
@@ -2653,111 +3111,185 @@ export function drawArk(g: Phaser.GameObjects.Graphics, s: State) {
   const powered = story === 'arkManifest' || story === 'arkOpen'
   const awake = story === 'epilogue'
   const windowColor = awake ? ivory : powered ? 0x70cbd1 : linked ? 0x86737d : 0x4b5267
-  const r = ink(g, world(ARK))
+  const arkAnchor = world(ARK)
+  const atArk = ink(g, arkAnchor)
+  // Bounded state-gated bounce pool: dormant -> none, linked -> faint,
+  // powered -> steady, awake -> warm. Quiet when unpowered/inactive.
+  const lit = awake
+    ? { color: ivory, strength: .4, x: 0, y: 7, rx: 38, ry: 9 }
+    : powered
+      ? { color: 0x70cbd1, strength: .3, x: 0, y: 7, rx: 32, ry: 8 }
+      : linked
+        ? { color: 0x86737d, strength: .16, x: 0, y: 7, rx: 24, ry: 7 }
+        : undefined
 
-  r(dark, -74, -11, 148, 24, .52)
-  r(0x343745, -69, -8, 138, 15)
-  r(0x615868, -67, -9, 134, 7)
-  for (let x = -64; x < 67; x += 8) r(0x454654, x, -4, 4, 9)
-  for (const x of [-47, 47]) {
-    r(dark, x - 15, -73, 30, 63)
-    r(0x4b566c, x - 13, -68, 26, 44)
-    r(0x789396, x - 11, -66, 3, 33)
-    r(0x333747, x - 11, -20, 22, 18)
-    r(0x827d87, x - 8, -18, 16, 3)
-    for (let y = -12; y <= -5; y += 3) r(0x5e5d70, x - 8, y, 16, 1)
-    r(windowColor, x - 7, -23, 14, 2)
-  }
-  for (let y = -85; y < -12; y++) {
-    const half = Math.min(67, 15 + Math.floor((y + 85) * 1.6), 34 + (-13 - y) * 2)
-    const metal = y < -69 ? 0x8caca9 : y < -44 ? 0x697d8c : y < -25 ? 0x545c72 : 0x3f475d
-    r(dark, -half, y, half * 2, 1)
-    r(metal, -half + 2, y, half * 2 - 4, 1)
-    r(0xb7c8bd, -half + 3, y, 2, 1, .6)
-    r(0x363b50, half - 6, y, 3, 1)
-  }
-  r(0x303e50, -24, -75, 48, 12)
-  r(0x739a9f, -20, -76, 40, 3)
-  r(windowColor, -17, -70, 34, 4)
-  for (let x = -12; x <= 12; x += 8) r(0x303e50, x, -70, 2, 4)
-  r(0x414858, -35, -56, 70, 4)
-  r(0x99aca7, -32, -56, 64, 1)
-  for (let x = -56; x <= 54; x += 10) {
-    r(dark, x, -45, 8, 7)
-    r(windowColor, x + 1, -44, 6, 4)
-    if (awake) r(0xfff7dc, x + 1, -44, 3, 1)
-  }
-  for (let x = -53; x <= 53; x += 6) r(0x9a9ca2, x, -30, 2, 1)
-  r(0x27303f, -18, -30, 36, 29)
-  r(0x91a3a3, -16, -29, 32, 4)
-  r(0x666d7b, -14, -24, 28, 22)
-  if (awake) {
-    r(ivory, -10, -23, 20, 22)
-    r(0xfff5d7, -6, -22, 12, 13)
-    for (let i = 0; i < 7; i++) {
-      r(0x414653, -11 - i, i * 3 - 3, 22 + i * 2, 3)
-      r(0xbea88c, -10 - i, i * 3 - 3, 20 + i * 2, 1)
+  drawWithDepth(atArk, r => {
+    const local = (target: { x: number; y: number }): Ink => {
+      const point = world(target)
+      return offsetInk(r, { x: 0, y: 0 }, { x: point.x - arkAnchor.x, y: point.y - arkAnchor.y })
     }
-  } else {
-    r(dark, -1, -24, 2, 22)
-    r(powered ? teal : 0xbf836c, -4, -14, 8, 3)
-    r(0x454c60, -12, -5, 24, 3)
-  }
-  r(0x879ca2, -1, -97, 2, 13)
-  r(windowColor, -3, -98, 6, 3)
 
-  if (awake && arkReflectionUnlocked(s)) {
-    const reflection = ink(g, world({ x: 73, y: 53 }))
-    reflection(dark, -11, 4, 22, 4, .5)
-    reflection(0x4b5267, -9, 1, 18, 5)
-    reflection(0x91a3a3, -8, 0, 16, 2)
-    reflection(ivory, -6, -2, 12, 2)
-    for (const x of [-7, -2, 3]) reflection(0xffd071, x, -5, 4, 3)
-    reflection(0x79e6dc, -1, -8, 2, 3)
-  }
+    // Hull: beveled 3/4 frame, seams, rivets, then original panel bands.
+    bevelRect(r, -69, -8, 138, 15, {
+      base: 0x343745,
+      light: 0x615868,
+      dark: 0x202331,
+      trim: 0x8b7d8c,
+    })
+    r(0x615868, -67, -9, 134, 7)
+    for (let x = -64; x < 67; x += 8) r(0x454654, x, -4, 4, 9)
+    for (let x = -62; x <= 62; x += 12) {
+      r(0x232533, x, 2, 1, 5, .7)
+      r(0x8f93a2, x + 1, 2, 1, 1, .65)
+    }
+    r(0x8a7d8a, -67, 6, 134, 1, .5)
 
-  if (awake) for (const id of arkProjectOrder) {
-    const project = ink(g, world(ARK_PROJECTS[id]))
-    const restored = s.arkProjects.includes(id)
-    project(dark, -8, -17, 16, 14)
-    project(0x59636e, -7, -16, 14, 2)
-    project(restored ? teal : 0xd69b70, -5, -12, 10, 4)
-    if (id === 'medbay') {
-      project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
-      project(restored ? ivory : 0x8d6f70, -4, -12, 8, 2)
-    } else if (id === 'hydroponics') {
-      project(restored ? 0xb8df8f : 0x6f7565, -4, -8, 3, 3)
-      project(restored ? 0xb8df8f : 0x6f7565, 1, -8, 3, 3)
-      project(0x43594d, -1, -7, 2, 5)
-    } else if (id === 'fabricator') {
-      project(restored ? 0xf0b86d : 0x8d6f70, -5, -8, 10, 3)
-      project(restored ? ivory : 0x747783, -1, -11, 2, 5)
-      project(0x43515d, -3, -5, 6, 2)
-    } else if (id === 'signalArchive') {
-      project(restored ? 0x9fdcff : 0x747783, -5, -8, 10, 2)
-      project(restored ? teal : 0x8d6f70, -1, -14, 2, 8)
-      project(restored ? ivory : 0x59636e, -4, -13, 3, 1)
-      project(restored ? ivory : 0x59636e, 2, -11, 3, 1)
-      project(0x43515d, -3, -5, 6, 2)
+    for (const x of [-47, 47]) {
+      r(dark, x - 15, -73, 30, 63)
+      r(0x4b566c, x - 13, -68, 26, 44)
+      raisedFrame(r, x - 15, -73, 30, 63, 0x4b566c, windowColor)
+      r(0x789396, x - 11, -66, 3, 33)
+      for (let y = -62; y <= -30; y += 8) {
+        r(OUTLINE, x - 9, y, 1, 1, .55)
+        r(shade(windowColor, .35), x - 8, y, 1, 1, .5)
+      }
+      r(0x333747, x - 11, -20, 22, 18)
+      r(0x827d87, x - 8, -18, 16, 3)
+      for (let y = -12; y <= -5; y += 3) r(0x5e5d70, x - 8, y, 16, 1)
+      r(windowColor, x - 7, -23, 14, 2)
+    }
+
+    for (let y = -85; y < -12; y++) {
+      const half = Math.min(67, 15 + Math.floor((y + 85) * 1.6), 34 + (-13 - y) * 2)
+      const metal = y < -69 ? 0x8caca9 : y < -44 ? 0x697d8c : y < -25 ? 0x545c72 : 0x3f475d
+      r(dark, -half, y, half * 2, 1)
+      r(metal, -half + 2, y, half * 2 - 4, 1)
+      r(0xb7c8bd, -half + 3, y, 2, 1, .6)
+      r(0x363b50, half - 6, y, 3, 1)
+    }
+
+    // Command deck: parapet cornice with sunlit coping and overhang AO.
+    r(0x303e50, -24, -75, 48, 12)
+    parapet(r, -24, -75, 48, 6, {
+      base: 0x303e50,
+      light: 0x739a9f,
+      dark: 0x1f2433,
+      trim: windowColor,
+    }, 0)
+    r(0x739a9f, -20, -76, 40, 3)
+    r(windowColor, -17, -70, 34, 4)
+    for (let x = -12; x <= 12; x += 8) r(0x303e50, x, -70, 2, 4)
+    r(0x414858, -35, -56, 70, 4)
+    r(0x99aca7, -32, -56, 64, 1)
+    for (let x = -31; x <= 31; x += 8) {
+      r(OUTLINE, x, -54, 1, 1, .55)
+      r(shade(0x99aca7, -.2), x + 1, -54, 1, 1, .45)
+    }
+    for (let x = -56; x <= 54; x += 10) {
+      r(dark, x, -45, 8, 7)
+      r(windowColor, x + 1, -44, 6, 4)
+      if (awake) r(0xfff7dc, x + 1, -44, 3, 1)
+    }
+    for (let x = -53; x <= 53; x += 6) r(0x9a9ca2, x, -30, 2, 1)
+
+    // Main door: raised beveled frame, seam and rivets; iris/spokes stay original.
+    r(0x27303f, -18, -30, 36, 29)
+    landmarkRelief(r, -18, -30, 36, 29, 0x666d7b, windowColor, SUN_MINUTES)
+    r(0x91a3a3, -16, -29, 32, 4)
+    r(0x666d7b, -14, -24, 28, 22)
+    if (awake) {
+      r(ivory, -10, -23, 20, 22)
+      r(0xfff5d7, -6, -22, 12, 13)
+      for (let i = 0; i < 7; i++) {
+        r(0x414653, -11 - i, i * 3 - 3, 22 + i * 2, 3)
+        r(0xbea88c, -10 - i, i * 3 - 3, 20 + i * 2, 1)
+      }
     } else {
-      project(restored ? 0xd7c6ff : 0x747783, -5, -8, 10, 2)
-      project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
-      project(restored ? 0x9fdcff : 0x59636e, -6, -11, 4, 1)
-      project(restored ? 0x9fdcff : 0x59636e, 2, -11, 4, 1)
-      project(restored ? teal : 0x59636e, -2, -6, 4, 1)
-      project(0x43515d, -4, -5, 8, 2)
+      r(dark, -1, -24, 2, 22)
+      r(powered ? teal : 0xbf836c, -4, -14, 8, 3)
+      r(0x454c60, -12, -5, 24, 3)
     }
-  }
 
-  const ready = { arkPower: linked || powered || awake, arkManifest: powered || awake, arkOpen: story === 'arkOpen' || awake }
-  for (const id of ['arkPower', 'arkManifest', 'arkOpen'] as const) {
-    if (awake && id === 'arkManifest') continue
-    const panel = ink(g, world(ARK_STATIONS[id]))
-    const top = id === 'arkManifest' ? -27 : -14
-    panel(dark, -9, top, 18, 13)
-    panel(0x737a87, -8, top, 16, 2)
-    panel(0x465668, -7, top + 3, 14, 6)
-    panel(ready[id] ? teal : 0x916d77, -5, top + 4, 10, 3)
-    panel(0xaeb5ad, -6, top + 10, 4, 1)
-  }
+    // Antenna beacon: beveled cap and bounded state-gated halo.
+    if (awake || powered || linked) {
+      landmarkGlowPool(r, 0, -96, 7, 5, windowColor, awake ? .34 : powered ? .26 : .14)
+    }
+    r(0x879ca2, -1, -97, 2, 13)
+    for (let y = -94; y <= -86; y += 4) r(OUTLINE, 0, y, 1, 1, .5)
+    bevelRect(r, -3, -98, 6, 3, {
+      base: windowColor,
+      light: shade(windowColor, .35),
+      dark: shade(windowColor, -.4),
+    })
+
+    if (awake && arkReflectionUnlocked(s)) {
+      const reflection = local({ x: 73, y: 53 })
+      reflection(dark, -11, 4, 22, 4, .5)
+      reflection(0x4b5267, -9, 1, 18, 5)
+      reflection(0x91a3a3, -8, 0, 16, 2)
+      reflection(ivory, -6, -2, 12, 2)
+      for (const x of [-7, -2, 3]) reflection(0xffd071, x, -5, 4, 3)
+      reflection(0x79e6dc, -1, -8, 2, 3)
+    }
+
+    if (awake) for (const id of arkProjectOrder) {
+      const project = local(ARK_PROJECTS[id])
+      const restored = s.arkProjects.includes(id)
+      // Restored projects emit a bounded local glow; dormant projects stay quiet.
+      if (restored) landmarkGlowPool(project, 0, -9, 8, 5, 0xa8e8c8, .28)
+      project(dark, -8, -17, 16, 14)
+      project(0x59636e, -7, -16, 14, 2)
+      project(restored ? teal : 0xd69b70, -5, -12, 10, 4)
+      if (id === 'medbay') {
+        project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
+        project(restored ? ivory : 0x8d6f70, -4, -12, 8, 2)
+      } else if (id === 'hydroponics') {
+        project(restored ? 0xb8df8f : 0x6f7565, -4, -8, 3, 3)
+        project(restored ? 0xb8df8f : 0x6f7565, 1, -8, 3, 3)
+        project(0x43594d, -1, -7, 2, 5)
+      } else if (id === 'fabricator') {
+        project(restored ? 0xf0b86d : 0x8d6f70, -5, -8, 10, 3)
+        project(restored ? ivory : 0x747783, -1, -11, 2, 5)
+        project(0x43515d, -3, -5, 6, 2)
+      } else if (id === 'signalArchive') {
+        project(restored ? 0x9fdcff : 0x747783, -5, -8, 10, 2)
+        project(restored ? teal : 0x8d6f70, -1, -14, 2, 8)
+        project(restored ? ivory : 0x59636e, -4, -13, 3, 1)
+        project(restored ? ivory : 0x59636e, 2, -11, 3, 1)
+        project(0x43515d, -3, -5, 6, 2)
+      } else {
+        project(restored ? 0xd7c6ff : 0x747783, -5, -8, 10, 2)
+        project(restored ? ivory : 0x8d6f70, -1, -15, 2, 9)
+        project(restored ? 0x9fdcff : 0x59636e, -6, -11, 4, 1)
+        project(restored ? 0x9fdcff : 0x59636e, 2, -11, 4, 1)
+        project(restored ? teal : 0x59636e, -2, -6, 4, 1)
+        project(0x43515d, -4, -5, 8, 2)
+      }
+      raisedFrame(project, -8, -17, 16, 14, 0x59636e, restored ? teal : 0x8d6f70)
+    }
+
+    const ready = { arkPower: linked || powered || awake, arkManifest: powered || awake, arkOpen: story === 'arkOpen' || awake }
+    for (const id of ['arkPower', 'arkManifest', 'arkOpen'] as const) {
+      if (awake && id === 'arkManifest') continue
+      const panel = local(ARK_STATIONS[id])
+      const top = id === 'arkManifest' ? -27 : -14
+      if (ready[id]) landmarkGlowPool(panel, 0, top + 5, 10, 6, teal, .26)
+      panel(dark, -9, top, 18, 13)
+      panel(0x737a87, -8, top, 16, 2)
+      panel(0x465668, -7, top + 3, 14, 6)
+      panel(ready[id] ? teal : 0x916d77, -5, top + 4, 10, 3)
+      panel(0xaeb5ad, -6, top + 10, 4, 1)
+      raisedFrame(panel, -9, top, 18, 13, 0x465668, ready[id] ? teal : 0x916d77)
+    }
+  }, {
+    box: ARK_BOX,
+    accent: windowColor,
+    cx: 0,
+    groundY: 8,
+    width: 140,
+    facade: true,
+    glow: false,
+    lit,
+    rim: .62,
+  })
 }

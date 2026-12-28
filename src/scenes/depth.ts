@@ -53,3 +53,99 @@ export function sunShadowOffset(minutes: number) {
     alpha: 0.36 - lowSun * 0.08,
   }
 }
+
+// --- Shared 2.75D depth helpers -------------------------------------------
+// All helpers below derive their lighting from sunShadowOffset so sunlit edges,
+// facade bevels and cast shadows stay coherent across scenes. Minutes wrap on a
+// 1440-minute day; non-finite inputs fall back to minute 0 (night).
+
+const safeMinutes = (minutes: number) => Number.isFinite(minutes) ? minutes : 0
+const round = (v: number, places: number) => {
+  const scale = 10 ** places
+  return Math.round(v * scale) / scale
+}
+
+export type RimEdge = 'top' | 'left' | 'right' | 'bottom'
+export type SunRim = { edge: RimEdge; strength: number }
+
+/**
+ * Dominant sunlit edge and rim strength (0 = night, 1 = noon) for a game minute.
+ * Shadows are always cast southward (dy > 0), so the bottom edge is never sunlit;
+ * near noon the sun is overhead and lights the top edge instead of a side.
+ */
+export function sunRimDirection(minutes: number): SunRim {
+  const s = sunShadowOffset(safeMinutes(minutes))
+  if (s.alpha <= 0.22 && s.scaleX < 1) return { edge: 'top', strength: 0 }
+  const edge: RimEdge = Math.abs(s.dx) <= 1.5 ? 'top' : s.dx < 0 ? 'right' : 'left'
+  const strength = Math.max(0, Math.min(1, (s.alpha - 0.22) / 0.14))
+  return { edge, strength: round(strength, 3) }
+}
+
+export type GroundShadowShape = { dx: number; dy: number; rx: number; ry: number; alpha: number }
+
+/**
+ * Ground-contact shadow ellipse for a prop or actor at elevation `height` (px).
+ * At height 0 this matches sunShadowOffset exactly (with the caller's base radii);
+ * lifting off the ground spreads the ellipse southward along the cast-shadow
+ * direction and softly fades it.
+ */
+export function groundShadowShape(minutes: number, height: number, rx: number, ry: number): GroundShadowShape {
+  const s = sunShadowOffset(safeMinutes(minutes))
+  const h = Math.min(512, Math.max(0, Number.isFinite(height) ? height : 0))
+  const baseRx = Math.max(0, Number.isFinite(rx) ? rx : 0)
+  const baseRy = Math.max(0, Number.isFinite(ry) ? ry : 0)
+  const tilt = s.dx / (s.dy + 1)
+  return {
+    dx: round(s.dx + h * tilt * 0.5, 2),
+    dy: round(s.dy + h * 0.35, 2),
+    rx: round(Math.max(1, baseRx * s.scaleX + h * 0.12), 2),
+    ry: round(Math.max(1, baseRy + h * 0.06), 2),
+    alpha: round(s.alpha / (1 + h * 0.015), 3),
+  }
+}
+
+export type BevelWeights = { top: number; left: number; bottom: number; right: number }
+
+/**
+ * Facade bevel shading multipliers (roughly 0.8..1.2) for one game minute.
+ * The top catches overhead sunlight, the underside stays in ambient-occlusion
+ * shadow, and the horizontal sides brighten on the sunlit edge from sunRimDirection.
+ */
+export function bevelWeights(minutes: number): BevelWeights {
+  const rim = sunRimDirection(minutes)
+  const dx = sunShadowOffset(safeMinutes(minutes)).dx
+  const k = rim.strength
+  const oblique = Math.min(1, Math.abs(dx) / 4.5)
+  const base = 0.86 + k * 0.04
+  const lit = base + oblique * k * 0.16
+  const dark = base - oblique * k * 0.04
+  // Shadow cast east means the sun is to the west (left edge lit), and vice versa.
+  const fromLeft = dx > 0
+  return {
+    top: round(0.90 + k * 0.22, 3),
+    left: round(fromLeft ? lit : dark, 3),
+    bottom: round(0.84 + k * 0.02, 3),
+    right: round(fromLeft ? dark : lit, 3),
+  }
+}
+
+/**
+ * Deterministic painter's depth-sort key for a footprint at ground `y` and
+ * elevation `z` (px, clamped to >= 0). Ascending order draws far-to-near:
+ * a larger key is nearer to the viewer, and elevation breaks same-row ties.
+ */
+export function depthSortY(y: number, z = 0) {
+  const gy = Number.isFinite(y) ? y : 0
+  const gz = Number.isFinite(z) ? Math.max(0, z) : 0
+  return round(gy + gz * 0.5, 2)
+}
+
+/**
+ * Bounded ambient-occlusion strength (1 = full contact shadow at distance 0,
+ * 0 = unoccluded at or beyond maxDistance) with a quadratic falloff.
+ */
+export function aoFalloff(distance: number, maxDistance: number) {
+  if (!Number.isFinite(distance) || !Number.isFinite(maxDistance) || maxDistance <= 0) return 0
+  const t = Math.max(0, Math.min(1, distance / maxDistance))
+  return (1 - t) * (1 - t)
+}

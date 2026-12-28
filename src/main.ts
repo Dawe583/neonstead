@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { ColonyScene, VIEW } from './scenes/ColonyScene'
 import { GameAudio } from './systems/audio'
-import { nextRenderResolutionCap } from './systems/renderResolution'
+import { MAX_RENDER_PIXEL_RATIO, deviceRenderRatio, nextRenderResolutionCap, qualityResolutionCap } from './systems/renderResolution'
 import { load, newState } from './systems/state'
 import { HudScene } from './ui/HudScene'
 import { APP_VERSION } from './version'
@@ -29,22 +29,17 @@ const plugins = import.meta.env.DEV
   ? (await import('phaser-plugin-inspector')).DefaultPluginsConfig
   : undefined
 
-// Render crisply without letting Retina backing stores multiply the GPU fill cost.
-// Above 1.25 device pixels the marginal sharpness is small compared with the large
-// framebuffer cost of a full-screen WebGL game, especially for nearest-neighbor pixel art.
-const MAX_RENDER_PIXEL_RATIO = 2
+// Preserve native 2x HiDPI sharpness while capping 3x+ Retina backing stores
+// so full-frame GPU fill cost stays bounded.
 let renderPixelRatioCap = MAX_RENDER_PIXEL_RATIO
-const pixelRatio = () => Math.min(renderPixelRatioCap, Math.max(1, window.devicePixelRatio || 1))
+const pixelRatio = () => deviceRenderRatio(window.devicePixelRatio, renderPixelRatioCap)
 
 // The player-facing render quality setting overrides the adaptive policy:
-// 'fast' pins the backing store to 1.0, 'sharp' pins it to the crisp 1.25 cap
+// 'fast' pins the backing store to 1.0, 'sharp' pins native 2x HiDPI
 // without the adaptive fallback, and 'auto' keeps the adaptive behavior below.
 const qualityCap = async () => {
   const { loadSettings } = await import('./systems/settings')
-  return () => {
-    const quality = loadSettings().quality
-    return quality === 'fast' ? 1 : quality === 'sharp' ? MAX_RENDER_PIXEL_RATIO : 0
-  }
+  return () => qualityResolutionCap(loadSettings().quality)
 }
 const qualityPin = await qualityCap()
 
@@ -81,8 +76,8 @@ const fitToWindow = () => {
 }
 window.addEventListener('resize', fitToWindow)
 
-// HiDPI rendering is the largest full-screen fill-cost multiplier. Keep the
-// sharper 1.25 cap when the machine holds frame production, but make a one-way
+// HiDPI rendering is the largest full-screen fill-cost multiplier. Keep native
+// 2x sharpness when the machine holds frame production, but make a one-way
 // fallback to 1.0 after sustained low FPS instead of letting the game remain
 // GPU-bound on weaker displays.
 let adaptiveResolutionArmed = false

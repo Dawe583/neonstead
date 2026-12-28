@@ -26,7 +26,8 @@ import { PORTABLE_SAVE_MAX_BYTES, checkAutosave, exportSlot, hasSlotBackup, impo
 import type { FieldPrompt } from '../systems/fieldAction'
 import type { State } from '../systems/state'
 import { FieldPointer } from './fieldPointer'
-import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
+import { fieldLayout, fieldPage, fieldRows, hudShadowOffset, raisedDepthRects, recessedDepthRects } from './fieldReadout'
+import type { DepthRect } from './fieldReadout'
 import { contains, escapeAction, hudLayout, initialCollapsedPanels, patrolMarker, routeMarkerLegend } from './hudLayout'
 import type { Bounds, Overlay } from './hudLayout'
 import { hudKey } from './hudKey'
@@ -730,6 +731,15 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x, y, w, h)
   }
 
+  // Depth bands sit inside an already-marked region, so they avoid extra
+  // occupancy regions and keep each card's mesh quad count unchanged.
+  private paintDepth(bands: DepthRect[]) {
+    for (const { x, y, w, h, color } of bands) {
+      this.ctx.fillStyle = color
+      this.ctx.fillRect(x, y, w, h)
+    }
+  }
+
   private text(value: string, x: number, y: number, size = 14, color = ink, weight = 400, align: CanvasTextAlign = 'left', font = bodyFont) {
     Object.assign(this.ctx, { font: `${weight} ${size}px ${font}`, fillStyle: color, textAlign: align, textBaseline: 'top' })
     this.ctx.fillText(value, x, y)
@@ -833,9 +843,11 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
   private panel(box: Bounds, accent = mint) {
     this.fieldPanels.push(box)
     const { x, y, w, h } = box
-    this.markRegion({ x, y, w: w + 3, h: h + 4 }, 1)
+    const shadowX = 2 + hudShadowOffset.dx
+    const shadowY = 3 + hudShadowOffset.dy
+    this.markRegion({ x, y, w: w + shadowX, h: h + shadowY }, 1)
     const cut = Math.min(8, w / 5, h / 3)
-    this.fillChamfer({ x: x + 3, y: y + 4, w, h }, cut, 'rgba(3, 2, 6, .58)')
+    this.fillChamfer({ x: x + shadowX, y: y + shadowY, w, h }, cut, 'rgba(3, 2, 6, .58)')
     this.fillChamfer(box, cut, '#090811')
     const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
     this.fillChamfer(inner, Math.max(1, cut - 1), '#242031')
@@ -852,8 +864,8 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
     this.ctx.fillStyle = this.pattern('rgba(0, 0, 0, .16)', true)
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.paintDepth(raisedDepthRects(box, cut))
     this.ctx.restore()
-    this.rect({ x: x + 4, y: y + 3, w: w - 8, h: 2 }, 'rgba(255, 240, 218, .045)')
     this.strokeChamfer(box, cut, '#05040a', 2)
     this.strokeChamfer({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 }, Math.max(1, cut - 2), 'rgba(197, 186, 201, .18)')
     for (let i = 0; i < 3; i++) this.rect({ x: x + cut + 4 + i * 15, y: y + 2, w: 9, h: 2 }, accent)
@@ -928,7 +940,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.markRegion({ x, y, w: w + 2, h: h + 3 }, 1)
     const focused = !disabled && this.focus === this.controls.length
     const cut = Math.min(7, h / 3, w / 5)
-    this.fillChamfer({ x: x + 1, y: y + 2, w, h }, cut, 'rgba(3, 2, 7, .38)')
+    this.fillChamfer({ x: x + hudShadowOffset.dx, y: y + hudShadowOffset.dy, w, h }, cut, 'rgba(3, 2, 7, .38)')
     this.fillChamfer(box, cut, disabled ? '#1c1824' : '#0f0c18')
     const inner = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }
     this.ctx.save()
@@ -951,6 +963,7 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       this.ctx.fillStyle = disabled ? '#282431' : primary ? '#3a7263' : '#3e354a'
     }
     this.ctx.fillRect(x + 1, y + 1, w - 2, h - 2)
+    this.paintDepth(raisedDepthRects(box, cut, disabled ? .35 : .6))
     this.ctx.restore()
     this.strokeChamfer(box, cut, focused ? gold : primary ? 'rgba(140, 211, 183, .9)' : 'rgba(164, 142, 174, .48)', focused ? 2 : 1)
     this.fitText(label, x + w / 2, y + (h - 13) / 2, w - 20, 12, disabled ? '#a59aac' : ink, 650, 'center', bodyFont)
@@ -1145,7 +1158,14 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     this.text(label, x, y + 1, 7, muted, 400, 'left', pixelFont)
     this.text(amount + ' / ' + total, x + 204, y + 1, 7, fill, 400, 'right', pixelFont)
     this.fillChamfer({ x, y: y + 16, w: 204, h: 6 }, 3, '#443649')
-    if (amount > 0) this.fillChamfer({ x, y: y + 16, w: Math.max(6, 204 * amount / total), h: 6 }, 3, fill)
+    const bar = Math.max(6, 204 * amount / total)
+    if (amount > 0) {
+      this.fillChamfer({ x, y: y + 16, w: bar, h: 6 }, 3, fill)
+      this.ctx.fillStyle = 'rgba(255, 244, 224, .22)'
+      this.ctx.fillRect(x + 3, y + 16, Math.max(0, bar - 6), 1)
+      this.ctx.fillStyle = 'rgba(20, 15, 30, .22)'
+      this.ctx.fillRect(x + 3, y + 21, Math.max(0, bar - 6), 1)
+    }
   }
 
   private drawMessage(message: FieldMessage, f: ReturnType<typeof fieldLayout>) {
@@ -1166,6 +1186,10 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
       const size = inset ? 44 * unit : side
       const top = inset ? y + padding : y + (header - size) / 2
       this.fillChamfer({ x: left - unit, y: top - unit, w: size + 2 * unit, h: size + 2 * unit }, 4, '#130f1f')
+      this.ctx.fillStyle = 'rgba(255, 244, 224, .18)'
+      this.ctx.fillRect(left - unit, top - unit, size + 2 * unit, Math.max(1, unit))
+      this.ctx.fillStyle = 'rgba(20, 15, 30, .32)'
+      this.ctx.fillRect(left - unit, top + size, size + 2 * unit, Math.max(1, unit))
       this.ctx.imageSmoothingEnabled = false
       this.ctx.drawImage(this.portraits.get(portrait)!, left, top, size, size)
       this.rect({ x: left, y: top + size, w: size, h: 2 * unit }, accent)
@@ -1407,13 +1431,22 @@ export class HudScene extends Phaser.Scene implements ColonyUI {
     ctx.imageSmoothingEnabled = false
     this.rect({ x: x - 2 * u, y: y - 2 * u, w: w + 4 * u, h: h + 4 * u }, '#14101d')
     ctx.drawImage(this.map, x, y, w, h)
+    // Sunken map well: AO along the sun-facing top/west rim, soft light on the lower/east rim.
+    this.paintDepth(recessedDepthRects(terrain))
     if (footwayOpen(s)) for (const p of footwayTiles) {
       this.rect({ x: x + p.x * scale, y: y + p.y * scale, w: scale, h: scale }, '#efcbaa')
     }
     const box = (tx: number, ty: number, radius: number, color: string, stroke?: string) => {
       const size = radius * u
       const left = x + tx * scale - size, top = y + ty * scale - size
+      ctx.fillStyle = 'rgba(20, 15, 30, .42)'
+      ctx.fillRect(Math.round(left + hudShadowOffset.dx * u), Math.round(top + hudShadowOffset.dy * u),
+        Math.round(size * 2), Math.round(size * 2))
       this.rect({ x: left, y: top, w: size * 2, h: size * 2 }, color)
+      if (size >= 2) {
+        ctx.fillStyle = 'rgba(255, 244, 224, .28)'
+        ctx.fillRect(left, top, size * 2, Math.max(1, u))
+      }
       if (stroke) {
         ctx.strokeStyle = stroke
         ctx.strokeRect(left, top, size * 2, size * 2)

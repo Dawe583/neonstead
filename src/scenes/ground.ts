@@ -2,12 +2,26 @@ import type Phaser from 'phaser'
 import { HEIGHT, WIDTH, decoration, landmarks, maglevRailAt, roads, terrain, zoneAt } from '../data/world'
 import type { Zone } from '../data/world'
 import { TILE } from '../systems/state'
-import { applyRelief, shoreEdge } from './depth'
-import { bayer, canvasInk, hash, mix, valueNoise } from './pixels'
+import { applyRelief, shoreEdge, sunShadowOffset } from './depth'
+import { bayer, canvasInk, ellipseInk, hash, mix, pixelRect, shade, valueNoise } from './pixels'
 import type { Ink } from './pixels'
 
 const W = WIDTH * TILE
 const H = HEIGHT * TILE
+const AO = 0x140e1e
+const CYAN = 0x76d8e0
+const COLONY_CORE = { x1: 38, y1: 23, x2: 58, y2: 38 }
+const inColonyCore = (tx: number, ty: number) =>
+  tx >= COLONY_CORE.x1 && tx <= COLONY_CORE.x2 && ty >= COLONY_CORE.y1 && ty <= COLONY_CORE.y2
+
+// One static ground light derived from depth.ts's sun vector at mid-afternoon:
+// shadows fall south-east, so north/west faces catch the sun and south/east
+// faces sit in shade. All baked bevels, glints and contact AO share this.
+const SUN = sunShadowOffset(900)
+const CAST_X = Math.max(1, Math.min(2, Math.round(SUN.dx)))
+const CAST_Y = Math.max(1, Math.min(2, Math.round(SUN.dy)))
+const SHADE_X = SUN.dx > 0 ? 1 : -1
+const SHADE_Y = SUN.dy > 0 ? 1 : -1
 
 type Palette = { base: number[]; dark: number; light: number; detail: number[] }
 export const PALETTES: Record<Zone, Palette> = {
@@ -66,11 +80,33 @@ function laneAt(tx: number, ty: number) {
   return horizontal && vertical ? 'cross' : horizontal ? 'h' : vertical ? 'v' : null
 }
 
+function roadBands(tx: number, ty: number) {
+  let hCenter = -1
+  let vCenter = -1
+  for (const [x1, y1, x2, y2] of roads) {
+    if (y1 === y2) {
+      if (ty >= y1 - 1 && ty <= y1 + 1 && tx >= x1 - 1 && tx <= x2 + 1) hCenter = y1 * TILE + 8
+    } else if (tx >= x1 - 1 && tx <= x1 + 1 && ty >= y1 - 1 && ty <= y2 + 1) {
+      vCenter = x1 * TILE + 8
+    }
+  }
+  return { hCenter, vCenter }
+}
+
 function busy(tx: number, ty: number) {
   return decoration(tx, ty) !== null || landmarks.some(p => Math.abs(p.x - tx) <= 2 && Math.abs(p.y - ty) <= 2)
 }
 
-function tuft(r: Ink, x: number, y: number, colors: number[], blades: number, tall: number) {
+function coat(r: Ink, cx: number, cy: number, rx: number, ry: number, alpha: number) {
+  ellipseInk(r, AO, Math.round(cx + SHADE_X), Math.round(cy + SHADE_Y), rx + 1, ry + 1, alpha * .5, 2)
+  ellipseInk(r, AO, Math.round(cx), Math.round(cy), rx, ry, alpha, 2)
+}
+
+function tuft(r: Ink, x: number, y: number, colors: number[], blades: number, tall: number, shadow = true) {
+  if (shadow) {
+    pixelRect(r, AO, x - (blades >> 1) + 1, y, blades, 1, .2)
+    pixelRect(r, AO, x - (blades >> 1) + 2, y + 1, Math.max(1, blades - 1), 1, .1)
+  }
   for (let b = 0; b < blades; b++) {
     const h = tall - (b % 2) - (b === 0 ? 1 : 0)
     const bx = x + b - (blades >> 1)
@@ -79,7 +115,7 @@ function tuft(r: Ink, x: number, y: number, colors: number[], blades: number, ta
   r(colors[0], x - (blades >> 1), y, blades, 1, .5)
 }
 
-function details(r: Ink, tx: number, ty: number, z: Zone) {
+function details(r: Ink, tx: number, ty: number, z: Zone, grounded = true) {
   const p = PALETTES[z]
   const count = 2 + Math.floor(hash(tx, ty, 41) * (z === 'canopy' ? 7 : 5))
   const free = !busy(tx, ty)
@@ -88,32 +124,63 @@ function details(r: Ink, tx: number, ty: number, z: Zone) {
     const y = ty * TILE + 3 + Math.floor(hash(tx, ty, 60 + k) * 12)
     const roll = hash(tx, ty, 70 + k)
     if (z === 'flats') {
-      if (roll < .45) tuft(r, x, y, [p.detail[1], p.detail[0]], 3 + (roll * 10 | 0) % 2, 3)
-      else if (roll < .7) { r(0x140e1e, x + 1, y + 1, 2, 1, .28); r(p.detail[3], x, y, 2, 1); r(p.light, x, y - 1, 1, 1, .75) }
-      else if (roll < .82 && free) { r(0x3f8a62, x, y - 1, 1, 2); r(p.detail[2], x - 1, y - 2, 3, 1); r(0xffd3a4, x, y - 2, 1, 1) }
-      else { r(p.dark, x, y, 3, 1, .7); r(p.dark, x + 3, y + 1, 2, 1, .6) }
+      if (roll < .45) tuft(r, x, y, [p.detail[1], p.detail[0]], 3 + (roll * 10 | 0) % 2, 3, grounded)
+      else if (roll < .7) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 2, 3, 1, .14)
+        r(0x140e1e, x + 1, y + 1, 2, 1, .28); r(p.detail[3], x, y, 2, 1); r(p.light, x, y - 1, 1, 1, .75)
+      } else if (roll < .82 && free) {
+        if (grounded) { pixelRect(r, AO, x - 1, y + 1, 3, 1, .22); pixelRect(r, AO, x, y + 2, 2, 1, .1) }
+        r(0x3f8a62, x, y - 1, 1, 2); r(p.detail[2], x - 1, y - 2, 3, 1); r(0xffd3a4, x, y - 2, 1, 1)
+      } else {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 4, 1, .12)
+        r(p.dark, x, y, 3, 1, .7); r(p.dark, x + 3, y + 1, 2, 1, .6)
+      }
     } else if (z === 'ruins') {
-      if (roll < .4) { r(p.detail[0], x, y, 3, 1); r(p.detail[1], x + 1, y - 1, 1, 1) }
-      else if (roll < .6) { r(p.dark, x, y, 4, 1); r(p.dark, x + 3, y + 1, 3, 1) }
-      else if (roll < .7 && free) { r(0x25222f, x, y, 5, 1); r(p.detail[2], x + 1, y, 1, 1) }
-      else r(p.light, x, y, 1, 1, .6)
+      if (roll < .4) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 3, 1, .16)
+        r(p.detail[0], x, y, 3, 1); r(p.detail[1], x + 1, y - 1, 1, 1)
+      } else if (roll < .6) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 4, 1, .14)
+        r(p.dark, x, y, 4, 1); r(p.dark, x + 3, y + 1, 3, 1)
+      } else if (roll < .7 && free) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 5, 1, .18)
+        r(0x25222f, x, y, 5, 1); r(p.detail[2], x + 1, y, 1, 1)
+      } else r(p.light, x, y, 1, 1, .6)
     } else if (z === 'dunes') {
-      if (roll < .35) tuft(r, x, y, [0xb87a4f, p.detail[0]], 3, 4)
-      else if (roll < .5) { r(p.detail[3], x, y, 2, 1); r(p.detail[1], x, y - 1, 1, 1) }
-      else if (roll < .58 && free) { r(p.detail[2], x, y - 2, 1, 3); r(p.detail[2], x - 1, y - 1, 3, 1) }
+      if (roll < .35) tuft(r, x, y, [0xb87a4f, p.detail[0]], 3, 4, grounded)
+      else if (roll < .5) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 3, 1, .18)
+        r(p.detail[3], x, y, 2, 1); r(p.detail[1], x, y - 1, 1, 1)
+      } else if (roll < .58 && free) {
+        if (grounded) { pixelRect(r, AO, x, y + 1, 4, 1, .18); pixelRect(r, AO, x + 1, y + 2, 2, 1, .1) }
+        r(p.detail[2], x, y - 2, 1, 3); r(p.detail[2], x - 1, y - 1, 3, 1)
+      }
     } else if (z === 'canopy') {
-      if (roll < .5) tuft(r, x, y, [p.detail[0], p.detail[1], 0x3b6f52], 3 + (roll * 20 | 0) % 3, 4)
+      if (roll < .5) tuft(r, x, y, [p.detail[0], p.detail[1], 0x3b6f52], 3 + (roll * 20 | 0) % 3, 4, grounded)
       else if (roll < .62 && free) {
+        if (grounded) { pixelRect(r, AO, x - 1, y + 1, 4, 1, .22); pixelRect(r, AO, x, y + 2, 2, 1, .1) }
         r(0x6c8f86, x, y - 2, 1, 3)
         r(p.detail[2], x - 1, y - 4, 3, 2)
         r(0xe4fff4, x, y - 4, 1, 1)
-      } else if (roll < .7 && free) { r(p.detail[3], x, y - 1, 2, 2); r(0xf6d3ff, x, y - 1, 1, 1) }
-      else if (roll < .85) { r(0x2f6b4c, x, y, 4, 1); r(0x4f8c62, x + 1, y - 1, 2, 1) }
-      else r(0x1a3431, x, y, 5, 1, .7)
+      } else if (roll < .7 && free) {
+        if (grounded) pixelRect(r, AO, x, y + 1, 3, 1, .2)
+        r(p.detail[3], x, y - 1, 2, 2); r(0xf6d3ff, x, y - 1, 1, 1)
+      } else if (roll < .85) {
+        if (grounded) { pixelRect(r, AO, x + 1, y + 1, 4, 1, .18); pixelRect(r, AO, x + 2, y + 2, 3, 1, .1) }
+        r(0x2f6b4c, x, y, 4, 1); r(0x4f8c62, x + 1, y - 1, 2, 1)
+      } else {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 5, 1, .12)
+        r(0x1a3431, x, y, 5, 1, .7)
+      }
     } else {
-      if (roll < .3) { r(p.detail[0], x, y, 1, 1); r(p.detail[0], x + 2, y + 1, 1, 1, .7) }
-      else if (roll < .5) tuft(r, x, y, [0x5f8b84, p.detail[2]], 3, 3)
-      else if (roll < .6) { r(p.dark, x, y, 3, 1); r(p.light, x, y - 1, 2, 1, .6) }
+      if (roll < .3) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 3, 1, .14)
+        r(p.detail[0], x, y, 1, 1); r(p.detail[0], x + 2, y + 1, 1, 1, .7)
+      } else if (roll < .5) tuft(r, x, y, [0x5f8b84, p.detail[2]], 3, 3, grounded)
+      else if (roll < .6) {
+        if (grounded) pixelRect(r, AO, x + 1, y + 1, 3, 1, .16)
+        r(p.dark, x, y, 3, 1); r(p.light, x, y - 1, 2, 1, .6)
+      }
     }
   }
 }
@@ -122,6 +189,17 @@ function beachDetail(r: Ink, x: number, y: number, n: number) {
   if (n < .35) { r(0xf0ddd0, x, y, 2, 1); r(0xc59a87, x, y + 1, 2, 1) }
   else if (n < .55) { r(0x6f9a86, x, y, 1, 3); r(0x86b39b, x + 1, y + 1, 1, 2) }
   else r(0x8a7c6d, x, y, 2, 1)
+}
+
+const LANDMARK_AO: Record<string, [number, number]> = {
+  tower: [12, 4], solar: [16, 5], dome: [14, 4], beacon: [6, 2],
+  gate: [8, 3], lander: [12, 4], rig: [9, 3], tent: [8, 3], ark: [14, 5],
+}
+
+const DECO_AO: Record<string, [number, number]> = {
+  scrub: [5, 2], rock: [6, 3], flowers: [4, 2], barrel: [4, 2], console: [5, 2],
+  rubble: [5, 2], sign: [3, 1], pipe: [5, 2], crate: [4, 2], solar: [8, 3],
+  cactus: [5, 3], tree: [9, 4], fern: [5, 2], mushroom: [4, 2], crystal: [6, 3], reeds: [5, 2],
 }
 
 // All overlay strokes use integer world pixels. Let the individual canvases
@@ -184,10 +262,12 @@ export function drawGround(scene: Phaser.Scene) {
   // Resolve them once, instead of scanning the road network for each pixel.
   const roadTile = (x: number, y: number) => {
     const base = PALETTES[zones[y * WIDTH + x]].base
+    const bands = roadBands(x, y)
     return {
       base, lane: laneAt(x, y),
       left: at(x - 1, y) !== 'road', right: at(x + 1, y) !== 'road',
       up: at(x, y - 1) !== 'road', down: at(x, y + 1) !== 'road',
+      hCenter: bands.hCenter, vCenter: bands.vCenter,
       asphalt: [mix(base[0], 0x262230, .62), mix(base[1], 0x2a2636, .6), mix(base[2], 0x2c2838, .58)],
     }
   }
@@ -237,14 +317,59 @@ export function drawGround(scene: Phaser.Scene) {
     let color: number
     if (water[i]) {
       const dist = toLand[i] / 2
-      if (dist < 2.2) color = 0xd8f3ea
-      else if (dist < 3.6) color = 0x93d8d2
-      else {
-        const depth = Math.min(1, (dist - 3) / 70) * (WATER.length - 1) + valueNoise(px / 30, py / 30, 13) * .9 - .45
-        color = WATER[Math.max(0, Math.min(WATER.length - 1, Math.floor(depth + dither)))]
-        const wave = Math.sin(px * .09 + py * .5 + valueNoise(px / 40, py / 12, 14) * 9)
-        if (wave > .94 && hash(px >> 1, py, 15) > .25) color = mix(color, 0x9ad9d4, .45)
-        else if (wave < -.97) color = mix(color, 0x18314f, .4)
+      const up = py > 0 ? toLand[i - W] : 255
+      const down = py < H - 1 ? toLand[i + W] : 255
+      const left = px > 0 ? toLand[i - 1] : 255
+      const right = px < W - 1 ? toLand[i + 1] : 255
+      // Sun-facing slope of the depth contour: positive where water deepens
+      // south-east (slope normal faces the NW sun).
+      const facing = Math.max(-1, Math.min(1, ((right - left) + (down - up)) / 6))
+      if (dist < 2.4) {
+        // Shore waterline lip: bright foam, sun-side warmed and shadow-side cooled.
+        color = facing < -.25 ? 0x9fd3d4 : 0xe6fbf4
+        if (facing > .25) color = mix(color, 0xfff8ee, .35)
+        else if (facing < -.25) color = mix(color, 0x5fa4b6, .3)
+        else if (dither + hash(px, py, 15) * .35 > .75) color = mix(color, 0x93d8d2, .4)
+      } else {
+        const n = valueNoise(px / 30, py / 30, 13)
+        const swell = valueNoise(px / 40, py / 12, 14)
+        const phase = px * .09 + py * .5 + swell * 9
+        const wave = Math.sin(phase)
+        const crest = Math.cos(phase) // > 0 faces the NW sun
+        if (dist < 4.2) {
+          const t = Math.min(1, (dist - 2.4) / 1.8)
+          color = mix(0x8fd5cf, 0x62bcc1, t)
+          if (crest > .25) color = mix(color, 0xc4eee5, Math.min(.3, crest * .28))
+          else if (crest < -.25) color = mix(color, 0x337e9b, Math.min(.28, -crest * .26))
+        } else if (dist < 10.5) {
+          // Shelved shallows: dither-banded depth with directional wave relief.
+          const depth = (dist - 4.2) / 6.3 * 1.45 + n * .7 - .35
+          const idx = Math.max(0, Math.min(2, Math.floor(depth + dither)))
+          color = WATER[idx]
+          const relief = crest * .62 + facing * .28
+          if (relief > .1) color = mix(color, 0x66c6c0, Math.min(.28, relief * .3))
+          else if (relief < -.1) color = mix(color, 0x1a4164, Math.min(.3, -relief * .3))
+          if (wave > .35 && crest > .45 && hash(px >> 1, py >> 1, 15) > .74) color = mix(color, 0xcdf4ec, .34)
+        } else if (dist < 12.4) {
+          // Shallow-to-deep step: beveled shelf drop, lit NW lip / shaded SE riser.
+          const base = mix(WATER[1], WATER[2], (dist - 10.5) / 1.9)
+          if (facing > .08) color = mix(base, 0xa5e3dc, Math.min(.4, .16 + facing * .24))
+          else if (facing < -.08) color = mix(base, 0x173754, Math.min(.42, .18 - facing * .24))
+          else color = dither < .5 ? mix(base, 0x69b8bf, .18) : mix(base, 0x204a6a, .2)
+        } else {
+          const depth = Math.min(1, (dist - 12.4) / 58) * (WATER.length - 3) + n * .9 - .45
+          const idx = Math.max(2, Math.min(WATER.length - 1, Math.floor(2 + depth + dither)))
+          color = WATER[idx]
+          const relief = crest * .62 + facing * .28
+          if (relief > .1) color = mix(color, 0x6abec6, Math.min(.26, relief * .28))
+          else if (relief < -.1) color = mix(color, 0x12294a, Math.min(.32, -relief * .32))
+          if (wave > .94 && hash(px >> 1, py, 15) > .25) color = mix(color, 0x9ad9d4, .45)
+          else if (wave < -.97) color = mix(color, 0x18314f, .4)
+          // Subtle sun-side glint on NW-facing wave crests.
+          if (crest > .35 && wave > .2 && hash(px >> 1, py >> 1, 15) > .78) {
+            color = mix(color, mix(0xcff4ec, 0xfff4e0, SUN.alpha * .45), .36)
+          }
+        }
       }
     } else if (road) {
       // Asphalt is opaque: no biome jitter, relief or sand survives underneath it.
@@ -254,18 +379,46 @@ export function drawGround(scene: Phaser.Scene) {
       const ly = py & 15
       color = asphalt[Math.max(0, Math.min(2, Math.floor(n * 3.4 - .3 + dither - .5)))]
       if (valueNoise(px / 5, py / 5, 17) > .86) color = mix(color, base[1], .5)
-      if ((up && ly === 0) || (left && lx === 0)) color = 0x9a8890
-      else if ((up && ly === 1) || (left && lx === 1)) color = 0x5a4c58
-      else if ((down && ly === 15) || (right && lx === 15)) color = 0x2a2232
-      else if ((down && ly === 14) || (right && lx === 14)) color = 0x8a7880
+      // Raised road crown: centre catches the sun, outer lanes fall to curb AO.
+      const hy = road.hCenter >= 0 ? py - road.hCenter : 0
+      const vx = road.vCenter >= 0 ? px - road.vCenter : 0
+      let crown = 0
+      if (road.hCenter >= 0) {
+        const a = Math.abs(hy)
+        if (a <= 2) crown += .08
+        else if (a <= 5) crown += .03
+        else if (a >= 20) crown -= .09
+        else if (a >= 17) crown -= .04
+        crown += hy < 0 ? .035 : -.035
+      }
+      if (road.vCenter >= 0) {
+        const a = Math.abs(vx)
+        if (a <= 2) crown += .06
+        else if (a >= 20) crown -= .09
+        else if (a >= 17) crown -= .04
+        crown += vx < 0 ? .035 : -.035
+      }
+      if (crown > 0) color = mix(color, 0xcbbbc4, Math.min(.2, crown))
+      else if (crown < 0) color = mix(color, AO, Math.min(.26, -crown))
+      // Recessed wheel ruts continue across tiles and through junctions, with
+      // a sunlit south/east inner wall.
+      if (road.hCenter >= 0 && (hy === -4 || hy === 3)) color = mix(color, 0x1b1524, .22)
+      if (road.vCenter >= 0 && (vx === -4 || vx === 3)) color = mix(color, 0x1b1524, .22)
+      if (road.hCenter >= 0 && (hy === -3 || hy === 4)) color = mix(color, 0xcbbbc4, .1)
+      if (road.vCenter >= 0 && (vx === -3 || vx === 4)) color = mix(color, 0xcbbbc4, .1)
+      // Curb lip: north/west lit, south/east shaded, contact AO inside the lip.
+      if (up && ly === 0) color = mix(color, 0xc9b6b8, .72)
+      else if (left && lx === 0) color = mix(color, 0xc9b6b8, .72)
+      else if (down && ly === 15) color = mix(color, AO, .68)
+      else if (right && lx === 15) color = mix(color, AO, .68)
+      else if ((up && ly === 1) || (left && lx === 1)) color = mix(color, AO, .36)
+      else if ((down && ly === 14) || (right && lx === 14)) color = mix(color, 0x241d2d, .38)
+      if ((up && ly === 2) || (left && lx === 2)) color = mix(color, AO, .16)
+      if ((down && ly === 13) || (right && lx === 13)) color = mix(color, AO, .14)
       if ((up || down) && (ly === (up ? 0 : 15)) && px % 48 < 2) color = 0x7fe6d0
       if ((left || right) && (lx === (left ? 0 : 15)) && py % 48 < 2) color = 0x7fe6d0
       if (lane === 'h' && (ly === 7 || ly === 8) && px % 16 < 8) color = mix(color, 0xe5ad62, ly === 7 ? .85 : .55)
       if (lane === 'v' && (lx === 7 || lx === 8) && py % 16 < 8) color = mix(color, 0xe5ad62, lx === 7 ? .85 : .55)
-      // 2.75D recessed wheel-track ruts & soft curb contact shadow
-      if (lane === 'h' && (ly === 4 || ly === 11)) color = mix(color, 0x1b1524, .18)
-      if (lane === 'v' && (lx === 4 || lx === 11)) color = mix(color, 0x1b1524, .18)
-      if ((up && ly === 2) || (left && lx === 2)) color = mix(color, 0x140e1e, .22)
       if (lane === 'cross' && (lx + ly) % 4 === 0 && lx > 2 && lx < 13 && ly > 2 && ly < 13) color = mix(color, 0xe5ad62, .35)
       if ((left || up || right || down) && hash(px, py, 18) < .18) color = mix(color, base[2], .7)
     } else {
@@ -292,12 +445,18 @@ export function drawGround(scene: Phaser.Scene) {
       }
       color = applyRelief(color, p.light, p.dark, px, py, dither)
       const shore = toWater[i] / 2
-      if (shore < 22) {
-        const s = Math.max(0, Math.min(3, Math.floor((shore / 22) * 4 + dither - .5)))
-        color = shore < 5 ? mix(SAND[0], 0x5e6b72, .35) : SAND[3 - s]
-        if (shore > 15 && dither > .5) color = mix(color, p.base[2], .5)
-        // Wet-sand 2.75D sheen highlights near the waterline
-        if (shore >= 2 && shore < 10 && valueNoise(px / 7, py / 7, 29) > .82) color = mix(color, 0xb6e8ec, .35)
+      if (shore < 10) {
+        // Wet-sand band: cool water-darkened grit with a damp sheen at the lip.
+        const wet = Math.min(1, shore / 10)
+        color = mix(mix(SAND[0], 0x4c5e68, .52), mix(SAND[1], 0x6f7a7c, .25), wet)
+        if (dither > .5) color = mix(color, SAND[0], .16)
+        if (shore < 3 && valueNoise(px / 5, py / 7, 29) > .78) color = mix(color, 0xc2eaec, .32)
+        else if (shore >= 3 && valueNoise(px / 7, py / 7, 29) > .84) color = mix(color, 0xb6e8ec, .24)
+      } else if (shore < 22) {
+        const s = Math.max(0, Math.min(3, Math.floor(((shore - 10) / 12) * 4 + dither - .5)))
+        color = SAND[3 - s]
+        if (shore > 16 && dither > .5) color = mix(color, p.base[2], .5)
+        if (dither < .06) color = mix(color, SAND[0], .22)
       }
     }
     const li = (ly * part.cw + lx) * 4
@@ -309,23 +468,59 @@ export function drawGround(scene: Phaser.Scene) {
   for (const part of parts) part.ctx.putImageData(part.image, 0, 0)
 
   const r = chunkInk(parts.map(part => canvasInk(part.ctx, -part.x0, -part.y0)), cols, rows, CHUNK_SHIFT)
+  // Busy landmark footprints get grounded directional contact AO.
+  for (const p of landmarks) {
+    const c = (p.y * TILE + 8) * W + p.x * TILE + 8
+    if (water[c]) continue
+    const [rx, ry] = LANDMARK_AO[p.type] ?? [8, 3]
+    coat(r, p.x * TILE + 8, p.y * TILE + 14, rx, ry, .24)
+  }
   for (let ty = 0; ty < HEIGHT; ty++) for (let tx = 0; tx < WIDTH; tx++) {
     if (at(tx, ty) !== 'ground') continue
     const c = (ty * TILE + 8) * W + tx * TILE + 8
     if (toWater[c] < 6) continue
+    // Busy decoration clusters get contact AO outside the colony core so the
+    // core stays calm, and details add their own grounded micro-shadows.
+    if (!inColonyCore(tx, ty)) {
+      const deco = decoration(tx, ty)
+      if (deco) {
+        const [rx, ry] = DECO_AO[deco] ?? [4, 2]
+        coat(r, tx * TILE + 8, ty * TILE + 12, rx, ry, .18)
+      }
+    }
     if (toWater[c] < 40) {
       if (hash(tx, ty, 90) < .35) beachDetail(r, tx * TILE + 4 + Math.floor(hash(tx, ty, 91) * 8), ty * TILE + 4 + Math.floor(hash(tx, ty, 92) * 8), hash(tx, ty, 93))
       continue
     }
-    details(r, tx, ty, zones[ty * WIDTH + tx])
+    details(r, tx, ty, zones[ty * WIDTH + tx], !inColonyCore(tx, ty))
   }
   for (const [x1, y1, x2, y2] of roads) {
     for (let x = x1; x <= x2; x += 4) for (let y = y1; y <= y2; y += 4) {
       if (hash(x, y, 95) > .4 || at(x, y) !== 'road') continue
-      const px = x * TILE + Math.floor(hash(x, y, 96) * 12)
-      const py = y * TILE + Math.floor(hash(x, y, 97) * 12)
-      r(0x1f1b28, px, py, 4, 1, .6)
-      r(0x1f1b28, px + 3, py + 1, 3, 1, .6)
+      const lane = laneAt(x, y)
+      if (!lane || lane === 'cross') continue
+      const len = hash(x, y, 99) > .5 ? 4 : 3
+      if (lane === 'h') {
+        // Stay inside one wheel lane so centre markings and curb lips survive.
+        const lx = 3 + Math.floor(hash(x, y, 98) * 5)
+        const ly = (hash(x, y, 96) < .5 ? 3 : 9) + Math.floor(hash(x, y, 97) * 3)
+        const cx = x * TILE + lx
+        const cy = y * TILE + ly
+        // Recessed crack: grounded AO under it, sunlit south lip, short branch.
+        pixelRect(r, AO, cx + 1, cy + 1, len, 1, .2)
+        pixelRect(r, 0x1f1b28, cx, cy, len, 1, .62)
+        pixelRect(r, 0xcbbbc4, cx, cy + 1, len - 1, 1, .12)
+        pixelRect(r, 0x1f1b28, cx + len - 1, cy + 1, 2, 1, .52)
+      } else {
+        const lx = (hash(x, y, 96) < .5 ? 3 : 9) + Math.floor(hash(x, y, 97) * 3)
+        const ly = 3 + Math.floor(hash(x, y, 98) * 5)
+        const cx = x * TILE + lx
+        const cy = y * TILE + ly
+        pixelRect(r, AO, cx + 1, cy + 1, 1, len, .2)
+        pixelRect(r, 0x1f1b28, cx, cy, 1, len, .62)
+        pixelRect(r, 0xcbbbc4, cx + 1, cy, 1, len - 1, .12)
+        pixelRect(r, 0x1f1b28, cx + 1, cy + len - 1, 1, 2, .52)
+      }
     }
   }
 
@@ -336,21 +531,70 @@ export function drawGround(scene: Phaser.Scene) {
     const y = ty * TILE
     const rust = hash(tx, ty, 120)
     const metal = rust < .3 ? 0x8a6248 : 0x847a98
+    const metalLit = shade(metal, .34)
+    const metalDark = shade(metal, -.42)
     if (rail === 'h' || rail === 'cross') {
-      r(0x241f30, x, y + 3, 16, 10, .7)
-      for (let k = 0; k < 16; k += 4) r(0x453a4c, x + k, y + 4, 2, 8)
-      r(metal, x, y + 5, 16, 2)
-      r(0xc8bce0, x, y + 5, 16, 1, .8)
-      r(metal, x, y + 9, 16, 2)
-      r(0xc8bce0, x, y + 9, 16, 1, .8)
+      // Grounded cast shadow line south/east of the raised bed.
+      pixelRect(r, AO, x, y + 13, 16, 2, .26)
+      pixelRect(r, AO, x + CAST_X, y + 15, 16, 1, .14)
+      // Ballast shoulder and beveled bed: north lip lit, south lip shaded.
+      pixelRect(r, 0x241f30, x, y + 3, 16, 10, .86)
+      pixelRect(r, shade(0x453a4c, .16), x, y + 3, 16, 1, .75)
+      pixelRect(r, shade(0x453a4c, -.35), x, y + 12, 16, 1, .85)
+      for (let k = 0; k < 16; k += 4) {
+        // Sleepers with sunlit north lip and shaded south contact.
+        pixelRect(r, shade(0x453a4c, .22), x + k, y + 4, 2, 8, 1)
+        pixelRect(r, shade(0x453a4c, .42), x + k, y + 4, 2, 1, .75)
+        pixelRect(r, shade(0x453a4c, -.3), x + k + 1, y + 5, 1, 7, .7)
+        pixelRect(r, AO, x + k + 2, y + 6, 1, 7, .26)
+      }
+      for (let k = 0; k < 4; k++) {
+        const gx = x + 1 + Math.floor(hash(tx, ty, 121 + k) * 14)
+        const gy = y + 4 + Math.floor(hash(tx, ty, 125 + k) * 8)
+        pixelRect(r, k % 2 ? 0x756880 : 0x2a2236, gx, gy, 1, 1, k % 2 ? .35 : .45)
+      }
+      // Powered-line rim glow along the guide rails.
+      pixelRect(r, CYAN, x, y + 4, 16, 1, .22)
+      pixelRect(r, CYAN, x, y + 11, 16, 1, .16)
+      pixelRect(r, CYAN, x, y + 8, 16, 1, .1)
+      // Twin raised guide rails: lit north edge, shaded underside.
+      pixelRect(r, metal, x, y + 5, 16, 2, 1)
+      pixelRect(r, metalLit, x, y + 5, 16, 1, .85)
+      pixelRect(r, metalDark, x, y + 6, 16, 1, .8)
+      pixelRect(r, 0xe4dcf6, x, y + 5, 16, 1, .45)
+      pixelRect(r, metal, x, y + 9, 16, 2, 1)
+      pixelRect(r, metalLit, x, y + 9, 16, 1, .85)
+      pixelRect(r, metalDark, x, y + 10, 16, 1, .8)
+      pixelRect(r, 0xe4dcf6, x, y + 9, 16, 1, .45)
     }
     if (rail === 'v' || rail === 'cross') {
-      r(0x241f30, x + 3, y, 10, 16, .7)
-      for (let k = 0; k < 16; k += 4) r(0x453a4c, x + 4, y + k, 8, 2)
-      r(metal, x + 5, y, 2, 16)
-      r(0xc8bce0, x + 5, y, 1, 16, .8)
-      r(metal, x + 9, y, 2, 16)
-      r(0xc8bce0, x + 9, y, 1, 16, .8)
+      pixelRect(r, AO, x + 13, y, 2, 16, .26)
+      pixelRect(r, AO, x + 15, y + CAST_Y, 1, 16, .14)
+      pixelRect(r, 0x241f30, x + 3, y, 10, 16, .86)
+      pixelRect(r, shade(0x453a4c, .16), x + 3, y, 1, 16, .75)
+      pixelRect(r, shade(0x453a4c, -.35), x + 12, y, 1, 16, .85)
+      for (let k = 0; k < 16; k += 4) {
+        pixelRect(r, shade(0x453a4c, .22), x + 4, y + k, 8, 2, 1)
+        pixelRect(r, shade(0x453a4c, .42), x + 4, y + k, 8, 1, .75)
+        pixelRect(r, shade(0x453a4c, -.3), x + 5, y + k + 1, 7, 1, .7)
+        pixelRect(r, AO, x + 5, y + k + 2, 7, 1, .26)
+      }
+      for (let k = 0; k < 4; k++) {
+        const gx = x + 4 + Math.floor(hash(tx, ty, 131 + k) * 8)
+        const gy = y + 1 + Math.floor(hash(tx, ty, 135 + k) * 14)
+        pixelRect(r, k % 2 ? 0x756880 : 0x2a2236, gx, gy, 1, 1, k % 2 ? .35 : .45)
+      }
+      pixelRect(r, CYAN, x + 4, y, 1, 16, .22)
+      pixelRect(r, CYAN, x + 11, y, 1, 16, .16)
+      pixelRect(r, CYAN, x + 8, y, 1, 16, .1)
+      pixelRect(r, metal, x + 5, y, 2, 16, 1)
+      pixelRect(r, metalLit, x + 5, y, 1, 16, .85)
+      pixelRect(r, metalDark, x + 6, y, 1, 16, .8)
+      pixelRect(r, 0xe4dcf6, x + 5, y, 1, 16, .45)
+      pixelRect(r, metal, x + 9, y, 2, 16, 1)
+      pixelRect(r, metalLit, x + 9, y, 1, 16, .85)
+      pixelRect(r, metalDark, x + 10, y, 1, 16, .8)
+      pixelRect(r, 0xe4dcf6, x + 9, y, 1, 16, .45)
     }
   }
 

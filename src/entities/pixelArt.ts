@@ -1,4 +1,25 @@
+import { sunShadowOffset } from '../scenes/depth'
+
 export type RGBA = readonly [number, number, number, number]
+
+/**
+ * Canonical game minute (13:30) used for baked actor/portrait shading.
+ * It shares the single sun vector from depth.ts:sunShadowOffset: shadows fall
+ * south-east, so the north-west sun lights top-left edges consistently with
+ * the dynamic lights in ColonyScene.
+ */
+export const BAKED_LIGHT_MINUTE = 810
+const bakedSun = sunShadowOffset(BAKED_LIGHT_MINUTE)
+export const BAKED_SUN_VECTOR = { x: -bakedSun.dx, y: -bakedSun.dy } as const
+export const BAKED_SHADOW_OFFSET = { dx: bakedSun.dx, dy: bakedSun.dy } as const
+/** Upper bound on every baked contact-shadow alpha (matches d275/shadow.ts). */
+export const MAX_BAKED_SHADOW_ALPHA = 0.5
+
+const sunLength = Math.hypot(BAKED_SUN_VECTOR.x, BAKED_SUN_VECTOR.y) || 1
+const SUN_X = BAKED_SUN_VECTOR.x / sunLength // negative: sun is to the west
+const SUN_Y = BAKED_SUN_VECTOR.y / sunLength // negative: sun is to the north
+const RIM_TINT: RGBA = [255, 244, 224, 255]
+const AO_TINT: RGBA = [20, 15, 30, 255]
 
 export function hexToRgba(hex: string, alpha = 255): RGBA {
   const clean = hex.startsWith('#') ? hex.slice(1) : hex
@@ -86,7 +107,7 @@ export class PixelCanvas {
     }
   }
 
-  /** Horizontal shaded band: light on left/top, mid center, shadow right/bottom. */
+  /** Beveled shaded band: north-west key light on top/left, ambient occlusion on bottom/right. */
   shadedRect(x: number, y: number, w: number, h: number, ramp: Pick<ColorRamp, 'shadow' | 'mid' | 'light'>) {
     const x0 = Math.round(x)
     const y0 = Math.round(y)
@@ -94,6 +115,10 @@ export class PixelCanvas {
     const rh = Math.round(h)
     if (rw <= 0 || rh <= 0) return
     this.rect(x0, y0, rw, rh, ramp.mid)
+    if (rw >= 3 && rh >= 3) {
+      // Subtle top-lip rim light from the same north-west sun vector
+      this.rect(x0, y0, rw, 1, ramp.light, 120)
+    }
     if (rw >= 3) {
       this.rect(x0, y0, 1, rh, ramp.light)
       this.rect(x0 + rw - 1, y0, 1, rh, ramp.shadow)
@@ -118,7 +143,7 @@ export class PixelCanvas {
     }
   }
 
-  /** Shaded sphere/oval lit from top-left for heads, shoulders, and helmets. */
+  /** Shaded sphere/oval lit from the canonical north-west sun vector. */
   shadedEllipse(
     cx: number,
     cy: number,
@@ -139,11 +164,79 @@ export class PixelCanvas {
         const dx = (px - cx) / rx
         const dy = (py - cy) / ry
         if (dx * dx + dy * dy > 1) continue
-        const n = dx * 0.65 + dy * 0.75
+        // Distance away from the sun: negative is sunlit (top-left), positive shadowed.
+        const n = -dx * SUN_X - dy * SUN_Y
         if (n < -0.35) this.px(px, py, light)
         else if (n < 0.35) this.px(px, py, mid)
         else if (n < 0.72) this.px(px, py, shadow)
         else this.px(px, py, dark)
+      }
+    }
+  }
+
+  /**
+   * Baked elliptical contact shadow: layered penumbra offset along the sun
+   * vector, with alpha bounded to MAX_BAKED_SHADOW_ALPHA. Fixed scanlines only.
+   */
+  contactShadow(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    color = '#140e1e',
+    alpha = 0.3,
+    offset: { dx: number; dy: number } = BAKED_SHADOW_OFFSET,
+  ) {
+    const a = Math.min(MAX_BAKED_SHADOW_ALPHA, Math.max(0, Number.isFinite(alpha) ? alpha : 0))
+    const arx = Math.max(1, Number.isFinite(rx) ? rx : 0)
+    const ary = Math.max(1, Number.isFinite(ry) ? ry : 0)
+    if (a <= 0 || !Number.isFinite(cx) || !Number.isFinite(cy)) return
+    const dx = Number.isFinite(offset.dx) ? offset.dx : 0
+    const dy = Number.isFinite(offset.dy) ? offset.dy : 0
+    const byte = a * 255
+    // Soft outer penumbra -> sun-offset mid cast -> tight contact core.
+    // Weights keep the stacked composite within MAX_BAKED_SHADOW_ALPHA even at a = 0.5.
+    this.ellipse(cx + dx * 0.5, cy + dy * 0.5, arx * 1.18, ary * 1.12, color, byte * 0.18)
+    this.ellipse(cx + dx, cy + dy, arx, ary, color, byte * 0.45)
+    this.ellipse(cx + dx * 0.25, cy + dy * 0.25, Math.max(1, arx * 0.62), Math.max(1, ary * 0.62), color, byte * 0.58)
+  }
+
+  /**
+   * Baked 2.75D directional rim light and lower-edge ambient occlusion.
+   * Sun-facing silhouette pixels brighten toward RIM_TINT; the shaded underside
+   * darkens toward AO_TINT. Alpha is never changed; work is bounded by maxPixels.
+   */
+  applyDirectionalRim(options: {
+    rimStrength?: number
+    aoStrength?: number
+    skipBelowY?: number
+    maxPixels?: number
+  } = {}) {
+    const rim = Math.min(0.85, Math.max(0, Number.isFinite(options.rimStrength) ? options.rimStrength! : 0.16))
+    const ao = Math.min(0.5, Math.max(0, Number.isFinite(options.aoStrength) ? options.aoStrength! : 0.2))
+    if (rim <= 0 && ao <= 0) return
+    const limit = Math.min(2048, Math.max(0, Math.floor(Number.isFinite(options.maxPixels) ? options.maxPixels! : 512)))
+    const skipY = Math.min(this.height, Math.max(0, Math.floor(options.skipBelowY ?? this.height)))
+    const snapshot = new Uint8ClampedArray(this.data)
+    const alphaAt = (x: number, y: number) =>
+      this.inBounds(x, y) ? snapshot[this.idx(x, y) + 3] : 0
+    let painted = 0
+    for (let y = 1; y < Math.min(this.height - 1, skipY) && painted < limit; y++) {
+      for (let x = 1; x < this.width - 1 && painted < limit; x++) {
+        const i = this.idx(x, y)
+        if (snapshot[i + 3] < 200) continue
+        const c: RGBA = [snapshot[i], snapshot[i + 1], snapshot[i + 2], snapshot[i + 3]]
+        // North-west rim: top or left neighbor is empty.
+        if (rim > 0 && (alphaAt(x, y - 1) === 0 || (alphaAt(x - 1, y) === 0 && y < skipY * 0.6))) {
+          this.px(x, y, mixRgba(c, RIM_TINT, rim))
+          painted++
+          continue
+        }
+        // Grounding AO on the opposite lower-right silhouette edge.
+        if (ao > 0 && y > skipY * 0.5 && (alphaAt(x, y + 1) === 0 || alphaAt(x + 1, y) === 0)) {
+          this.px(x, y, mixRgba(c, AO_TINT, ao))
+          painted++
+        }
       }
     }
   }

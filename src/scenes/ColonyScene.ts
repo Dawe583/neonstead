@@ -20,7 +20,9 @@ import { crewPosition, settlerPosition } from '../systems/schedules'
 import { fieldAction, SUPPER_SEAT, type FieldPrompt, type RoomVisit } from '../systems/fieldAction'
 import { inputActions, keyCode } from '../systems/input'
 import type { InputAction } from '../systems/input'
-import { createJumpState, jumpShadow, requestJump, resetJumpState, stepJump } from '../systems/jump'
+import { createJumpState, requestJump, resetJumpState, stepJump } from '../systems/jump'
+import { AO_COLOR } from './d275/ao'
+import { airborneShadow, shadowSortKey } from './d275/shadow'
 import { sunShadowOffset } from './depth'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
@@ -49,6 +51,9 @@ import { badgeKinds, drawBearingDial, drawObjectiveBadge, objectivePose } from '
 export const VIEW = { width: 1024, height: 648 }
 const SPEED = 100
 const LIGHT_CELL = 256
+// Canonical bake-time sun (15:00, NW light / SE cast shadow), shared with
+// ground.ts, buildings.ts and expeditionArt.ts.
+const BAKE_SUN = sunShadowOffset(900)
 function decorationOrderKey(s: State) {
   return decorationOrder.map(id => s.decorationVariants[id] ?? 'ember').join(',')
 }
@@ -997,12 +1002,13 @@ export class ColonyScene extends Phaser.Scene {
     const player = this.room?.player ?? this.player
     const shadow = this.room?.shadow ?? this.playerShadow
     const z = Math.round(this.jumpState.z)
-    const s = jumpShadow(this.jumpState.z)
-    const sun = this.room ? { dx: 0, dy: 0.5, scaleX: 1, alpha: 0.36 } : sunShadowOffset(this.s.time)
-    shadow.setPosition(rx + sun.dx * (1 + z * 0.02), ry + sun.dy).setScale(s.scaleX * sun.scaleX, s.scaleY).setAlpha(Math.min(s.alpha, sun.alpha))
-    syncDepth(shadow, ry - .5)
+    // Indoors uses the canonical noon sun (dx 0, dy .5); outdoors follows game time.
+    const air = airborneShadow(this.room ? 750 : this.s.time, this.jumpState.z)
+    const sortY = shadowSortKey(ry, z)
+    shadow.setPosition(rx + air.dx, ry + air.dy).setScale(air.scaleX, air.scaleY).setAlpha(air.alpha)
+    syncDepth(shadow, sortY - .5)
     player.setPosition(rx, ry - z).setScale(ACTOR_SCALE * this.jumpState.squashX, ACTOR_SCALE * this.jumpState.squashY)
-    syncDepth(player, ry)
+    syncDepth(player, sortY)
   }
 
   private walk(dx: number, dy: number) {
@@ -1072,6 +1078,9 @@ export class ColonyScene extends Phaser.Scene {
       if (!interiorOpen(this.s, id)) continue
       const { x, y } = exteriorDoor(id)
       const color = INTERIORS[id].palette.accent
+      // Contact AO then canonical directional cast shadow, both before the fixture silhouette.
+      g.fillStyle(AO_COLOR, .26).fillRect(x - 8, y + 2, 17, 3)
+      g.fillStyle(AO_COLOR, .18).fillRect(x - 7 + BAKE_SUN.dx, y + 3 + BAKE_SUN.dy, 15, 2)
       if (id === 'galley') {
         g.fillStyle(0x753e43).fillRect(x - 10, y + 1, 21, 12)
         for (const offset of [-9, 8]) g.fillStyle(color).fillRect(x + offset, y + 1, 2, 12)
@@ -1085,6 +1094,7 @@ export class ColonyScene extends Phaser.Scene {
     // A hanging lamp and a slanting oar distinguish the two runners without color.
     const lamp = world(SLEDS.fleetanchorage), oar = world(SLEDS.longboat)
     for (const { x, y } of [lamp, oar]) {
+      g.fillStyle(AO_COLOR, .26).fillRect(x - 11 + BAKE_SUN.dx, y + 4 + BAKE_SUN.dy, 23, 3)
       g.fillStyle(0x392b3a).fillRect(x - 10, y - 3, 21, 7)
       g.fillStyle(0xbc7554).fillRect(x - 9, y - 2, 19, 3)
       g.fillStyle(0xf2bc76).fillRect(x - 9, y + 2, 19, 1)
@@ -1290,7 +1300,7 @@ export class ColonyScene extends Phaser.Scene {
     const player = this.room?.player ?? this.player
     this.setActorTexture(player, `warden-${this.direction}-${frame}`)
     if (this.room) return
-    const sun = sunShadowOffset(this.s.time)
+    const sun = airborneShadow(this.s.time, 0)
     for (const [i, id] of crewOrder.entries()) {
       const image = this.crew[id]
       const shadow = this.crewShadows[id]
@@ -1300,8 +1310,8 @@ export class ColonyScene extends Phaser.Scene {
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
       if (shadow) {
-        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, 1).setAlpha(sun.alpha * 0.9)
-        syncDepth(shadow, image.y - .5)
+        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, sun.scaleY).setAlpha(sun.alpha * 0.9)
+        syncDepth(shadow, shadowSortKey(image.y, 0) - .5)
       }
       const dx = this.s.x - image.x
       const dy = this.s.y + 4 - image.y
@@ -1324,8 +1334,8 @@ export class ColonyScene extends Phaser.Scene {
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
       if (shadow) {
-        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, 1).setAlpha(sun.alpha * 0.9)
-        syncDepth(shadow, image.y - .5)
+        shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, sun.scaleY).setAlpha(sun.alpha * 0.9)
+        syncDepth(shadow, shadowSortKey(image.y, 0) - .5)
       }
       const playerX = this.s.x - image.x
       const playerY = this.s.y + 4 - image.y

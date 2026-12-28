@@ -1,12 +1,20 @@
 import Phaser from 'phaser'
-import { bayer } from './pixels'
 import type { Light } from './art'
+import { sunRimDirection, sunShadowOffset } from './depth'
+import { sunState } from './d275/sun'
+import { bayer, clampAlpha, mix } from './pixels'
 import { LIGHTING_TICK, bloomAlpha, bloomFrameSize, bloomVisible, lightingActive } from './lightingMath'
 
 // Light gradients are soft, so stamping at quarter resolution and upscaling
 // preserves the look while avoiding most of the render-target fill cost.
 const LIGHT_UPSCALE = 4
 export const LIGHTING_MARGIN = 16
+export const LIGHT_TEXTURE_SIZE = 96
+/** Canonical bake-time sun, matching expeditionArt and d275 effect primitives. */
+export const LIGHT_SUN_MINUTES = 900
+/** Upper bound on the directional rim boost inside the baked light gradient. */
+export const MAX_LIGHT_RIM_ALPHA = .14
+export const MAX_LIGHTING_ALPHA = 1
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -20,19 +28,64 @@ export function ambient(hours: number) {
   return { darkness, warmth }
 }
 
+/** Sun vector shared with depth.ts and d275/sun.ts, for baked light depth cues. */
+export function sunLightVector(minutes = LIGHT_SUN_MINUTES) {
+  const m = Number.isFinite(minutes) ? ((minutes % 1440) + 1440) % 1440 : LIGHT_SUN_MINUTES
+  const sun = sunShadowOffset(m)
+  const rim = sunRimDirection(m)
+  const state = sunState(m)
+  return {
+    dx: sun.dx, dy: sun.dy, alpha: sun.alpha, scaleX: sun.scaleX,
+    edge: rim.edge, strength: rim.strength, ambientTint: state.ambientTint,
+  }
+}
+
+/**
+ * Deterministic baked light gradient with a bounded sun-facing rim bias.
+ * The rim term is multiplied by the radial falloff, so no glow leaks past
+ * the light radius and every alpha stays in [0, 1].
+ */
+export function lightFalloff(x: number, y: number, size = LIGHT_TEXTURE_SIZE, minutes = LIGHT_SUN_MINUTES) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || size <= 0) return 0
+  const cx = size / 2 - .5
+  const cy = size / 2 - .5
+  const dist = Math.hypot(x - cx, y - cy)
+  const falloff = Math.max(0, 1 - dist / (size / 2)) ** 1.35
+  const sun = sunLightVector(minutes)
+  const len = Math.hypot(sun.dx, sun.dy) || 1
+  // Light arrives from the opposite direction of the cast shadow.
+  const towardSun = dist > 0 ? (-(x - cx) * sun.dx - (y - cy) * sun.dy) / (dist * len) : 0
+  const rim = Math.max(0, towardSun) * MAX_LIGHT_RIM_ALPHA * sun.strength * falloff
+  const level = Math.floor((falloff + rim) * 6 + bayer(Math.floor(x), Math.floor(y)) * .9) / 6
+  return clampAlpha(Math.min(1, level))
+}
+
+/** Bounded night/warmth shade fills tinted by the shared 2.75D sun palette. */
+export function lightingFill(minutes: number, darkness: number, warmth: number) {
+  const sun = sunLightVector(minutes)
+  return {
+    warmColor: mix(0xff7a4e, sun.ambientTint, .22),
+    warmAlpha: clampAlpha(Math.min(.2, .2 * (Number.isFinite(warmth) ? warmth : 0))),
+    darkColor: 0x0b0a34,
+    darkAlpha: clampAlpha(Math.min(.72, .72 * (Number.isFinite(darkness) ? darkness : 0))),
+  }
+}
+
+/** Bounded additive bloom alpha; prevents unbounded glow for hot lights. */
+export function lightingBloomAlpha(strength: number, darkness: number, daytime = false) {
+  return clampAlpha(bloomAlpha(Number.isFinite(strength) ? strength : 0, darkness, daytime))
+}
+
 function lightTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('light')) return
-  const size = 96
+  const size = LIGHT_TEXTURE_SIZE
   const texture = scene.textures.createCanvas('light', size, size)!
   const ctx = texture.getContext()
   const image = ctx.createImageData(size, size)
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const d = Math.hypot(x - size / 2 + .5, y - size / 2 + .5) / (size / 2)
-    const falloff = Math.max(0, 1 - d) ** 1.35
-    const level = Math.floor(falloff * 6 + bayer(x, y) * .9) / 6
     const i = (y * size + x) * 4
     image.data[i] = image.data[i + 1] = image.data[i + 2] = 255
-    image.data[i + 3] = Math.round(Math.min(1, level) * 255)
+    image.data[i + 3] = Math.round(lightFalloff(x, y, size, LIGHT_SUN_MINUTES) * 255)
   }
   ctx.putImageData(image, 0, 0)
   texture.refresh()
@@ -95,7 +148,7 @@ export class Lighting {
     this.shadeKey = ''
   }
 
-  render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number) {
+  render(camera: Phaser.Cameras.Scene2D.Camera, hours: number, lights: Light[], time: number, reducedMotion = false) {
     const { darkness, warmth } = ambient(hours)
     this.darkness = darkness
     if (!this.shade) return
@@ -120,7 +173,8 @@ export class Lighting {
     daylightLights.length = 0
     for (const light of bloomLights) if (light.daytime) daylightLights.push(light)
     const blooming = bloomVisible(darkness, warmth, daylightLights)
-    const lightingTime = Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK
+    const lightingTime = reducedMotion ? 0 : Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK
+    const fill = lightingFill(hours * 60, darkness, warmth)
     if (active) {
       // Light flicker is intentionally low-frequency pixel ambience. Quantize it
       // and reuse the render target whenever the cached mask can be redrawn or
@@ -147,19 +201,23 @@ export class Lighting {
         this.shadeDrawTop = view.top
         this.shade.setPosition(camera.width / 2, camera.height / 2)
         this.shade.clear()
-        if (warmth > .02) this.shade.fill(0xff7a4e, .2 * warmth)
-        if (darkness > .01) this.shade.fill(0x0b0a34, .72 * darkness)
+        if (warmth > .02) this.shade.fill(fill.warmColor, fill.warmAlpha)
+        if (darkness > .01) this.shade.fill(fill.darkColor, fill.darkAlpha)
         // Keep all light cutouts in one render-target batch. Individual stamp() calls
         // flush the WebGL pipeline and rebind the framebuffer once per light.
         this.shade.beginDraw()
         for (const light of visibleLights) {
           let strength = light.intensity
-          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
-          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          if (!reducedMotion) {
+            if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+            if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          }
           const x = Math.round((light.x - ox) / LIGHT_UPSCALE)
           const y = Math.round((light.y - oy) / LIGHT_UPSCALE)
-          const scale = light.radius * 2 / 96 / LIGHT_UPSCALE
-          this.shade.stamp('light', undefined, x, y, { scale, alpha: Math.min(1, strength), erase: true, skipBatch: true })
+          const scale = light.radius * 2 / LIGHT_TEXTURE_SIZE / LIGHT_UPSCALE
+          this.shade.stamp('light', undefined, x, y, {
+            scale, alpha: clampAlpha(Math.min(MAX_LIGHTING_ALPHA, strength)), erase: true, skipBatch: true,
+          })
         }
         this.shade.endDraw(true)
       } else {
@@ -202,9 +260,11 @@ export class Lighting {
         let bloomIndex = 0
         for (const light of bloomLights) {
           let strength = light.intensity
-          if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
-          if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
-          const alpha = bloomAlpha(strength, darkness, light.daytime)
+          if (!reducedMotion) {
+            if (light.flicker) strength *= 1 - light.flicker * (.12 + .12 * Math.sin(lightingTime / 47 + light.x) * Math.sin(lightingTime / 113 + light.y))
+            if (light.pulse !== undefined) strength *= .85 + .15 * Math.sin(lightingTime / 700 + light.pulse)
+          }
+          const alpha = lightingBloomAlpha(strength, darkness, light.daytime)
           if (alpha <= 0) continue
           const size = bloomFrameSize(light.radius)
           let bob = this.bloomBobs[bloomIndex]

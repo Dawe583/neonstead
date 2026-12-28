@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
-import { CHARACTER_PALETTES, PixelCanvas } from './pixelArt'
+import { airborneShadow, shadowSortKey } from '../scenes/d275/shadow'
+import { BAKED_LIGHT_MINUTE, CHARACTER_PALETTES, PixelCanvas } from './pixelArt'
 import type { ActorId, CharacterPalette } from './pixelArt'
 
 export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const
@@ -593,30 +594,18 @@ export function renderActorSprite(id: ActorId, direction: Direction, frame: numb
     drawHeadSide(buf, id, pal, direction, pose.bob, pose.breathe)
   }
 
-  // 2.75D directional top-left rim highlight on upper silhouette pixels
-  for (let y = 1; y < SPRITE_HEIGHT - 12; y++) {
-    for (let x = 1; x < SPRITE_WIDTH - 1; x++) {
-      const c = buf.get(x, y)
-      if (c[3] < 200) continue
-      const above = buf.get(x, y - 1)
-      const left = buf.get(x - 1, y)
-      if (above[3] === 0 || (left[3] === 0 && y < 28)) {
-        buf.px(x, y, [
-          Math.min(255, c[0] + 22),
-          Math.min(255, c[1] + 18),
-          Math.min(255, c[2] + 12),
-          c[3],
-        ])
-      }
-    }
-  }
+  // Baked 2.75D directional rim light and lower-silhouette ambient occlusion,
+  // both derived from the canonical sun vector shared with depth.ts.
+  buf.applyDirectionalRim({ rimStrength: 0.16, aoStrength: 0.2, skipBelowY: SPRITE_HEIGHT - 4, maxPixels: 384 })
 
   // Selective colored outline around the character silhouette
   buf.applySelectiveOutline(0.7, 45)
 
-  // Minimal boot occlusion so grounded dynamic 2.5D shadows handle jump separation cleanly
+  // Soft boot contact shadow: ColonyScene drives the dynamic sun/jump ellipse,
+  // so keep this baked cue bounded to avoid double-darkening the ground.
   const shadow = new PixelCanvas(SPRITE_WIDTH, SPRITE_HEIGHT)
-  shadow.ellipse(15.5, 44.5, 6.2, 1.8, '#1b1526', 48)
+  const ground = airborneShadow(BAKED_LIGHT_MINUTE, 0)
+  shadow.contactShadow(15.5, 44.5, 5.8, 1.6, '#140e1e', ground.alpha * 0.42, ground)
   // Composite character on top
   for (let y = 0; y < SPRITE_HEIGHT; y++) {
     for (let x = 0; x < SPRITE_WIDTH; x++) {
@@ -625,6 +614,17 @@ export function renderActorSprite(id: ActorId, direction: Direction, frame: numb
     }
   }
   return shadow
+}
+
+/**
+ * Deterministic ground-shadow transform for an actor at jump height `height` (px).
+ * Uses d275/shadow.ts airborneShadow so higher actors push the shadow along the
+ * sun vector while flattening, softening and fading it; shadowSortKey keeps
+ * depth ordering stable across equal-row actors.
+ */
+export function actorGroundShadow(minutes: number, height = 0) {
+  const air = airborneShadow(minutes, height)
+  return { ...air, sortY: shadowSortKey(0, height) }
 }
 
 export function makeActors(scene: Phaser.Scene) {

@@ -5,6 +5,22 @@ import { GameAudio } from '../systems/audio'
 import { newState } from '../systems/state'
 import * as hudKeys from './hudKey'
 import { HudScene } from './HudScene'
+import type { Bounds } from './hudLayout'
+
+type Fill = { x: number; y: number; w: number; h: number; color: string }
+
+function recordingContext() {
+  const fills: Fill[] = []
+  const ctx = {
+    fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: 'left', textBaseline: 'top',
+    imageSmoothingEnabled: false,
+    save() {}, restore() {}, clip() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {},
+    fillRect(x: number, y: number, w: number, h: number) { fills.push({ x, y, w, h, color: String(this.fillStyle) }) },
+    strokeRect() {}, drawImage() {}, fillText() {}, createPattern: () => ({}),
+    measureText: (value: string) => ({ width: value.length * 7 }),
+  }
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, fills }
+}
 
 vi.mock('phaser', () => ({ default: { Scene: class {}, CANVAS: 1, WEBGL: 2 } }))
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -179,4 +195,71 @@ it('keeps dusk and inventory redraws active outside the bare Photo frame', () =>
   evening.inventory.alloy++
   ui.updateHud({ ...evening, time: 1171 })
   expect(paint).toHaveBeenCalledTimes(3)
+})
+
+it('paints deterministic 2.75D depth on panels and buttons with unchanged hit boxes and occupancy regions', () => {
+  vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {} }) }) })
+  const { ui } = surface(Phaser.CANVAS)
+  const { ctx, fills } = recordingContext()
+  Object.assign(ui, { ctx, drawnRegions: [], fieldPanels: [], controls: [], focus: -1, patternCache: new Map() })
+  const panel: Bounds = { x: 20, y: 78, w: 232, h: 284 }
+  ui['panel'](panel)
+  const panelFills = fills.slice()
+  expect(ui['fieldPanels']).toEqual([panel])
+  // Depth bands draw inside the card clip and add no occupancy regions.
+  expect(ui['drawnRegions']).toHaveLength(6)
+  expect(panelFills.some(f => f.color.startsWith('rgba(255,244,224') && f.w > 100 && f.h === 1)).toBe(true)
+  expect(panelFills.some(f => f.color.startsWith('rgba(20,15,30') && f.w > 100 && f.h === 1)).toBe(true)
+  for (const f of panelFills) if (f.color.startsWith('rgba(')) {
+    expect(Number(f.color.match(/,\s*([\d.]+)\)$/)![1])).toBeLessThanOrEqual(.6)
+  }
+  fills.length = 0
+  ui['panel'](panel)
+  expect(fills).toEqual(panelFills)
+  expect(ui['drawnRegions']).toHaveLength(12)
+
+  const button: Bounds = { x: 40, y: 120, w: 180, h: 28 }
+  const run = vi.fn()
+  fills.length = 0
+  ui['drawnRegions'] = []
+  ui['button'](button, 'Continue', run)
+  expect(ui['drawnRegions']).toHaveLength(1)
+  expect(ui['controls']).toEqual([{ box: button, run: expect.any(Function) }])
+  expect(fills.some(f => f.color.startsWith('rgba(20,15,30') && f.w > 100 && f.h === 1)).toBe(true)
+  const buttonFills = fills.slice()
+  fills.length = 0
+  ui['button'](button, 'Continue', run)
+  expect(fills).toEqual(buttonFills)
+})
+
+it('grounds sector map markers in a deterministic recessed well without changing the player mapping', () => {
+  const { ui } = surface(Phaser.CANVAS)
+  const { ctx, fills } = recordingContext()
+  Object.assign(ui, { ctx, drawnRegions: [], map: {} })
+  const terrain: Bounds = { x: 20, y: 120, w: 208, h: 152 }
+  const legend: Bounds = { x: 20, y: 276, w: 208, h: 31 }
+  ui['drawMap'](newState(), terrain, legend)
+  expect(ui['playerMarkerMap']).toEqual({ x: terrain.x, y: terrain.y, scale: terrain.w / WIDTH })
+  const first = fills.slice()
+  expect(first.filter(f => f.color.startsWith('rgba(20,15,30') || f.color.startsWith('rgba(255,244,224')).length)
+    .toBeGreaterThanOrEqual(5)
+  const well = first.filter(f => {
+    const match = f.color.match(/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/)
+    if (!match) return false
+    const color = `${match[1]},${match[2]},${match[3]}`
+    const alpha = Number(match[4])
+    return (color === '20,15,30' && alpha >= .13 && alpha <= .31)
+      || (color === '255,244,224' && alpha >= .08 && alpha <= .16)
+  })
+  expect(well).toHaveLength(5)
+  for (const band of well) {
+    expect(band.x).toBeGreaterThanOrEqual(terrain.x)
+    expect(band.y).toBeGreaterThanOrEqual(terrain.y)
+    expect(band.x + band.w).toBeLessThanOrEqual(terrain.x + terrain.w)
+    expect(band.y + band.h).toBeLessThanOrEqual(terrain.y + terrain.h)
+  }
+  expect(first.some(f => f.color.replace(/\s+/g, '') === 'rgba(20,15,30,.42)')).toBe(true)
+  fills.length = 0
+  ui['drawMap'](newState(), terrain, legend)
+  expect(fills).toEqual(first)
 })

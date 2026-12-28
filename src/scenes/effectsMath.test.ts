@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as world from '../data/world'
 import { TILE } from '../systems/state'
-import { cloudVisible, WaterSparkleWindow, waterSparkleSlots } from './effectsMath'
+import { sunRimDirection, sunShadowOffset } from './depth'
+import { MAX_BOUNCE_ALPHA, MAX_SPILL_ALPHA } from './d275/rim'
+import {
+  cloudVisible, EFFECT_SUN_MINUTES, MAX_SPARKLE_ALPHA, MAX_SPARKLE_GLOW_ALPHA,
+  MAX_WEATHER_DEPTH_ALPHA, sparkleAlpha, sparkleEnvelope, sparkleGlowAlpha,
+  sparkleSun, WaterSparkleWindow, waterSparkleSlots, weatherDepthLayers,
+} from './effectsMath'
 import * as pixels from './pixels'
 
 describe('waterSparkleSlots', () => {
@@ -89,5 +95,57 @@ describe('water sparkle window', () => {
       expect(field.points.length).toBe(peak)
     }
     expect(peak).toBeGreaterThan(192)
+  })
+})
+
+describe('2.75D effects math', () => {
+  it('shares the sun vector with depth.ts and sun.ts', () => {
+    for (const minutes of [0, 330, 720, EFFECT_SUN_MINUTES, 1170]) {
+      expect(sparkleSun(minutes).dx).toBe(sunShadowOffset(minutes).dx)
+      expect(sparkleSun(minutes).dy).toBe(sunShadowOffset(minutes).dy)
+      expect(sparkleSun(minutes).edge).toBe(sunRimDirection(minutes).edge)
+      expect(sparkleSun(minutes).strength).toBe(sunRimDirection(minutes).strength)
+    }
+  })
+
+  it('keeps sparkle and glow alpha bounded and freezes motion deterministically', () => {
+    for (const phase of [-1, 0, .05, .09, .18, .5, 9, Number.NaN]) {
+      for (const minutes of [0, 720, EFFECT_SUN_MINUTES]) {
+        const a = sparkleAlpha(phase, minutes)
+        expect(a).toBeGreaterThanOrEqual(0)
+        expect(a).toBeLessThanOrEqual(MAX_SPARKLE_ALPHA)
+        expect(a).toBe(sparkleAlpha(phase, minutes))
+        const glow = sparkleGlowAlpha(phase, 2)
+        expect(glow).toBeGreaterThanOrEqual(0)
+        expect(glow).toBeLessThanOrEqual(MAX_SPARKLE_GLOW_ALPHA)
+      }
+    }
+    expect(sparkleAlpha(.09, EFFECT_SUN_MINUTES, true)).toBe(sparkleAlpha(.9, EFFECT_SUN_MINUTES, true))
+    expect(sparkleEnvelope(.5, false)).toBe(0)
+    expect(sparkleEnvelope(.09, true)).toBe(1)
+    expect(sparkleGlowAlpha(.5, 1, false)).toBe(0)
+    expect(MAX_SPARKLE_GLOW_ALPHA).toBe(MAX_BOUNCE_ALPHA)
+  })
+
+  it('produces bounded near/far weather depth layers aligned with the sun drift', () => {
+    expect(weatherDepthLayers('clear')).toEqual([])
+    expect(weatherDepthLayers('ember-dust')).toEqual([])
+    const layers = weatherDepthLayers('neon-rain', EFFECT_SUN_MINUTES, 1)
+    expect(layers).toHaveLength(2)
+    expect(layers[1].length).toBeGreaterThan(layers[0].length)
+    expect(layers[1].alpha).toBeGreaterThan(layers[0].alpha)
+    for (const layer of layers) {
+      expect(layer.alpha).toBeGreaterThan(0)
+      expect(layer.alpha).toBeLessThanOrEqual(MAX_WEATHER_DEPTH_ALPHA)
+      expect(layer.alpha).toBeLessThanOrEqual(MAX_SPILL_ALPHA)
+      expect(layer.driftX).toBe(-1) // sun casts shadow east, rain drifts west toward the sun
+      expect(Number.isInteger(layer.length)).toBe(true)
+    }
+    expect(MAX_WEATHER_DEPTH_ALPHA).toBeLessThanOrEqual(MAX_SPILL_ALPHA)
+    const still = weatherDepthLayers('stormglass', EFFECT_SUN_MINUTES, 1, true)
+    expect(still.every(layer => layer.static && layer.offset === 0)).toBe(true)
+    expect(weatherDepthLayers('stormglass', EFFECT_SUN_MINUTES, 1)).toEqual(
+      weatherDepthLayers('stormglass', EFFECT_SUN_MINUTES, 1),
+    )
   })
 })

@@ -1,5 +1,6 @@
 import { MENU_WIDTH, PLATE } from './titleLayout'
 import type { titleLayout } from './titleLayout'
+import { raisedDepthRects } from './fieldReadout'
 import { bindingLabel } from '../systems/input'
 
 type Layout = ReturnType<typeof titleLayout>
@@ -31,6 +32,15 @@ function logotype(ctx: Ink) {
         ctx.fillRect((index * 8 + bit) * unit, 32 + (row + Number(shadow)) * unit, unit + .35, unit + .35)
       }
     })
+  })
+  // Crisp top rim on the lettering caps, matching the HUD's sunlit upper lip.
+  ctx.fillStyle = 'rgba(255, 244, 224, .16)'
+  word.forEach((key, index) => {
+    const mask = letters[key][0]
+    for (let bit = 0; bit < 7; bit++) {
+      if (!(mask & (64 >> bit))) continue
+      ctx.fillRect((index * 8 + bit) * unit, 32, unit + .35, 1)
+    }
   })
 }
 
@@ -103,6 +113,18 @@ export function paintTitleAction(ctx: Ink, box: Layout['actions'][number], label
   if (focused) clippedRect(ctx, w, 60, -3, '#fff5cb')
   clippedRect(ctx, w, 60, 0, focused ? midnight : primary ? '#76b4a1' : danger ? '#e48573' : '#746483')
   clippedRect(ctx, w, 60, 2, primary ? '#a4f3d9' : danger ? '#432438' : '#2b273e')
+  // Baked 2.75D card bevel: sunlit top/west lip, shaded south/east edge, contact AO.
+  for (const band of raisedDepthRects({ x: 0, y: 0, w, h: 60 }, 7, focused ? .9 : .7)) {
+    ctx.fillStyle = band.color
+    ctx.fillRect(band.x, band.y, band.w, band.h)
+  }
+  if (primary) {
+    // Bounded emissive bounce from the primary call to action.
+    ctx.fillStyle = 'rgba(174, 238, 212, .10)'
+    ctx.fillRect(10, 4, w - 20, 3)
+    ctx.fillStyle = 'rgba(174, 238, 212, .05)'
+    ctx.fillRect(14, 7, w - 28, 2)
+  }
   ctx.fillStyle = primary ? '#68bea7' : '#18172b'
   ctx.fillRect(9, 53, w - 18, 5)
   ctx.fillStyle = primary ? '#e1ffea' : '#5c4d67'

@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { SITES } from '../data/expedition'
 import { FIRST_JOURNAL } from '../data/story'
-import { fieldLayout, fieldPage, fieldRows } from './fieldReadout'
+import { sunShadowOffset } from '../scenes/depth'
+import { fieldLayout, fieldPage, fieldRows, hudShadowOffset, HUD_SUN_MINUTES, raisedDepthRects, recessedDepthRects } from './fieldReadout'
+import type { DepthRect } from './fieldReadout'
 import { hudLayout } from './hudLayout'
+
+const alphaOf = (color: string) => Number(color.match(/,([\d.]+)\)$/)![1])
+const within = (band: DepthRect, box: { x: number; y: number; w: number; h: number }) => {
+  expect(Number.isInteger(band.x) && Number.isInteger(band.y) && Number.isInteger(band.w) && Number.isInteger(band.h)).toBe(true)
+  expect(band.w).toBeGreaterThan(0)
+  expect(band.h).toBeGreaterThan(0)
+  expect(band.x).toBeGreaterThanOrEqual(box.x)
+  expect(band.y).toBeGreaterThanOrEqual(box.y)
+  expect(band.x + band.w).toBeLessThanOrEqual(box.x + box.w)
+  expect(band.y + band.h).toBeLessThanOrEqual(box.y + box.h)
+  expect(alphaOf(band.color)).toBeGreaterThan(0)
+  expect(alphaOf(band.color)).toBeLessThanOrEqual(.5)
+}
 
 describe('field readout', () => {
   it.each([[320, 568], [390, 844], [568, 320], [844, 390], [1024, 648], [1280, 720], [1920, 1080]])(
@@ -72,4 +87,48 @@ it('keeps the action inside the open lane with a 44 CSS px hit height at every H
       expect(action.y + action.h).toBeLessThan(layout.h / 2)
     }
   }
+})
+
+describe('baked 2.75D readout depth', () => {
+  it('derives the HUD contact shadow from the single sun vector', () => {
+    const sun = sunShadowOffset(HUD_SUN_MINUTES)
+    expect(sun.dy).toBeGreaterThan(0)
+    expect(hudShadowOffset.dx).toBe(Math.max(1, Math.round(sun.dx * 2 + 1)))
+    expect(hudShadowOffset.dy).toBe(Math.max(1, Math.round(sun.dy * 2 + 1)))
+    expect(hudShadowOffset.dx).toBeGreaterThanOrEqual(1)
+    expect(hudShadowOffset.dy).toBeGreaterThanOrEqual(1)
+  })
+
+  it('bakes deterministic, bounded bevel bands inside raised card bounds', () => {
+    const box = { x: 20, y: 78, w: 232, h: 284 }
+    const bands = raisedDepthRects(box, 8)
+    expect(bands).toEqual(raisedDepthRects(box, 8))
+    expect(bands.length).toBe(5)
+    for (const band of bands) within(band, box)
+    expect(bands.some(b => b.y === box.y + 1 && b.color.startsWith('rgba(255,244,224'))).toBe(true)
+    expect(bands.some(b => b.x === box.x + 1 && b.color.startsWith('rgba(255,244,224'))).toBe(true)
+    expect(bands.some(b => b.y === box.y + box.h - 2 && b.color.startsWith('rgba(20,15,30'))).toBe(true)
+    expect(bands.some(b => b.x === box.x + box.w - 2 && b.color.startsWith('rgba(20,15,30'))).toBe(true)
+    // Bands are disjoint: no top/bottom row overlaps a west/east column.
+    const horizontal = bands.filter(b => b.h === 1)
+    const vertical = bands.filter(b => b.w === 1)
+    expect(horizontal.length + vertical.length).toBe(bands.length)
+    expect(raisedDepthRects({ x: 0, y: 0, w: 4, h: 4 }, 2)).toEqual([])
+    expect(raisedDepthRects(box, 8, 0)).toEqual([])
+    expect(raisedDepthRects(box, 8, Number.NaN)).toEqual([])
+  })
+
+  it('bakes a deterministic inverse bevel for the recessed map well', () => {
+    const well = { x: 12, y: 42, w: 208, h: 152 }
+    const bands = recessedDepthRects(well)
+    expect(bands).toEqual(recessedDepthRects(well))
+    expect(bands).toHaveLength(5)
+    for (const band of bands) within(band, well)
+    expect(bands[0].y).toBe(well.y)
+    expect(bands[0].color.startsWith('rgba(20,15,30')).toBe(true)
+    expect(bands[3].y).toBe(well.y + well.h - 1)
+    expect(bands[3].color.startsWith('rgba(255,244,224')).toBe(true)
+    expect(recessedDepthRects({ x: 0, y: 0, w: 3, h: 3 })).toEqual([])
+    expect(recessedDepthRects(well, Number.NaN)).toEqual([])
+  })
 })

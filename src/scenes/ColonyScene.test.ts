@@ -8,10 +8,13 @@ import { crewOrder } from '../data/colony'
 import { siteIds } from '../data/expedition'
 import { GameAudio } from '../systems/audio'
 import { fieldAction } from '../systems/fieldAction'
+import { exteriorDoor } from '../systems/interiors'
 import { capsulePose } from '../systems/maglev'
 import { newState } from '../systems/state'
 import { HudScene } from '../ui/HudScene'
 import { ColonyScene } from './ColonyScene'
+import { AO_COLOR } from './d275/ao'
+import { sunShadowOffset } from './depth'
 import * as expeditionLights from './expeditionLights'
 
 // Keep Phaser’s real frame generation and playback, without loading the DOM renderer.
@@ -923,4 +926,61 @@ it('draws the commissioned footway on the live world fixtures, not the cache-onl
   state.shoreSurvey = { v: 1, stage: 'aligned', marks: 7 }
   scene['drawDoors']()
   expect(rects.some(([x, y, w, h])=>w===16&&h===16&&x>=283*16&&x<286*16&&y>=100*16&&y<108*16)).toBe(false)
+})
+
+it('scales the player contact shadow with jump height along the canonical sun vector and keeps it behind the actor', () => {
+  const { scene, state } = sceneWith()
+  const shadow = Object.assign(actor(), {
+    sx: 1, sy: 1,
+    setScale(sx: number, sy: number) { this.sx = sx; this.sy = sy; return this },
+  })
+  const player = actor()
+  Object.assign(scene, { player, playerShadow: shadow })
+  state.x = 100
+  state.y = 504
+  state.time = 420 // morning: sun casts shadows west
+  scene['syncPlayerPosition']()
+  expect(shadow.x).toBeLessThan(100)
+  expect(shadow.depth).toBe(player.depth - .5)
+  state.time = 1080 // afternoon: sun casts shadows east
+  scene['syncPlayerPosition']()
+  const base = { x: shadow.x, y: shadow.y, sx: shadow.sx, sy: shadow.sy, alpha: shadow.alpha }
+  expect(base.x).toBeGreaterThan(100)
+  scene['jumpState'].z = 28
+  scene['syncPlayerPosition']()
+  expect(shadow.x).toBeGreaterThan(base.x)
+  expect(shadow.y).toBeGreaterThan(base.y)
+  expect(shadow.sx).toBeLessThan(base.sx)
+  expect(shadow.sy).toBeLessThan(base.sy)
+  expect(shadow.alpha).toBeLessThan(base.alpha)
+  expect(shadow.depth).toBe(player.depth - .5)
+  const indoors = actor()
+  const roomShadow = actor()
+  Object.assign(scene, { room: { point: { x: 128, y: 146 }, player: indoors, shadow: roomShadow } })
+  scene['jumpState'].z = 0
+  scene['syncPlayerPosition']()
+  expect(roomShadow.x).toBe(128)
+})
+
+it('paints door contact AO and canonical sun cast shadow before the live fixture silhouette', () => {
+  const state = newState()
+  const rects: Array<{ color: number; alpha: number; x: number; y: number; w: number; h: number }> = []
+  const graphics = {
+    color: 0, alpha: 1,
+    clear() { rects.length = 0; return this },
+    fillStyle(color: number, alpha = 1) { this.color = color; this.alpha = alpha; return this },
+    fillRect(x: number, y: number, w: number, h: number) {
+      rects.push({ color: this.color, alpha: this.alpha, x, y, w, h })
+      return this
+    },
+  }
+  const scene = Object.create(ColonyScene.prototype) as ColonyScene
+  Object.assign(scene, { s: state, doors: graphics })
+  scene['drawDoors']()
+  const { x, y } = exteriorDoor('lantern')
+  const sun = sunShadowOffset(900)
+  const ao = rects.findIndex(r => r.color === AO_COLOR && r.x === x - 8 && r.y === y + 2 && r.w === 17 && r.h === 3)
+  expect(ao).toBeGreaterThanOrEqual(0)
+  expect(rects[ao + 1]).toMatchObject({ color: AO_COLOR, x: x - 7 + sun.dx, y: y + 3 + sun.dy, w: 15, h: 2 })
+  expect(rects.slice(ao + 2).some(r => r.w === 11 && r.h === 1)).toBe(true)
 })

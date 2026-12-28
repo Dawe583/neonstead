@@ -44,6 +44,31 @@ it('shows a real physical sight arm that turns when operating the land handle', 
   expect(lower).not.toEqual(upper)
 })
 
+it('bakes deterministic 2.75D depth cues within integer, alpha-clamped bounds', () => {
+  const s = state('done')
+  Object.assign(s, world({ x: 290, y: 111 }))
+  const first = record(s)
+  expect(record(s)).toEqual(first)
+  expect(first.length).toBeGreaterThan(200)
+  for (const [x, y, w, h, color, opacity] of first) {
+    expect([x, y, w, h].every(Number.isInteger)).toBe(true)
+    expect(w).toBeGreaterThan(0)
+    expect(h).toBeGreaterThan(0)
+    expect(Number.isInteger(color)).toBe(true)
+    expect(opacity).toBeGreaterThan(0)
+    expect(opacity).toBeLessThanOrEqual(1)
+  }
+  // Plank tiles: sunlit lip, grooved boards and contact AO under the south edge.
+  expect(first.filter(([x, y, w, h, , op]) => x % 16 === 1 && y % 16 === 1 && w === 15 && h === 1 && op === 1)).toHaveLength(21)
+  expect(first.some(([, , w, h, , op]) => w === 14 && h === 2 && op === .34)).toBe(true)
+  // Layered atmospheric pools: warm bench bounce, cool gauge bounce and soft contact AO.
+  expect(first.some(([, , w, h, , op]) => w >= 8 && h === 1 && op === .1)).toBe(true)
+  expect(first.some(([, , , , , op]) => op === .08)).toBe(true)
+  expect(first.filter(([, , , , , op]) => op < .3).length).toBeGreaterThan(12)
+  // Sight arm notch pixels cast a grounded shadow row.
+  expect(first.some(([, , w, h, , op]) => w === 1 && h === 2 && op === .35)).toBe(true)
+})
+
 it('clarifies each local step in the casebook without replacing the main next-stop or increasing cache counts', () => {
   const note = (s: ReturnType<typeof state>) => journalEntries(s).find(row=>row.id==='honest-marker')
   expect(note(state())).toBeUndefined()
