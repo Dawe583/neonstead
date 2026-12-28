@@ -4,3 +4,5 @@ release/
 .pixel-effects-tmp/
 art-src/audio/
 *.local
+.vercel
+.env*
