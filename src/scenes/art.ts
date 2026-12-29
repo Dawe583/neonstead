@@ -10,7 +10,7 @@ import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, w
 import type { Plot, State } from '../systems/state'
 import { blockLights, isoBlockSprite } from './buildings'
 import { isoDepth, toIso } from './iso'
-import { isoFacilitySprite, isoPadSprite } from './isoFacilities'
+import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoShelterShuttersSprite } from './isoFacilities'
 import { canvasInk, clampAlpha, disk, ellipseInk, hash, paint, shade } from './pixels'
 import type { Ink, SpriteOptions } from './pixels'
 
@@ -2090,8 +2090,8 @@ export class ObjectLayer {
     const buildings = {} as Record<Structure, Phaser.GameObjects.Image>
     const scaffolding = {} as Record<Structure, Phaser.GameObjects.Image>
     const shutters = {} as Record<Structure, Phaser.GameObjects.Image>
-    const scaffoldKey = paint(scene, 'construction-frame', 64, 84, 32, 74, constructionFrame, { outline: false })
-    const shutterKey = paint(scene, 'shelter-shutters', 64, 84, 32, 74, shelterShutterArt, { outline: false })
+    const scaffoldTex = isoConstructionFrameSprite(scene)
+    const shutterTex = isoShelterShuttersSprite(scene)
     for (const id of facilityOrder) {
       const padTex = isoPadSprite(scene, id)
       const [wx, wy] = at(STRUCTURES[id])
@@ -2104,8 +2104,8 @@ export class ObjectLayer {
         if (tier === 1) { bOriginX = res.originX; bOriginY = res.originY }
       }
       buildings[id] = scene.add.image(iso.x, iso.y, `iso-building-${id}-1`).setOrigin(bOriginX, bOriginY).setDepth(d)
-      scaffolding[id] = scene.add.image(iso.x, iso.y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(d + 1).setVisible(false)
-      shutters[id] = scene.add.image(iso.x, iso.y, shutterKey).setOrigin(.5, 74 / 84).setDepth(d + 2).setVisible(false)
+      scaffolding[id] = scene.add.image(iso.x, iso.y, scaffoldTex.key).setOrigin(scaffoldTex.originX, scaffoldTex.originY).setDepth(d + 1).setVisible(false)
+      shutters[id] = scene.add.image(iso.x, iso.y, shutterTex.key).setOrigin(shutterTex.originX, shutterTex.originY).setDepth(d + 2).setVisible(false)
     }
     this.pads = pads
     this.buildings = buildings
