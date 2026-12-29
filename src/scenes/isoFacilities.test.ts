@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type Phaser from 'phaser'
 import type { Structure, Tier } from '../data/colony'
-import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoShelterShuttersSprite } from './isoFacilities'
+import type { Plot } from '../systems/state'
+import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoPlotSprite, isoShelterShuttersSprite } from './isoFacilities'
 
 function mockScene() {
   const created = new Map<string, { w: number; h: number; refreshed: number }>()
@@ -70,5 +71,16 @@ describe('isoFacilities', () => {
     isoShelterShuttersSprite(scene)
     expect(created.get(scaffold.key)?.refreshed).toBe(1)
     expect(created.get(shutters.key)?.refreshed).toBe(1)
+  })
+
+  it('bakes and caches 2:1 isometric farm plot textures for all growth states', () => {
+    const { scene, created } = mockScene()
+    for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
+      const plot = isoPlotSprite(scene, state)
+      expect(plot.key).toBe(`iso-plot-${state}`)
+      expect(plot.originY).toBeCloseTo(28 / 48)
+      isoPlotSprite(scene, state)
+      expect(created.get(plot.key)?.refreshed).toBe(1)
+    }
   })
 })
