@@ -224,7 +224,7 @@ it('preserves capsule motion and fractional track depth without re-sorting a doc
   scene['updateCapsule'](2000)
   scene['updateCapsule'](7000)
   expect(capsule).toMatchObject({ x: 1566, y: 502, depth: 508, writes: 1 })
-  expect(capsuleGlow).toMatchObject({ alpha: .5, depth: 9200, writes: 1 })
+  expect(capsuleGlow).toMatchObject({ alpha: .5, depth: 10700, writes: 1 })
   still = true
   scene['updateCapsule'](8000)
   expect(capsule.visible || capsuleGlow.visible).toBe(false)
@@ -235,7 +235,7 @@ it('preserves capsule motion and fractional track depth without re-sorting a doc
   scene['updateCapsule'](42250)
   expect(capsule).toMatchObject({ visible: true, depth: capsulePose(42.25).y + 4, writes: 2 })
   expect(capsule.depth).toBeCloseTo(473.5)
-  expect(capsuleGlow).toMatchObject({ visible: true, depth: 9200, writes: 1 })
+  expect(capsuleGlow).toMatchObject({ visible: true, depth: 10700, writes: 1 })
 })
 
 it('repositions crew and settlers on the same row without changing their draw order', () => {
