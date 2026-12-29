@@ -252,3 +252,95 @@ export function isoFacilitySprite(scene: Phaser.Scene, id: Structure, tier: Tier
   tex.refresh()
   return { key, originX, originY }
 }
+
+/**
+ * Baked 2:1 isometric 3D construction scaffolding overlay aligned with isoFacilitySprite.
+ */
+export function isoConstructionFrameSprite(scene: Phaser.Scene) {
+  const key = 'iso-construction-frame'
+  const cw = 112, ch = 128, ox = 56, oy = 98
+  const originX = ox / cw
+  const originY = oy / ch
+  if (scene.textures.exists(key)) return { key, originX, originY }
+
+  const tex = scene.textures.createCanvas(key, cw, ch)!
+  const ctx = tex.getContext()
+  ctx.imageSmoothingEnabled = false
+  const p: Proj = (lx, ly, lz = 0) => [Math.round(ox + lx - ly), Math.round(oy + (lx + ly) * 0.5 - lz)]
+
+  const r = 19, topZ = 34
+  const corners: [number, number][] = [[-r, r], [r, r], [r, -r], [-r, -r]]
+  const strokeLine = (a: Pt, b: Pt, color: string, lw = 1.5) => {
+    ctx.beginPath()
+    ctx.moveTo(a[0], a[1])
+    ctx.lineTo(b[0], b[1])
+    ctx.strokeStyle = color
+    ctx.lineWidth = lw
+    ctx.stroke()
+  }
+
+  // Vertical corner poles (front 3 visible poles in brighter steel)
+  for (const [cx, cy] of corners) {
+    strokeLine(p(cx, cy, 0), p(cx, cy, topZ), cy < 0 && cx < 0 ? 'rgba(92,84,108,0.55)' : 'rgba(208,196,176,0.92)', 2)
+  }
+
+  // Horizontal scaffold levels and cross bracing on SW & SE faces
+  for (const z of [12, 24, topZ]) {
+    strokeLine(p(-r, r, z), p(r, r, z), 'rgba(232,196,112,0.9)', 1.5)
+    strokeLine(p(r, r, z), p(r, -r, z), 'rgba(196,158,86,0.85)', 1.5)
+    strokeLine(p(-r, -r, z), p(-r, r, z), 'rgba(138,128,154,0.5)', 1)
+    strokeLine(p(-r, -r, z), p(r, -r, z), 'rgba(138,128,154,0.5)', 1)
+  }
+
+  // Diagonal X-braces on visible SW and SE sides
+  strokeLine(p(-r, r, 4), p(r, r, 24), 'rgba(244,186,88,0.68)', 1)
+  strokeLine(p(r, r, 4), p(-r, r, 24), 'rgba(244,186,88,0.68)', 1)
+  strokeLine(p(r, r, 4), p(r, -r, 24), 'rgba(212,152,72,0.6)', 1)
+  strokeLine(p(r, -r, 4), p(r, r, 24), 'rgba(212,152,72,0.6)', 1)
+
+  // Corner hazard amber beacon at south apex
+  const b = p(r, r, topZ + 2)
+  ctx.beginPath()
+  ctx.arc(b[0], b[1], 2.5, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(255,198,92,0.95)'
+  ctx.fill()
+
+  tex.refresh()
+  return { key, originX, originY }
+}
+
+/**
+ * Baked 2:1 isometric storm shutter armor plates aligned with isoFacilitySprite.
+ */
+export function isoShelterShuttersSprite(scene: Phaser.Scene) {
+  const key = 'iso-shelter-shutters'
+  const cw = 112, ch = 128, ox = 56, oy = 98
+  const originX = ox / cw
+  const originY = oy / ch
+  if (scene.textures.exists(key)) return { key, originX, originY }
+
+  const tex = scene.textures.createCanvas(key, cw, ch)!
+  const ctx = tex.getContext()
+  ctx.imageSmoothingEnabled = false
+  const p: Proj = (lx, ly, lz = 0) => [Math.round(ox + lx - ly), Math.round(oy + (lx + ly) * 0.5 - lz)]
+
+  // SW armored louver panel
+  poly(ctx, [p(-15, 15, 6), p(15, 15, 6), p(15, 15, 24), p(-15, 15, 24)], 'rgba(64,58,76,0.88)', 'rgba(224,162,84,0.75)', 1)
+  // SE armored louver panel
+  poly(ctx, [p(15, 15, 6), p(15, -15, 6), p(15, -15, 24), p(15, 15, 24)], 'rgba(44,40,56,0.9)', 'rgba(182,126,64,0.72)', 1)
+
+  // Horizontal armor slats + amber storm stripe
+  for (const z of [10, 14, 18, 22]) {
+    ctx.beginPath()
+    ctx.moveTo(...p(-14, 15, z))
+    ctx.lineTo(...p(14, 15, z))
+    ctx.moveTo(...p(15, 14, z))
+    ctx.lineTo(...p(15, -14, z))
+    ctx.strokeStyle = z === 14 ? 'rgba(255,176,84,0.88)' : 'rgba(156,148,176,0.65)'
+    ctx.lineWidth = z === 14 ? 1.5 : 1
+    ctx.stroke()
+  }
+
+  tex.refresh()
+  return { key, originX, originY }
+}
