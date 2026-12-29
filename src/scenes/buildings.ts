@@ -425,3 +425,174 @@ export function blockLights(b: Block, px: number, py: number, H: number): Light[
   return lights
 }
 
+const cssHex = (color: number, alpha = 1) => {
+  const r = (color >> 16) & 255
+  const g = (color >> 8) & 255
+  const b = color & 255
+  return alpha >= 1 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`
+}
+
+type QuadPt = [number, number]
+const poly = (ctx: CanvasRenderingContext2D, pts: QuadPt[], fill: string, stroke?: string, lineWidth = 1) => {
+  ctx.beginPath()
+  ctx.moveTo(pts[0][0], pts[0][1])
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
+  ctx.closePath()
+  ctx.fillStyle = fill
+  ctx.fill()
+  if (stroke) {
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+}
+
+/**
+ * Baked 2:1 isometric 3D-extruded building texture.
+ * Origin sits on the south-most ground corner (b.x + b.w, b.y + b.h) * TILE so
+ * placing it at toIso(southX, southY) aligns flush with the isometric ground.
+ */
+export function isoBlockSprite(scene: Phaser.Scene, b: Block) {
+  const key = `iso-block-${b.zone}-${b.w}-${b.h}-${b.x}-${b.y}`
+  const st = STYLES[b.zone]
+  const W = b.w * 16
+  const D = b.h * 16
+  const H = Math.round(blockHeight(b) * 1.15)
+  const shadowLen = Math.round(Math.min(48, 12 + H * 0.35))
+  const pad = 8
+  const minX = -W - pad
+  const maxX = D + shadowLen + pad
+  const minY = -H - (W + D) * 0.5 - 18 - pad
+  const maxY = Math.round(shadowLen * 0.45) + pad
+  const cw = Math.ceil(maxX - minX)
+  const ch = Math.ceil(maxY - minY)
+  const ox = -minX
+  const oy = -minY
+
+  const originX = ox / cw
+  const originY = oy / ch
+  if (scene.textures.exists(key)) return { key, originX, originY, height: H }
+
+  const tex = scene.textures.createCanvas(key, cw, ch)!
+  const ctx = tex.getContext()
+  ctx.imageSmoothingEnabled = false
+
+  // Local 3D -> canvas 2D anchored at south corner (W, D, 0)
+  const p = (lx: number, ly: number, lz = 0): QuadPt => [
+    Math.round(ox + (lx - W) - (ly - D)),
+    Math.round(oy + ((lx - W) + (ly - D)) * 0.5 - lz),
+  ]
+
+  const n0 = p(0, 0, 0), e0 = p(W, 0, 0), s0 = p(W, D, 0), w0 = p(0, D, 0)
+  const nH = p(0, 0, H), eH = p(W, 0, H), sH = p(W, D, H), wH = p(0, D, H)
+
+  const [wallBase, wallLight, wallDark] = st.wall
+  const [roofBase, roofLight, roofDark] = st.roof
+  const seed = hash(b.x, b.y, 91)
+
+  // Ground cast shadow (south-east along canonical sun vector)
+  poly(ctx, [
+    e0,
+    [e0[0] + shadowLen, e0[1] + Math.round(shadowLen * 0.42)],
+    [s0[0] + shadowLen, s0[1] + Math.round(shadowLen * 0.42)],
+    s0,
+  ], 'rgba(14, 10, 24, 0.34)')
+
+  // Left (SW) face — sunlit
+  const leftBase = mix(wallBase, wallLight, 0.22)
+  poly(ctx, [w0, s0, sH, wH], cssHex(leftBase), cssHex(shade(wallDark, -0.35)))
+  // Right (SE) face — shaded
+  const rightBase = mix(wallBase, wallDark, 0.45)
+  poly(ctx, [s0, e0, eH, sH], cssHex(rightBase), cssHex(shade(wallDark, -0.5)))
+
+  // Base plinth AO along both visible walls
+  const plinth = Math.max(3, Math.round(H * 0.12))
+  poly(ctx, [w0, s0, p(W, D, plinth), p(0, D, plinth)], 'rgba(16, 10, 26, 0.32)')
+  poly(ctx, [s0, e0, p(W, 0, plinth), p(W, D, plinth)], 'rgba(16, 10, 26, 0.44)')
+
+  // Left face windows (follows east axis +x)
+  const colsL = Math.max(1, Math.floor((W - 8) / 10))
+  const rows = Math.max(1, Math.floor((H - 12) / 12))
+  for (let row = 0; row < rows; row++) {
+    const z0 = 9 + row * 12
+    const z1 = Math.min(H - 5, z0 + 6)
+    if (z1 <= z0) continue
+    for (let col = 0; col < colsL; col++) {
+      const lit = hash(b.x + col, b.y + row, 21) > 0.38
+      const x0 = 5 + col * 10
+      const x1 = x0 + 5
+      const color = lit ? st.glass[(col + row) % st.glass.length] : shade(wallDark, -0.45)
+      poly(ctx, [p(x0, D, z0), p(x1, D, z0), p(x1, D, z1), p(x0, D, z1)], cssHex(color, lit ? 0.92 : 0.78))
+      if (lit) {
+        poly(ctx, [p(x0, D, z1 - 1), p(x1, D, z1 - 1), p(x1, D, z1), p(x0, D, z1)], 'rgba(255,255,255,0.4)')
+      }
+    }
+  }
+
+  // Right face windows (follows south axis +y)
+  const colsR = Math.max(1, Math.floor((D - 8) / 10))
+  for (let row = 0; row < rows; row++) {
+    const z0 = 9 + row * 12
+    const z1 = Math.min(H - 5, z0 + 6)
+    if (z1 <= z0) continue
+    for (let col = 0; col < colsR; col++) {
+      const lit = hash(b.x + row, b.y + col, 37) > 0.48
+      const y0 = 5 + col * 10
+      const y1 = y0 + 5
+      const color = lit ? st.glass[(col + row + 1) % st.glass.length] : shade(wallDark, -0.6)
+      poly(ctx, [p(W, y0, z0), p(W, y1, z0), p(W, y1, z1), p(W, y0, z1)], cssHex(color, lit ? 0.8 : 0.82))
+    }
+  }
+
+  // Glowing neon fascia band near the top of the front walls
+  if (H > 22) {
+    const nz0 = H - 4
+    const nz1 = H - 2
+    const neon = st.neon[Math.floor(seed * st.neon.length) % st.neon.length]
+    poly(ctx, [p(0, D, nz0), p(W, D, nz0), p(W, D, nz1), p(0, D, nz1)], cssHex(neon, 0.92))
+    poly(ctx, [p(W, D, nz0), p(W, 0, nz0), p(W, 0, nz1), p(W, D, nz1)], cssHex(shade(neon, -0.2), 0.78))
+  }
+
+  // Front recessed door on the sunlit SW wall
+  const doorX = Math.max(4, Math.floor(W * 0.5) - 4)
+  poly(ctx, [p(doorX, D, 0), p(doorX + 8, D, 0), p(doorX + 8, D, 11), p(doorX, D, 11)], cssHex(shade(wallDark, -0.55)))
+  poly(ctx, [p(doorX + 1, D, 0), p(doorX + 7, D, 0), p(doorX + 7, D, 9), p(doorX + 1, D, 9)], cssHex(st.glass[0], 0.55))
+
+  // Roof diamond (sunlit top plane) + raised parapet rim
+  poly(ctx, [nH, eH, sH, wH], cssHex(mix(roofBase, roofLight, 0.25)), cssHex(st.trim), 1)
+  const inset = Math.min(4, Math.floor(Math.min(W, D) * 0.14))
+  if (W > inset * 2 + 4 && D > inset * 2 + 4) {
+    poly(ctx, [
+      p(inset, inset, H),
+      p(W - inset, inset, H),
+      p(W - inset, D - inset, H),
+      p(inset, D - inset, H),
+    ], cssHex(mix(roofBase, roofDark, 0.22)), cssHex(roofDark, 0.7), 1)
+  }
+
+  // Miniature 3D rooftop HVAC / penthouse box
+  const bw = Math.max(8, Math.round(W * 0.32))
+  const bd = Math.max(8, Math.round(D * 0.32))
+  const bh = Math.round(6 + hash(b.x, b.y, 73) * 10)
+  const rx = Math.round((W - bw) * (0.25 + hash(b.x, b.y, 74) * 0.5))
+  const ry = Math.round((D - bd) * (0.25 + hash(b.x, b.y, 75) * 0.5))
+  if (W >= 24 && D >= 24) {
+    const bS0 = p(rx + bw, ry + bd, H), bW0 = p(rx, ry + bd, H), bE0 = p(rx + bw, ry, H)
+    const bNT = p(rx, ry, H + bh), bET = p(rx + bw, ry, H + bh), bST = p(rx + bw, ry + bd, H + bh), bWT = p(rx, ry + bd, H + bh)
+    poly(ctx, [bW0, bS0, bST, bWT], cssHex(mix(roofLight, wallLight, 0.25)))
+    poly(ctx, [bS0, bE0, bET, bST], cssHex(mix(roofDark, wallDark, 0.35)))
+    poly(ctx, [bNT, bET, bST, bWT], cssHex(mix(roofLight, 0xffffff, 0.16)), cssHex(st.trim, 0.65), 1)
+  }
+
+  // Crisp sunlit front vertical corner highlight along the south ridge
+  ctx.beginPath()
+  ctx.moveTo(s0[0], s0[1])
+  ctx.lineTo(sH[0], sH[1])
+  ctx.strokeStyle = cssHex(mix(st.trim, 0xffffff, 0.35), 0.75)
+  ctx.lineWidth = 1
+  ctx.stroke()
+
+  tex.refresh()
+  return { key, originX, originY, height: H }
+}
+
