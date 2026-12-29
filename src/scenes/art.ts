@@ -10,6 +10,7 @@ import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, w
 import type { Plot, State } from '../systems/state'
 import { blockLights, isoBlockSprite } from './buildings'
 import { isoDepth, toIso } from './iso'
+import { isoFacilitySprite, isoPadSprite } from './isoFacilities'
 import { canvasInk, clampAlpha, disk, ellipseInk, hash, paint, shade } from './pixels'
 import type { Ink, SpriteOptions } from './pixels'
 
@@ -2092,13 +2093,17 @@ export class ObjectLayer {
     const scaffoldKey = paint(scene, 'construction-frame', 64, 84, 32, 74, constructionFrame, { outline: false })
     const shutterKey = paint(scene, 'shelter-shutters', 64, 84, 32, 74, shelterShutterArt, { outline: false })
     for (const id of facilityOrder) {
-      const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
+      const padTex = isoPadSprite(scene, id)
       const [wx, wy] = at(STRUCTURES[id])
       const iso = toIso(wx, wy)
       const d = isoDepth(wx, wy)
-      pads[id] = scene.add.image(iso.x, iso.y, key).setOrigin(.5, 60 / 70).setDepth(d - 12)
-      for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
-      buildings[id] = scene.add.image(iso.x, iso.y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(d)
+      pads[id] = scene.add.image(iso.x, iso.y, padTex.key).setOrigin(padTex.originX, padTex.originY).setDepth(d - 12)
+      let bOriginX = 0.5, bOriginY = 98 / 128
+      for (const tier of [1, 2, 3] as Tier[]) {
+        const res = isoFacilitySprite(scene, id, tier)
+        if (tier === 1) { bOriginX = res.originX; bOriginY = res.originY }
+      }
+      buildings[id] = scene.add.image(iso.x, iso.y, `iso-building-${id}-1`).setOrigin(bOriginX, bOriginY).setDepth(d)
       scaffolding[id] = scene.add.image(iso.x, iso.y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(d + 1).setVisible(false)
       shutters[id] = scene.add.image(iso.x, iso.y, shutterKey).setOrigin(.5, 74 / 84).setDepth(d + 2).setVisible(false)
     }
@@ -2145,7 +2150,7 @@ export class ObjectLayer {
     const shown = colonyUnlocked(s) ? facilityOrder : structureOrder
     for (const id of facilityOrder) {
       const tier = shown.includes(id) ? structureTier(s, id) : 0
-      if (tier) this.buildings[id].setTexture(`building-${id}-${tier}`)
+      if (tier) this.buildings[id].setTexture(`iso-building-${id}-${tier}`)
       this.buildings[id].setVisible(tier > 0)
       this.scaffolding[id].setVisible(tier > 0 && s.construction[id] !== undefined)
       this.shutters[id].setVisible(tier > 0 && sheltersSecured(s))
