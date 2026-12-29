@@ -24,6 +24,12 @@ export const ISO_TILE_H = TILE
 export const ISO_GROUND_DEPTH = -10000
 /** Maximum isometric world depth (wx + wy) used for overlays/weather/FX layers. */
 export const ISO_MAX_DEPTH = (WIDTH + HEIGHT) * TILE
+/** Overlay depths strictly above the southern-most isometric world object. */
+export const ISO_FX_DEPTH = 10000
+export const ISO_AMBIENT_DEPTH = 10100
+export const ISO_GLOW_DEPTH = 10700
+export const ISO_MARKER_DEPTH = 10800
+export const ISO_FLOATER_DEPTH = 11000
 
 export type IsoPoint = { x: number; y: number }
 
