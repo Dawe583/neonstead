@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type Phaser from 'phaser'
-import type { Structure, Tier } from '../systems/state'
+import type { Structure, Tier } from '../data/colony'
 import { isoFacilitySprite, isoPadSprite } from './isoFacilities'
 
 function mockScene() {

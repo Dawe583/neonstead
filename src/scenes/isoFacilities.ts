@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import type { Structure, Tier } from '../systems/state'
+import type { Structure, Tier } from '../data/colony'
 import { mix, shade } from './pixels'
 
 type Pt = [number, number]
