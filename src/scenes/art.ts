@@ -8,7 +8,8 @@ import type { Zone } from '../data/world'
 import { caravanCampVariant } from '../systems/camp'
 import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, world } from '../systems/state'
 import type { Plot, State } from '../systems/state'
-import { blockLights, blockSprite } from './buildings'
+import { blockLights, isoBlockSprite } from './buildings'
+import { isoDepth, toIso } from './iso'
 import { canvasInk, clampAlpha, disk, ellipseInk, hash, paint, shade } from './pixels'
 import type { Ink, SpriteOptions } from './pixels'
 
@@ -1586,8 +1587,10 @@ function lineSprite(scene: Phaser.Scene, end: keyof typeof NIGHT_LINE) {
 
 export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
   const placed: Phaser.GameObjects.Image[] = []
-  const add = (x: number, y: number, key: string) => {
-    const image = scene.add.image(x, y, key)
+  const add = (wx: number, wy: number, key: string, depthOffset = 0) => {
+    const iso = toIso(wx, wy)
+    const image = scene.add.image(iso.x, iso.y, key)
+    image.setDepth(isoDepth(wx, wy) + depthOffset)
     placed.push(image)
     return image
   }
@@ -1596,7 +1599,7 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     const v = Math.floor(hash(x, y, 103) * 3)
     const px = x * TILE + 8 + Math.floor(hash(x, y, 104) * 7) - 3
     const py = y * TILE + 10 + Math.floor(hash(x, y, 105) * 5)
-    add(px, py, propSprite(scene, kind, v, z)).setOrigin(.5, 28 / 32).setDepth(py)
+    add(px, py, propSprite(scene, kind, v, z)).setOrigin(.5, 28 / 32)
     if (kind === 'mushroom') lights.push({ x: px, y: py - 6, radius: 18, color: SHROOM[v], intensity: .6, pulse: hash(x, y, 106) * 6 })
     if (kind === 'sign') lights.push({ x: px, y: py - 14, radius: 22, color: [0xff8fc7, 0x7fe6d0, 0xffd38a][v], intensity: .7, flicker: .6 })
   }
@@ -1608,7 +1611,7 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     const v = noise(x, y, 3) % variants
     const px = x * TILE + 8 + (kind === 'tree' ? noise(x, y, 4) % 5 - 2 : 0)
     const py = y * TILE + 12
-    add(px, py, propSprite(scene, kind, v, z)).setOrigin(kind === 'tree' ? 20 / 40 : .5, kind === 'tree' ? 48 / 52 : 28 / 32).setDepth(py)
+    add(px, py, propSprite(scene, kind, v, z)).setOrigin(kind === 'tree' ? 20 / 40 : .5, kind === 'tree' ? 48 / 52 : 28 / 32)
     const glow = kind === 'console' ? SCREEN[v] : kind === 'crystal' ? CRYSTAL[v][2] : kind === 'tree' ? TREE[v][4]
       : kind === 'mushroom' ? SHROOM[v] : kind === 'sign' ? [0xff8fc7, 0x7fe6d0, 0xffd38a][v] : undefined
     if (glow && (kind !== 'tree' || hash(x, y, 5) > .55)) {
@@ -1618,20 +1621,20 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
   for (const spot of lampSpots()) {
     const p = world(spot)
     const py = p.y + 4
-    add(p.x, py, propSprite(scene, 'lamp', spot.v, 'flats')).setOrigin(.5, 28 / 32).setDepth(py)
+    add(p.x, py, propSprite(scene, 'lamp', spot.v, 'flats')).setOrigin(.5, 28 / 32)
     lights.push({ x: p.x + 5, y: py - 24, radius: 54, color: spot.v ? 0x9ff6dc : 0xffc98a, intensity: 1, flicker: hash(spot.x, spot.y, 7) > .9 ? 1 : 0 })
   }
   for (const b of blocks()) {
-    const px = (b.x + b.w / 2) * TILE
-    const py = (b.y + b.h) * TILE
-    const sprite = blockSprite(scene, b)
-    add(px, py, sprite.key).setOrigin(sprite.originX, sprite.originY).setDepth(py - 2)
-    lights.push(...blockLights(b, px, py, sprite.height))
+    const southX = (b.x + b.w) * TILE
+    const southY = (b.y + b.h) * TILE
+    const sprite = isoBlockSprite(scene, b)
+    add(southX, southY, sprite.key, -2).setOrigin(sprite.originX, sprite.originY)
+    lights.push(...blockLights(b, (b.x + b.w / 2) * TILE, southY, sprite.height))
   }
   for (const end of ['reel', 'horn'] as const) {
     const p = world(NIGHT_LINE[end])
     const sprite = lineSprite(scene, end)
-    add(p.x, p.y, sprite.key).setOrigin(sprite.ox, sprite.oy).setDepth(p.y - 2)
+    add(p.x, p.y, sprite.key, -2).setOrigin(sprite.ox, sprite.oy)
   }
   for (const [i, point] of landmarks.entries()) {
     if (point.type === 'ark') continue
@@ -1639,12 +1642,12 @@ export function drawScenery(scene: Phaser.Scene, lights: Light[]) {
     const py = p.y + 6
     if (point.type === 'solar') {
       for (const [dx, dy] of [[-13, -10], [11, -10], [-9, 3], [15, 3]]) {
-        add(p.x + dx, py + dy, propSprite(scene, 'solar', 0, 'dunes')).setOrigin(.5, 28 / 32).setDepth(py + dy)
+        add(p.x + dx, py + dy, propSprite(scene, 'solar', 0, 'dunes')).setOrigin(.5, 28 / 32)
       }
       continue
     }
     const v = i % 2
-    add(p.x, py, landmarkSprite(scene, point.type, v)).setOrigin(.5, 1).setDepth(py)
+    add(p.x, py, landmarkSprite(scene, point.type, v)).setOrigin(.5, 1)
     if (point.type === 'tower') {
       lights.push({ x: p.x - 4, y: py - 40, radius: 64, color: 0xd77fb8, intensity: .8, pulse: i })
       lights.push({ x: p.x, y: py - 78, radius: 22, color: 0xff8fc7, intensity: 1, pulse: i * 2 })
@@ -2090,12 +2093,14 @@ export class ObjectLayer {
     const shutterKey = paint(scene, 'shelter-shutters', 64, 84, 32, 74, shelterShutterArt, { outline: false })
     for (const id of facilityOrder) {
       const key = paint(scene, `pad-${id}`, 48, 70, 24, 60, r => pad(r, id), { outline: false })
-      const [x, y] = at(STRUCTURES[id])
-      pads[id] = scene.add.image(x, y, key).setOrigin(.5, 60 / 70).setDepth(y - 12)
+      const [wx, wy] = at(STRUCTURES[id])
+      const iso = toIso(wx, wy)
+      const d = isoDepth(wx, wy)
+      pads[id] = scene.add.image(iso.x, iso.y, key).setOrigin(.5, 60 / 70).setDepth(d - 12)
       for (const tier of [1, 2, 3] as Tier[]) buildingSprite(scene, id, tier)
-      buildings[id] = scene.add.image(x, y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(y)
-      scaffolding[id] = scene.add.image(x, y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(y + 1).setVisible(false)
-      shutters[id] = scene.add.image(x, y, shutterKey).setOrigin(.5, 74 / 84).setDepth(y + 2).setVisible(false)
+      buildings[id] = scene.add.image(iso.x, iso.y, `building-${id}-1`).setOrigin(.5, 74 / 84).setDepth(d)
+      scaffolding[id] = scene.add.image(iso.x, iso.y, scaffoldKey).setOrigin(.5, 74 / 84).setDepth(d + 1).setVisible(false)
+      shutters[id] = scene.add.image(iso.x, iso.y, shutterKey).setOrigin(.5, 74 / 84).setDepth(d + 2).setVisible(false)
     }
     this.pads = pads
     this.buildings = buildings
@@ -2122,8 +2127,9 @@ export class ObjectLayer {
     this.plot = this.image(...at(PLOT), 'plot-bare', 22 / 32)
   }
 
-  private image(x: number, y: number, key: string, originY: number) {
-    return this.scene.add.image(x, y, key).setOrigin(.5, originY).setDepth(y)
+  private image(wx: number, wy: number, key: string, originY: number) {
+    const iso = toIso(wx, wy)
+    return this.scene.add.image(iso.x, iso.y, key).setOrigin(.5, originY).setDepth(isoDepth(wx, wy))
   }
 
   syncCampAmbience(s: State) {
