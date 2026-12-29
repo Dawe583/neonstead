@@ -41,7 +41,11 @@ export function atlasScenery(scene: Phaser.Scene, images: Phaser.GameObjects.Ima
   const byKey = new Map<string, HTMLCanvasElement>()
   for (const image of images) {
     const textureKey = image.texture.key
-    if (!byKey.has(textureKey)) byKey.set(textureKey, scene.textures.get(textureKey).getSourceImage() as HTMLCanvasElement)
+    // Skip unique oversized iso buildings so the shared scenery atlas never exceeds GPU texture limits.
+    if (textureKey.startsWith('iso-block-') || byKey.has(textureKey)) continue
+    const source = scene.textures.get(textureKey).getSourceImage() as HTMLCanvasElement
+    if (source.width > 128 || source.height > 128) continue
+    byKey.set(textureKey, source)
   }
   if (!byKey.size) return undefined
 
@@ -60,7 +64,9 @@ export function atlasScenery(scene: Phaser.Scene, images: Phaser.GameObjects.Ima
   const atlas = scene.textures.addCanvas(key, canvas)
   if (!atlas) throw new Error(`Could not create ${key}`)
   for (const rect of packed.rects) atlas.add(rect.id, 0, rect.x, rect.y, rect.width, rect.height)
-  for (const image of images) image.setTexture(key, image.texture.key)
+  for (const image of images) {
+    if (byKey.has(image.texture.key)) image.setTexture(key, image.texture.key)
+  }
 
   return { key, width: packed.width, height: packed.height, sprites: byKey.size }
 }
