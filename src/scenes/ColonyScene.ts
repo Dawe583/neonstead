@@ -24,6 +24,7 @@ import { createJumpState, requestJump, resetJumpState, stepJump } from '../syste
 import { AO_COLOR } from './d275/ao'
 import { airborneShadow, shadowSortKey } from './d275/shadow'
 import { sunShadowOffset } from './depth'
+import { ISO_GROUND_DEPTH, ISO_HEIGHT, ISO_ORIGIN_X, ISO_ORIGIN_Y, ISO_WIDTH, isoDepth, isoInputToWorld, isoViewToWorldBounds, toIso } from './iso'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
@@ -81,9 +82,10 @@ function syncDepth(item: Phaser.GameObjects.Components.Depth, depth: number) {
   if (item.depth !== depth) item.setDepth(depth)
 }
 
-function placeActor(image: Phaser.GameObjects.Image, x: number, y: number) {
-  image.setPosition(x, y)
-  syncDepth(image, y)
+function placeActor(image: Phaser.GameObjects.Image, wx: number, wy: number) {
+  const iso = toIso(wx, wy)
+  image.setPosition(iso.x, iso.y)
+  syncDepth(image, isoDepth(wx, wy))
 }
 
 type GameKey = InputAction | 'arrowUp' | 'arrowLeft' | 'arrowDown' | 'arrowRight'
@@ -281,11 +283,22 @@ export class ColonyScene extends Phaser.Scene {
 
   create() {
     const fixedArt = drawGround(this).map(part => this.add.image(part.x0, part.y0, part.key).setOrigin(0).setDepth(-10))
+    // Project the entire baked terrain onto an exact 2:1 isometric diamond plane on the GPU.
+    // rotate(45°) then scale(sqrt(2), 1/sqrt(2)) maps (wx, wy) -> (wx - wy, (wx + wy) * 0.5).
+    const groundIso = this.add.container(ISO_ORIGIN_X, ISO_ORIGIN_Y)
+      .setScale(Math.SQRT2, Math.SQRT1_2)
+      .setDepth(ISO_GROUND_DEPTH)
+    const groundRotated = this.add.container(0, 0).setRotation(Math.PI / 4)
+    groundIso.add(groundRotated)
+    for (const part of fixedArt) groundRotated.add(part)
     const scenery = drawScenery(this, this.sceneLights)
     atlasScenery(this, scenery)
     const cull = createSceneryCuller(scenery)
     const camera = this.cameras.main
     for (const light of this.sceneLights) {
+      const iso = toIso(light.x, light.y)
+      light.x = iso.x
+      light.y = iso.y
       const x0 = Math.floor((light.x - light.radius) / LIGHT_CELL)
       const x1 = Math.floor((light.x + light.radius) / LIGHT_CELL)
       const y0 = Math.floor((light.y - light.radius) / LIGHT_CELL)
@@ -301,20 +314,28 @@ export class ColonyScene extends Phaser.Scene {
     drawExpedition(this.expedition)
     this.objects = new ObjectLayer(this)
     this.records = this.add.graphics().setDepth(-4)
-    this.ark = this.add.graphics().setDepth(world(ARK).y + 6)
+    const arkCenter = toIso(world(ARK).x, world(ARK).y)
+    this.ark = this.add.graphics().setDepth(isoDepth(world(ARK).x, world(ARK).y) + 6)
+    void arkCenter
     makeActors(this)
     for (const id of crewOrder) {
       const point = world(CREW[id])
-      this.crewShadows[id] = this.add.ellipse(point.x, point.y + 4, 11, 4.5, 0x140e1e, .32).setDepth(point.y + 3.5)
-      this.crew[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4)
+      const iso = toIso(point.x, point.y + 4)
+      const d = isoDepth(point.x, point.y + 4)
+      this.crewShadows[id] = this.add.ellipse(iso.x, iso.y, 12, 5, 0x140e1e, .34).setDepth(d - .5)
+      this.crew[id] = this.add.image(iso.x, iso.y, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE * 1.15).setDepth(d)
     }
     for (const id of caravanOrder) {
       const point = world(CARAVAN_SETTLERS[id])
-      this.settlerShadows[id] = this.add.ellipse(point.x, point.y + 4, 11, 4.5, 0x140e1e, .32).setDepth(point.y + 3.5).setVisible(false)
-      this.settlers[id] = this.add.image(point.x, point.y + 4, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE).setDepth(point.y + 4).setVisible(false)
+      const iso = toIso(point.x, point.y + 4)
+      const d = isoDepth(point.x, point.y + 4)
+      this.settlerShadows[id] = this.add.ellipse(iso.x, iso.y, 12, 5, 0x140e1e, .34).setDepth(d - .5).setVisible(false)
+      this.settlers[id] = this.add.image(iso.x, iso.y, `${id}-down-0`).setOrigin(.5, 1).setScale(ACTOR_SCALE * 1.15).setDepth(d).setVisible(false)
     }
-    this.playerShadow = this.add.ellipse(this.s.x, this.s.y + 4, 12, 5, 0x140e1e, .36).setDepth(this.s.y + 3)
-    this.player = this.add.image(this.s.x, this.s.y + 4, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE)
+    const playerIso = toIso(this.s.x, this.s.y + 4)
+    const playerDepth = isoDepth(this.s.x, this.s.y + 4)
+    this.playerShadow = this.add.ellipse(playerIso.x, playerIso.y, 13, 5.5, 0x140e1e, .38).setDepth(playerDepth - .5)
+    this.player = this.add.image(playerIso.x, playerIso.y, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE * 1.15).setDepth(playerDepth)
     this.fx = this.add.graphics().setDepth(8500)
     const cloud = paint(this, 'cloud', 96, 48, 48, 24, (r) => {
       for (let i = 0; i < 9; i++) {
@@ -499,7 +520,7 @@ export class ColonyScene extends Phaser.Scene {
     this.animatedFx = {}
     this.createPixelEffects()
     this.lighting = new Lighting(this, this.exterior)
-    this.cameras.main.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE)
+    this.cameras.main.setBounds(0, 0, ISO_WIDTH, ISO_HEIGHT)
     this.cameras.main.setRoundPixels(true)
     this.resizeCamera()
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this)
@@ -508,8 +529,10 @@ export class ColonyScene extends Phaser.Scene {
 
     // The first refresh creates the site and Ark textures. Later bakes replace
     // their pixels, not their bounds. Phaser Layers don't cull these quads.
-    fixedArt.push(...this.expeditionBaked)
-    if (this.arkBaked) fixedArt.push(this.arkBaked)
+    for (const baked of this.expeditionBaked) groundRotated.add(baked)
+    if (this.arkBaked) this.exterior.add(this.arkBaked)
+    groundRotated.add(this.doors)
+    this.exterior.add(groundIso)
     const cullArt = createSceneryCuller(fixedArt, 2)
     const worldBounds = { left: 0, top: 0, right: WIDTH * TILE, bottom: HEIGHT * TILE }
     // worldView is current only after Scene.update. Shake translates the
@@ -517,7 +540,7 @@ export class ColonyScene extends Phaser.Scene {
     const beforeDraw = () => {
       if (this.room) return
       cull(camera.worldView)
-      cullArt(camera.shakeEffect.isRunning ? worldBounds : camera.worldView)
+      cullArt(camera.shakeEffect.isRunning ? worldBounds : isoViewToWorldBounds(camera.worldView))
     }
     camera.on(Phaser.Cameras.Scene2D.Events.PRE_RENDER, beforeDraw)
     // The camera event is too late to hide a whole layer: Phaser already
@@ -591,8 +614,8 @@ export class ColonyScene extends Phaser.Scene {
       this.exterior.add(sprite)
     }
 
-    const camp = world(CAMP)
-    this.animatedFx.campfire?.setPosition(camp.x + 6, camp.y + 4).setScale(.18)
+    const camp = toIso(world(CAMP).x + 6, world(CAMP).y + 4)
+    this.animatedFx.campfire?.setPosition(camp.x, camp.y).setScale(.18)
     this.animatedFx['energy-core']?.setScale(.19)
     this.animatedFx.hologram?.setScale(.22)
     this.animatedFx['plasma-ball']?.setScale(.19)
@@ -600,19 +623,26 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   private syncPixelEffects() {
-    const refinery = world(STRUCTURES.refinery)
-    const relay = world(STRUCTURES.relay)
-    const observatory = world(STRUCTURES.observatory)
+    const refineryW = world(STRUCTURES.refinery)
+    const relayW = world(STRUCTURES.relay)
+    const observatoryW = world(STRUCTURES.observatory)
+    const refinery = toIso(refineryW.x + 2, refineryW.y - 2)
+    const relay = toIso(relayW.x, relayW.y - 8)
+    const observatory = toIso(observatoryW.x - 2, observatoryW.y - 12)
     this.animatedFx['energy-core']
-      ?.setPosition(refinery.x + 2, refinery.y - 2)
+      ?.setPosition(refinery.x, refinery.y)
       .setVisible(Boolean(structureTier(this.s, 'refinery')))
     this.animatedFx.hologram
-      ?.setPosition(relay.x, relay.y - 8)
+      ?.setPosition(relay.x, relay.y)
       .setVisible(Boolean(structureTier(this.s, 'relay')))
     this.animatedFx['plasma-ball']
-      ?.setPosition(observatory.x - 2, observatory.y - 12)
+      ?.setPosition(observatory.x, observatory.y)
       .setVisible(Boolean(structureTier(this.s, 'observatory')))
-    for (const sprite of Object.values(this.animatedFx)) syncDepth(sprite, sprite.y + 2)
+    const campW = world(CAMP)
+    if (this.animatedFx.campfire) syncDepth(this.animatedFx.campfire, isoDepth(campW.x + 6, campW.y + 4) + 2)
+    if (this.animatedFx['energy-core']) syncDepth(this.animatedFx['energy-core'], isoDepth(refineryW.x + 2, refineryW.y - 2) + 2)
+    if (this.animatedFx.hologram) syncDepth(this.animatedFx.hologram, isoDepth(relayW.x, relayW.y - 8) + 2)
+    if (this.animatedFx['plasma-ball']) syncDepth(this.animatedFx['plasma-ball'], isoDepth(observatoryW.x - 2, observatoryW.y - 12) + 2)
   }
 
   private resizeCamera() {
@@ -633,11 +663,12 @@ export class ColonyScene extends Phaser.Scene {
       camera.centerOn(ROOM_SIZE.width / 2, ROOM_SIZE.height / 2 + (height / 2 - 72 * scale - availableHeight / 2) / zoom)
       this.introUntil = 0
     } else {
-      camera.setBounds(0, 0, WIDTH * TILE, HEIGHT * TILE).setBackgroundColor(0x483c4b)
+      camera.setBounds(0, 0, ISO_WIDTH, ISO_HEIGHT).setBackgroundColor(0x282130)
       // Game units are device pixels: an integer zoom maps every art texel to a whole
       // number of physical pixels, keeping the pixel art perfectly crisp at any resolution.
       camera.setZoom(Math.max(1, Math.round(Math.max(height / 320, width / 680))))
-      camera.centerOn(this.s.x, this.s.y)
+      const p = toIso(this.s.x, this.s.y)
+      camera.centerOn(p.x, p.y)
       if (!this.photoMode) this.lighting.resize(camera)
       if (this.introUntil) this.introZoom = camera.zoom
     }
@@ -670,10 +701,14 @@ export class ColonyScene extends Phaser.Scene {
     if (this.room) {
       this.clearRoom()
       this.resizeCamera()
-    } else this.cameras.main.centerOn(s.x, s.y)
+    } else {
+      const p = toIso(s.x, s.y)
+      this.cameras.main.centerOn(p.x, p.y)
+    }
     if (cinematic && !this.room && !this.motionReduced()) {
       const camp = world(CAMP)
-      this.cameras.main.centerOn((s.x + camp.x * 2) / 3, (s.y + camp.y * 2) / 3 - 30)
+      const p = toIso((s.x + camp.x * 2) / 3, (s.y + camp.y * 2) / 3)
+      this.cameras.main.centerOn(p.x, p.y - 30)
       this.cameras.main.fadeIn(750, 25, 17, 32)
       this.introUntil = this.time.now + 1500
       this.introZoom = this.cameras.main.zoom
@@ -754,7 +789,8 @@ export class ColonyScene extends Phaser.Scene {
     } else if (target.type === 'settler') {
       this.ui.message(text, CARAVAN_SETTLERS[target.id].name)
     } else if (target.type === 'sled') {
-      this.cameras.main.centerOn(this.s.x, this.s.y)
+      const p = toIso(this.s.x, this.s.y)
+      this.cameras.main.centerOn(p.x, p.y)
       this.ui.message(text, 'Tell Them We Rowed')
     } else if (target.type === 'shore-survey') {
       this.ui.message(text, 'An Honest Marker · Renn Marr')
@@ -926,7 +962,7 @@ export class ColonyScene extends Phaser.Scene {
 
   private spawnFloater(value: string, color: string, big = false) {
     if (this.room) return
-    const text = this.add.text(this.s.x, this.s.y - 14, value, {
+    const text = this.add.text(toIso(this.s.x, this.s.y).x, toIso(this.s.x, this.s.y).y - 18, value, {
       fontFamily: 'monospace', fontSize: big ? '26px' : '18px', color,
       stroke: '#1d1826', strokeThickness: 4,
     }).setOrigin(.5, 1).setDepth(9500).setScale(.5)
@@ -1004,11 +1040,21 @@ export class ColonyScene extends Phaser.Scene {
     const z = Math.round(this.jumpState.z)
     // Indoors uses the canonical noon sun (dx 0, dy .5); outdoors follows game time.
     const air = airborneShadow(this.room ? 750 : this.s.time, this.jumpState.z)
-    const sortY = shadowSortKey(ry, z)
-    shadow.setPosition(rx + air.dx, ry + air.dy).setScale(air.scaleX, air.scaleY).setAlpha(air.alpha)
-    syncDepth(shadow, sortY - .5)
-    player.setPosition(rx, ry - z).setScale(ACTOR_SCALE * this.jumpState.squashX, ACTOR_SCALE * this.jumpState.squashY)
-    syncDepth(player, sortY)
+    if (this.room) {
+      const sortY = shadowSortKey(ry, z)
+      shadow.setPosition(rx + air.dx, ry + air.dy).setScale(air.scaleX, air.scaleY).setAlpha(air.alpha)
+      syncDepth(shadow, sortY - .5)
+      player.setPosition(rx, ry - z).setScale(ACTOR_SCALE * this.jumpState.squashX, ACTOR_SCALE * this.jumpState.squashY)
+      syncDepth(player, sortY)
+      return
+    }
+    const isoGround = toIso(rx, ry, 0)
+    const isoAir = toIso(rx, ry, z)
+    const sortD = isoDepth(rx, ry, z)
+    shadow.setPosition(isoGround.x + air.dx, isoGround.y + air.dy).setScale(air.scaleX, air.scaleY).setAlpha(air.alpha)
+    syncDepth(shadow, sortD - .5)
+    player.setPosition(isoAir.x, isoAir.y).setScale(ACTOR_SCALE * 1.15 * this.jumpState.squashX, ACTOR_SCALE * 1.15 * this.jumpState.squashY)
+    syncDepth(player, sortD)
   }
 
   private walk(dx: number, dy: number) {
@@ -1058,9 +1104,10 @@ export class ColonyScene extends Phaser.Scene {
     const bounds = { x: center.x - 112, y: center.y - 104, w: 224, h: 150 }
     let baked = this.arkBaked
     if (!baked) {
-      baked = this.add.renderTexture(bounds.x, bounds.y, bounds.w, bounds.h)
+      const isoArk = toIso(center.x, center.y)
+      baked = this.add.renderTexture(isoArk.x - 112, isoArk.y - 104, bounds.w, bounds.h)
         .setOrigin(0)
-        .setDepth(center.y + 6)
+        .setDepth(isoDepth(center.x, center.y) + 6)
       this.exterior.add(baked)
       this.arkBaked = baked
       this.ark.setVisible(false)
@@ -1192,7 +1239,12 @@ export class ColonyScene extends Phaser.Scene {
         const speed = dt * SPEED / len
         const point = this.room?.point ?? this.s
         const { x: beforeX, y: beforeY } = point
-        this.walk(x * speed, y * speed)
+        if (this.room) {
+          this.walk(x * speed, y * speed)
+        } else {
+          const wv = isoInputToWorld(x, y)
+          this.walk(wv.x * dt * SPEED, wv.y * dt * SPEED)
+        }
         moving = !this.transitioning && (beforeX !== point.x || beforeY !== point.y)
         if (moving) {
           this.syncPlayerPosition()
@@ -1235,8 +1287,9 @@ export class ColonyScene extends Phaser.Scene {
       const ease = Math.min(1, dt * 10)
       const centerX = camera.scrollX + camera.width / 2
       const centerY = camera.scrollY + camera.height / 2
-      const targetX = this.s.x + this.leadX
-      const targetY = this.s.y + this.leadY
+      const playerIso = toIso(this.s.x, this.s.y)
+      const targetX = playerIso.x + this.leadX
+      const targetY = playerIso.y + this.leadY
       if (!this.room && !this.photoMode) camera.centerOn(centerX + (targetX - centerX) * ease, centerY + (targetY - centerY) * ease)
       if (!this.room && time < this.introUntil) {
         const left = (this.introUntil - time) / 1500
@@ -1305,16 +1358,18 @@ export class ColonyScene extends Phaser.Scene {
       const image = this.crew[id]
       const shadow = this.crewShadows[id]
       const point = world(crewPosition(id, this.s.time, this.s.day, this.s.crew[id] !== undefined, this.s.arkProjects))
-      const walkingX = point.x - image.x
-      const walkingY = point.y + 4 - image.y
+      const iso = toIso(point.x, point.y + 4)
+      const walkingX = iso.x - image.x
+      const walkingY = iso.y - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
       if (shadow) {
         shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, sun.scaleY).setAlpha(sun.alpha * 0.9)
-        syncDepth(shadow, shadowSortKey(image.y, 0) - .5)
+        syncDepth(shadow, isoDepth(point.x, point.y + 4) - .5)
       }
-      const dx = this.s.x - image.x
-      const dy = this.s.y + 4 - image.y
+      const pIso = toIso(this.s.x, this.s.y + 4)
+      const dx = pIso.x - image.x
+      const dy = pIso.y - image.y
       const near = dx * dx + dy * dy < 60 * 60
       const facing: Direction = walking
         ? Math.abs(walkingX) > Math.abs(walkingY) ? walkingX > 0 ? 'right' : 'left' : walkingY > 0 ? 'down' : 'up'
@@ -1329,16 +1384,18 @@ export class ColonyScene extends Phaser.Scene {
       const shadow = this.settlerShadows[id]
       if (!image.visible) continue
       const point = world(settlerPosition(id, this.s.time, this.s.day, this.s.arkProjects))
-      const walkingX = point.x - image.x
-      const walkingY = point.y + 4 - image.y
+      const iso = toIso(point.x, point.y + 4)
+      const walkingX = iso.x - image.x
+      const walkingY = iso.y - image.y
       const walking = Math.abs(walkingX) + Math.abs(walkingY) > .2
       if (walking) placeActor(image, point.x, point.y + 4)
       if (shadow) {
         shadow.setPosition(image.x + sun.dx, image.y + sun.dy).setScale(sun.scaleX, sun.scaleY).setAlpha(sun.alpha * 0.9)
-        syncDepth(shadow, shadowSortKey(image.y, 0) - .5)
+        syncDepth(shadow, isoDepth(point.x, point.y + 4) - .5)
       }
-      const playerX = this.s.x - image.x
-      const playerY = this.s.y + 4 - image.y
+      const pIso = toIso(this.s.x, this.s.y + 4)
+      const playerX = pIso.x - image.x
+      const playerY = pIso.y - image.y
       const near = playerX * playerX + playerY * playerY < 60 * 60
       const facing: Direction = walking
         ? Math.abs(walkingX) > Math.abs(walkingY) ? walkingX > 0 ? 'right' : 'left' : walkingY > 0 ? 'down' : 'up'
@@ -1368,14 +1425,16 @@ export class ColonyScene extends Phaser.Scene {
     const lights = this.dynamicLightCache
     if (lights.length) {
       const playerLight = lights[lights.length - 1]
-      playerLight.x = this.s.x
-      playerLight.y = this.s.y - 4
+      const pIso = toIso(this.s.x, this.s.y - 4)
+      playerLight.x = pIso.x
+      playerLight.y = pIso.y
       if (this.relayPulseLight) this.relayPulseLight.intensity = .7 + .3 * Math.sin(Math.floor(time / LIGHTING_TICK) * LIGHTING_TICK / 300)
       return lights
     }
     const at = (p: { x: number; y: number }, dx: number, dy: number, radius: number, color: number, intensity = 1, flicker = 0) => {
       const w = world(p)
-      lights.push({ x: w.x + dx, y: w.y + dy, radius, color, intensity, flicker })
+      const iso = toIso(w.x + dx, w.y + dy)
+      lights.push({ x: iso.x, y: iso.y, radius, color, intensity, flicker })
     }
     const palette = (id: DecorationId) => DECORATION_VARIANTS[this.s.decorationVariants[id] ?? 'ember']
     at(CAMP, 6, 0, 70, 0xffa860, 1.1, 1)
@@ -1389,7 +1448,8 @@ export class ColonyScene extends Phaser.Scene {
       at(STRUCTURES.maglev, 8, -18, 40, 0xb9a6ff); at(STRUCTURES.maglev, -8, -4, 30, 0x76d8e0, .7)
       for (const [rx, ry] of [[10, 31], [18, 31], [26, 31], [7, 28]]) {
         const point = world({ x: rx, y: ry })
-        lights.push({ x: point.x, y: point.y, radius: 26, color: 0x76d8e0, intensity: .5, pulse: 6 })
+        const iso = toIso(point.x, point.y)
+        lights.push({ x: iso.x, y: iso.y, radius: 26, color: 0x76d8e0, intensity: .5, pulse: 6 })
       }
     }
     const relay = structureTier(this.s, 'relay')
@@ -1421,10 +1481,14 @@ export class ColonyScene extends Phaser.Scene {
     if (this.s.decorations.includes('arkMemoryArch')) decorationAt(DECORATIONS.arkMemoryArch, 0, -18, 24, palette('arkMemoryArch').signal, .55)
     if (this.s.decorations.includes('seedTapestry')) decorationAt(DECORATIONS.seedTapestry, 0, -13, 18, palette('seedTapestry').accent, .35)
     if (this.s.decorations.includes('tideGlassLantern')) decorationAt(DECORATIONS.tideGlassLantern, 0, -17, 25, palette('tideGlassLantern').glow, .8)
-    for (const light of Object.values(expeditionSignalLights(this.s))) lights.push(light)
+    for (const light of Object.values(expeditionSignalLights(this.s))) {
+      const iso = toIso(light.x, light.y)
+      lights.push({ ...light, x: iso.x, y: iso.y })
+    }
     if (this.s.plot === 'ripe') at(PLOT, 0, -6, 30, 0x9ff6dc, .7)
     WRECKS.forEach((p, i) => { if (!this.s.wrecks.includes(i)) at(p, 4, -2, 22, 0x7fe6d0, .6) })
-    lights.push({ x: this.s.x, y: this.s.y - 4, radius: 46, color: 0xbfeee0, intensity: .55 })
+    const playerLightIso = toIso(this.s.x, this.s.y - 4)
+    lights.push({ x: playerLightIso.x, y: playerLightIso.y, radius: 46, color: 0xbfeee0, intensity: .55 })
     return lights
   }
 
@@ -1707,8 +1771,9 @@ export class ColonyScene extends Phaser.Scene {
     const point = mark && world(mark)
     if (mark?.type === 'crew' && point) {
       // Keep the speaker's face visible at night. Reuse the light for the lighting cache.
-      this.crewLight.x = point.x
-      this.crewLight.y = point.y - 10
+      const iso = toIso(point.x, point.y - 10)
+      this.crewLight.x = iso.x
+      this.crewLight.y = iso.y
       lights.push(this.crewLight)
     }
     this.lighting.render(camera, hours, lights, time)
@@ -1817,7 +1882,7 @@ export class ColonyScene extends Phaser.Scene {
     const relayBuilt = this.s.structures.includes('relay')
     this.relayRing.setVisible(relayBuilt)
     if (relayBuilt) {
-      const r = world(STRUCTURES.relay)
+      const r = toIso(world(STRUCTURES.relay).x, world(STRUCTURES.relay).y)
       const life = (time / 1600) % 1
       this.relayRing.setPosition(r.x, r.y - 58).setTint(0xff8fc7).setAlpha(.7 * (1 - life))
         .setScale((8 + life * 70) / 64, (4 + life * 30) / 32)
