@@ -1635,16 +1635,18 @@ export class ColonyScene extends Phaser.Scene {
       return
     }
     const pose = capsulePose(time / 1000, this.s.sites.tithehouse === 'recovered')
+    const iso = toIso(pose.x, pose.y, 2)
     const view = this.cameras.main.worldView
-    const visible = pose.x > view.left - 32 && pose.x < view.right + 32 && pose.y > view.top - 32 && pose.y < view.bottom + 32
+    const visible = iso.x > view.left - 32 && iso.x < view.right + 32 && iso.y > view.top - 32 && iso.y < view.bottom + 32
     this.capsule.setVisible(visible)
     this.capsuleGlow.setVisible(visible)
     if (!visible) return
-    this.capsule.setPosition(Math.round(pose.x), Math.round(pose.y - 2))
+    const depth = isoDepth(pose.x, pose.y) + 4
+    this.capsule.setPosition(Math.round(iso.x), Math.round(iso.y))
     this.capsule.setAngle(pose.angle)
-    syncDepth(this.capsule, pose.y + 4)
+    syncDepth(this.capsule, depth)
     const bob = pose.moving ? Math.sin(time / 90) * .6 : 0
-    this.capsuleGlow.setPosition(Math.round(pose.x), Math.round(pose.y - 2 + bob))
+    this.capsuleGlow.setPosition(Math.round(iso.x), Math.round(iso.y + bob))
     this.capsuleGlow.setAngle(pose.angle)
     syncDepth(this.capsuleGlow, ISO_GLOW_DEPTH)
     this.capsuleGlow.setAlpha(pose.moving ? .5 : .3)
