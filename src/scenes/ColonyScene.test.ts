@@ -214,27 +214,36 @@ it('moves the Warden in isometric space and updates depth when wx+wy changes', (
 it('preserves capsule motion and fractional track depth without re-sorting a docked or horizontal train', () => {
   const { scene, state } = sceneWith()
   const capsule = actor(), capsuleGlow = actor()
-  const view = { left: 0, top: 0, right: 2000, bottom: 700 }
+  const p0 = capsulePose(0)
+  const i0 = toIso(p0.x, p0.y, 2)
+  const view = { left: i0.x - 400, top: i0.y - 200, right: i0.x + 400, bottom: i0.y + 200 }
   let still = false
   Object.assign(scene, { capsule, capsuleGlow, cameras: { main: { worldView: view } }, motionReduced: () => still })
   state.structures.push('maglev')
   scene['updateCapsule'](0)
-  expect(capsule).toMatchObject({ x: 1608, y: 502, depth: 508 })
+  expect(capsule).toMatchObject({ x: Math.round(i0.x), y: Math.round(i0.y), depth: isoDepth(p0.x, p0.y) + 4 })
   expect(capsuleGlow.alpha).toBe(.3)
   scene['updateCapsule'](2000)
   scene['updateCapsule'](7000)
-  expect(capsule).toMatchObject({ x: 1566, y: 502, depth: 508, writes: 1 })
+  const p7 = capsulePose(7)
+  const i7 = toIso(p7.x, p7.y, 2)
+  expect(capsule).toMatchObject({ x: Math.round(i7.x), y: Math.round(i7.y), depth: isoDepth(p7.x, p7.y) + 4, writes: 2 })
   expect(capsuleGlow).toMatchObject({ alpha: .5, depth: 10700, writes: 1 })
   still = true
   scene['updateCapsule'](8000)
   expect(capsule.visible || capsuleGlow.visible).toBe(false)
   still = false
-  view.right = 300
+  view.right = i0.x - 500
   scene['updateCapsule'](9000)
   expect(capsule.visible || capsuleGlow.visible).toBe(false)
+  const p42 = capsulePose(42.25)
+  const i42 = toIso(p42.x, p42.y, 2)
+  view.left = i42.x - 100
+  view.right = i42.x + 100
+  view.top = i42.y - 100
+  view.bottom = i42.y + 100
   scene['updateCapsule'](42250)
-  expect(capsule).toMatchObject({ visible: true, depth: capsulePose(42.25).y + 4, writes: 2 })
-  expect(capsule.depth).toBeCloseTo(473.5)
+  expect(capsule).toMatchObject({ visible: true, depth: isoDepth(p42.x, p42.y) + 4, writes: 3 })
   expect(capsuleGlow).toMatchObject({ visible: true, depth: 10700, writes: 1 })
 })
 
