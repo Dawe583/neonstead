@@ -10,7 +10,7 @@ import { TILE, caravanArrived, colonyUnlocked, sheltersSecured, structureTier, w
 import type { Plot, State } from '../systems/state'
 import { blockLights, isoBlockSprite } from './buildings'
 import { isoDepth, toIso } from './iso'
-import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoShelterShuttersSprite } from './isoFacilities'
+import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoPlotSprite, isoShelterShuttersSprite } from './isoFacilities'
 import { canvasInk, clampAlpha, disk, ellipseInk, hash, paint, shade } from './pixels'
 import type { Ink, SpriteOptions } from './pixels'
 
@@ -2126,10 +2126,13 @@ export class ObjectLayer {
       decorations[id] = this.image(...at(DECORATIONS[id]), `decoration-${id}-false`, 28 / 34).setVisible(false)
     }
     this.decorations = decorations
+    let plotOriginX = 0.5, plotOriginY = 28 / 48
     for (const state of ['bare', 'tilled', 'planted', 'watered', 'ripe'] as Plot[]) {
-      paint(scene, `plot-${state}`, 36, 32, 18, 22, r => plotSprite(r, state), { shadow: [0, 2, 15, 3] })
+      const pTex = isoPlotSprite(scene, state)
+      if (state === 'bare') { plotOriginX = pTex.originX; plotOriginY = pTex.originY }
     }
-    this.plot = this.image(...at(PLOT), 'plot-bare', 22 / 32)
+    const plotIso = toIso(...at(PLOT))
+    this.plot = scene.add.image(plotIso.x, plotIso.y, 'iso-plot-bare').setOrigin(plotOriginX, plotOriginY).setDepth(isoDepth(...at(PLOT)))
   }
 
   private image(wx: number, wy: number, key: string, originY: number) {
@@ -2156,7 +2159,7 @@ export class ObjectLayer {
       this.shutters[id].setVisible(tier > 0 && sheltersSecured(s))
       this.pads[id].setVisible(shown.includes(id) && !tier)
     }
-    this.plot.setTexture(`plot-${s.plot}`)
+    this.plot.setTexture(`iso-plot-${s.plot}`)
     const decorated = caravanArrived(s)
     for (const id of decorationOrder) {
       const placed = s.decorations.includes(id)
