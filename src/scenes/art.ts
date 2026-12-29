@@ -1099,45 +1099,6 @@ function camp(r: Ink) {
   r(shade(0xed9354, -.25), 19, -12, 1, 5)
 }
 
-function plotSprite(r: Ink, plot: Plot) {
-  r(0x3a2f3b, -15, -10, 30, 19)
-  // 3/4 plot frame: top soil lip, shaded east/south flank and rim highlight.
-  r(shade(0x3a2f3b, -.26), 13, -9, 2, 18)
-  r(0x2a202c, -15, 6, 30, 3)
-  r(shade(0x3a2f3b, -.2), -15, 8, 30, 1)
-  r(0x8d7872, -14, -10, 28, 2)
-  r(0xb29b94, -14, -10, 15, 1)
-  r(0x5e5a66, -14, -8, 28, 1)
-  r(plot === 'watered' || plot === 'ripe' ? 0x3a4a4c : 0x5c4648, -13, -7, 26, 14)
-  r(shade(plot === 'watered' || plot === 'ripe' ? 0x3a4a4c : 0x5c4648, -.25), -13, -7, 26, 2)
-  for (let i = -10; i < 11; i += 6) {
-    if (plot !== 'bare') {
-      r(plot === 'watered' || plot === 'ripe' ? 0x283638 : 0x40323a, i, -6, 4, 12)
-      r(plot === 'watered' || plot === 'ripe' ? 0x55787a : 0x7a6060, i, -6, 4, 1)
-      r(0x241e2a, i + 3, -5, 1, 10)
-    }
-    if (plot === 'planted' || plot === 'watered') {
-      r(0x4f8a62, i + 1, -2, 2, 3)
-      r(0x5fa06a, i + 1, -2, 2, 1)
-      r(0x9ed38c, i, -3, 2, 1)
-      r(0x9ed38c, i + 2, -4, 2, 1)
-    }
-    if (plot === 'ripe') {
-      r(0x4f8a62, i + 1, -9, 2, 12)
-      r(shade(0x4f8a62, -.25), i + 2, -8, 1, 10)
-      disk(r, 0x6fc07a, i + 2, -8, 3, 2)
-      r(0xc6eda3, i, -10, 2, 2)
-      r(0xe8fff0, i + 3, -7, 2, 2)
-      r(0x9ff6dc, i + 1, -12, 2, 2)
-    }
-  }
-  r(0x6f6a88, 14, -16, 1, 8)
-  r(shade(0x6f6a88, .3), 14, -16, 1, 3)
-  r(0x3a3448, 15, -15, 1, 7)
-  r(0x8a7a9c, 13, -17, 3, 2)
-  r(plot === 'watered' ? 0x7fe6d0 : plot === 'ripe' ? 0x9ff6dc : 0xb08d6a, 13, -17, 2, 1)
-}
-
 function facility(r: Ink, id: Structure, tier: Tier, base = true) {
   if (!base) {
     // annexes only
@@ -1767,86 +1728,6 @@ function caravanGround(variant: 'day' | 'night' | 'weather'): GroundArt {
   decals.push(ao(-22, 0, 6, 1.6, .28), ao(-7, 0, 6, 1.6, .28))
   decals.push(...footprint(27, 3.8, 1, 0, 0))
   return { shadow: [0, 0, 31, 4], decals }
-}
-
-function constructionFrame(r: Ink) {
-  const wood = 0x8f6847
-  const light = 0xc69462
-  const dark = 0x4c372f
-  for (const x of [-27, 25]) {
-    r(dark, x - 1, -61, 5, 65)
-    r(wood, x, -62, 3, 65)
-    r(light, x, -62, 1, 65)
-    r(shade(wood, -.28), x + 2, -61, 1, 64)
-    r(0x3a2c28, x - 3, 2, 9, 2)
-    r(0x5c453a, x - 2, 2, 6, 1)
-  }
-  for (const y of [-54, -34, -14]) {
-    r(dark, -29, y + 1, 58, 4)
-    r(wood, -28, y, 56, 2)
-    r(light, -28, y, 56, 1)
-    r(0xe6b784, -28, y, 22, 1)
-    r(shade(wood, -.28), -28, y + 1, 56, 1)
-  }
-  for (let i = 0; i < 30; i++) {
-    r(wood, -25 + i, -50 + i, 2, 2)
-    r(wood, 25 - i, -50 + i, 2, 2)
-    r(light, -25 + i, -50 + i, 1, 1)
-    r(shade(wood, -.25), 26 - i, -49 + i, 1, 1)
-  }
-  // 3/4 top board: sunlit face, shaded east flank and lower lip.
-  r(0xc7a15f, -22, -67, 44, 10)
-  r(0xe0bd76, -20, -66, 40, 2)
-  r(0xf0d28c, -21, -67, 30, 1)
-  r(shade(0xc7a15f, -.25), 19, -66, 3, 9)
-  r(0x8c6a45, -22, -58, 44, 1)
-  for (let x = -20; x < 22; x += 7) {
-    r(0x947049, x, -62, 2, 5)
-    r(0xb48a5c, x, -62, 1, 4)
-  }
-  r(0x6b6a88, -28, -67, 57, 1)
-  for (const x of [-27, 25]) {
-    r(0x2a1c24, x - 1, -66, 5, 4)
-    r(0xffc074, x, -65, 3, 2)
-    r(0xffe4b0, x, -65, 1, 1)
-  }
-}
-
-function constructionGround(): GroundArt {
-  return { shadow: [0, 1, 22, 4], decals: footprint(18, 3.2, 1, 0, 2) }
-}
-
-function shelterShutterArt(r: Ink) {
-  const metal = 0x69717f
-  const brace = 0x9b8265
-  const seal = 0x79e6dc
-  r(0x2a2433, -24, -39, 48, 4, .82)
-  r(0x4f4a5c, -23, -39, 44, 1, .82)
-  r(0xffe0a8, -22, -39, 14, 1, .9)
-  r(0x16131f, 21, -38, 2, 30, .72)
-  r(brace, -23, -38, 46, 2, .92)
-  for (const x of [-20, -8, 6, 18]) {
-    r(0x2a2433, x - 1, -37, 4, 31, .78)
-    r(metal, x, -36, 2, 30, .9)
-    r(0x9ca9ba, x, -36, 1, 16, .84)
-    r(shade(metal, -.28), x + 1, -22, 1, 16, .86)
-    r(brace, x - 1, -19, 4, 2, .9)
-    r(0xc2a47e, x - 1, -19, 2, 1, .9)
-  }
-  r(0x2a2433, -9, -16, 18, 13, .84)
-  r(metal, -8, -15, 16, 11, .9)
-  r(0x8c98aa, -8, -15, 12, 1, .9)
-  r(shade(metal, -.26), 6, -14, 2, 10, .88)
-  for (let y = -14; y <= -7; y += 3) r(0x4b5267, -8, y, 16, 1, .9)
-  r(seal, -6, -5, 12, 1, .65)
-  r(0xffd071, -10, -18, 2, 2, .75)
-  r(0xffd071, 8, -18, 2, 2, .75)
-  r(0xfff2c4, -10, -18, 1, 1, .85)
-  r(0xfff2c4, 8, -18, 1, 1, .85)
-}
-
-function shutterGround(): GroundArt {
-  return { shadow: [0, 1, 22, 4], decals: footprint(20, 3.2, 1, 0, 2) }
 }
 
 function decorationArt(r: Ink, id: DecorationId, placed: boolean, variant: DecorationVariantId = 'ember') {
