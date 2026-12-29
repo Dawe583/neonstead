@@ -324,7 +324,23 @@ export function drawGround(scene: Phaser.Scene) {
       // Sun-facing slope of the depth contour: positive where water deepens
       // south-east (slope normal faces the NW sun).
       const facing = Math.max(-1, Math.min(1, ((right - left) + (down - up)) / 6))
-      if (dist < 2.4) {
+      // Isometric shoreline cliff drop skirt: sample up-screen (north-west) along the iso basis.
+      // Keep the bright surf waterline lip intact (dist < 2.4) so coastal foam still pops.
+      let cliff = 0
+      if (dist >= 2.4 && dist < 8.5) {
+        for (let k = 1; k <= 7; k++) {
+          const cx = px - k, cy = py - k
+          if (cx >= 0 && cy >= 0 && !water[cy * W + cx]) { cliff = k; break }
+        }
+      }
+      if (cliff > 0) {
+        const band = hash(px >> 1, (py + cliff * 2) >> 1, 77)
+        if (cliff <= 2) color = facing > .1 ? 0xc2b098 : 0xa89682
+        else if (cliff <= 4) color = band > .5 ? 0x948374 : 0x84746b
+        else if (cliff <= 6) color = band > .4 ? 0x766c6d : 0x696268
+        else color = mix(0x526478, WATER[1], .45)
+        if (dither > .7 && cliff < 7) color = shade(color, -.08)
+      } else if (dist < 2.4) {
         // Shore waterline lip: bright foam, sun-side warmed and shadow-side cooled.
         color = facing < -.25 ? 0x9fd3d4 : 0xe6fbf4
         if (facing > .25) color = mix(color, 0xfff8ee, .35)
