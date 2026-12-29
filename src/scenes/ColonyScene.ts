@@ -24,7 +24,7 @@ import { createJumpState, requestJump, resetJumpState, stepJump } from '../syste
 import { AO_COLOR } from './d275/ao'
 import { airborneShadow, shadowSortKey } from './d275/shadow'
 import { sunShadowOffset } from './depth'
-import { ISO_GROUND_DEPTH, ISO_HEIGHT, ISO_ORIGIN_X, ISO_ORIGIN_Y, ISO_WIDTH, isoDepth, isoInputToWorld, isoViewToWorldBounds, toIso } from './iso'
+import { ISO_AMBIENT_DEPTH, ISO_FLOATER_DEPTH, ISO_FX_DEPTH, ISO_GLOW_DEPTH, ISO_GROUND_DEPTH, ISO_HEIGHT, ISO_MARKER_DEPTH, ISO_ORIGIN_X, ISO_ORIGIN_Y, ISO_WIDTH, isoDepth, isoInputToWorld, isoViewToWorldBounds, toIso } from './iso'
 import { nextPhotoPan, nextPhotoZoom, playerInputBlocked, worldSimulationActive } from '../systems/photoMode'
 import type { PhotoPanAction, PhotoZoomAction } from '../systems/photoMode'
 import { loadSettings, reducedMotionActive } from '../systems/settings'
@@ -336,7 +336,7 @@ export class ColonyScene extends Phaser.Scene {
     const playerDepth = isoDepth(this.s.x, this.s.y + 4)
     this.playerShadow = this.add.ellipse(playerIso.x, playerIso.y, 13, 5.5, 0x140e1e, .38).setDepth(playerDepth - .5)
     this.player = this.add.image(playerIso.x, playerIso.y, 'warden-down-0').setOrigin(.5, 1).setScale(ACTOR_SCALE * 1.15).setDepth(playerDepth)
-    this.fx = this.add.graphics().setDepth(8500)
+    this.fx = this.add.graphics().setDepth(ISO_FX_DEPTH)
     const cloud = paint(this, 'cloud', 96, 48, 48, 24, (r) => {
       for (let i = 0; i < 9; i++) {
         const cx = Math.round((hash(i, 1, 9) - .5) * 60)
@@ -349,14 +349,14 @@ export class ColonyScene extends Phaser.Scene {
     }, { outline: false })
     for (let i = 0; i < 5; i++) {
       this.clouds.push(this.add.image(hash(i, 0, 11) * WIDTH * TILE, hash(i, 1, 11) * HEIGHT * TILE, cloud)
-        .setScale(2 + hash(i, 2, 11) * 2).setDepth(8600).setAlpha(.5))
+        .setScale(2 + hash(i, 2, 11) * 2).setDepth(ISO_AMBIENT_DEPTH).setAlpha(.5))
     }
-    this.glow = this.add.graphics().setDepth(9200).setBlendMode(Phaser.BlendModes.ADD)
+    this.glow = this.add.graphics().setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD)
     const rainTexture = paint(this, 'neon-rain-streak', 1, 7, 0, 0, (r) => {
       for (let y = 0; y < 7; y++) r(0xffffff, 0, y, 1, 1, .5)
     }, { outline: false })
-    this.rainFx = this.add.blitter(0, 0, rainTexture).setDepth(8500).setVisible(false)
-    this.rainGlow = this.add.blitter(0, 0, rainTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.rainFx = this.add.blitter(0, 0, rainTexture).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.rainGlow = this.add.blitter(0, 0, rainTexture).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 90; i++) {
       const tint = i % 5 === 0 ? 0xff9be8 : i % 3 === 0 ? 0x8ce9ff : 0x6fb7e8
       const bob = this.rainFx.create(0, 0)
@@ -371,8 +371,8 @@ export class ColonyScene extends Phaser.Scene {
       }
     }
     const moteTexture = paint(this, 'ambient-mote', 1, 1, 0, 0, (r) => r(0xffffff, 0, 0, 1, 1, .7), { outline: false })
-    this.motesFx = this.add.blitter(0, 0, moteTexture).setDepth(8500).setVisible(false)
-    this.motesGlow = this.add.blitter(0, 0, moteTexture).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.motesFx = this.add.blitter(0, 0, moteTexture).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.motesGlow = this.add.blitter(0, 0, moteTexture).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 60; i++) {
       const bob = this.motesFx.create(0, 0)
       bob.tint = i % 5 === 0 ? 0xb6ffda : i % 3 === 0 ? 0xffffff : 0xffe2b8
@@ -390,16 +390,16 @@ export class ColonyScene extends Phaser.Scene {
     weatherTexture.add('single', 0, 0, 0, 1, 1)
     weatherTexture.add('double', 0, 0, 0, 2, 1)
     weatherTexture.add('triple', 0, 0, 0, 3, 1)
-    this.dustFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    this.dustFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
     for (let i = 0; i < 70; i++) {
       const bob = this.dustFx.create(0, 0, i % 5 === 0 ? 'double' : 'single')
       bob.tint = i % 4 === 0 ? 0xffb361 : i % 4 === 1 ? 0xe8874f : 0xd9a066
       bob.alpha = .3 + .25 * hash(i, 4, 324)
       this.dustBits.push(bob)
     }
-    this.waterFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
-    this.waterGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
-    this.shoreFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
+    this.waterFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.waterGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.shoreFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
     for (let i = 0; i < 192; i++) {
       const sparkle = this.waterFx.create(0, 0, 'single', false)
       sparkle.tint = 0xe8fff8
@@ -436,14 +436,14 @@ export class ColonyScene extends Phaser.Scene {
     critterTexture.add('square4', 0, 16, 3, 4, 4)
     critterTexture.add('square5', 0, 0, 6, 5, 5)
     critterTexture.add('square6', 0, 6, 6, 6, 6)
-    this.critterFx = this.add.blitter(0, 0, critterTextureKey).setDepth(8500).setVisible(false)
-    this.critterGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.critterFx = this.add.blitter(0, 0, critterTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.critterGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 32; i++) {
       this.critterBobs.push(this.critterFx.create(0, 0, 'pixel', false))
       this.critterGlowBobs.push(this.critterGlow.create(0, 0, 'pixel', false))
     }
-    this.particleFx = this.add.blitter(0, 0, critterTextureKey).setDepth(8500).setVisible(false)
-    this.particleGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.particleFx = this.add.blitter(0, 0, critterTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.particleGlow = this.add.blitter(0, 0, critterTextureKey).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 80; i++) {
       this.particleBobs.push(this.particleFx.create(0, 0, 'pixel', false))
       this.particleGlowBobs.push(this.particleGlow.create(0, 0, 'pixel', false))
@@ -459,8 +459,8 @@ export class ColonyScene extends Phaser.Scene {
     this.capsule = this.add.image(0, 0, capsuleKey).setVisible(false)
     this.capsuleGlow = this.add.image(0, 0, capsuleKey).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.5).setVisible(false)
 
-    this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(8500).setVisible(false)
-    this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.stormFx = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_FX_DEPTH).setVisible(false)
+    this.stormGlow = this.add.blitter(0, 0, weatherTextureKey).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
     for (let i = 0; i < 55; i++) {
       const cyan = i % 3 === 0
       const bob = this.stormFx.create(0, 0, cyan && i % 9 === 0 ? 'triple' : 'single')
@@ -486,7 +486,7 @@ export class ColonyScene extends Phaser.Scene {
         }
       }, { outline: false })
       this.auroras.push(this.add.tileSprite(0, 0, 1, 44, key)
-        .setOrigin(0).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false))
+        .setOrigin(0).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false))
     }
     const ellipseTexture = (key: string, width: number, height: number) => paint(this, key, width, height, 0, 0, (r) => {
       const cx = (width - 1) / 2
@@ -501,18 +501,18 @@ export class ColonyScene extends Phaser.Scene {
     const smallRing = ellipseTexture('pixel-ring-small', 20, 10)
     const largeRing = ellipseTexture('pixel-ring-large', 64, 32)
     for (let i = 0; i < 8; i++) {
-      this.rippleRings.push(this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(8500).setVisible(false))
+      this.rippleRings.push(this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(ISO_FX_DEPTH).setVisible(false))
     }
-    this.relayRing = this.add.image(0, 0, largeRing).setOrigin(.5).setDepth(9200).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
-    this.targetRingBack = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
-    this.targetRingFront = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
-    this.storyRing = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(9300).setVisible(false)
+    this.relayRing = this.add.image(0, 0, largeRing).setOrigin(.5).setDepth(ISO_GLOW_DEPTH).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    this.targetRingBack = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(ISO_MARKER_DEPTH).setVisible(false)
+    this.targetRingFront = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(ISO_MARKER_DEPTH).setVisible(false)
+    this.storyRing = this.add.image(0, 0, smallRing).setOrigin(.5).setDepth(ISO_MARKER_DEPTH).setVisible(false)
     for (const kind of badgeKinds) {
       paint(this, `objective-${kind}`, 18, 16, 9, 11, r => drawObjectiveBadge(r, kind), { outline: false })
     }
     const dial = paint(this, 'objective-dial', 16, 16, 8, 8, drawBearingDial, { outline: false })
-    this.objectiveBadge = this.add.image(0, 0, dial).setDepth(9300).setVisible(false)
-    this.marker = this.add.graphics().setDepth(9300)
+    this.objectiveBadge = this.add.image(0, 0, dial).setDepth(ISO_MARKER_DEPTH).setVisible(false)
+    this.marker = this.add.graphics().setDepth(ISO_MARKER_DEPTH)
     this.doors = this.add.graphics().setDepth(-3)
     const outside = this.children.getChildren().slice()
     this.exterior = this.add.layer()
@@ -965,7 +965,7 @@ export class ColonyScene extends Phaser.Scene {
     const text = this.add.text(toIso(this.s.x, this.s.y).x, toIso(this.s.x, this.s.y).y - 18, value, {
       fontFamily: 'monospace', fontSize: big ? '26px' : '18px', color,
       stroke: '#1d1826', strokeThickness: 4,
-    }).setOrigin(.5, 1).setDepth(9500).setScale(.5)
+    }).setOrigin(.5, 1).setDepth(ISO_FLOATER_DEPTH).setScale(.5)
     this.floaters.push({ text, born: this.time.now })
     if (this.floaters.length > 6) {
       const old = this.floaters.shift()!
@@ -1646,7 +1646,7 @@ export class ColonyScene extends Phaser.Scene {
     const bob = pose.moving ? Math.sin(time / 90) * .6 : 0
     this.capsuleGlow.setPosition(Math.round(pose.x), Math.round(pose.y - 2 + bob))
     this.capsuleGlow.setAngle(pose.angle)
-    syncDepth(this.capsuleGlow, 9200)
+    syncDepth(this.capsuleGlow, ISO_GLOW_DEPTH)
     this.capsuleGlow.setAlpha(pose.moving ? .5 : .3)
   }
 
