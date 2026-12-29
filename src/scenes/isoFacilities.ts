@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { Structure, Tier } from '../data/colony'
+import type { Plot } from '../systems/state'
 import { mix, shade } from './pixels'
 
 type Pt = [number, number]
@@ -340,6 +341,72 @@ export function isoShelterShuttersSprite(scene: Phaser.Scene) {
     ctx.lineWidth = z === 14 ? 1.5 : 1
     ctx.stroke()
   }
+
+  tex.refresh()
+  return { key, originX, originY }
+}
+
+/**
+ * Baked 2:1 isometric raised colony farm plot for each growth state.
+ */
+export function isoPlotSprite(scene: Phaser.Scene, state: Plot) {
+  const key = `iso-plot-${state}`
+  const cw = 64, ch = 48, ox = 32, oy = 28
+  const originX = ox / cw
+  const originY = oy / ch
+  if (scene.textures.exists(key)) return { key, originX, originY }
+
+  const tex = scene.textures.createCanvas(key, cw, ch)!
+  const ctx = tex.getContext()
+  ctx.imageSmoothingEnabled = false
+  const p: Proj = (lx, ly, lz = 0) => [Math.round(ox + lx - ly), Math.round(oy + (lx + ly) * 0.5 - lz)]
+
+  isoShadow(ctx, p, 14, 12, 8)
+  const wet = state === 'watered' || state === 'ripe'
+  const soil = wet ? 0x364a4c : 0x5c4648
+  // Raised wooden/steel planter box
+  isoBox(ctx, p, -14, -12, 0, 28, 24, 4, 0x5d4a4c, 0x8f7872, 0xb29b94)
+  // Recessed soil surface
+  poly(ctx, [p(-11, -9, 4), p(11, -9, 4), p(11, 9, 4), p(-11, 9, 4)], hex(soil), hex(shade(soil, -0.35), 0.7))
+
+  if (state !== 'bare') {
+    for (const fy of [-6, -1, 4]) {
+      const furrow = wet ? 0x263537 : 0x42323a
+      poly(ctx, [p(-9, fy, 4), p(9, fy, 4), p(9, fy + 2.5, 4), p(-9, fy + 2.5, 4)], hex(furrow))
+      if (state === 'planted' || state === 'watered') {
+        for (const fx of [-6, 0, 6]) {
+          const s = p(fx, fy + 1, 5)
+          ctx.fillStyle = hex(0x5fa06a)
+          ctx.fillRect(s[0] - 1, s[1] - 3, 2, 3)
+          ctx.fillStyle = hex(0x9ed38c)
+          ctx.fillRect(s[0] - 2, s[1] - 4, 2, 1)
+          ctx.fillRect(s[0] + 1, s[1] - 5, 2, 1)
+        }
+      } else if (state === 'ripe') {
+        for (const fx of [-6, 0, 6]) {
+          const s = p(fx, fy + 1, 5)
+          ctx.fillStyle = hex(0x4f8a62)
+          ctx.fillRect(s[0] - 1, s[1] - 7, 2, 7)
+          ctx.beginPath()
+          ctx.ellipse(s[0], s[1] - 8, 3.5, 2.5, 0, 0, Math.PI * 2)
+          ctx.fillStyle = hex(0x6fc07a)
+          ctx.fill()
+          ctx.fillStyle = hex(0x9ff6dc)
+          ctx.fillRect(s[0] - 1, s[1] - 11, 2, 2)
+          ctx.fillStyle = hex(0xe8fff0)
+          ctx.fillRect(s[0] + 1, s[1] - 9, 1, 1)
+        }
+      }
+    }
+  }
+
+  // Moisture sensor post at east corner
+  const postBase = p(12, -10, 4)
+  const postTop = p(12, -10, 12)
+  ctx.fillStyle = hex(0x6f6a88)
+  ctx.fillRect(postTop[0], postTop[1], 2, postBase[1] - postTop[1])
+  ctx.fillStyle = hex(state === 'watered' ? 0x7fe6d0 : state === 'ripe' ? 0x9ff6dc : 0xd8a878)
+  ctx.fillRect(postTop[0] - 1, postTop[1] - 2, 4, 2)
 
   tex.refresh()
   return { key, originX, originY }
