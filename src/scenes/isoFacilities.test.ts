@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type Phaser from 'phaser'
 import type { Structure, Tier } from '../data/colony'
-import { isoFacilitySprite, isoPadSprite } from './isoFacilities'
+import { isoConstructionFrameSprite, isoFacilitySprite, isoPadSprite, isoShelterShuttersSprite } from './isoFacilities'
 
 function mockScene() {
   const created = new Map<string, { w: number; h: number; refreshed: number }>()
@@ -56,5 +56,19 @@ describe('isoFacilities', () => {
       }
     }
     expect(created.size).toBe(structures.length * 4)
+  })
+
+  it('bakes and caches 3D isometric construction frame and shutter overlays', () => {
+    const { scene, created } = mockScene()
+    const scaffold = isoConstructionFrameSprite(scene)
+    const shutters = isoShelterShuttersSprite(scene)
+    expect(scaffold.key).toBe('iso-construction-frame')
+    expect(shutters.key).toBe('iso-shelter-shutters')
+    expect(scaffold.originY).toBeCloseTo(98 / 128)
+    expect(shutters.originY).toBeCloseTo(98 / 128)
+    isoConstructionFrameSprite(scene)
+    isoShelterShuttersSprite(scene)
+    expect(created.get(scaffold.key)?.refreshed).toBe(1)
+    expect(created.get(shutters.key)?.refreshed).toBe(1)
   })
 })
