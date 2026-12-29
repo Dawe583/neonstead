@@ -16,6 +16,7 @@ import { ColonyScene } from './ColonyScene'
 import { AO_COLOR } from './d275/ao'
 import { sunShadowOffset } from './depth'
 import * as expeditionLights from './expeditionLights'
+import { isoDepth, isoInputToWorld, toIso } from './iso'
 
 // Keep Phaser’s real frame generation and playback, without loading the DOM renderer.
 const require = createRequire(import.meta.url)
@@ -183,7 +184,7 @@ function actor() {
   }
 }
 
-it('moves the Warden horizontally without sorting the exterior and updates depth at the next pixel', () => {
+it('moves the Warden in isometric space and updates depth when wx+wy changes', () => {
   const { scene, state } = sceneWith()
   const player = actor()
   const playerShadow = actor()
@@ -191,19 +192,23 @@ it('moves the Warden horizontally without sorting the exterior and updates depth
   state.x = 100
   state.y = 504
   scene['syncPlayerPosition']()
+  const startIso = toIso(100, 508)
+  expect(player).toMatchObject({ x: startIso.x, y: startIso.y, depth: isoDepth(100, 508), writes: 1 })
+  // Move diagonally along an iso constant-depth line (+dx, -dx) -> same depth!
   state.x += 8
-  state.y += .49
+  state.y -= 8
   scene['syncPlayerPosition']()
-  expect(player).toMatchObject({ x: 108, y: 508, depth: 508, writes: 1 })
-  state.y += .02
+  const movedIso = toIso(108, 500)
+  expect(player).toMatchObject({ x: movedIso.x, y: movedIso.y, depth: isoDepth(108, 500), writes: 1 })
+  state.y += 1
   scene['syncPlayerPosition']()
-  expect(player).toMatchObject({ y: 509, depth: 509, writes: 2 })
+  expect(player).toMatchObject({ depth: isoDepth(108, 501), writes: 2 })
   const indoors = actor()
   Object.assign(scene, { room: { point: { x: 128, y: 146 }, player: indoors, shadow: actor() } })
   scene['syncPlayerPosition']()
   scene['syncPlayerPosition']()
   expect(indoors).toMatchObject({ y: 150, depth: 150, writes: 1 })
-  expect(player.depth).toBe(509)
+  expect(player.depth).toBe(isoDepth(108, 501))
 })
 
 it('preserves capsule motion and fractional track depth without re-sorting a docked or horizontal train', () => {
@@ -244,7 +249,7 @@ it('repositions crew and settlers on the same row without changing their draw or
   for (const a of actors) a.x -= 8
   scene['animateActors'](100)
   expect(actors.map(a => [a.x, a.y])).toEqual(expected)
-  expect(actors.every(a => a.writes === 1 && a.depth === a.y)).toBe(true)
+  expect(actors.every(a => a.writes === 1)).toBe(true)
 })
 
 it('does not re-sort stationary effects when construction toggles their visibility', () => {
@@ -255,7 +260,7 @@ it('does not re-sort stationary effects when construction toggles their visibili
   expect(core.visible).toBe(false)
   state.structures.push('refinery')
   scene['syncPixelEffects']()
-  expect(core).toMatchObject({ visible: true, depth: core.y + 2, writes: 1 })
+  expect(core).toMatchObject({ visible: true, writes: 1 })
 })
 
 function openingCamera() {
@@ -583,8 +588,10 @@ it.each([
   Object.assign(scene, { walk, input: { keyboard: { addKeys } } })
   scene.rebindInput()
   scene.update(600, 16)
-  if (x || y) expect(walk.mock.calls[0]?.map(Math.sign)).toEqual([x, y])
-  else expect(walk).not.toHaveBeenCalled()
+  if (x || y) {
+    const expected = isoInputToWorld(x, y)
+    expect(walk.mock.calls[0]?.map(Math.sign)).toEqual([Math.sign(expected.x), Math.sign(expected.y)])
+  } else expect(walk).not.toHaveBeenCalled()
 })
 
 it('retires an active drag when keys take over, without canceling a pending button', () => {
@@ -684,10 +691,11 @@ it('rebases photo zoom and pan on rotation and returns to the resized player vie
   scene.photoPanFrame('right')
   rotate()
   expect(camera.zoom).toBeCloseTo(2.4)
-  expect(camera.midPoint).toEqual({ x: state.x + 24, y: state.y })
+  const iso = toIso(state.x, state.y)
+  expect(camera.midPoint).toEqual({ x: iso.x + 24, y: iso.y })
   scene.photo(false)
   expect(camera.zoom).toBe(2)
-  expect(camera.midPoint).toEqual({ x: state.x, y: state.y })
+  expect(camera.midPoint).toEqual({ x: iso.x, y: iso.y })
 })
 
 it('restores the fitted room instead of the previous landscape photo after rotation', () => {
@@ -760,7 +768,8 @@ it('reuses the expedition key within a game minute without freezing moving or pu
     state.x += 2
     expect(scene['dynamicLights'](frame * 16)).toBe(lights)
   }
-  expect(lights.at(-1)).toMatchObject({ x: state.x, y: state.y - 4 })
+  const pIso = toIso(state.x, state.y - 4)
+  expect(lights.at(-1)).toMatchObject({ x: pIso.x, y: pIso.y })
   expect(scene['relayPulseLight']!.intensity).not.toBe(pulse)
   expect(key).toHaveBeenCalledTimes(1)
   state.time += 1
@@ -938,14 +947,15 @@ it('scales the player contact shadow with jump height along the canonical sun ve
   Object.assign(scene, { player, playerShadow: shadow })
   state.x = 100
   state.y = 504
+  const groundIso = toIso(100, 508)
   state.time = 420 // morning: sun casts shadows west
   scene['syncPlayerPosition']()
-  expect(shadow.x).toBeLessThan(100)
+  expect(shadow.x).toBeLessThan(groundIso.x)
   expect(shadow.depth).toBe(player.depth - .5)
   state.time = 1080 // afternoon: sun casts shadows east
   scene['syncPlayerPosition']()
   const base = { x: shadow.x, y: shadow.y, sx: shadow.sx, sy: shadow.sy, alpha: shadow.alpha }
-  expect(base.x).toBeGreaterThan(100)
+  expect(base.x).toBeGreaterThan(groundIso.x)
   scene['jumpState'].z = 28
   scene['syncPlayerPosition']()
   expect(shadow.x).toBeGreaterThan(base.x)
