@@ -1,3 +1,5 @@
+import fieldArt from './assets/field.webp'
+import propArt from './assets/props.webp'
 import { footwayOpen, isFootwayTile } from '../systems/shoreSurvey'
 import Phaser from 'phaser'
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
@@ -247,6 +249,8 @@ export class ColonyScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.image('field-actors', fieldArt)
+    this.load.image('field-props', propArt)
     this.load.image(RELAY_ART_KEY, signalRelayArt)
     const queue = (id: PixelEffect) => this.load.atlas(`fx-${id}`, `assets/fx/${id}.webp`, `assets/fx/${id}.json`)
     const later: PixelEffect[] = []

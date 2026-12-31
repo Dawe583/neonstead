@@ -467,6 +467,8 @@ function footprint(rx: number, ry: number, strength = 1, x = 0, y = 0): GroundDe
   ]
 }
 
+const propRows = ['tree', 'rock', 'crystal', 'mushroom', 'cactus', 'crate', 'barrel']
+
 function propSprite(scene: Phaser.Scene, kind: string, variant: number, z: Zone) {
   const key = `prop-${kind}-${variant}-${z}`
   const big = kind === 'tree'
@@ -503,6 +505,15 @@ function propSprite(scene: Phaser.Scene, kind: string, variant: number, z: Zone)
                                 : kind === 'scrub'
                                   ? { shadow: [1, 0, 7, 2], decals: footprint(8.5, 2.2) }
                                   : { shadow: [1, 0, 8, 2], decals: footprint(9, 2.2) }
+  const row = propRows.indexOf(kind)
+  if (row >= 0 && scene.textures.exists('field-props')) {
+    const w = big ? 40 : 28, h = big ? 52 : 32
+    return groundedPaint(scene, key, w, h, w / 2, h - 4, (_, ctx) => {
+      const sheet = scene.textures.get('field-props').getSourceImage() as HTMLImageElement
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(sheet, variant * 80, row * 104, w * 2, h * 2, 0, 0, w, h)
+    }, ground)
+  }
   return groundedPaint(scene, key, big ? 40 : 28, big ? 52 : 32, big ? 20 : 14, big ? 48 : 28, r => {
     if (kind === 'tree') tree(r, variant)
     else if (kind === 'scrub') scrub(r, variant, z)

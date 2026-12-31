@@ -9,7 +9,7 @@ export type { ActorId }
 
 export const SPRITE_WIDTH = 32
 export const SPRITE_HEIGHT = 48
-export const ACTOR_SCALE = 0.5625
+export const ACTOR_SCALE = 0.5625 / 2
 export const WALK_FRAMES = 4
 export const IDLE_FRAME = 4
 
@@ -628,12 +628,28 @@ export function actorGroundShadow(minutes: number, height = 0) {
 }
 
 export function makeActors(scene: Phaser.Scene) {
-  for (const id of Object.keys(CHARACTER_PALETTES) as ActorId[]) {
+  const sheet = scene.textures.exists('field-actors')
+    ? scene.textures.get('field-actors').getSourceImage() as HTMLImageElement : undefined
+  const ids = Object.keys(CHARACTER_PALETTES) as ActorId[]
+  const w = SPRITE_WIDTH * 2, h = SPRITE_HEIGHT * 2
+  for (const id of ids) {
     for (const direction of DIRECTIONS) {
       for (let frame = 0; frame <= IDLE_FRAME; frame++) {
         const key = `${id}-${direction}-${frame}`
-        const canvas = scene.textures.createCanvas(key, SPRITE_WIDTH, SPRITE_HEIGHT)!
-        renderActorSprite(id, direction, frame).blitTo(canvas.getContext())
+        if (scene.textures.exists(key)) continue
+        const canvas = scene.textures.createCanvas(key, w, h)!
+        const ctx = canvas.getContext()
+        if (sheet) {
+          const col = DIRECTIONS.indexOf(direction) * (IDLE_FRAME + 1) + frame
+          ctx.drawImage(sheet, col * w, ids.indexOf(id) * h, w, h, 0, 0, w, h)
+        } else {
+          const fallback = document.createElement('canvas')
+          fallback.width = SPRITE_WIDTH
+          fallback.height = SPRITE_HEIGHT
+          renderActorSprite(id, direction, frame).blitTo(fallback.getContext('2d')!)
+          ctx.imageSmoothingEnabled = false
+          ctx.drawImage(fallback, 0, 0, w, h)
+        }
         canvas.refresh()
       }
     }
