@@ -1,6 +1,12 @@
 /**
  * Model factory aggregation. Imported once by the app entry for side-effect
- * registration. Lane agents add their factory module import here during
- * integration (the orchestrator owns this file to keep one writer).
+ * registration. The orchestrator adds lane modules here as they integrate.
  */
 import './buildings/habitat'
+import './buildings/condenser'
+import './buildings/relay'
+import './buildings/refinery'
+import './buildings/observatory'
+import './buildings/greenhouse'
+import './buildings/maglev'
+import './buildings/lodge'

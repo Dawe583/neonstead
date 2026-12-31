@@ -1,0 +1,204 @@
+/*
+ * L17 gameplay HUD styles.
+ *
+ * Only NEW styling lives here, and every new class is prefixed `n3d-h-`.
+ * Layout/surfaces/typography reuse the global `n3d-*` language from
+ * `src/ui2/shell.css` + `src/ui2/theme/tokens.css` (imported by App), while the
+ * primitive components come from the L16 barrel (`nc-*`).
+ *
+ * The `nc-panel` / `nc-btn` bridges below use compound specificity so the
+ * result is independent of CSS import order during orchestrator integration.
+ */
+
+.n3d-h-root {
+  /* Marker class only; .n3d-hud supplies the overlay region. */
+}
+
+/* ---------- L16 bridge: Panel wrapper + card padding/skin parity ---------- */
+
+/* The legacy n3d card classes lay their children out directly; L16 Panel wraps
+   them in .nc-panel__body. Flatten that wrapper inside HUD cards. */
+.n3d-h-card .nc-panel__body {
+  display: contents;
+}
+
+/* Keep the tighter legacy card metrics (nc-panel defaults to 20px). */
+.nc-panel.n3d-h-location { padding: 10px 14px; }
+.nc-panel.n3d-h-clock { padding: 9px 15px; }
+.nc-panel.n3d-h-objective { padding: 12px 16px 12px 14px; }
+.nc-panel.n3d-h-energy { padding: 9px 12px; }
+
+/* The objective card keeps its gold-left-border treatment from shell.css. */
+.nc-panel.n3d-h-objective {
+  background: linear-gradient(160deg, rgba(40, 34, 20, 0.82), rgba(16, 17, 33, 0.85));
+  border: 1px solid var(--n3d-border);
+  border-left: 3px solid var(--n3d-gold);
+}
+
+/* L16 ghost Button carrying the legacy glass icon-button chrome. */
+.nc-btn.n3d-h-iconbtn {
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+/* ---------- Top bar ---------- */
+
+.n3d-h-brand {
+  padding-left: 4px;
+}
+
+.n3d-h-location__pin {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--n3d-copper);
+  box-shadow: 0 0 10px var(--n3d-copper);
+}
+
+.n3d-h-weather-ico {
+  font-size: 13px;
+}
+
+.n3d-h-objective__body {
+  min-width: 0;
+}
+
+.n3d-h-resources {
+  /* Inherits .n3d-resources wrapping/alignment. */
+}
+
+/* ---------- Icons (L16 SVG + unicode glyph fallback share the wrapper) ---------- */
+
+.n3d-h-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font-style: normal;
+  line-height: 1;
+  font-size: 14px;
+}
+
+.n3d-h-icon > svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.n3d-h-icon--alloy { color: var(--n3d-copper); }
+.n3d-h-icon--circuit { color: var(--n3d-cyan); }
+.n3d-h-icon--seed { color: var(--n3d-good); }
+.n3d-h-icon--crop { color: var(--n3d-mint); }
+
+.n3d-h-icon--weather-clear { color: var(--n3d-gold); }
+.n3d-h-icon--weather-rain { color: var(--n3d-rain); }
+.n3d-h-icon--weather-dust { color: var(--n3d-dust); }
+.n3d-h-icon--weather-aurora { color: var(--n3d-aurora); }
+.n3d-h-icon--weather-storm { color: var(--n3d-cyan); }
+.n3d-h-icon--weather-unknown { color: var(--n3d-text-faint); }
+
+.n3d-h-icon--marker { font-size: 14px; color: var(--n3d-gold); }
+.n3d-h-icon--arrow-right { font-size: 14px; opacity: 0.7; }
+.n3d-h-icon--menu { font-size: 17px; }
+.n3d-h-icon--close { font-size: 13px; }
+.n3d-h-icon--photo,
+.n3d-h-icon--hud { font-size: 16px; }
+.n3d-h-icon--crew,
+.n3d-h-icon--comfort,
+.n3d-h-icon--level { font-size: 13px; }
+
+.n3d-h-chip-ico {
+  font-size: 13px;
+}
+
+/* ---------- Vitals ---------- */
+
+.n3d-h-vitals__chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tone-aware energy fill on the L16 meter track (compound specificity wins
+   over the single-class nc-meter__fill--* background). */
+.n3d-h-energy--critical .nc-meter__fill {
+  background: linear-gradient(90deg, #ff9a9a, var(--n3d-danger));
+  box-shadow: 0 0 10px rgba(255, 107, 122, 0.65);
+}
+
+.n3d-h-energy--low .nc-meter__fill {
+  background: linear-gradient(90deg, #ffe08a, var(--n3d-copper));
+  box-shadow: 0 0 10px rgba(208, 138, 82, 0.6);
+}
+
+/* ---------- Interaction prompt ---------- */
+
+.n3d-h-prompt__arrow {
+  opacity: 0.7;
+}
+
+.n3d-h-prompt:focus-visible {
+  outline: 3px solid var(--n3d-cyan);
+  outline-offset: 3px;
+}
+
+.n3d-h-root .n3d-iconbtn:focus-visible {
+  outline: 3px solid var(--n3d-cyan);
+  outline-offset: 2px;
+}
+
+/* ---------- Message card ---------- */
+
+.n3d-message.n3d-h-message {
+  position: relative;
+  /* Preserve the legacy 16/20 card padding, reserving room for the close button. */
+  padding: 16px 54px 16px 20px;
+}
+
+.n3d-iconbtn.n3d-h-message__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  font-size: 13px;
+  border-radius: var(--n3d-r-sm);
+}
+
+.n3d-h-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--n3d-mint);
+  animation: n3d-h-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes n3d-h-blink {
+  to { visibility: hidden; }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 720px) {
+  .n3d-message.n3d-h-message {
+    padding-right: 46px;
+  }
+
+  .n3d-iconbtn.n3d-h-message__close {
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-h-caret {
+    animation: none;
+  }
+}

@@ -1,21 +1,25 @@
 import * as THREE from 'three'
-import { CARAVAN_SETTLERS } from '../data/caravan'
-import { CREW, STRUCTURES } from '../data/colony'
+import { STRUCTURES } from '../data/colony'
 import { world } from '../systems/state'
 import { pxToU, hash01 } from './coords'
 import { MaterialLibrary } from './core/MaterialLibrary'
 import { createModel } from './core/ModelRegistry'
 import { PALETTE } from './core/palette'
 import type { Engine3D } from './Engine3D'
-import type { ActorView, BuiltModel, WorldSnapshot } from './contracts'
-
-interface ActorVisual {
-  group: THREE.Group
-  body: THREE.Mesh
-  head: THREE.Mesh
-  phase: number
-  ring?: THREE.Mesh
-}
+import type { ActorRig } from './actors'
+import { createActorForView } from './actors'
+import type { EffectsLayer } from './effects'
+import { createEffectsLayer } from './effects'
+import { createTerrainLayer } from './terrain'
+import { createWaterLayer } from './water'
+import { createPropsLayer } from './models/props'
+import { createNatureLayer } from './models/nature'
+import { createCoreSitesLayer } from './models/expeditions/sitesCore'
+import { createFrontierSitesLayer } from './models/expeditions/sitesFrontier'
+import { createArkLayer } from './models/ark'
+import { createLandmarksLayer } from './models/landmarks'
+import { createTransportLayer } from './models/transport'
+import type { BuiltModel, WorldLayer, WorldSnapshot } from './contracts'
 
 interface StructureVisual {
   built: BuiltModel
@@ -24,10 +28,9 @@ interface StructureVisual {
 /**
  * Builds and syncs the whole 3D world from WorldSnapshot data.
  *
- * TEMPORARY in the foundation slice: ground texture, lights, pads, fallback
- * buildings and capsule actors live here so the client runs end-to-end.
- * Lanes A1/A2/A3/A6 replace these with dedicated terrain/environment/model
- * modules behind the same sync() boundary.
+ * Integration root for the lane architecture: every lane delivers a
+ * WorldLayer / model factory; this class owns mounting, the structure/actor
+ * registries, the temporary light rig and the per-frame sync boundary.
  */
 export class World3D {
   readonly materials = new MaterialLibrary()
@@ -36,13 +39,16 @@ export class World3D {
   private readonly actorLayer = new THREE.Group()
   private readonly padLayer = new THREE.Group()
   private readonly structures = new Map<string, StructureVisual>()
-  private readonly actors = new Map<string, ActorVisual>()
+  private readonly actors = new Map<string, ActorRig>()
+  private readonly layers: WorldLayer[] = []
+  private effects: EffectsLayer | null = null
+  private elapsed = 0
+
+  // Temporary light rig (L03 LightingRig is available for the weather pass).
   private readonly sun: THREE.DirectionalLight
   private readonly hemi: THREE.HemisphereLight
   private readonly ambient: THREE.AmbientLight
   private readonly sunTarget = new THREE.Object3D()
-  private readonly campfire: { group: THREE.Group; flame: THREE.Mesh; light: THREE.PointLight } | null = null
-  private elapsed = 0
   private readonly dayColor = new THREE.Color(0xd9a878)
   private readonly nightColor = new THREE.Color(PALETTE.night)
   private readonly tmpColor = new THREE.Color()
@@ -51,7 +57,7 @@ export class World3D {
     this.engine = engine
     const scene = engine.scene
 
-    // ---- Lights (temporary rig; environment lane owns the final LightingRig) ----
+    // ---- Lights ----
     this.hemi = new THREE.HemisphereLight(0xbfd4ff, 0x6b4a33, 0.85)
     scene.add(this.hemi)
     this.ambient = new THREE.AmbientLight(0x40355f, 0.45)
@@ -60,9 +66,9 @@ export class World3D {
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(2048, 2048)
     this.sun.shadow.camera.near = 1
-    this.sun.shadow.camera.far = 160
+    this.sun.shadow.camera.far = 200
     const sc = this.sun.shadow.camera as THREE.OrthographicCamera
-    sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42
+    sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55
     this.sun.shadow.bias = -0.0004
     this.sun.shadow.normalBias = 0.03
     this.sunTarget.position.set(47.5, 0, 31.5)
@@ -71,58 +77,30 @@ export class World3D {
     this.sun.position.set(20, 46, 8)
     scene.add(this.sun)
 
-    // ---- Ground (temporary; terrain lane replaces with chunked terrain) ----
-    const groundTex = this.materials.canvasTexture(512, (ctx, size) => {
-      ctx.fillStyle = '#c98d5c'
-      ctx.fillRect(0, 0, size, size)
-      let seed = 1337
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0
-        return seed / 4294967296
-      }
-      for (let i = 0; i < 9000; i++) {
-        const x = rand() * size
-        const y = rand() * size
-        const r = rand()
-        ctx.fillStyle = r > 0.5 ? `rgba(120,76,48,${0.05 + rand() * 0.12})` : `rgba(240,196,140,${0.04 + rand() * 0.1})`
-        const s = 1 + rand() * 2.4
-        ctx.fillRect(x, y, s, s)
-      }
-      // Broad dusty patches.
-      for (let i = 0; i < 26; i++) {
-        const x = rand() * size
-        const y = rand() * size
-        const rad = 20 + rand() * 70
-        const g = ctx.createRadialGradient(x, y, 0, x, y, rad)
-        g.addColorStop(0, 'rgba(110,72,46,0.16)')
-        g.addColorStop(1, 'rgba(110,72,46,0)')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.arc(x, y, rad, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }, { repeat: [80, 64] })
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(320, 256),
-      this.materials.standard({ map: groundTex, roughness: 1, metalness: 0 }),
-    )
-    ground.rotation.x = -Math.PI / 2
-    ground.position.set(160, 0, 128)
-    ground.receiveShadow = true
-    scene.add(ground)
-
-    // Colony clearing disc.
-    const clearing = new THREE.Mesh(
-      new THREE.CircleGeometry(15.5, 56),
-      this.materials.colored(0x9c6b46, { roughness: 1 }),
-    )
-    clearing.rotation.x = -Math.PI / 2
-    clearing.position.set(47.5, 0.02, 32)
-    clearing.receiveShadow = true
-    scene.add(clearing)
+    // ---- World layers (disjoint lane modules) ----
+    this.addLayer(createTerrainLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createWaterLayer({ materials: this.materials, quality: 'high' }))
 
     scene.add(this.padLayer, this.structureLayer, this.actorLayer)
     this.buildPads()
+
+    this.addLayer(createPropsLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createNatureLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createCoreSitesLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createFrontierSitesLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createArkLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createLandmarksLayer({ materials: this.materials, quality: 'high' }))
+    this.addLayer(createTransportLayer({ materials: this.materials, quality: 'high' }))
+
+    this.effects = createEffectsLayer({ materials: this.materials, quality: 'high' })
+    this.addLayer(this.effects)
+    // L05 props already own the campfire; suppress the effects auto-campfire.
+    this.effects.setCampfire(null)
+  }
+
+  private addLayer(layer: WorldLayer): void {
+    this.layers.push(layer)
+    this.engine.scene.add(layer.group)
   }
 
   private buildPads(): void {
@@ -167,54 +145,12 @@ export class World3D {
     return { root: group, anchors: {} }
   }
 
-  private createActorView(a: ActorView): ActorVisual {
-    const group = new THREE.Group()
-    let color = PALETTE.teal
-    if (a.kind === 'crew' && a.roleId && a.roleId in CREW) color = new THREE.Color(CREW[a.roleId as keyof typeof CREW].color).getHex()
-    if (a.kind === 'settler' && a.roleId && a.roleId in CARAVAN_SETTLERS) {
-      color = new THREE.Color(CARAVAN_SETTLERS[a.roleId as keyof typeof CARAVAN_SETTLERS].color).getHex()
-    }
-    if (a.isPlayer) color = 0x35d0b4
-
-    const bodyMat = this.materials.colored(color, { roughness: 0.65, metalness: 0.12 })
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.62, 6, 14), bodyMat)
-    body.position.y = 0.92
-    body.castShadow = true
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.27, 18, 14),
-      this.materials.colored(a.isPlayer ? 0xe8c39e : 0xd8a87e, { roughness: 0.8 }),
-    )
-    head.position.y = 1.62
-    head.castShadow = true
-    // Visor/front marker so facing is readable.
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.08), this.materials.colored(0x16202c, { roughness: 0.3, metalness: 0.6 }))
-    visor.position.set(0, 1.64, 0.24)
-    group.add(body, head, visor)
-
-    if (a.isPlayer) {
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.22), this.materials.colored(PALETTE.copper, { roughness: 0.7 }))
-      pack.position.set(0, 1.0, -0.32)
-      pack.castShadow = true
-      group.add(pack)
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.52, 0.66, 40),
-        new THREE.MeshBasicMaterial({ color: PALETTE.mint, transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
-      )
-      ring.rotation.x = -Math.PI / 2
-      ring.position.y = 0.04
-      group.add(ring)
-      const av: ActorVisual = { group, body, head, phase: 0, ring }
-      this.actorLayer.add(group)
-      return av
-    }
-
-    const av: ActorVisual = { group, body, head, phase: hash01(a.px, a.py) * 10 }
-    this.actorLayer.add(group)
-    return av
-  }
-
   sync(snap: WorldSnapshot, dt: number): void {
     this.elapsed += dt
+
+    // ---- Lane layers (self-animating: water, sites, props, transport, FX) ----
+    for (const layer of this.layers) layer.update?.(dt, this.elapsed, snap)
+    this.effects?.setFocus(this.engine.getFocus().x, this.engine.getFocus().z)
 
     // ---- Structures ----
     const liveStructureIds = new Set<string>(snap.structures.map(s => s.id))
@@ -245,51 +181,49 @@ export class World3D {
       vis.built.update?.(dt, this.elapsed)
     }
 
-    // ---- Actors ----
+    // ---- Actors (articulated L14 rigs) ----
     const liveActorIds = new Set(snap.actors.map(a => a.id))
     liveActorIds.add(snap.player.id)
-    for (const [id, av] of this.actors) {
+    for (const [id, rig] of this.actors) {
       if (!liveActorIds.has(id)) {
-        this.actorLayer.remove(av.group)
+        this.actorLayer.remove(rig.root)
+        rig.dispose?.()
         this.actors.delete(id)
       }
     }
-    const allActors = [snap.player, ...snap.actors]
-    for (const a of allActors) {
-      let av = this.actors.get(a.id)
-      if (!av) {
-        av = this.createActorView(a)
-        this.actors.set(a.id, av)
+    for (const a of [snap.player, ...snap.actors]) {
+      let rig = this.actors.get(a.id)
+      if (!rig) {
+        rig = createActorForView(a, {
+          quality: 'high',
+          time: this.elapsed,
+          seed: 0,
+          palette: PALETTE,
+          materials: this.materials,
+        })
+        this.actorLayer.add(rig.root)
+        this.actors.set(a.id, rig)
       }
-      av.group.position.set(pxToU(a.px), 0, pxToU(a.py))
-      const targetRot = a.facing === 'down' ? 0 : a.facing === 'up' ? Math.PI : a.facing === 'right' ? Math.PI / 2 : -Math.PI / 2
-      // Shortest-angle lerp.
-      let delta = targetRot - av.group.rotation.y
-      while (delta > Math.PI) delta -= Math.PI * 2
-      while (delta < -Math.PI) delta += Math.PI * 2
-      av.group.rotation.y += delta * Math.min(1, dt * 14)
-      if (a.moving) {
-        av.phase += dt * 11
-        av.body.position.y = 0.92 + Math.abs(Math.sin(av.phase)) * 0.09
-        av.head.position.y = 1.62 + Math.abs(Math.sin(av.phase)) * 0.05
-      } else {
-        av.body.position.y += (0.92 - av.body.position.y) * Math.min(1, dt * 8)
-        av.head.position.y += (1.62 - av.head.position.y) * Math.min(1, dt * 8)
-      }
-      if (av.ring) {
-        const s = 1 + Math.sin(this.elapsed * 3.2) * 0.05
-        av.ring.scale.setScalar(s)
-      }
+      rig.root.position.set(pxToU(a.px), 0, pxToU(a.py))
+      rig.root.visible = a.visible
+      rig.setMotion({
+        moving: a.moving,
+        facing: a.facing,
+        airZ: a.airZ,
+        dt,
+        time: this.elapsed,
+        moveSpeed: a.moveSpeed,
+      })
+      rig.setSelected?.(a.isPlayer)
     }
 
     // ---- Camera follows the player, biased north so the colony core centers ----
-    this.engine.setFocus(pxToU(snap.player.px), pxToU(snap.player.py) - 3.4)
+    this.engine.setFocus(pxToU(snap.player.px), pxToU(snap.player.py) - 2.2)
 
     // ---- Day/night lighting from the simulation clock ----
     const dayAngle = ((snap.timeMinutes - 6 * 60) / (12 * 60)) * Math.PI
     const elev = Math.sin(dayAngle)
     const day = THREE.MathUtils.smoothstep(elev, -0.08, 0.28)
-    // Generous night floor so the neon colony stays readable after dark.
     this.sun.intensity = 0.32 + 2.5 * day
     this.hemi.intensity = 0.5 + 0.6 * day
     this.ambient.intensity = 0.55 + 0.2 * day
@@ -302,8 +236,17 @@ export class World3D {
     if (this.engine.scene.fog instanceof THREE.Fog) this.engine.scene.fog.color.copy(bg)
   }
 
+  /** Interaction burst at simulation-pixel coordinates (controller hook). */
+  burstAtPixels(px: number, py: number, kind?: string): void {
+    this.effects?.burst(px, py, kind)
+  }
+
   dispose(): void {
+    for (const layer of this.layers) layer.dispose?.()
+    for (const rig of this.actors.values()) rig.dispose?.()
+    this.actors.clear()
     this.materials.dispose()
+    for (const layer of this.layers) this.engine.scene.remove(layer.group)
     this.engine.scene.remove(this.structureLayer, this.actorLayer, this.padLayer)
   }
 }

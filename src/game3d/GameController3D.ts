@@ -13,15 +13,20 @@
 import {
   actionLabel,
   canOccupy,
+  crewTrainingText,
   currentTarget,
   discover,
+  eatCrop,
   interact,
   load,
   newState,
   save,
   tick,
+  trainCrew,
   type State,
 } from '../systems/state'
+import type { CrewId, Structure } from '../data/colony'
+import type { SkillId } from '../data/skills'
 import { fieldAction } from '../systems/fieldAction'
 import { screenMoveToGround } from '../render3d/coords'
 import { buildWorldSnapshot, type PlayerViewState } from '../render3d/snapshot'
@@ -39,6 +44,8 @@ export class GameController3D {
   state: State
   mode: 'title' | 'play' = 'title'
   preview = false
+  /** True while a React modal/overlay owns input; freezes sim + movement. */
+  uiOpen = false
 
   private world: World3D | null = null
   private readonly listeners = new Set<() => void>()
@@ -194,9 +201,65 @@ export class GameController3D {
     this.messageExpiresAt = this.elapsed + MESSAGE_TTL
   }
 
+  /** React overlay gate: clears held keys and pauses the simulation while open. */
+  setUiOpen(open: boolean): void {
+    this.uiOpen = open
+    this.keys.clear()
+  }
+
+  /** Inject a state loaded from a save slot (L20 save panel). */
+  loadState(next: State): void {
+    this.state = next
+    this.preview = false
+    this.mode = 'play'
+    this.revision++
+    this.message = null
+    this.promptLabel = null
+    this.emit()
+  }
+
+  // ---- UI-driven colony actions (L19 panels) ----
+  /** Build a facility or advance its tier (the build action handles both). */
+  build(id: Structure): void {
+    this.runAction({ type: 'build', id })
+  }
+
+  upgrade(id: Structure): void {
+    this.runAction({ type: 'build', id })
+  }
+
+  train(crewId: CrewId, skillId: SkillId): void {
+    const ok = trainCrew(this.state, crewId, skillId)
+    if (ok) this.pushMessage(crewTrainingText(crewId, skillId), 'Crew training')
+    else this.showToast('Training not available yet.')
+    this.afterAction()
+  }
+
+  eat(): void {
+    const text = eatCrop(this.state)
+    this.pushMessage(text, 'Field pack')
+    this.afterAction()
+  }
+
+  shareMeal(): void {
+    this.runAction({ type: 'meal' } as never)
+  }
+
+  private runAction(action: Parameters<typeof interact>[1]): void {
+    const text = interact(this.state, action)
+    if (text) this.pushMessage(text, 'Colony')
+    this.afterAction()
+  }
+
+  private afterAction(): void {
+    this.revision++
+    if (!this.preview) save(this.state)
+    this.emit()
+  }
+
   // ---- per-frame simulation ----
   frame(dt: number): void {
-    if (this.mode !== 'play') return
+    if (this.mode !== 'play' || this.uiOpen) return
     this.elapsed += dt
 
     this.updateMovement(dt)

@@ -130,3 +130,15 @@ background sessions below. Each owns exactly the lane paths above; orchestrator 
 Integration checklist per returning lane: read report → inspect owned diff → run its focused test →
 typecheck owned files → after ALL lanes: add barrel/model imports, mount layers in World3D, compose UI in App,
 run full `npm test` + `tsc --noEmit` + `npm run build`, then single-head Playwright screenshots and fix wave.
+
+## Wave 1 completion log (orchestrator-maintained)
+
+| Lane | Status | Tests | Key exports / integration |
+|---|---|---|---|
+| L04 textures+materials | DONE | 39 | `textures` + `materials` barrels; `getTextureLibrary(mats)`, `getPbrMaterials(mats)` WeakMap-cached. Wave-2 visual pass adopts these across model lanes; lanes may import `../../materials` (or `../materials`) — orchestrator-approved shared service. |
+| L07 buildings core | DONE | 55 | kinds `building:condenser|relay|refinery`; anchors door/glow/beacon/rotor/dish. Snapshot facility gap FIXED by orchestrator (all 8). |
+| L09 construction+shutters | DONE | 13 | `createConstructionOverlay(kind,progress,ctx)`, `createShutterOverlay(kind,ctx)`, `OVERLAY_FOOTPRINT`. State: `construction[id]` = completion DAY (active while present); shutters when `s.securedDay===s.day`. Pad 5.8×4.9 smaller than refinery/condenser/relay plinths → reconcile pad scale in World3D. |
+| L10 sites A | DONE | 53 | 11 kinds `site:lantern|station|signalhive|yard|nursery|tide|solarspur|rootvault|sporeloom|reefpost|tidewell`; `createCoreSitesLayer(deps)`. Site x/y are tile indices → world()→/16. |
+| L16 design system | DONE | 44 | `src/ui2/components` barrel: Button/IconButton/Panel/GlassPanel/Chip/Badge/Meter/Toggle/Slider/Tabs/Modal/Tooltip/ScrollArea/SegmentedControl/Divider/VisuallyHidden + Icon (32 names). CSS prefix `nc-`. Seam notes: L17/L20 prop mapping; L19 jest-dom matcher issue → use getAttribute or add setup at integration. |
+
+Orchestrator snapshot change committed `ea4178e`: all 8 facilities + `constructionDay`/`underConstruction` + `secured`.
