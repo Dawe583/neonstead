@@ -1,25 +1,50 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { GameController3D, type StartMode } from '../game3d/GameController3D'
 import { Engine3D } from '../render3d/Engine3D'
 import { World3D } from '../render3d/World3D'
 import '../render3d/models'
-import titleArt from '../ui/art/ember-flats.png'
+import { load, type State } from '../systems/state'
+import { APP_VERSION } from '../version'
+import { HudRoot } from './hud'
+import { Minimap, createMapViewModel } from './map'
+import { TitleScreen, clampPhotoZoom } from './menus'
+import { AppDock } from './app/AppDock'
+import { OverlayHost, type PhotoControls } from './app/OverlayHost'
+import type { DockOverlayId, OverlayId } from './app/overlays'
 import './shell.css'
+import './app/app.css'
 
 /**
  * Neonstead 2.5D client root.
+ *
  * The React tree owns HUD/UI; the imperative Three.js world mounts into the
  * div ref. All game state flows through GameController3D's external store.
+ * This component is the composition root only: every lane screen lives in its
+ * own folder, and the single `overlay` state decides which one is mounted.
  */
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null)
+  const engineRef = useRef<Engine3D | null>(null)
   const [controller] = useState(() => new GameController3D())
   const hud = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
-  const [entered, setEntered] = useState(false)
 
+  const [entered, setEntered] = useState(false)
+  const [overlay, setOverlay] = useState<OverlayId | null>(null)
+  const [photoZoom, setPhotoZoom] = useState(1)
+  const [photoPan, setPhotoPan] = useState({ x: 0, y: 0 })
+  const prevOverlayRef = useRef<OverlayId | null>(null)
+
+  // The HUD snapshot identity ticks ~8 Hz while playing; the live State object
+  // is mutated in place by the controller, so rebuild the map VM per snapshot.
+  // `controller` is a stable useState singleton, so [hud] is the intended trigger.
+  const mapVm = useMemo(() => createMapViewModel(controller.state), [hud])
+
+  // Proven mount effect: create the engine/world once per entered session,
+  // bind the controller, drive sim frames from the engine loop, and dispose.
   useEffect(() => {
     if (!entered || !mountRef.current) return
     const engine = new Engine3D(mountRef.current)
+    engineRef.current = engine
     const world = new World3D(engine)
     controller.bindWorld(world)
     engine.onFrame(dt => controller.frame(dt))
@@ -27,150 +52,144 @@ export default function App() {
     return () => {
       world.dispose()
       engine.dispose()
+      engineRef.current = null
     }
   }, [entered, controller])
 
   useEffect(() => () => controller.dispose(), [controller])
 
-  const enter = (mode: StartMode) => {
+  // A non-null overlay owns input: the controller clears held keys and freezes
+  // the simulation while a modal/photo mode is open.
+  useEffect(() => {
+    controller.setUiOpen(overlay !== null)
+  }, [overlay, controller])
+
+  // Leaving photo mode restores the default orthographic framing, no matter
+  // which route closed it (Exit, Esc/F8, HUD toggle or another overlay).
+  useEffect(() => {
+    if (prevOverlayRef.current === 'photo' && overlay !== 'photo') {
+      setPhotoZoom(1)
+      setPhotoPan({ x: 0, y: 0 })
+      const camera = engineRef.current?.camera
+      if (camera && Math.abs(camera.zoom - 1) > 1e-6) {
+        camera.zoom = 1
+        camera.updateProjectionMatrix()
+      }
+    }
+    prevOverlayRef.current = overlay
+  }, [overlay])
+
+  const enter = useCallback((mode: StartMode) => {
     controller.start(mode)
     setEntered(true)
-  }
-  const exitToTitle = () => {
+  }, [controller])
+
+  const closeOverlay = useCallback(() => setOverlay(null), [])
+  const openDock = useCallback((id: DockOverlayId) => setOverlay(id), [])
+  const togglePhoto = useCallback(() => {
+    setOverlay(current => (current === 'photo' ? null : 'photo'))
+  }, [])
+
+  const handleExitToTitle = useCallback(() => {
     controller.exitToTitle()
     setEntered(false)
-  }
+    setOverlay(null)
+  }, [controller])
 
-  if (!entered) {
-    return (
-      <div className="n3d-app">
-        <section className="n3d-title" aria-label="Neonstead title">
-          <img className="n3d-title__bg" src={titleArt} alt="" aria-hidden="true" />
-          <div className="n3d-title__inner">
-            <div className="n3d-title__kicker">Frontier Colony RPG · 2.5D Remake</div>
-            <h1 className="n3d-title__logo">NEONSTEAD</h1>
-            <p className="n3d-title__tag">A Light in the Dust — rebuilt in high-detail 3D.</p>
-            <div className="n3d-title__meta">
-              <span>Day 02 · Chapter 01</span>
-              <span>WASD / arrows to walk</span>
-              <span>E to interact</span>
-            </div>
-            <div className="n3d-title__actions">
-              <button className="n3d-btn n3d-btn--primary" onClick={() => enter('continue')}>
-                Continue expedition <span aria-hidden>→</span>
-              </button>
-              <button className="n3d-btn" onClick={() => enter('new')}>
-                New expedition <span aria-hidden>→</span>
-              </button>
-              <button className="n3d-btn n3d-btn--ghost" onClick={() => enter('preview')}>
-                Open visual preview colony <span aria-hidden>◈</span>
-              </button>
-            </div>
-            <div className="n3d-title__foot">
-              <span><b>WASD</b> walk</span>
-              <span><b>E</b> interact</span>
-              <span><b>Space</b> jump</span>
-              <span><b>Esc</b> dismiss / menu</span>
-              <span>v0.4 · Three.js + React</span>
-            </div>
-          </div>
-        </section>
-      </div>
-    )
-  }
+  // Works for both title-context loads (enters the game) and in-game slot loads.
+  const handleLoaded = useCallback((next: State) => {
+    controller.loadState(next)
+    setEntered(true)
+    setOverlay(null)
+  }, [controller])
 
-  const energyPct = Math.max(0, Math.min(100, (hud.energy / hud.energyMax) * 100))
+  const applyCameraZoom = useCallback((zoom: number) => {
+    const camera = engineRef.current?.camera
+    if (camera) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
+  }, [])
+
+  const handlePhotoZoom = useCallback((next: number) => {
+    const zoom = clampPhotoZoom(next)
+    setPhotoZoom(zoom)
+    applyCameraZoom(zoom)
+  }, [applyCameraZoom])
+
+  // Wave-2: full photo pan/focus rig. Pan intent is tracked locally only; the
+  // Engine3D focus is currently driven by World3D's player follow, so a free
+  // camera offset needs its own focus/offset rig before this is applied.
+  const handlePhotoPan = useCallback((dx: number, dy: number) => {
+    setPhotoPan(pan => ({ x: pan.x + dx, y: pan.y + dy }))
+  }, [])
+
+  const handlePhotoReset = useCallback(() => {
+    setPhotoZoom(1)
+    setPhotoPan({ x: 0, y: 0 })
+    applyCameraZoom(1)
+  }, [applyCameraZoom])
+
+  const photoControls: PhotoControls = {
+    zoom: photoZoom,
+    pan: photoPan,
+    onZoom: handlePhotoZoom,
+    onPan: handlePhotoPan,
+    onExit: closeOverlay,
+    onReset: handlePhotoReset,
+  }
 
   return (
     <div className="n3d-app">
-      <div className="n3d-world" ref={mountRef} />
+      {entered && <div className="n3d-world" ref={mountRef} />}
 
-      <div className="n3d-hud">
-        {/* Top bar */}
-        <div className="n3d-top">
-          <div className="n3d-top__left">
-            <div className="n3d-eyebrow" style={{ paddingLeft: 4 }}>Neonstead · 2.5D</div>
-            <div className="n3d-glass n3d-location">
-              <div className="n3d-location__row">
-                <span className="dot" style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--n3d-copper)', boxShadow: '0 0 10px var(--n3d-copper)' }} />
-                <span className="n3d-location__name">{hud.zoneName}</span>
-              </div>
-              <div className="n3d-location__weather">
-                <span className="dot" />
-                {hud.weatherLabel}
-              </div>
+      {entered && (
+        <>
+          <HudRoot
+            hud={hud}
+            onInteract={() => controller.interact()}
+            onDismissMessage={() => controller.dismissMessage()}
+            onMenu={() => setOverlay('pause')}
+            onTogglePhoto={togglePhoto}
+          />
+
+          {/* Right edge: minimap under the resource bar, dock centered in the
+              remaining band. The wrapper owns placement; the card keeps its CSS. */}
+          <div className="n3d-app-rail">
+            <div className="n3d-app-map">
+              <Minimap vm={mapVm} onOpen={() => setOverlay('atlas')} />
+            </div>
+            <div className="n3d-app-rail__body">
+              <AppDock active={overlay} onOpen={openDock} />
             </div>
           </div>
+        </>
+      )}
 
-          <div className="n3d-top__center">
-            <div className="n3d-glass n3d-objective" role="status" aria-live="polite">
-              <span className="n3d-objective__marker" aria-hidden>◎</span>
-              <div>
-                <div className="n3d-eyebrow n3d-objective__kicker">Objective · Ch. {hud.chapter}</div>
-                <div className="n3d-objective__text">{hud.objective}</div>
-              </div>
-            </div>
-          </div>
+      {!entered && (
+        <TitleScreen
+          hasSave={load() !== null}
+          onContinue={() => enter('continue')}
+          onNew={() => enter('new')}
+          onPreview={() => enter('preview')}
+          onLoad={() => setOverlay('saves')}
+          version={APP_VERSION}
+        />
+      )}
 
-          <div className="n3d-top__right">
-            <div className="n3d-glass n3d-clock">
-              <div className="n3d-clock__time">{hud.clock}</div>
-              <div className="n3d-clock__day">Day {hud.day}</div>
-            </div>
-            <div className="n3d-resources" aria-label="Resources">
-              <span className="n3d-chip n3d-res" title="Alloy"><span className="n3d-res__ico" style={{ color: 'var(--n3d-copper)' }}>◆</span><b>{hud.alloy}</b>&nbsp;Alloy</span>
-              <span className="n3d-chip n3d-res" title="Circuits"><span className="n3d-res__ico" style={{ color: 'var(--n3d-cyan)' }}>◈</span><b>{hud.circuit}</b>&nbsp;Circuit</span>
-              <span className="n3d-chip n3d-res" title="Seeds"><span className="n3d-res__ico" style={{ color: 'var(--n3d-good)' }}>▲</span><b>{hud.seed}</b>&nbsp;Seed</span>
-              <span className="n3d-chip n3d-res" title="Crops"><span className="n3d-res__ico" style={{ color: 'var(--n3d-mint)' }}>●</span><b>{hud.crop}</b>&nbsp;Crop</span>
-              <button className="n3d-glass n3d-iconbtn" onClick={exitToTitle} aria-label="Save and return to title" title="Save & title">☰</button>
-            </div>
-          </div>
-        </div>
-
-        {/* Toast */}
-        {hud.toast && <div className="n3d-toast" role="status">{hud.toast}</div>}
-
-        {/* Bottom-left vitals */}
-        <div className="n3d-bottom-left">
-          <div className="n3d-glass n3d-energy">
-            <div className="n3d-energy__row"><span>Energy</span><span>{hud.energy}/{hud.energyMax}</span></div>
-            <div className="n3d-meter"><div className="n3d-meter__fill" style={{ width: `${energyPct}%` }} /></div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <span className="n3d-chip n3d-chip--mint">👥 Crew {hud.crewCount}/{hud.crewMax}</span>
-            <span className="n3d-chip n3d-chip--gold">🏠 {hud.comfortLabel}</span>
-            <span className="n3d-chip">⭐ Lv {hud.level}</span>
-          </div>
-        </div>
-
-        {/* Bottom stack: prompt + message */}
-        <div className="n3d-bottom">
-          {hud.message && (
-            <div className="n3d-glass n3d-message" role="dialog" aria-label={hud.message.speaker}>
-              <div className="n3d-message__speaker">{hud.message.speaker}</div>
-              <p className="n3d-message__text">{hud.message.text}</p>
-              <div className="n3d-message__hint">Press Esc to dismiss</div>
-            </div>
-          )}
-          {hud.prompt && (
-            <button className="n3d-prompt" onClick={() => controller.interact()} aria-label={`Interact: ${hud.prompt.label}`}>
-              <span className="n3d-prompt__key">E</span>
-              <span className="n3d-prompt__label">{hud.prompt.label}</span>
-              <span aria-hidden style={{ opacity: 0.7 }}>→</span>
-            </button>
-          )}
-        </div>
-
-        {/* Bottom-right controls */}
-        <div className="n3d-bottom-right">
-          <div className="n3d-controls-hint">
-            <span><b>WASD</b> move</span>
-            <span><b>E</b> interact</span>
-            <span><b>Space</b> jump</span>
-            <span><b>Esc</b> menu</span>
-          </div>
-        </div>
-      </div>
+      <OverlayHost
+        overlay={overlay}
+        entered={entered}
+        controller={controller}
+        hud={hud}
+        mapVm={mapVm}
+        photo={photoControls}
+        onClose={closeOverlay}
+        onNavigate={setOverlay}
+        onTogglePhoto={togglePhoto}
+        onExitToTitle={handleExitToTitle}
+        onLoaded={handleLoaded}
+      />
     </div>
   )
 }

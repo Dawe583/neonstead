@@ -142,3 +142,25 @@ run full `npm test` + `tsc --noEmit` + `npm run build`, then single-head Playwri
 | L16 design system | DONE | 44 | `src/ui2/components` barrel: Button/IconButton/Panel/GlassPanel/Chip/Badge/Meter/Toggle/Slider/Tabs/Modal/Tooltip/ScrollArea/SegmentedControl/Divider/VisuallyHidden + Icon (32 names). CSS prefix `nc-`. Seam notes: L17/L20 prop mapping; L19 jest-dom matcher issue → use getAttribute or add setup at integration. |
 
 Orchestrator snapshot change committed `ea4178e`: all 8 facilities + `constructionDay`/`underConstruction` + `secured`.
+
+### Wave 1 final evidence (2026-12-31 ~02:25)
+
+ALL 20 LANES DONE. Lane self-reported focused tests all green; orchestrator full gate BEFORE the World3D integration rewrite:
+`npm test` → **125 files / 1878 tests passed (34.9s)**; `tsc --noEmit` → **0 errors**.
+
+Orchestrator world integration committed `6a46632` (195 files): `World3D` now mounts
+terrain(L01)+water(L02)+props(L05)+nature(L06)+core sites(L10)+frontier sites(L11)+
+Ark(L12)+landmarks(L12)+transport(L13)+effects(L15), swaps capsule actors for L14 rigs,
+and drives layer updates/dispose. Controller gained `setUiOpen`, `loadState`,
+`build/upgrade/train/eat/shareMeal`. Browser smoke (single headless tab, 1600-ish tall
+viewport): 0 console errors; screenshot `.pr-shots/3d-integration-full.png` shows textured
+terrain+roads+water, all 8 detailed facilities, 83-site layers, nature scatter, rain,
+rig actors. Known wave-2 polish: camera frustum widened 18.5→21.5; building models are
+large vs the old tile-dense coordinates (scale/spacing pass); shadow frustum ±55;
+interaction bursts/target-marker controller hook; jump airZ; audio bridge; photo camera rig.
+
+UI composition: separate integration agent rewrites `src/ui2/App.tsx` + `src/ui2/app/**`
+to mount HudRoot(L17), Minimap/Atlas(L18), Journal/Casebook(L19), Colony/Crew/Pack(L19),
+Title/Pause/Settings/Saves/Photo(L20) behind an AppDock. After it lands: re-run
+`tsc` + full `npm test` + `npm run build`, single-tab browser QA of every overlay,
+fix critical seams, then final commit + report. Push/PR only after user authorization.

@@ -36,7 +36,7 @@ export class Engine3D {
 
   constructor(container: HTMLElement, opts: EngineOptions = {}) {
     this.container = container
-    this.frustumHeight = opts.frustumHeight ?? 18.5
+    this.frustumHeight = opts.frustumHeight ?? 21.5
     this.maxPixelRatio = opts.maxPixelRatio ?? 2
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })

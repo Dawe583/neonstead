@@ -1,0 +1,179 @@
+/*
+ * Integration composition styles (UI integration agent).
+ *
+ * Lane components own their own CSS. This file only positions the
+ * integration-owned wrappers: the right-edge rail that stacks the L18
+ * minimap above the AppDock, and the photo-mode host hook. It reuses the
+ * shell/token language and never edits shell.css tokens.
+ *
+ * Region map at 1280x800 (the project screenshot size):
+ *  - top bar (brand/location, objective, clock/resources): y ~20-122
+ *  - minimap card:                            right, y ~138-333
+ *  - dock (centered in the remaining band):   right, y ~360-724
+ *  - bottom-center prompt/message:            centered x 300-980
+ *  - bottom-left vitals / bottom-right hint:  corners, clear of the rail
+ */
+
+.n3d-app-photo-host {
+  /* The PhotoModeOverlay is itself position:fixed; the host contributes no box. */
+  display: contents;
+}
+
+/* Right rail: minimap pinned under the resource bar, dock centered in the
+   remaining free band. The rail itself is click-through; children re-enable. */
+.n3d-app-rail {
+  position: absolute;
+  top: calc(var(--n3d-hud-margin, 20px) + 120px);
+  right: var(--n3d-hud-margin, 20px);
+  bottom: calc(var(--n3d-hud-margin, 20px) + 40px);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.n3d-app-map {
+  flex: 0 0 auto;
+  width: 184px;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+/* Takes the leftover vertical space and centers the dock inside it, so the
+   dock never collides with the minimap regardless of its exact height. */
+.n3d-app-rail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* ---------------- AppDock ---------------- */
+
+.n3d-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 176px;
+  pointer-events: auto;
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 9px;
+  justify-content: flex-start;
+  border-radius: var(--n3d-r-sm, 10px);
+  background: linear-gradient(180deg, rgba(38, 45, 78, 0.82), rgba(14, 17, 34, 0.9));
+  border-color: var(--n3d-border);
+  box-shadow: 0 10px 24px -14px rgba(3, 5, 16, 0.95);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  color: var(--n3d-text);
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn > svg {
+  flex: 0 0 auto;
+  color: var(--n3d-mint);
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn .nc-btn__label {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.n3d-dock__label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--n3d-fs-sm, 13px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(127, 227, 200, 0.45);
+  color: var(--n3d-text-strong);
+  box-shadow: 0 14px 30px -14px rgba(3, 5, 16, 0.95);
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn.is-active {
+  border-color: var(--n3d-mint);
+  box-shadow:
+    0 0 0 1px rgba(127, 227, 200, 0.32),
+    0 12px 30px -12px rgba(70, 211, 178, 0.55);
+}
+
+.n3d-dock .n3d-dock__btn.nc-btn:focus-visible {
+  outline: 3px solid var(--n3d-cyan);
+  outline-offset: 2px;
+}
+
+/* ---------------- Responsive ---------------- */
+
+/* Narrow desktop / tablet: collapse labels, keep icon-only rail. The
+   accessible name and tooltip remain on every button. */
+@media (max-width: 1180px) {
+  .n3d-dock {
+    width: 44px;
+  }
+
+  .n3d-dock .n3d-dock__btn.nc-btn {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .n3d-dock .n3d-dock__btn.nc-btn .nc-btn__label,
+  .n3d-dock__label {
+    display: none;
+  }
+}
+
+/* Short viewports (e.g. 1280x720): tighten the rail offset and controls so
+   the minimap + eight entries still fit above the bottom-right hint. */
+@media (max-height: 780px) {
+  .n3d-app-rail {
+    top: calc(var(--n3d-hud-margin, 20px) + 112px);
+    gap: 8px;
+  }
+
+  .n3d-dock {
+    gap: 4px;
+  }
+
+  .n3d-dock .n3d-dock__btn.nc-btn {
+    min-height: 36px;
+  }
+}
+
+/* Phones / very narrow windows: give the wrapping resource bar more room and
+   shrink the minimap; the atlas and every panel stay reachable via the dock. */
+@media (max-width: 760px) {
+  .n3d-app-rail {
+    top: calc(var(--n3d-hud-margin, 12px) + 150px);
+    right: var(--n3d-hud-margin, 12px);
+    bottom: calc(var(--n3d-hud-margin, 12px) + 30px);
+  }
+
+  .n3d-app-map {
+    width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-dock .n3d-dock__btn.nc-btn {
+    transition: none;
+  }
+}
