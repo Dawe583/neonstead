@@ -27,14 +27,24 @@
   "dependencies": {
     "@fontsource/press-start-2p": "5.3.1",
     "easystarjs": "^0.4.4",
-    "phaser": "^3.90.0"
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "electron": "45.6.2",
     "electron-builder": "26.18.0",
     "free-tex-packer-core": "^0.5.0",
+    "jsdom": "^31.3.0",
     "jsfxr": "^1.4.1",
     "phaser-plugin-inspector": "^2.6.0",
     "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826",

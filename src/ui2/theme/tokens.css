@@ -1,0 +1,103 @@
+/* Neonstead 2.5D design tokens — the single source of truth for the new UI.
+   Crisp at every DPI: system font stack, rem/px scales, no bitmap fonts. */
+
+:root {
+  /* Surfaces: deep indigo glass over a warm dust world. */
+  --n3d-bg-0: #0b0d18;
+  --n3d-bg-1: #121527;
+  --n3d-bg-2: #1a1f38;
+  --n3d-surface: rgba(17, 20, 38, 0.72);
+  --n3d-surface-strong: rgba(14, 17, 33, 0.92);
+  --n3d-surface-raised: rgba(30, 35, 61, 0.82);
+  --n3d-border: rgba(150, 170, 255, 0.16);
+  --n3d-border-strong: rgba(150, 190, 255, 0.34);
+  --n3d-inset: rgba(255, 255, 255, 0.06);
+
+  /* Text */
+  --n3d-text: #f4f1e8;
+  --n3d-text-strong: #fffdf6;
+  --n3d-text-muted: #aab2d0;
+  --n3d-text-faint: #7c86a8;
+  --n3d-on-accent: #08211d;
+
+  /* Brand / semantic accents (mirror render3d/core/palette.ts) */
+  --n3d-mint: #7fe3c8;
+  --n3d-mint-strong: #46d3b2;
+  --n3d-cyan: #67e8f9;
+  --n3d-gold: #f2c14e;
+  --n3d-copper: #d08a52;
+  --n3d-pink: #ff7ab8;
+  --n3d-danger: #ff6b7a;
+  --n3d-good: #7fe3a0;
+  --n3d-energy: #ffd166;
+
+  /* Weather tints */
+  --n3d-rain: #7cc7ff;
+  --n3d-dust: #e0a35e;
+  --n3d-aurora: #8ff0c8;
+
+  /* Typography */
+  --n3d-font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --n3d-font-body: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --n3d-font-mono: "SF Mono", "Cascadia Code", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --n3d-fs-micro: 0.6875rem;   /* 11 */
+  --n3d-fs-xs: 0.75rem;        /* 12 */
+  --n3d-fs-sm: 0.8125rem;      /* 13 */
+  --n3d-fs-md: 0.9375rem;      /* 15 */
+  --n3d-fs-lg: 1.125rem;       /* 18 */
+  --n3d-fs-xl: 1.5rem;         /* 24 */
+  --n3d-fs-2xl: 2.125rem;      /* 34 */
+  --n3d-fs-display: clamp(2.6rem, 6vw, 5rem);
+
+  --n3d-lh-tight: 1.12;
+  --n3d-lh-snug: 1.3;
+  --n3d-lh-body: 1.5;
+  --n3d-tracking-wide: 0.14em;
+  --n3d-tracking-wider: 0.22em;
+
+  /* Radius */
+  --n3d-r-xs: 7px;
+  --n3d-r-sm: 10px;
+  --n3d-r-md: 14px;
+  --n3d-r-lg: 20px;
+  --n3d-r-xl: 28px;
+  --n3d-r-pill: 999px;
+
+  /* Spacing scale */
+  --n3d-sp-1: 4px;
+  --n3d-sp-2: 8px;
+  --n3d-sp-3: 12px;
+  --n3d-sp-4: 16px;
+  --n3d-sp-5: 20px;
+  --n3d-sp-6: 24px;
+  --n3d-sp-8: 32px;
+  --n3d-sp-10: 40px;
+
+  /* Elevation */
+  --n3d-shadow-panel: 0 18px 50px -18px rgba(4, 6, 18, 0.85), 0 2px 10px rgba(4, 6, 18, 0.5);
+  --n3d-shadow-raised: 0 10px 30px -10px rgba(4, 6, 18, 0.8);
+  --n3d-shadow-glow-mint: 0 0 0 1px rgba(127, 227, 200, 0.35), 0 8px 30px -6px rgba(70, 211, 178, 0.45);
+  --n3d-shadow-glow-gold: 0 8px 30px -8px rgba(242, 193, 78, 0.55);
+
+  /* Motion */
+  --n3d-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --n3d-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --n3d-dur-fast: 130ms;
+  --n3d-dur: 220ms;
+  --n3d-dur-slow: 420ms;
+
+  /* Layout */
+  --n3d-hud-margin: clamp(10px, 1.6vw, 22px);
+  --n3d-topbar-h: 56px;
+  --n3d-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --n3d-safe-top: env(safe-area-inset-top, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --n3d-dur-fast: 0ms;
+    --n3d-dur: 0ms;
+    --n3d-dur-slow: 0ms;
+  }
+}

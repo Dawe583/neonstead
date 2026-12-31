@@ -1,0 +1,107 @@
+/**
+ * Pure projection of the live game State into the WorldSnapshot the Three
+ * renderer syncs from. No Three objects here — only plain data — so the
+ * mapping stays unit-testable and the renderer can stay declarative.
+ */
+import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
+import { CREW, CAMP, PLOT, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
+import { zoneAt } from '../data/world'
+import { weatherAt } from '../systems/weather'
+import { caravanArrived, structureTier, world, type State } from '../systems/state'
+import type { ActorView, StructureView, WorldSnapshot } from './contracts'
+
+export interface PlayerViewState {
+  facing: ActorView['facing']
+  moving: boolean
+  airZ: number
+}
+
+function tilePoint(t: { x: number; y: number }) {
+  return world(t)
+}
+
+export function buildWorldSnapshot(s: State, view: PlayerViewState, revision: number): WorldSnapshot {
+  const player: ActorView = {
+    id: 'player',
+    kind: 'warden',
+    px: s.x,
+    py: s.y,
+    facing: view.facing,
+    moving: view.moving,
+    airZ: view.airZ,
+    visible: true,
+    isPlayer: true,
+    moveSpeed: view.moving ? 1 : 0,
+  }
+
+  const actors: ActorView[] = []
+
+  for (const id of crewOrder) {
+    if (s.crew[id] === undefined) continue
+    const p = tilePoint(CREW[id])
+    actors.push({
+      id: `crew:${id}`,
+      kind: 'crew',
+      roleId: id,
+      px: p.x,
+      py: p.y,
+      facing: 'down',
+      moving: false,
+      airZ: 0,
+      visible: true,
+      isPlayer: false,
+      moveSpeed: 0,
+    })
+  }
+
+  if (caravanArrived(s)) {
+    for (const id of caravanOrder) {
+      const p = tilePoint(CARAVAN_SETTLERS[id])
+      actors.push({
+        id: `settler:${id}`,
+        kind: 'settler',
+        roleId: id,
+        px: p.x,
+        py: p.y,
+        facing: 'down',
+        moving: false,
+        airZ: 0,
+        visible: true,
+        isPlayer: false,
+        moveSpeed: 0,
+      })
+    }
+  }
+
+  const structures: StructureView[] = structureOrder.map(id => {
+    const p = tilePoint(STRUCTURES[id])
+    const built = s.structures.includes(id)
+    return {
+      id,
+      x: p.x,
+      y: p.y,
+      tier: structureTier(s, id) as 1 | 2 | 3,
+      built,
+      progress: built ? 1 : 0,
+    }
+  })
+
+  const camp = tilePoint(CAMP)
+  const plot = tilePoint(PLOT)
+
+  const tileX = Math.floor(s.x / 16)
+  const tileY = Math.floor(s.y / 16)
+  const weather = weatherAt(zoneAt(tileX, tileY), s.day, s.time).kind
+
+  return {
+    player,
+    actors,
+    structures,
+    plots: [{ x: plot.x, y: plot.y, plot: s.plot }],
+    camp: { x: camp.x, y: camp.y },
+    timeMinutes: s.time,
+    day: s.day,
+    weather,
+    revision,
+  }
+}
