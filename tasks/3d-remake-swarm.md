@@ -108,3 +108,25 @@ and check how `src/scenes/expeditionArt.ts` + `ColonyScene` consume them before 
   run full `npm test`, `npx tsc --noEmit`, `npm run build`; browser-verify with the single headless tab; screenshot.
 - Wave 2: fix integration findings, state-driven visibility (built/recovered/weather/time), parity gaps,
   performance pass (instancing/chunking/LOD), then push/PR only after user authorization.
+
+## Wave 1 dispatch record (2026-12-31 ~01:20 CET)
+
+Foundation commit `9b78c19` green (1125 tests, dual-entry build). 20 general agents launched in parallel,
+background sessions below. Each owns exactly the lane paths above; orchestrator integrates on idle.
+
+| Lane | Session | Lane | Session |
+|---|---|---|---|
+| L01 terrain | ses_d3687ea3effdki0f3P0SjjUqkv | L11 sites B | ses_d36850608ffe8Mo3rVE3Pq0njh |
+| L02 water | ses_d3687ea3dffdj1ErDHBkZpE6Jy | L12 ark+landmarks | ses_d36850604ffeN4UsvkBpKLsamp |
+| L03 environment | ses_d3687ea3affebV3H8EroD7H764 | L13 transport | ses_d36850604ffdJptzhghIRGTxca |
+| L04 textures/materials | ses_d3687ea3affdFIZm35dJffBtSZ | L14 actors | ses_d36850604ffc7r9BbAPsWc6YWT |
+| L05 props/camp/farm | ses_d3687ea39ffeSnGPjEsiA2krPM | L15 effects | ses_d36850603ffdN6p2b4NxP5Kny2 |
+| L06 nature | ses_d36868f0affetl2V4RAhw5oIO4 | L16 design system | ses_d36839041ffdXiiB1WmpDcuo5P |
+| L07 buildings core | ses_d36868f07ffeI4bOI9LYjSxZrs | L17 gameplay HUD | ses_d36839041ffbekm5NVkWfAievf |
+| L08 facilities | ses_d36868f07ffdQ1AmXShCcPS3Ei | L18 map/atlas | ses_d3683903fffeplZPXWs1nkywFm |
+| L09 construction | ses_d36868f07ffczOB2VCl6CEGhlS | L19 journal/colony | ses_d3683903fffdL57HlV8TgHE652 |
+| L10 sites A | ses_d36868f05ffeZaq2Cbdp1g0dQ5 | L20 menus/settings | ses_d3683903effeyYmThsremtmFUR |
+
+Integration checklist per returning lane: read report → inspect owned diff → run its focused test →
+typecheck owned files → after ALL lanes: add barrel/model imports, mount layers in World3D, compose UI in App,
+run full `npm test` + `tsc --noEmit` + `npm run build`, then single-head Playwright screenshots and fix wave.
