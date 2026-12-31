@@ -4,10 +4,10 @@
  * mapping stays unit-testable and the renderer can stay declarative.
  */
 import { CARAVAN_SETTLERS, caravanOrder } from '../data/caravan'
-import { CREW, CAMP, PLOT, STRUCTURES, crewOrder, structureOrder } from '../data/colony'
+import { CREW, CAMP, PLOT, STRUCTURES, crewOrder, facilityOrder } from '../data/colony'
 import { zoneAt } from '../data/world'
 import { weatherAt } from '../systems/weather'
-import { caravanArrived, structureTier, world, type State } from '../systems/state'
+import { caravanArrived, sheltersSecured, structureTier, world, type State } from '../systems/state'
 import type { ActorView, StructureView, WorldSnapshot } from './contracts'
 
 export interface PlayerViewState {
@@ -73,16 +73,21 @@ export function buildWorldSnapshot(s: State, view: PlayerViewState, revision: nu
     }
   }
 
-  const structures: StructureView[] = structureOrder.map(id => {
+  const structures: StructureView[] = facilityOrder.map(id => {
     const p = tilePoint(STRUCTURES[id])
     const built = s.structures.includes(id)
+    const constructionDay = s.construction[id]
     return {
       id,
       x: p.x,
       y: p.y,
       tier: structureTier(s, id) as 1 | 2 | 3,
       built,
-      progress: built ? 1 : 0,
+      // Construction completes at the next dawn; while the completion day is
+      // still ahead the scaffold overlay is shown by World3D.
+      progress: built ? 1 : constructionDay !== undefined ? 0.5 : 0,
+      constructionDay,
+      underConstruction: constructionDay !== undefined,
     }
   })
 
@@ -102,6 +107,7 @@ export function buildWorldSnapshot(s: State, view: PlayerViewState, revision: nu
     timeMinutes: s.time,
     day: s.day,
     weather,
+    secured: sheltersSecured(s),
     revision,
   }
 }

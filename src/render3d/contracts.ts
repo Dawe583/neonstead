@@ -123,6 +123,9 @@ export interface StructureView {
   tier: 1 | 2 | 3
   built: boolean
   progress: number
+  /** Raw completion day from State.construction; present while scaffolded. */
+  constructionDay?: number
+  underConstruction: boolean
 }
 
 export interface PlotView {
@@ -144,6 +147,8 @@ export interface WorldSnapshot {
   timeMinutes: number
   day: number
   weather: string
+  /** Storm shutters/tarps are secured today (State.securedDay === day). */
+  secured: boolean
   /** Monotonic snapshot revision; bumps on structural changes. */
   revision: number
 }
