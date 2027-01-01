@@ -106,6 +106,34 @@ export function createTerrainLayer(deps: LayerDeps): WorldLayer {
     meshes.push(mesh)
   }
 
+  // One shared scan for the whole world. Keep the procedural surface
+  // until each image is decoded, including when playing offline.
+  const scans: THREE.Texture[] = []
+  let disposed = false
+  if (deps.quality !== 'low') {
+    const loader = new THREE.TextureLoader()
+    for (const channel of ['nor_gl', 'arm']) {
+      const scan = loader.load(`./assets/terrain/${channel}.jpg`, texture => {
+        if (disposed) return
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+        texture.repeat.set(3, 3)
+        texture.anisotropy = 4
+        for (const { material } of meshes) {
+          if (channel === 'nor_gl') {
+            material.bumpMap = null
+            material.normalMap = texture
+            material.normalScale.setScalar(.42)
+          } else {
+            material.aoMap = material.roughnessMap = texture
+            material.aoMapIntensity = .65
+          }
+          material.needsUpdate = true
+        }
+      })
+      scans.push(scan)
+    }
+  }
+
   return {
     group,
     update(_dt, _time, snap) {
@@ -119,8 +147,8 @@ export function createTerrainLayer(deps: LayerDeps): WorldLayer {
       }
     },
     dispose() {
-      // Textures/materials are tracked + disposed by MaterialLibrary; only
-      // the shared geometry is owned directly by this layer.
+      disposed = true
+      for (const scan of scans) scan.dispose()
       relief.dispose()
       chunkGeometry.dispose()
       for (const mesh of meshes) group.remove(mesh)

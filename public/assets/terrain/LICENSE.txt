@@ -1,0 +1,4 @@
+Aerial Rocks 02, Poly Haven, CC0 1.0
+https://polyhaven.com/a/aerial_rocks_02
+https://creativecommons.org/publicdomain/zero/1.0/
+Original 1K JPEGs, renamed: nor_gl (OpenGL normal) and arm (AO, roughness, metallic).
