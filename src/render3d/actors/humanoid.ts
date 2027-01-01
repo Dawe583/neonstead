@@ -1,3 +1,4 @@
+import { tailor, features } from './tailoring'
 /**
  * createHumanoid — the L14 articulated actor rig.
  *
@@ -118,7 +119,8 @@ function buildLeg(mats: RigMaterials, side: -1 | 1): LegRig {
 
   // Thigh.
   pivot.add(capsule(0.085, 0.22, mats.pants, 0, -0.19, 0))
-  pivot.add(box(0.12, 0.16, 0.1, mats.pantsDeep, 0, -0.2, 0.02))
+  pivot.add(box(.052,.13,.114,mats.pantsDeep,side*.075,-.21,0))
+  pivot.add(box(.058,.034,.12,mats.leather,side*.079,-.166,0))
 
   // Knee pivot + pad.
   const knee = new THREE.Group()
@@ -128,9 +130,13 @@ function buildLeg(mats: RigMaterials, side: -1 | 1): LegRig {
   // Shin.
   knee.add(capsule(0.068, 0.24, mats.pants, 0, -0.19, 0))
   // Boot + sole + toe.
-  knee.add(box(0.16, 0.14, 0.26, mats.boots, 0, -0.37, 0.04))
-  knee.add(box(0.15, 0.09, 0.09, mats.boots, 0, -0.4, 0.165))
-  knee.add(box(0.17, 0.05, 0.29, mats.bootsDeep, 0, -0.44, 0.045))
+  knee.add(cylinder(.079,.088,.181,12,mats.boots,0,-.331,0))
+  knee.add(cylinder(.083,.084,.026,12,mats.leather,0,-.255,0))
+  const toe = sphere(.086,mats.boots,0,-.385,.084,12,8)
+  toe.scale.set(.98,.76,1.42)
+  knee.add(toe)
+  for(let i=0;i<3;i++) knee.add(box(.091,.012,.014,mats.fabricDeep,0,-.289-i*.018,.082+i*.017))
+  knee.add(box(0.17, 0.05, 0.309, mats.bootsDeep, 0, -0.44, 0.045))
   pivot.add(knee)
   return { pivot, knee }
 }
@@ -154,7 +160,15 @@ function buildArm(mats: RigMaterials, handMaterial: THREE.Material, side: -1 | 1
   elbow.position.set(0, -0.29, 0)
   elbow.add(capsule(0.052, 0.18, mats.primary, 0, -0.14, 0))
   elbow.add(cylinder(0.058, 0.058, 0.05, 10, mats.fabricDeep, 0, -0.26, 0))
-  elbow.add(sphere(0.06, handMaterial, 0, -0.32, 0))
+  const palm = sphere(.049,handMaterial,0,-.314,0,10,8)
+  palm.scale.set(.73,1.12,1)
+  elbow.add(palm,sphere(.022,handMaterial,-side*.026,-.332,.036,8,6))
+  for(let i=0;i<4;i++) {
+    const finger = sphere(.013,handMaterial,-side*.009,-.358+.003*Math.abs(i-2),i*.022-.033,7,5)
+    finger.scale.set(1,2.2,1)
+    finger.rotation.z = -side*.27
+    elbow.add(finger)
+  }
   pivot.add(elbow)
   return { pivot, elbow }
 }
@@ -248,26 +262,27 @@ export function createHumanoid(desc: ActorRigDesc, ctx: ModelContext): ActorRig 
   head.position.set(0, HEAD_Y, 0)
   torso.add(head)
 
+  const [width, arch, spacing, period, glance, tilt] = features[identity]
   const skull = sphere(0.16, mats.skin, 0, 0.08, 0, 18, 14)
   skull.scale.set(0.92, 1.06, 0.96)
   head.add(skull)
   // Eyes + nose + ears (headwear/visor may cover the eyes).
-  const eyeL = sphere(0.021, mats.eye, -0.06, 0.085, 0.142, 10, 8)
+  const eyeL = sphere(0.021, mats.eye, -spacing, 0.085, 0.142, 10, 8)
   eyeL.name = 'eyeL'
-  const eyeR = sphere(0.021, mats.eye, 0.06, 0.085, 0.142, 10, 8)
+  const eyeR = sphere(0.021, mats.eye, spacing, 0.085, 0.142, 10, 8)
   eyeR.name = 'eyeR'
   head.add(eyeL, eyeR)
   const wide = identity === 'kael' || identity === 'tobin'
   const jaw = sphere(.113, mats.skin, 0, .027, .019, 16, 10)
-  jaw.scale.set(wide ? 1.11 : .98, .93, 1.12)
+  jaw.scale.set(width, .93, 1.12)
   head.add(jaw)
   const lip = sphere(.033, mats.skinDeep, 0, .003, .139, 12, 8)
   lip.scale.set(wide ? 1.2 : .95, .19, .23)
   head.add(lip)
   for (const side of [-1, 1]) {
-    const brow = sphere(.036, mats.hairDeep, side*.061, .12, .133, 10, 6)
+    const brow = sphere(.036, mats.hairDeep, side*spacing, .12, .133, 10, 6)
     brow.scale.set(1, .23, .28)
-    brow.rotation.z = side * (wide ? .18 : -.11)
+    brow.rotation.z = side * arch
     head.add(brow)
     const strap = box(.038, .45, .023, mats.leather, side*.119, .27, .146)
     strap.rotation.z = side * -.13
@@ -300,6 +315,7 @@ export function createHumanoid(desc: ActorRigDesc, ctx: ModelContext): ActorRig 
     legR: legR.pivot,
   }
   buildGear({ look, mats, nodes })
+  tailor({ look, mats, nodes })
 
   // ---- Name anchor (~2.1 units) -----------------------------------------
   const nameAnchor = new THREE.Object3D()
@@ -382,7 +398,13 @@ export function createHumanoid(desc: ActorRigDesc, ctx: ModelContext): ActorRig 
     torso.rotation.x = 0.05 * walkWeight + 0.1 * tuck
     torso.position.y = TORSO_Y + breatheWave(time) * 0.004
     chest.scale.y = 1 + breatheWave(time) * 0.012
-    head.rotation.x = -0.03 * walkWeight - 0.05 * tuck
+    const idle = (1-walkWeight)*(1-tuck)
+    const blink = Math.max(.08, Math.min(1, Math.abs(time%period-period*.5)*12))
+    eyeL.scale.y = eyeR.scale.y = blink*.83
+    head.rotation.y = glance*idle*Math.sin(time*5/period)
+    head.rotation.z = tilt*idle*.48
+    torso.rotation.y = wave*walkWeight*.065
+    head.rotation.x = tilt*idle -0.03 * walkWeight - 0.05 * tuck
 
     // ---- Ground decals react to jump height ----
     const blobScale = 1 - air * 0.45

@@ -427,3 +427,16 @@ describe('createActorForView', () => {
     expect(rig.identity).toBe('kael')
   })
 })
+
+it('retains individual equipment and idle movement across the roster', () => {
+  const poses = new Set<number>()
+  for (const view of ALL_VIEWS) {
+    const rig = createActorForView(view, makeCtx())
+    const id = view.roleId ?? 'warden'
+    expect(rig.root.getObjectByName('signature-' + id)).toBeTruthy()
+    rig.setMotion(frame({facing: 'down', time: 1.25}))
+    poses.add(rig.nodes.head.rotation.y)
+    rig.dispose?.()
+  }
+  expect(poses.size).toBe(ALL_VIEWS.length)
+})

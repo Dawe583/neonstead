@@ -48,7 +48,9 @@ function addBaseLayers({ look, mats, nodes }: GearContext): void {
     torso.add(cylinder(0.175, 0.275, 0.42, 16, mats.coatIdentityDark, 0, -0.16, 0))
     torso.add(cylinder(0.278, 0.278, 0.05, 16, mats.primaryDeep, 0, -0.35, 0))
     // Front cloth panel in the role color so the data color reads at distance.
-    torso.add(box(0.2, 0.34, 0.03, mats.primary, 0, -0.14, 0.2))
+    const tabard = box(.2,.34,.024,mats.primary,0,-.14,.238)
+    tabard.rotation.x = -.235
+    torso.add(tabard,box(.2,.016,.028,mats.accent,0,-.292,.275))
   }
 
   // Collar / shearling / shawl.
