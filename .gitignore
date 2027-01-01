@@ -6,3 +6,4 @@ art-src/audio/
 *.local
 .vercel
 .env*
+art-src/models/*.glb

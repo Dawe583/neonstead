@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+    <meta name="theme-color" content="#151820">
+    <meta name="description" content="Neonstead: a pixel-art frontier colony RPG. Rebuild Ember Flats and wake the Ark across five chapters.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Neonstead">
+    <title>Neonstead — A Light in the Dust</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <div id="arrival" role="status">
+      <img src="./src/ui/art/ember-flats.png" width="640" height="360" alt="" fetchpriority="high">
+      <span>Receiving signal from Ember Flats…</span>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

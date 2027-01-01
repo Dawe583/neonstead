@@ -41,19 +41,22 @@ async function ready(cache, shell, download) {
 }
 
 async function navigate(request, installing = false) {
+  // The Canvas client and WebGL client have different mandatory bundles.
+  const keyName = typeof request !== 'string' && new URL(request.url).pathname.endsWith('/classic.html')
+    ? 'classic.html' : INDEX
   const response = await fetch(request).catch(() => undefined)
   const cache = await caches.open(VERSION).catch(() => undefined)
   if (cache) {
     try {
       if (await ready(cache, response, true)) {
-        await cache.put(INDEX, response.clone())
+        await cache.put(keyName, response.clone())
         return response
       }
     } catch { /* Interrupted download or quota: the previous index is still intact. */ }
 
     // Older workers precached './' at install and could overwrite index.html
     // with an error page or a shell whose new entry never reached the cache.
-    for (const key of [INDEX, './']) {
+    for (const key of (keyName === INDEX ? [INDEX, './'] : [keyName])) {
       const previous = await cache.match(key).catch(() => undefined)
       if (await ready(cache, previous, false).catch(() => false)) return previous
     }
