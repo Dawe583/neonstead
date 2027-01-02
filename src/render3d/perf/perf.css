@@ -1,0 +1,28 @@
+/* W23 — crisp, non-interactive telemetry overlay shown only with ?perf=1. */
+.n3d-perf {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(520px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid rgba(148, 196, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(10, 14, 26, 0.82);
+  color: #dcecff;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.n3d-perf__warn {
+  color: #ffb36b;
+}
+
+.n3d-perf__warn:empty {
+  display: none;
+}

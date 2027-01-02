@@ -1,0 +1,21 @@
+/* W28 — shared accessibility helpers for the 2.5D UI. */
+.n3d-a11y-focus:focus-visible,
+.n3d-a11y-focus:focus {
+  outline: 2px solid #e9bc6c;
+  outline-offset: 2px;
+}
+
+.n3d-a11y-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-app *,
+  .n3d-a11y-motion {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

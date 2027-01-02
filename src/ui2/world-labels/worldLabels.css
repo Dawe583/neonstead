@@ -1,0 +1,98 @@
+/* W14 — crisp projected world labels. No bitmap scaling, no blur filters. */
+
+.n3d-wl-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--n3d-font-body, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.n3d-wl-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  /* Center horizontally, sit above the 3D anchor. */
+  margin-left: -50%;
+  transform-origin: center bottom;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.n3d-wl-tag,
+.n3d-wl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--n3d-r-pill, 999px);
+  background: rgba(12, 16, 32, 0.86);
+  border: 1px solid var(--n3d-border-strong, rgba(150, 190, 255, 0.34));
+  color: var(--n3d-text-strong, #fffdf6);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(4, 6, 18, 0.9);
+  box-shadow: 0 6px 18px -8px rgba(4, 6, 18, 0.9);
+}
+
+.n3d-wl-item--name .n3d-wl-tag {
+  font-size: 11px;
+  color: var(--n3d-cyan, #67e8f9);
+  padding: 3px 9px;
+  background: rgba(11, 18, 32, 0.74);
+}
+
+.n3d-wl-item--objective .n3d-wl-tag {
+  color: var(--n3d-gold, #f2c14e);
+  border-color: rgba(242, 193, 78, 0.55);
+  text-transform: uppercase;
+  font-family: var(--n3d-font-display, system-ui, sans-serif);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.n3d-wl-item--damage .n3d-wl-tag {
+  color: var(--n3d-danger, #ff6b7a);
+  border-color: rgba(255, 107, 122, 0.6);
+}
+
+.n3d-wl-btn {
+  min-height: 44px;
+  padding: 6px 14px 6px 6px;
+  font-size: 13px;
+  color: var(--n3d-text-strong, #fffdf6);
+  border-color: rgba(127, 227, 200, 0.6);
+  background: rgba(12, 34, 32, 0.9);
+  box-shadow: 0 8px 24px -8px rgba(70, 211, 178, 0.5);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.n3d-wl-btn:hover { border-color: var(--n3d-mint, #7fe3c8); }
+.n3d-wl-btn:focus-visible {
+  outline: 3px solid var(--n3d-cyan, #67e8f9);
+  outline-offset: 2px;
+}
+
+.n3d-wl-btn__key {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--n3d-mint, #7fe3c8);
+  color: var(--n3d-on-accent, #08211d);
+  font-family: var(--n3d-font-display, system-ui, sans-serif);
+  font-weight: 900;
+  font-size: 13px;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-wl-item { will-change: auto; }
+}

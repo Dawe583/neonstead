@@ -83,6 +83,25 @@ export type {
   WeatherIconName,
 } from './hudLogic'
 
+export {
+  HUD_ICON_BUTTON_PX,
+  HUD_MIN_TARGET_PX,
+  HUD_OBJECTIVE_MAX_PX,
+  HUD_QUICK_ACTION_GAP_PX,
+  HUD_RAIL_TOP_OFFSET_PX,
+  HUD_TOP_GRID_GAP_PX,
+  clearsMinimapRail,
+  hudA11yAudit,
+  hudLayoutBudget,
+  hudMarginFor,
+} from './hudLayout'
+export type {
+  HudA11yIssue,
+  HudBudgetOptions,
+  HudControlA11y,
+  HudLayoutBudget,
+} from './hudLayout'
+
 // Re-export the frozen view-model contract so App can import the whole HUD
 // surface (component + selector + types) from one barrel.
 export { formatClock, selectHud } from '../hudViewModel'

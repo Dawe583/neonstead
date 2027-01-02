@@ -12,6 +12,7 @@ import { INTERIORS } from '../../../data/interiors'
 import type { Furnishing } from '../../../data/interiors'
 import type { BuiltModel, ModelContext } from '../../contracts'
 import { hash01, pxToU } from '../../coords'
+import { normalizeRoom } from '../shared'
 import {
   addAnchor, addBarrel, addCrate, addFloorGrate, addGauge, addPipe,
   addPotPlant, addShelf, addValve, box, createRoomShell, cyl, disposeRoom,
@@ -157,7 +158,9 @@ function buildPump(parent: THREE.Object3D, x: number, z: number, mat: LifeMateri
 
 export function buildCondenserInterior(ctx: ModelContext): BuiltModel {
   const shell = createRoomShell('condenser', ctx)
-  const { root, anchors, mat } = shell
+  const root = shell.root
+  root.name = 'shell:condenser'
+  const { anchors, mat } = shell
   const seed = ctx.seed
   let pumpRotor: THREE.Group | null = null
 
@@ -248,8 +251,7 @@ export function buildCondenserInterior(ctx: ModelContext): BuiltModel {
 
   const glowRef = mat.glow
   const baseIntensity = glowRef.emissiveIntensity
-  return {
-    root,
+  return normalizeRoom('condenser', root, {
     anchors,
     update: (dt, time) => {
       if (pumpRotor) pumpRotor.rotation.x = time * 2.1
@@ -257,5 +259,5 @@ export function buildCondenserInterior(ctx: ModelContext): BuiltModel {
       void dt
     },
     dispose: () => disposeRoom(root),
-  }
+  })
 }

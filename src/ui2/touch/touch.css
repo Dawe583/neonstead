@@ -1,0 +1,111 @@
+/* W15 — virtual joystick + right-hand action buttons.
+   All interactive targets are >= 48px (exceeds the 44px accessibility floor).
+   Safe-area insets keep controls off device notches and home indicators. */
+
+.n3d-touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+  touch-action: none;
+  font-family: var(--n3d-font-body, system-ui, sans-serif);
+}
+
+.n3d-touch-joystick {
+  position: absolute;
+  left: calc(var(--n3d-hud-margin, 16px) + env(safe-area-inset-left, 0px));
+  bottom: calc(var(--n3d-hud-margin, 16px) + env(safe-area-inset-bottom, 0px) + 66px);
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.n3d-touch-joystick__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(24, 32, 54, 0.56), rgba(10, 14, 28, 0.74));
+  border: 1px solid rgba(150, 190, 255, 0.28);
+  box-shadow: 0 10px 30px -12px rgba(4, 6, 18, 0.9), inset 0 0 24px rgba(127, 227, 200, 0.08);
+}
+
+.n3d-touch-joystick__knob {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(160, 244, 222, 0.95), rgba(70, 211, 178, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 6px 20px -4px rgba(70, 211, 178, 0.55);
+  transition: transform 90ms linear;
+}
+
+.n3d-touch-joystick[data-active="true"] .n3d-touch-joystick__ring {
+  border-color: rgba(127, 227, 200, 0.65);
+}
+
+.n3d-touch-actions {
+  position: absolute;
+  right: calc(var(--n3d-hud-margin, 16px) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--n3d-hud-margin, 16px) + env(safe-area-inset-bottom, 0px) + 66px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.n3d-touch-btn {
+  width: 60px;
+  height: 60px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  background: linear-gradient(160deg, rgba(34, 44, 74, 0.88), rgba(12, 16, 32, 0.92));
+  border: 1px solid var(--n3d-border-strong, rgba(150, 190, 255, 0.34));
+  box-shadow: 0 10px 28px -12px rgba(4, 6, 18, 0.95);
+  color: var(--n3d-text-strong, #fffdf6);
+}
+
+.n3d-touch-btn--interact {
+  border-color: rgba(127, 227, 200, 0.65);
+  box-shadow: 0 8px 26px -8px rgba(70, 211, 178, 0.5);
+}
+
+.n3d-touch-btn--jump {
+  border-color: rgba(242, 193, 78, 0.55);
+}
+
+.n3d-touch-btn:active {
+  transform: scale(0.95);
+}
+
+.n3d-touch-btn:focus-visible,
+.n3d-touch-joystick:focus-visible {
+  outline: 3px solid var(--n3d-cyan, #67e8f9);
+  outline-offset: 3px;
+}
+
+.n3d-touch-btn__label {
+  font-family: var(--n3d-font-display, system-ui, sans-serif);
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--n3d-mint, #7fe3c8);
+}
+
+.n3d-touch-btn--jump .n3d-touch-btn__label {
+  color: var(--n3d-gold, #f2c14e);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-touch-joystick__knob,
+  .n3d-touch-btn { transition: none; }
+}

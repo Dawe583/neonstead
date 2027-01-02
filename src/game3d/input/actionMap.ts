@@ -7,6 +7,7 @@
  * and preserves the old `ColonyScene.gameKeys()` rule: arrows are movement
  * shortcuts only while no binding claims their code.
  */
+import type { Settings } from '../../systems/settings'
 import {
   defaultBindings,
   inputActions,
@@ -98,8 +99,11 @@ export function defaultBindingsSafe(saved?: unknown): InputBindings {
  * `'arrowY'` movement shortcuts. Claiming an arrow disables its shortcut so
  * a rebound arrow never also moves the player.
  */
-export function buildActionMap(bindings: InputBindings): Map<string, MappedAction> {
-  const safe = defaultBindingsSafe(bindings)
+export function buildActionMap(bindings: InputBindings | Pick<Settings, 'bindings'>): Map<string, MappedAction> {
+  const source = 'bindings' in bindings && typeof bindings.bindings === 'object'
+    ? bindings.bindings
+    : bindings as InputBindings
+  const safe = defaultBindingsSafe(source)
   const map = new Map<string, MappedAction>()
   for (const action of inputActions) {
     for (const code of codesForKey(safe[action])) {
@@ -113,7 +117,7 @@ export function buildActionMap(bindings: InputBindings): Map<string, MappedActio
 }
 
 /** Resolve one KeyboardEvent.code against the current bindings. */
-export function resolveInput(code: string, bindings: InputBindings): MappedAction | undefined {
+export function resolveInput(code: string, bindings: InputBindings | Pick<Settings, 'bindings'>): MappedAction | undefined {
   return buildActionMap(bindings).get(code)
 }
 
@@ -128,8 +132,18 @@ export function arrowDirection(code: string): ArrowDirection | undefined {
   }
 }
 
+/**
+ * Virtual touch control fallbacks (W15 TouchControls emits these three
+ * channels directly, independent of any key rebinding).
+ */
+export const TOUCH_ACTION_FALLBACKS = Object.freeze({
+  move: 'arrows',
+  interact: 'action',
+  jump: 'jump',
+} as const)
+
 /** Reduce held KeyboardEvent.code values to screen-space movement axes. */
-export function inputAxes(heldCodes: Iterable<string>, bindings: InputBindings): { ix: number; iy: number } {
+export function inputAxes(heldCodes: Iterable<string>, bindings: InputBindings | Pick<Settings, 'bindings'>): { ix: number; iy: number } {
   const map = buildActionMap(bindings)
   let ix = 0
   let iy = 0

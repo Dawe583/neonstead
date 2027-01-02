@@ -65,8 +65,79 @@
   min-width: 0;
 }
 
-.n3d-h-resources {
-  /* Inherits .n3d-resources wrapping/alignment. */
+/* ---------- W25 responsive top-right budget ---------- */
+
+/* Constrain the three-column grid so the right column can never force the
+   resource stack past the 440px objective card (≈385px at 1280px). */
+.n3d-h-root .n3d-top {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.n3d-h-root .n3d-top__right,
+.n3d-h-root .n3d-h-top__right {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.n3d-h-root .n3d-resources.n3d-h-resources {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.n3d-h-quickrow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.n3d-h-quickactions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.n3d-h-resrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+/* Compact chips keep all four currencies on one <= 385px row at 1280px. */
+.n3d-h-root .n3d-res.nc-chip {
+  padding: 4px 8px;
+  gap: 5px;
+  font-size: var(--n3d-fs-micro, 11px);
+  line-height: 1.2;
+}
+
+/* Every HUD icon target meets the 44px accessibility floor. */
+.n3d-h-root .n3d-iconbtn,
+.n3d-h-root .n3d-h-iconbtn.nc-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Higher-contrast eyebrow / faint text over the dark glass surfaces. */
+.n3d-h-root .n3d-eyebrow,
+.n3d-h-root .n3d-controls-hint,
+.n3d-h-root .n3d-message__hint {
+  color: var(--n3d-text-muted, #aab2d0);
+}
+
+.n3d-h-root button:focus-visible,
+.n3d-h-root [role="button"]:focus-visible {
+  outline: 3px solid var(--n3d-cyan, #67e8f9);
+  outline-offset: 2px;
 }
 
 /* ---------- Icons (L16 SVG + unicode glyph fallback share the wrapper) ---------- */
@@ -158,12 +229,13 @@
 
 .n3d-iconbtn.n3d-h-message__close {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  font-size: 13px;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 14px;
   border-radius: var(--n3d-r-sm);
 }
 
@@ -183,17 +255,35 @@
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 720px) {
-  .n3d-message.n3d-h-message {
-    padding-right: 46px;
+@media (max-width: 1080px) {
+  .n3d-h-root .n3d-top {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .n3d-iconbtn.n3d-h-message__close {
-    top: 8px;
-    right: 8px;
-    width: 30px;
-    height: 30px;
-    min-height: 30px;
+  .n3d-h-root .n3d-resources.n3d-h-resources {
+    align-items: flex-end;
+  }
+
+  .n3d-h-root .n3d-h-quickrow {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  .n3d-message.n3d-h-message {
+    padding: 16px 54px 16px 16px;
+  }
+
+  .n3d-h-root .n3d-resources.n3d-h-resources {
+    align-items: flex-start;
+  }
+
+  .n3d-h-root .n3d-h-quickrow {
+    justify-content: flex-start;
+  }
+
+  .n3d-h-root .n3d-h-resrow {
+    justify-content: flex-start;
   }
 }
 

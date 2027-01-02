@@ -1,0 +1,38 @@
+/*
+ * W24 — settings-driven CSS variables and motion toggles.
+ * Import AFTER tokens.css / shell.css; no token file edits required.
+ */
+
+.n3d-app {
+  --n3d-hud-scale: 1;
+
+  /* Scale the rem-based typography and HUD margin with --n3d-hud-scale. */
+  --n3d-fs-micro: calc(0.6875rem * var(--n3d-hud-scale));
+  --n3d-fs-xs: calc(0.75rem * var(--n3d-hud-scale));
+  --n3d-fs-sm: calc(0.8125rem * var(--n3d-hud-scale));
+  --n3d-fs-md: calc(0.9375rem * var(--n3d-hud-scale));
+  --n3d-fs-lg: calc(1.125rem * var(--n3d-hud-scale));
+  --n3d-fs-xl: calc(1.5rem * var(--n3d-hud-scale));
+  --n3d-fs-2xl: calc(2.125rem * var(--n3d-hud-scale));
+  --n3d-hud-margin: calc(clamp(10px, 1.6vw, 22px) * var(--n3d-hud-scale));
+}
+
+/* `applySettings` writes data-n3d-motion to <html> by default (or to the app
+   root when supplied). Both selectors keep the override effective. */
+:root[data-n3d-motion="off"] .n3d-app *,
+:root[data-n3d-motion="off"] .n3d-app *::before,
+:root[data-n3d-motion="off"] .n3d-app *::after,
+[data-n3d-motion="off"].n3d-app *,
+[data-n3d-motion="off"].n3d-app *::before,
+[data-n3d-motion="off"].n3d-app *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-n3d-quality="fast"] .n3d-app .n3d-glass,
+[data-n3d-quality="fast"].n3d-app .n3d-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

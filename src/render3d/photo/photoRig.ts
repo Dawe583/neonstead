@@ -203,9 +203,10 @@ export class PhotoRig {
    * Returns the clamped world offset.
    */
   panBy(dx: number, dy: number): PanOffset {
+    const step = panIntentToWorld(dx, dy)
     return this.setPan({
-      dx: this.pan.dx + panIntentToWorld(dx, dy).dx,
-      dz: this.pan.dz + panIntentToWorld(dx, dy).dz,
+      dx: this.pan.dx + step.dx,
+      dz: this.pan.dz + step.dz,
     })
   }
 
@@ -232,7 +233,12 @@ export class PhotoRig {
     const alpha = Number.isFinite(dt) ? Math.max(0, Math.min(1, dt * PHOTO_RIG_SMOOTHING)) : 1
     const approach = (from: number, to: number): number =>
       Math.abs(to - from) < 1e-4 ? to : from + (to - from) * alpha
-    this.renderedZoom = clampZoom(approach(this.renderedZoom, this.zoom))
+    // Keep smoothing unrounded so small deltas can converge; only authoritative
+    // zoom and the final camera assignment snap to 2 decimals.
+    this.renderedZoom = Math.max(
+      PHOTO_RIG_ZOOM_MIN,
+      Math.min(PHOTO_RIG_ZOOM_MAX, approach(this.renderedZoom, this.zoom)),
+    )
     this.renderedPan = {
       dx: approach(this.renderedPan.dx, this.pan.dx),
       dz: approach(this.renderedPan.dz, this.pan.dz),
@@ -291,6 +297,11 @@ export class PhotoRig {
     )
     camera.lookAt(effective.x, 0, effective.z)
     return effective
+  }
+
+  /** Alias matching the lane contract name; delegates to `applyTo`. */
+  applyToCamera(camera: THREE.OrthographicCamera, baseFocus?: WorldFocus): WorldFocus {
+    return this.applyTo(camera, baseFocus)
   }
 
   /** Rule-of-thirds and center guides in normalized [0, 1] coords. */

@@ -86,6 +86,9 @@ export function feedbackTargetPoint(s: State): FeedbackPoint | null {
   return { px: p.x, py: p.y }
 }
 
+/** Alias matching the lane contract name `targetFromState(s)`. */
+export const targetFromState = feedbackTargetPoint
+
 /**
  * Apply one interaction effect to an EffectsLayer-like surface:
  * bursts at the target (or at the player when no target is in range) and

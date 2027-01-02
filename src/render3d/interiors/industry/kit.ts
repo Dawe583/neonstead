@@ -110,13 +110,15 @@ export function disposeGeometries(root: THREE.Object3D): void {
 
 export interface ShellParts {
   anchors: Record<string, THREE.Object3D>
+  /** Shared PBR material set for shell and furniture of this room. */
+  materials: ShellMaterials
   /** Emissive lamp / screen materials animated by the room's update(). */
   pulseMats: Array<{ mat: THREE.MeshStandardMaterial; base: number; amp: number; speed: number; phase: number }>
   /** Rotating fan/rotor groups. */
   rotors: Array<{ obj: THREE.Object3D; speed: number }>
 }
 
-interface ShellMaterials {
+export interface ShellMaterials {
   wall: THREE.MeshStandardMaterial
   panel: THREE.MeshStandardMaterial
   trim: THREE.MeshStandardMaterial
@@ -260,7 +262,7 @@ export function buildShell(
   anchor(root, anchors, 'spawn', pxToU(ROOM_SPAWN.x), 0.02, pxToU(ROOM_SPAWN.y))
   anchor(root, anchors, 'label', ROOM_W / 2, 3.7, ROOM_D / 2)
 
-  return { anchors, pulseMats, rotors }
+  return { anchors, materials: m, pulseMats, rotors }
 }
 
 /** Station anchor key derived from the simulation action. */

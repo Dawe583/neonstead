@@ -1,0 +1,159 @@
+/*
+ * W16 — responsive mobile layout overrides, scoped to `.n3d-app`.
+ * Import AFTER shell.css / app.css / hud.css / touch.css so these rules win.
+ *
+ * Breakpoints: <=900px (tablet/compact), <=600px (phone).
+ * Guarantees: 44px minimum interactive targets, safe-area insets, dedicated
+ * bottom band for touch controls so prompt/message never overlap the joystick.
+ */
+
+@media (max-width: 900px) {
+  .n3d-app {
+    --n3d-hud-margin: 12px;
+  }
+
+  .n3d-app .n3d-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .n3d-app .n3d-top__center {
+    display: none;
+  }
+
+  .n3d-app .n3d-top__right {
+    max-width: min(62vw, 430px);
+  }
+
+  .n3d-app .n3d-resources {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .n3d-app .n3d-iconbtn,
+  .n3d-app .n3d-h-iconbtn.nc-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .n3d-app .n3d-app-rail {
+    top: calc(var(--n3d-hud-margin, 12px) + var(--n3d-safe-top) + 118px);
+    right: calc(var(--n3d-hud-margin, 12px) + var(--n3d-safe-right, 0px));
+    bottom: calc(var(--n3d-hud-margin, 12px) + var(--n3d-safe-bottom) + 24px);
+  }
+
+  .n3d-app .n3d-app-map {
+    width: 150px;
+  }
+
+  .n3d-app .n3d-bottom-left {
+    display: none;
+  }
+
+  .n3d-app .n3d-bottom-right .n3d-controls-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .n3d-app {
+    --n3d-hud-margin: 10px;
+  }
+
+  .n3d-app .n3d-top {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .n3d-app .n3d-top__right {
+    align-items: flex-start;
+    max-width: 100%;
+  }
+
+  .n3d-app .n3d-location {
+    min-width: 0;
+    padding: 8px 11px;
+  }
+
+  .n3d-app .n3d-clock {
+    padding: 6px 11px;
+  }
+
+  .n3d-app .n3d-resources {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .n3d-app .n3d-app-rail {
+    top: calc(var(--n3d-hud-margin) + var(--n3d-safe-top) + 164px);
+    right: calc(var(--n3d-hud-margin) + var(--n3d-safe-right, 0px));
+    bottom: calc(var(--n3d-hud-margin) + env(safe-area-inset-bottom, 0px) + 130px);
+    gap: 8px;
+  }
+
+  .n3d-app .n3d-app-map {
+    width: 122px;
+  }
+
+  .n3d-app .n3d-dock,
+  .n3d-app .n3d-dock .n3d-dock__btn.nc-btn {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .n3d-app .n3d-dock .n3d-dock__label,
+  .n3d-app .n3d-dock .nc-btn__label {
+    display: none;
+  }
+
+  /* Reserve the lower 130px for the joystick + Interact/Jump buttons. */
+  .n3d-app .n3d-bottom {
+    bottom: calc(var(--n3d-hud-margin) + env(safe-area-inset-bottom, 0px) + 130px);
+    width: calc(100vw - 2 * var(--n3d-hud-margin));
+    gap: 8px;
+  }
+
+  .n3d-app .n3d-bottom-right,
+  .n3d-app .n3d-toast {
+    display: none;
+  }
+
+  .n3d-app .n3d-message {
+    padding: 12px 44px 12px 14px;
+  }
+
+  .n3d-app .n3d-h-message__close.nc-btn,
+  .n3d-app .n3d-message__close {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .n3d-app .n3d-prompt {
+    min-height: 44px;
+    padding: 8px 14px 8px 8px;
+  }
+
+  .n3d-app .n3d-touch-joystick {
+    left: calc(var(--n3d-hud-margin) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--n3d-hud-margin) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  .n3d-app .n3d-touch-actions {
+    right: calc(var(--n3d-hud-margin) + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--n3d-hud-margin) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n3d-app *,
+  .n3d-app *::before,
+  .n3d-app *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
